@@ -63,6 +63,7 @@ class LiveSnapshot:
     since_signal: str
     last_message: str
     operation_position: int | None
+    operation_failed: bool = False
 
     @property
     def overall_title(self) -> str:
@@ -108,6 +109,7 @@ class RunTelemetry:
         self.operation_started_at = None
         self.operation_ended = None
         self.operation_fraction = None
+        self.operation_failed = False
 
     def _start_operation(self, name, now, *, position=None, operation_id=''):
         self.operation_name = str(name).strip()
@@ -117,6 +119,7 @@ class RunTelemetry:
         self.operation_started_at = self._wall_clock()
         self.operation_ended = None
         self.operation_fraction = None
+        self.operation_failed = False
 
     def observe(self, event) -> None:
         """Process events even if the operator is looking at a different job."""
@@ -135,6 +138,7 @@ class RunTelemetry:
             self.operation_position = None
             self.operation_started = self.operation_started_at = self.operation_ended = None
             self.operation_fraction = None
+            self.operation_failed = False
             if namespace == 'subjob':
                 match = re.match(r'Deljobb (\d+):\s*(.*)', message)
                 self._start_operation(match[2] if match else message, now,
@@ -178,6 +182,8 @@ class RunTelemetry:
                         self.operation_position = int(match[1])
                         self.operation_id = match[3]
             elif message.startswith(('OK:', 'FEIL:', 'AVBRUTT', 'OK SELEKTIV:', 'FEIL SELEKTIV:')):
+                if message.startswith(('FEIL:', 'FEIL SELEKTIV:')):
+                    self.operation_failed = True
                 if self.operation_started is not None and self.operation_ended is None:
                     self.operation_ended = now
         self.last_message = (sanitized_activity_message(message, 'run.' + action)
@@ -227,7 +233,7 @@ class RunTelemetry:
             None if self.operation_fraction is None else round(100 * self.operation_fraction),
             self.operation_started_at.strftime('%H:%M:%S') if self.operation_started_at else '--:--:--',
             elapsed_clock(self.operation_started, end), elapsed_clock(self.last_signal, now),
-            self.last_message or 'Venter på kjøremelding.', position,
+            self.last_message or 'Venter på kjøremelding.', position, self.operation_failed,
         )
 
 

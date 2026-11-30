@@ -1,4 +1,4 @@
-"""A23: shared live status in Basic, Advanced, both logs and both run views.
+"""A23/A25: shared live status and clock cards in all six run views.
 
 The established 500 ms Basic heartbeat renders the same in-memory telemetry
 in every view. No second timer, worker, log reader or filesystem scan.
@@ -7,11 +7,10 @@ from __future__ import annotations
 
 from app.basic_run_feedback_v0111_a3 import planned_operation_rows
 from app.run_status_v027_a23 import RunTelemetry, live_log_caption, operation_label
+from gui_qt.run_status_card_v027_a25 import CLOCK_HELP, create_status_card
 
 
-_CLOCK_HELP = ('Tid siden siste faktiske melding mottatt fra kjøremotoren i denne økten. '
-               'En ekstern prosess kan arbeide lenge uten å sende meldinger. '
-               'Dette er ikke en kontroll av prosessens levetid eller aktivitet.')
+_CLOCK_HELP = CLOCK_HELP
 
 
 def _text(widget, value):
@@ -50,6 +49,56 @@ def _insert_label(anchor, name, *, before=False):
     return label
 
 
+def _insert_status(anchor, name, *, before=False, native_only=False):
+    """Install once, at the A23 anchor. Old headless doubles keep text labels."""
+    if not callable(getattr(anchor, 'parentWidget', None)):
+        return None
+    parent = anchor.parentWidget()
+    layout = parent.layout() if parent is not None else None
+    index = layout.indexOf(anchor) if layout is not None else -1
+    if index < 0:
+        if native_only:
+            return None
+        raise RuntimeError('A25: fant ikke forventet statuslayout: ' + name)
+    card = create_status_card(parent, name)
+    if card is None:
+        return None if native_only else _insert_label(anchor, name, before=before)
+    layout.insertWidget(index if before else index + 1, card)
+    return card
+
+
+def _render_status(widget, snapshot, *, heading='', plain_text=''):
+    if widget is None:
+        return
+    if callable(getattr(widget, 'render_snapshot', None)):
+        widget.render_snapshot(snapshot, heading=heading, plain_text=plain_text)
+    else:
+        _show_label(widget, plain_text if snapshot is not None else '')
+
+
+def _hide_basic_old_clock(elapsed):
+    """Hide only the replaced clock row's widgets, not its enclosing layout."""
+    parent = elapsed.parentWidget()
+    layout = parent.layout() if parent is not None else None
+    if layout is None:
+        return
+    def visit(group):
+        for i in range(group.count()):
+            nested = group.itemAt(i).layout()
+            if nested is None:
+                continue
+            if nested.indexOf(elapsed) >= 0:
+                for j in range(nested.count()):
+                    widget = nested.itemAt(j).widget()
+                    if widget is not None:
+                        widget.hide()
+                return True
+            if visit(nested):
+                return True
+        return False
+    visit(layout)
+
+
 def _mark_history(tree):
     if tree is not None and callable(getattr(tree, 'headerItem', None)):
         header = tree.headerItem()
@@ -78,14 +127,14 @@ class RunPanel:
         self.operation_bar.setMinimumHeight(14)
         self.operation_bar.setToolTip('Sist rapportert fremdrift for aktiv deljobb, ikke estimert.')
         layout.insertWidget(layout.indexOf(self.operation) + 1, self.operation_bar)
-        self.timing = _insert_label(self.operation_bar, name + 'Timing')
+        self.timing = _insert_status(self.operation_bar, name + 'Timing')
         self.operation_bar.hide()
 
     def render(self, snapshot):
         _show_label(self.operation, snapshot.operation if snapshot else '')
         self.operation_bar.setVisible(snapshot is not None)
-        _show_label(self.timing, (snapshot.timing_text + '\nSiste melding: ' + snapshot.last_message)
-                    if snapshot else '')
+        _render_status(self.timing, snapshot, plain_text=(snapshot.timing_text + '\nSiste melding: ' + snapshot.last_message)
+                       if snapshot else '')
         if snapshot is not None:
             _text(self.summary, snapshot.overall_title)
             _bar(self.overall, snapshot.overall_percent)
@@ -101,10 +150,25 @@ class LiveStatusPanels:
         self.window = window
         self.telemetry = RunTelemetry()
         self._last_snapshot = None
-        self.overview = _insert_label(window.progress_label, 'a23OverviewRunStatus')
-        self.log = _insert_label(window.job_log_text, 'a23IntegratedLogStatus', before=True)
+        self.overview = _insert_status(window.progress_label, 'a23OverviewRunStatus')
+        self.log = _insert_status(window.job_log_text, 'a23IntegratedLogStatus', before=True)
         self.run = RunPanel(window.run_summary, window.run_progress_bar, 'a23IntegratedRun')
         _mark_history(getattr(window, 'run_history_tree', None))
+        self.basic_card = None
+        self.basic_pinned = False
+        # The pinned strip is above the scroll area; keep the clock visible
+        # while the user scrolls through the Basic input form.
+        anchor = getattr(window, 'basic_pinned_message', None)
+        if anchor is not None:
+            self.basic_card = _insert_status(anchor, 'a25BasicPinnedClock', before=True, native_only=True)
+            self.basic_pinned = self.basic_card is not None
+            if self.basic_pinned:
+                _hide_basic_old_clock(window.basic_pinned_elapsed)
+                anchor.hide()
+        elif getattr(window, 'basic_activity', None) is not None:
+            self.basic_card = _insert_status(window.basic_activity, 'a25BasicClock', native_only=True)
+            if self.basic_card is not None:
+                window.basic_activity.hide()
 
     def _details(self, job_id):
         if job_id:
@@ -202,6 +266,16 @@ class LiveStatusPanels:
                 _bar(widget, value)
         if hasattr(w, 'basic_pinned_elapsed'):
             w.basic_pinned_elapsed.setToolTip(_CLOCK_HELP)
+        if self.basic_card is not None:
+            # The native clock replaces the older plain-text timing row.
+            if self.basic_pinned:
+                _text(w.basic_pinned_operation, snapshot.operation)
+                w.basic_pinned_elapsed.hide()
+                w.basic_pinned_message.hide()
+            else:
+                w.basic_activity.hide()
+            _render_status(self.basic_card, snapshot,
+                           plain_text=snapshot.timing_text + '\nSiste melding: ' + snapshot.last_message)
 
     def after_event(self, event):
         """Undo the old single-bar update before the GUI can repaint.
@@ -228,6 +302,19 @@ class LiveStatusPanels:
                 _text(viewer._a23_run_panel.summary, snap.overall_title)
                 _bar(viewer._a23_run_panel.overall, snap.overall_percent)
 
+    @staticmethod
+    def _render_log(widget, snapshot, selected_id, options):
+        if snapshot is None:
+            _render_status(widget, None)
+            return
+        caption = live_log_caption(snapshot, selected_id, options)
+        # Preserve A23's warning when the log selector points at history.
+        prefix = ('Aktiv kjøring – ikke status for valgt logg:\n'
+                  if caption != snapshot.compact_text else '')
+        _render_status(widget, snapshot,
+                       heading=prefix + snapshot.overall_title + '\n' + snapshot.operation_text,
+                       plain_text=caption)
+
     def refresh(self):
         window = self.window
         active_id = getattr(window, '_active_id', None)
@@ -238,23 +325,23 @@ class LiveStatusPanels:
         details = self._details(active_id) if live or viewer is not None else None
         snapshot = self.telemetry.snapshot(active_id, details)
         self._last_snapshot = snapshot
-        _show_label(self.overview, (('Separat deljobb kjører – hovedjobbens status beholdes.\n'
-                                    if snapshot.run_kind == 'subjob' else '')
-                                    + snapshot.operation_text + '\n' + snapshot.timing_text
-                                    + '\nSiste melding: ' + snapshot.last_message) if snapshot else '')
+        overview_heading = (('Separat deljobb kjører – hovedjobbens status beholdes.\n'
+                             if snapshot.run_kind == 'subjob' else '')
+                            + snapshot.operation_text) if snapshot else ''
+        _render_status(self.overview, snapshot, heading=overview_heading,
+                       plain_text=(overview_heading + '\n' + snapshot.timing_text
+                                   + '\nSiste melding: ' + snapshot.last_message) if snapshot else '')
         combo = window.job_run_combo
         options = getattr(window, '_job_log_last_options', ()) or ()
-        _show_label(self.log, live_log_caption(snapshot, combo.currentData(), options)
-                    if snapshot else '')
+        self._render_log(self.log, snapshot, combo.currentData(), options)
         self.run.render(snapshot)
         log_viewer = getattr(window, '_detached_log_window', None)
         if log_viewer is not None:
             if not hasattr(log_viewer, '_a23_log_status'):
-                log_viewer._a23_log_status = _insert_label(
+                log_viewer._a23_log_status = _insert_status(
                     log_viewer.log_text, 'a23DetachedLogStatus', before=True)
-            _show_label(log_viewer._a23_log_status,
-                        live_log_caption(snapshot, log_viewer.run_combo.currentData(), options)
-                        if snapshot else '')
+            self._render_log(log_viewer._a23_log_status, snapshot,
+                             log_viewer.run_combo.currentData(), options)
         if viewer is not None:
             if hasattr(viewer, '_a23_run_panel'):
                 viewer._a23_run_panel.render(snapshot)
@@ -264,7 +351,9 @@ class LiveStatusPanels:
             basic = snapshot if active_id == self.telemetry.job_id else self.telemetry.snapshot(
                 self.telemetry.job_id, self._details(self.telemetry.job_id))
             self._basic(basic)
-        elif not self.telemetry.active:
+        else:
+            _render_status(self.basic_card, None)
+        if not self.telemetry.active:
             # Do not carry the unknown-progress format into the next idle job.
             for name in ('basic_progress', 'basic_pinned_progress'):
                 bar = getattr(window, name, None)
