@@ -12,6 +12,38 @@ _RUNNING_STATUSES = {'Kjører', 'running', 'JobStatus.RUNNING'}
 
 
 class DwmMainWindow(_V024Window):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from gui_qt.run_status_v027_a23 import install_live_status
+        self._a23_status = install_live_status(self)
+
+    def _a11_history_display_rows(self):
+        from app.run_status_v027_a23 import history_rows
+        return history_rows(super()._a11_history_display_rows())
+
+    def _a9_float_run(self):
+        result = super()._a9_float_run()
+        panels = getattr(self, '_a23_status', None)
+        viewer = getattr(self, '_detached_run_window', None)
+        if panels is not None and viewer is not None:
+            self._basic_add_run_plan(viewer)
+            panels.attach_run_view(viewer)
+            panels.refresh()
+        return result
+
+    def _a8_float_job_log(self):
+        result = super()._a8_float_job_log()
+        panels = getattr(self, '_a23_status', None)
+        if panels is not None:
+            panels.refresh()
+        return result
+
+    def _basic_sync_run_plan(self):
+        panels = getattr(self, '_a23_status', None)
+        if panels is not None:
+            return panels.refresh_plan()
+        return super()._basic_sync_run_plan()
+
     def _v025_run_is_active(self) -> bool:
         return bool(
             getattr(self, '_worker', None) is not None
@@ -55,12 +87,24 @@ class DwmMainWindow(_V024Window):
                     self._refresh(force=True)
 
     def _a8_process_run_event(self, event):
+        panels = getattr(self, '_a23_status', None)
+        if panels is not None:
+            panels.telemetry.observe(event)
         self._v025_remember_run_event(event)
-        return super()._a8_process_run_event(event)
+        result = super()._a8_process_run_event(event)
+        if panels is not None:
+            panels.after_event(event)
+        return result
 
     def _a9_process_subjob_event(self, event):
+        panels = getattr(self, '_a23_status', None)
+        if panels is not None:
+            panels.telemetry.observe(event)
         self._v025_remember_run_event(event)
-        return super()._a9_process_subjob_event(event)
+        result = super()._a9_process_subjob_event(event)
+        if panels is not None:
+            panels.after_event(event)
+        return result
 
     def _v025_current_running_job(self) -> str | None:
         try:
@@ -136,7 +180,12 @@ class DwmMainWindow(_V024Window):
         return result
 
     def _sync_basic_status(self):
+        panels = getattr(self, '_a23_status', None)
+        if panels is not None:
+            panels.prepare_basic()
         result = super()._sync_basic_status()
+        if panels is not None:
+            panels.refresh()
         if not getattr(self, '_active_id', None) or not hasattr(self, 'basic_results_button'):
             return result
         try:

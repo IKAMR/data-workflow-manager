@@ -135,8 +135,8 @@ class DwmMainWindow(_V025A1Window):
             + '\n'.join(lines)
             + f'\n\n{len(plan.completed)} allerede fullførte jobber hoppes over.'
             + '\nTidligere fullførte deljobber, Siegfried-resultater og Work-historikk beholdes.'
-            + '\nNeste jobb starter bare når forrige jobb er fullført.'
-            + '\nSekvensen stopper ved feil, avbrudd eller kontrollpunkt.'
+            + '\nNeste jobb starter når forrige jobb er fullført, også ved dokumenterte ikke-blokkerende avvik.'
+            + '\nSekvensen stopper ved blokkerende feil, avbrudd eller kontrollpunkt.'
             + '\nIngen nullstilling eller omkjøring av ferdige jobber.',
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
