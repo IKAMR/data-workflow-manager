@@ -58,6 +58,14 @@ class _Arkade5WorkflowOperation(BaseOperation):
                 "Arkade 5-kjøringen kunne ikke planlegges for denne jobben. Kontroller Source - extraction og Work - operations.",
             )
 
+        if self.arkade_operation == ARKADE5_NOARK5 and ctx.metadata.get("a24_repair_step") == a22.A150:
+            # Do not overwrite a prior Arkade report if the CLI reuses filenames.
+            plan = plans[0]
+            output = plan.output_dir / plan.run_id
+            args = list(plan.args)
+            args[args.index("-o") + 1] = str(output)
+            plans = (replace(plan, output_dir=output, args=tuple(args)),)
+
         def on_progress(index, total, plan, status):
             fraction = 0.05 if status == "starter" else 0.82
             ctx.progress(fraction, f"Arkade 5: {status}")
@@ -184,6 +192,10 @@ class _Arkade5WorkflowOperation(BaseOperation):
             message=message,
             data={
                 "arkade_operation": self.arkade_operation,
+                "cli_run_id": getattr(run.plan, "run_id", "") if run.plan else "",
+                "noark_import_ids": [str(item.import_id) for item in imported.items
+                    if getattr(item, "kind", "") == "noark5" and getattr(item, "status", "") in ("imported", "already_imported")
+                    and getattr(item, "import_id", "")],
                 "cli_succeeded": True,
                 "reused_external_run": reuse,
                 "imported": imported.imported,

@@ -20,6 +20,11 @@ class DwmMainWindow(_V025A1Window):
         self._v025_a3_install_actions()
         self._v025_a3_actions_ready = True
         self._v025_a3_update_actions()
+        # A23's real Qt status panels distinguish actual windows from old
+        # startup doubles. Extend the existing dialog, never a new runner.
+        if getattr(self, '_a23_status', None) is not None:
+            from gui_qt.repair_v027_a24 import install_repair_dialog
+            install_repair_dialog()
 
     def _v025_a3_install_actions(self) -> None:
         from PySide6.QtGui import QAction

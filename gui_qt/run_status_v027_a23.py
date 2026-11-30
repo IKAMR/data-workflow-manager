@@ -238,7 +238,9 @@ class LiveStatusPanels:
         details = self._details(active_id) if live or viewer is not None else None
         snapshot = self.telemetry.snapshot(active_id, details)
         self._last_snapshot = snapshot
-        _show_label(self.overview, (snapshot.operation_text + '\n' + snapshot.timing_text
+        _show_label(self.overview, (('Separat deljobb kjører – hovedjobbens status beholdes.\n'
+                                    if snapshot.run_kind == 'subjob' else '')
+                                    + snapshot.operation_text + '\n' + snapshot.timing_text
                                     + '\nSiste melding: ' + snapshot.last_message) if snapshot else '')
         combo = window.job_run_combo
         options = getattr(window, '_job_log_last_options', ()) or ()

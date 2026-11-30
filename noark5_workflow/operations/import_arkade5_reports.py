@@ -46,6 +46,18 @@ class ImportArkade5ReportsOperation(BaseOperation):
         # evidence. Do not search old or partially produced Noark reports.
         # The A230 audit must subsequently confirm the explicit deficit.
         if (ctx.metadata.get('a22_deferred_validators') or {}).get('arkade5_noark5_test'):
+            if ctx.metadata.get('a24_repair_step') == self.definition.operation_id:
+                from app.repair_v027_a24 import verify_a200
+                try:
+                    ref = verify_a200(ctx.work_operations, str(ctx.metadata.get('job_id') or ''),
+                                      ctx.metadata.get('a24_repair_step'))
+                except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+                    return OperationResult(False, 'A24: ' + str(exc))
+                message = 'A200: verifisert valgt A150-reparasjonsrapport; ingen bred filsøking.'
+                ctx.progress(1.0, message)
+                return OperationResult(True, message, data={'found': 1, 'imported': 0,
+                    'skipped': 0, 'failed': 0, 'a24_repair_source': ref,
+                    'discovery_performed': False, 'arkade_noark_missing': False})
             if any((Path(ctx.work_operations) / 'external_evidence' / 'arkade5').glob('*/manifest.json')):
                 return OperationResult(False, 'A22: eksisterende Arkade Noark-import krever kildeavklaring.')
             message = 'A200: automatisk Noark-import utelatt etter teknisk feil i A150; PRONOM behandles separat.'

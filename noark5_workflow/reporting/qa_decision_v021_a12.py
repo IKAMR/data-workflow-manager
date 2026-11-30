@@ -147,8 +147,26 @@ def _find_depot(work: Path, supplied: str | None) -> tuple[Path, str]:
                 if p.is_file() and not p.is_symlink():
                     candidates.append(p)
         if len(candidates) != 1:
-            raise ReportInputError("Forventet nøyaktig én depotrapport (fant " + str(len(candidates)) + "); oppgi --depot-report")
-        path = candidates[0]
+            # A24: choose the explicitly recorded successful A250 from the
+            # aftercare plan, not an arbitrary newest directory. Old Work
+            # without a binding still requires explicit source selection.
+            chosen = None
+            if candidates and (work / "job.json").is_file():
+                owner = _json(_rel(work, "job.json"))
+                state = ((owner.get("job") or {}).get("operation_params") or {}).get("dwm_a15_aftercare") or {}
+                if state.get("a24_depot") or (state.get("source_operation") == "build_noark5_depot_report" and state.get("source_completed") is True):
+                    from app.repair_v027_a24 import selected_depot
+                    try:
+                        chosen = selected_depot(work)
+                    except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+                        raise ReportInputError("A24: " + str(exc)) from exc
+            if not chosen:
+                raise ReportInputError("Forventet nøyaktig én depotrapport (fant " + str(len(candidates)) + "); oppgi --depot-report")
+            path = _rel(work, chosen)
+            if path not in candidates:
+                raise ReportInputError("A24: valgt depotrapport er ikke en gyldig kandidat")
+        else:
+            path = candidates[0]
     rel = path.relative_to(work).as_posix()
     if path.name != "depot_validation_report.json" or "depot_validation" not in path.parts:
         raise ReportInputError("--depot-report må peke til original depot_validation_report.json")

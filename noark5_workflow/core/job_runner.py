@@ -144,6 +144,10 @@ class JobRunner:
                 log_cb=log_cb,
                 cancelled_cb=cancelled_cb,
             )
+            # Only an explicitly scoped A24 repair subjob may bypass the A22
+            # no-discovery guard. The persisted failure itself is NOT cleared.
+            if getattr(job, "_a24_repair_step", None) == operation_id:
+                ctx.metadata["a24_repair_step"] = operation_id
             operation = self._configure_operation_for_job(job, operation_id)
             self._sync_dias_output(job, operation_id, operation, log)
 
