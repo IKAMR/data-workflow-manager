@@ -38,13 +38,49 @@ pakke, ugyldig kontrollsum, ukjent referanse eller manglende tekst på valgt
 målform vises eksplisitt; ingen automatisk språkerstatning eller bruk av utkast.
 SHA-256-kontrollen dokumenterer integritet, ikke signert utgiverautentisitet.
 
+### Analyse, standardtekststatus og felles merknader
+
+I Analyse og PUID-oversikten viser kolonnen **Standardtekst** antall brukbare,
+godkjente tekster på valgt målform. Uten godkjent tekst betyr et kjent,
+versjonsrelevant katalogtreff uten brukbar tekst; det er ikke det samme som
+ukjent referanse, uavklart versjon eller manglende/ugyldig pakke. Bruk eget
+standardtekstfilter sammen med eksisterende kontrollstatus, søk og omfang.
+Analyse har i tillegg med/uten merknad (inkludert arvede og underordnede
+merknader); dette er ikke faglige vedtak. PUID-oversikten har med/uten faglig
+vurdering, uavhengig av standardtekst og formatregler. Kopiering fra filtrert
+PUID-utvalg følger som før de valgte og filtrerte gruppene.
+
+**Felles merknad** åpnes fra et delresultat med godkjent tekst. Velg én
+vurdering og merk eksplisitt mål (maks 50 per lagring). Bare faktiske,
+filtrerte delresultater av samme type eller PUID-grupper i valgt uttrekk kan
+velges. Samme vurderings-ID, vurderings-/språkrevisjon, målform, pakkerevisjon
+og tekst må være godkjent for hvert mål. Relaterte referanser eller identisk
+ordlyd er ikke tilstrekkelig. DWM kontrollerer pakken på nytt før lagring.
+Tilpass teksten, bekreft og lagre separate merknader med proveniens per mål.
+PUID-merknader gjelder hele uttrekket, også når kandidatlisten er avgrenset
+til en arkivdel. Analyse-merknader bruker det dokumenterte delresultatomfanget.
+Ingen status settes automatisk. En referansespesifikk standardtekst kan ikke
+lagres som en arvet merknad på hele hovedområdet.
+
+Lagringen bruker de eksisterende Work-registrene, ikke en ny vurderingsdatabase.
+Ved feil stoppes videre lagring, med liste over fullførte og ikke forsøkte mål.
+Dette er ikke en transaksjon på tvers av merknader; kontroller Work før ny
+lagring. PUID-lagring bevarer eksisterende indeksintegritetskontroll per mål.
+
+**Kunnskapskatalog** gir separate, skrivebeskyttede oppslag i alle datasett,
+inkludert tester, kontrollpunkter, verdisett og verdier. Bruk eksakt
+katalog-ID eller navn og velg dokumentert Noark-versjon ved behov. Katalogen
+er ikke en automatisk kobling til hver enkelt DWM-/Arkade-/KDRS-test eller et
+bevis på normativ dekning. **Oppdater DAKM** leser en ny pakke uten omkjøring;
+allerede lagrede merknader beholder sin opprinnelige tekst og proveniens.
+
 For DWM-integrasjonen er `app/dakm_consumer/` identisk med DAKM a5-kildecommit
 `bee02952432d45c209c1c1c4563350d918b5a733` (`dakm_consumer/__init__.py` og
 `dakm_consumer/contract.py`). Standardbibliotek; ingen Excel-/ODS-avhengighet
 i DWM. Pakkeformat: `bundle_schema_version=1`. Se
 [Consumer API](https://github.com/IKAMR/digital-archive-knowledge-base/blob/bee02952432d45c209c1c1c4563350d918b5a733/docs/CONSUMER-API.md).
-Ingen rapportgenerator, test-ID-visning eller fullstendig Noark-kravdekning
-innføres med denne integrasjonen. Avklar kildekodens og fagtekstenes
+Ingen rapportgenerator, automatisk resultatkobling til alle test-ID-er eller
+fullstendig Noark-kravdekning innføres med denne integrasjonen. Avklar kildekodens og fagtekstenes
 lisensvilkår før offentlig distribusjon.
 
 [← Teknisk dokumentasjon](../README.md)

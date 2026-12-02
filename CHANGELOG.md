@@ -3,11 +3,15 @@
 Endringslogg for Data Workflow Manager (DWM), tidligere Noark 5 Workflow Manager.
 Nyeste versjon først. Ordinære releaser beskriver samlede endringer siden forrige release; alpha-oppføringer beskriver utviklingstrinn.
 
-Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `cd77e5903` (a26), eksisterende [versjonshistorikk](docs/RELEASES.md) og levert a27-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
+Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `46c073280` (a27), eksisterende [versjonshistorikk](docs/RELEASES.md) og a28-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
+
+## v0.2.7-a28
+
+- Lagt til standardtekststatus og kombinerbare filtre i Analyse og PUID-oversikten, søkbar DAKM-katalog og eksplisitt gjenbruk av samme godkjente standardtekst som separate, sporbare merknader. Skilt standardtekst, merknad og faglig beslutning; ingen automatisk godkjenning.
 
 ## v0.2.7-a27
 
-- Integrert felles DAKM-kunnskapsbase med pakkevalidering, språkvalg, PUID- og metadataoppslag samt gjenbruk av standardtekster med revisjonsspor i faglige merknader. Levert delta; lokal fulltest og push ikke bekreftet.
+- Integrert felles DAKM-kunnskapsbase med pakkevalidering, språkvalg, PUID- og metadataoppslag samt gjenbruk av standardtekster med revisjonsspor i faglige merknader. Lokal `test.bat` bestått og commit `46c073280` verifisert.
 
 ## v0.2.7-a26
 
