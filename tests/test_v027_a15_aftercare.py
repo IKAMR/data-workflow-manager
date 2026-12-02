@@ -50,6 +50,7 @@ class FakeApi:
         self.work_snapshots = []
         self.fail_operation = None
         self.have_new_run = False
+        self.derived_runs = {}
 
     def _assert_idle(self):
         if self._running:
@@ -76,6 +77,8 @@ class FakeApi:
 
     def run_subjob(self, job_id, operation_id, **kwargs):
         self.calls.append(operation_id)
+        if operation_id != self.fail_operation:
+            self.derived_runs.setdefault(operation_id, {})[f'20261202T120000Z-{len(self.calls):08x}'] = 'finished'
         return operation_id != self.fail_operation
 
 
@@ -89,6 +92,7 @@ class A15AftercareTests(unittest.TestCase):
         self.a14_calls = []
         self.link_calls = []
         self.preflight_calls = []
+        self.depot_pin = {'run_id': 'test-a250', 'relative': 'test-depot-report.json'}
         self.patches = (
             patch('app.aftercare_v027_a15._preflight', side_effect=self._preflight),
             patch('app.aftercare_v027_a15._runs', side_effect=self._runs),
@@ -97,6 +101,9 @@ class A15AftercareTests(unittest.TestCase):
                   return_value=SimpleNamespace(evidence_run_id='20261126T100000Z-1122334455')),
             patch('app.aftercare_v027_a15.verify_siegfried_link', side_effect=self._linked),
             patch('app.aftercare_v027_a15.reconcile_supplemental_audit', return_value=True),
+            patch('app.depot_binding_v027_a36.make_binding', return_value=self.depot_pin),
+            patch('app.depot_binding_v027_a36.ensure_binding', return_value=self.depot_pin),
+            patch('app.depot_binding_v027_a36.verify_draft', return_value={'draft_sha256': 'test-draft'}),
         )
         for mocked in self.patches:
             mocked.start()
@@ -108,7 +115,7 @@ class A15AftercareTests(unittest.TestCase):
     def _runs(self, work, job_id, operation):
         if operation == SIEGFRIED and self.api.have_new_run:
             return {'20261126T100000Z-12345678': 'finished'}
-        return {}
+        return dict(self.api.derived_runs.get(operation, {}))
 
     def _extra(self, api, job_id, operation, **kwargs):
         self.a14_calls.append(operation)
@@ -214,6 +221,39 @@ class A15AftercareTests(unittest.TestCase):
             return original_save()
         self.api.save_job_list = check_save
         self.assertTrue(execute_aftercare(self.api, 'JOB-001', SIEGFRIED))
+
+    def test_a36_migrates_a35_and_resumes_only_a260(self):
+        self.api.fail_operation = DOWNSTREAM[-1]
+        self.assertFalse(execute_aftercare(self.api, 'JOB-001', SIEGFRIED))
+        record = read_aftercare(self.api.job)
+        self.assertEqual(record['done'], list(DOWNSTREAM[:-1]))
+        self.assertEqual(record['pending'], [DOWNSTREAM[-1]])
+        # Simulate an a35 checkpoint: no stored A250 pin or A240 ID yet.
+        record.pop('a36_depot', None)
+        record.pop('a36_view_run_id', None)
+        self.api.job.set_operation_params(STATE_KEY, record)
+        self.api.fail_operation = None
+        self.api.calls.clear()
+        with patch('app.depot_binding_v027_a36.ensure_binding', return_value=self.depot_pin) as bind:
+            self.assertTrue(execute_aftercare(self.api, 'JOB-001', SIEGFRIED, resume=True))
+            self.assertEqual(bind.call_count, 2)
+        self.assertEqual(self.a14_calls, [SIEGFRIED])
+        self.assertEqual([x for x in self.api.calls if x in DOWNSTREAM], [DOWNSTREAM[-1]])
+        current = read_aftercare(self.api.job)
+        self.assertEqual(current['a36_depot'], self.depot_pin)
+        self.assertEqual(current['status'], 'current')
+        self.assertEqual(current['pending'], [])
+        self.assertEqual(self.api.job.next_operation_index, 13)
+
+    def test_a36_bad_a250_pin_stops_before_a260(self):
+        self.api.fail_operation = DOWNSTREAM[-1]
+        self.assertFalse(execute_aftercare(self.api, 'JOB-001', SIEGFRIED))
+        self.api.calls.clear()
+        self.api.fail_operation = None
+        with patch('app.depot_binding_v027_a36.ensure_binding', side_effect=ValueError('A250 endret')):
+            self.assertFalse(execute_aftercare(self.api, 'JOB-001', SIEGFRIED, resume=True))
+        self.assertEqual([x for x in self.api.calls if x in DOWNSTREAM], [])
+        self.assertEqual(read_aftercare(self.api.job)['pending'], [DOWNSTREAM[-1]])
 
     def test_unregistered_supplement_is_rejected_without_mutation(self):
         self.api.job.operation_params.pop(EXTRA_KEY, None)

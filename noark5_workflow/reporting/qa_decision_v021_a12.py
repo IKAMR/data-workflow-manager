@@ -138,6 +138,18 @@ def _find_depot(work: Path, supplied: str | None) -> tuple[Path, str]:
     if supplied:
         path = _rel(work, supplied)
     else:
+        # A36: a persisted ordinary aftercare binding is authoritative even
+        # with a single report. Never fall back after a binding fails.
+        if (work / "job.json").is_file():
+            owner = _json(_rel(work, "job.json"))
+            state = ((owner.get("job") or {}).get("operation_params") or {}).get("dwm_a15_aftercare") or {}
+            if isinstance(state, dict) and "a36_depot" in state:
+                from app.depot_binding_v027_a36 import selected_depot
+                try:
+                    chosen = selected_depot(work, state)
+                    return _find_depot(work, chosen)
+                except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+                    raise ReportInputError("A36: " + str(exc)) from exc
         if not root.is_dir() or root.is_symlink():
             raise ReportInputError("Ingen depotrapport i valgt Work; bruk --depot-report")
         candidates = []

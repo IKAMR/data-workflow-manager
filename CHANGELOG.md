@@ -3,7 +3,13 @@
 Endringslogg for Data Workflow Manager (DWM), tidligere Noark 5 Workflow Manager.
 Nyeste versjon først. Ordinære releaser beskriver samlede endringer siden forrige release; alpha-oppføringer beskriver utviklingstrinn.
 
-Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `ca7110f37b` (a34), eksisterende [versjonshistorikk](docs/RELEASES.md) og a35-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
+Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `35990f76e` (a35), eksisterende [versjonshistorikk](docs/RELEASES.md) og a36-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
+
+## v0.2.7-a36
+
+- Binder A250 til A260 med verifisert deljobb-ID, varig jobb-/Source-identitet, råresultat, A240-presentasjon og SHA-256. Ved gjenopptakelse av a35-etterkontroll velges bare en entydig vellykket A250 fra samme kjede. Historiske rapporter og eksplisitt rapportvalg beholdes; ingen valg basert på filtid.
+- Lagrer rapportbindingen i Work før A260, verifiserer nytt KS-utkast og eksportmanifest og lar A260 fortsette alene. Historiske KS-utkast, merknader og beslutninger beholdes i eksisterende kildebundne registre.
+- Samordner status i Enkel/Avansert, jobbliste, arbeidsflyt og Kjøredetaljer; skiller historisk 100 % fra gjenstående etterkontroll, dokumentomfang og tekniske feil. Synlige handlinger for etterkontroll i begge modi.
 
 ## v0.2.7-a35
 

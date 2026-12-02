@@ -234,6 +234,13 @@ class LiveStatusPanels:
                 row = tree.topLevelItem(index)
                 if row is not None and row.text(2) != status:
                     row.setText(2, status)
+        if getattr(window, '_a35_ready', False):
+            from app.run_protection_v027_a35 import operation_tone
+            from gui_qt.aftercare_status_v027_a36 import paint_item
+            for index, (_, _, status, _) in enumerate(rows):
+                row = tree.topLevelItem(index)
+                if row is not None:
+                    paint_item(tree, row, 2, operation_tone(status))
 
     def attach_run_view(self, viewer):
         # Called after the existing plan/outer-splitter installer. The older

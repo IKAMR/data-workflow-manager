@@ -20,6 +20,7 @@ from app.additional_subjobs_v027_a14 import (
 )
 from app.run_log_history_v018_a8 import RunLogStore
 from app.workflow_dependencies_v022_a7 import BY_ID, BY_NUMBER, dependency_label
+from app import depot_binding_v027_a36 as a36
 
 STATE_KEY = 'dwm_a15_aftercare'
 PROCESSING = frozenset(oid for oid, spec in BY_ID.items() if spec.phase == 'processing')
@@ -341,6 +342,9 @@ def execute_aftercare(api, job_id: str, changed_id: str, *,
             record['source_completed'] = True
             record['status'] = 'pending'
             _store(api, job_id, record, message='Teknisk deljobb fullfort')
+            if changed_id == a36.A250:
+                record[a36.PIN] = a36.make_binding(work, record, run_id=record['source_run_id'])
+                _store(api, job_id, record, message='Verifisert A250-rapport')
             if progress:
                 progress(changed_id, True, 'Teknisk resultat er lagret')
         if changed_id == SIEGFRIED:
@@ -359,6 +363,10 @@ def execute_aftercare(api, job_id: str, changed_id: str, *,
             oid = record['pending'][0]
             if cancelled and cancelled():
                 raise DwmApiError('Stoppet; etterbehandling kan fortsettes senere.')
+            if oid == a36.A260 and (a36.A250 in record['done'] or changed_id == a36.A250):
+                record[a36.PIN] = a36.ensure_binding(work, record)
+                _store(api, job_id, record, message='Verifisert rapportgrunnlag for A260')
+            before_derived = _runs(work, job_id, oid) if oid in (a36.A240, a36.A250) else {}
             _preflight(api, job_id, oid, approved)
             record['status'] = 'running'
             _store(api, job_id, record, message='Starter ' + dependency_label(oid))
@@ -374,6 +382,18 @@ def execute_aftercare(api, job_id: str, changed_id: str, *,
             if oid == 'audit_noark5_evidence' and changed_id == SIEGFRIED:
                 reconcile_supplemental_audit(work, changed_id,
                                              record['source_run_id'])
+            if oid in (a36.A240, a36.A250):
+                new = [rid for rid, status in _runs(work, job_id, oid).items()
+                       if rid not in before_derived and status == 'finished']
+                if len(new) != 1:
+                    raise DwmApiError('Mangler entydig ny kjorelogg: ' + dependency_label(oid))
+                if oid == a36.A240:
+                    record['a36_view_run_id'] = new[0]
+                else:
+                    record[a36.PIN] = a36.make_binding(work, record, run_id=new[0])
+            if oid == a36.A260 and record.get(a36.PIN):
+                pin = a36.ensure_binding(work, record)
+                record['a36_draft'] = a36.verify_draft(work, pin)
             record['pending'].pop(0)
             if oid not in record['done']:
                 record['done'].append(oid)

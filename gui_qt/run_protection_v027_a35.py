@@ -111,6 +111,9 @@ def install(window):
         row.addWidget(window._a35_lock_button)
         row.addWidget(window._a35_aftercare_button)
         group.layout().addLayout(row)
+        window._a36_basic_status = QLabel('', group)
+        window._a36_basic_status.setWordWrap(True)
+        group.layout().insertWidget(0, window._a36_basic_status)
     anchor = getattr(window, 'progress_label', None)
     if anchor is not None and anchor.parentWidget() is not None:
         parent = anchor.parentWidget()
@@ -120,6 +123,14 @@ def install(window):
             label.setWordWrap(True)
             layout.insertWidget(layout.indexOf(anchor) + 1, label)
             window._a35_advanced_status = label
+            row = QHBoxLayout()
+            window._a36_advanced_lock = QPushButton('Lås opp kjøregrunnlag…', parent)
+            window._a36_advanced_lock.clicked.connect(lambda: _toggle(window))
+            window._a36_advanced_aftercare = QPushButton('Fullfør gjenstående etterkontroll…', parent)
+            window._a36_advanced_aftercare.clicked.connect(lambda: _aftercare(window))
+            row.addWidget(window._a36_advanced_lock)
+            row.addWidget(window._a36_advanced_aftercare)
+            layout.insertLayout(layout.indexOf(label) + 1, row)
     refresh(window)
 
 
@@ -173,15 +184,18 @@ def refresh(window):
         if control is not None:
             control.setText(text)
             control.setVisible(bool(text))
-    for name in ('_a35_lock_button', '_a35_lock_action'):
+    for name in ('_a35_lock_button', '_a35_lock_action', '_a36_advanced_lock'):
         control = getattr(window, name, None)
         if control is not None:
             control.setVisible(completed_job(job))
             control.setEnabled(completed_job(job) and not busy)
             control.setText('Lås opp kjøregrunnlag…' if locked else 'Lås kjøregrunnlag')
-    for name in ('_a35_aftercare_button', '_a35_aftercare_action'):
+    for name in ('_a35_aftercare_button', '_a35_aftercare_action', '_a36_advanced_aftercare'):
         control = getattr(window, name, None)
         if control is not None:
             available = job is not None and bool(pending_operation(job))
             control.setVisible(available)
             control.setEnabled(available and not busy)
+
+    from gui_qt.aftercare_status_v027_a36 import refresh as refresh_aftercare_status
+    refresh_aftercare_status(window, job)

@@ -125,6 +125,9 @@ def _row(view, job=None, *, read_error: str = '') -> AftercareRow:
         updated = str(raw.get('updated_at_utc') or '')
         error = str(raw.get('error') or '')
         technical = 'Fullført (registrert i Work)' if raw.get('source_completed') is True else 'Ikke fullført'
+        if source == 'siegfried_pronom_identification' and raw.get('source_completed') is True:
+            technical = ('Fullført – dokumentomfang verifisert' if raw.get('evidence_run_id')
+                         else 'Historisk fullført – dokumentomfang ikke verifisert')
         if any(value is None for value in (done_ids, pending_ids, deferred_ids, unconfigured_ids)):
             status, label = 'invalid', 'Ugyldige deljobblister – undersøk Work'
         else:
