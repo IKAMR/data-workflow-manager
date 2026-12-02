@@ -195,3 +195,43 @@ I **Analyse → Samlet faglig status…** eller **Kvalitetssikring og godkjennin
 Manglende eller dupliserte system-ID-er gir ukjente arkivdeltall. Funn uten sikker arkivdel samles i egen rad og beholdes i uttrekkstotalen. Ingen fordeling etter navn, radnummer eller antatt XML-kontekst. Faglige poster med sperret grunnlag kan inspiseres, men teller ikke som verifisert faglig dekning. Uleselig eller motstridende hovedgrunnlag gir uttrykkelig utilgjengelig status, aldri null som erstatning. Oppdatering kontrollerer alle leste kildehasher og KS-/sjekklisterevisjoner på nytt; gamle tall fjernes ved feil.
 
 Oversikten er intern og skrivebeskyttet. Den endrer verken Source, kontrollresultater, merknadsregistre eller mottakervalg. Innlasting skjer i egen Qt-arbeider; store eksisterende evidensfiler kan kreve tid til hashkontroll. Lukk og oppdater den opprinnelige Analyse/KS-visningen hvis rapport eller indeks er erstattet. Statusoversikten sendes ikke automatisk til arkivskaper.
+
+
+## Flerjobb-analyse og sammenligning
+
+Åpne **Rapport → Flerjobb-analyse…** eller **Analyse → Flerjobb-analyse…**.
+Velg 2–50 jobber i gjeldende jobbliste, eventuelt én eksakt originalrapport
+per jobb, og trykk **Sammenlign / oppdater**. Automatisk rapportvalg følger
+A12/A24 (entydig original eller eksplisitt valgt A250), ikke nyeste mappenavn.
+Sammenligning krever samsvar mellom jobblistens job_uid, Work/job.json og
+originalrapportens jobbmanifest. Like arkivdelnavn/system-ID-er i ulike
+uttrekk slås aldri sammen. Duplisert jobbidentitet eller Work blokkeres.
+
+Fanene viser lagrede strukturtall, arkivdeler, A33-faglig status, separate
+periode-/datoserier, metadatakontroller per Noark-versjon og dokumentfilantall
+per PUID. Metadataavvik med samme ID i forskjellige versjoner er separate
+rader. Ingen sum eller vurderingsprosent på tvers av jobber. – betyr ukjent
+eller ikke sammenlignbart; 0 i PUID-matrisen betyr at den aktuelle gruppen
+ikke finnes i et komplett verifisert dokumentinventar. Søk, sorter og kopier
+den viste siden til utklippstavlen. Endring i utvalg fjerner gamle tall.
+
+Faglig status gjenbruker A33; A12-indeksen kan bygges fra lagret Work. Den
+utleder ikke vedtak eller kopierer private merknadstekster til sammenligningen.
+Filformater leses sekvensielt fra siste fullførte Siegfried-manifest og
+råfil/inventar i Work, med A6-klassifisering, A29-dokumentomfang og
+SHA-256-/antallsavstemming. En privat midlertidig SQLite-tabell sikrer unike
+filstier uten et stort permanent register. Ingen dokumentbytes leses, og
+Source kan være frakoblet. Lagret Source-sti må kunne sammenholdes direkte
+med Work-jobbens kildefelt; flyttede eller tvetydige stier gir ukjent status.
+Nyere historiske kjøringer uten sikkert DOKUMENT/DOKUMENTER-omfang erstattes
+ikke stilletiende av eldre kjøringer. PUID-sammenligning viser siste
+fullførte dokumentinventar, som kan ha annen kjøretid enn valgt depotrapport;
+versjon/signatur, run-ID og hasher vises i Kilder og begrensninger.
+
+Store rapporter (over 64 MiB), svært store kontrollfiler og ufullstendig eller
+motstridende evidens kan ikke leses i denne visningen. Innlasting skjer jobb
+for jobb i en Qt-arbeider; velg bort KS eller filformater for en raskere
+strukturvisning. Hver jobb er et separat tidspunkt, ikke en transaksjon på
+tvers av Work-områder. Delvis tilgjengelige jobber beholder uavhengig,
+verifiserbart grunnlag. Ingen nye Noark-/Arkade-/Siegfried-kontroller,
+merknader, depotbeslutninger eller formelle samlerapporter opprettes.
