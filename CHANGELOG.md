@@ -1,0 +1,1182 @@
+# Changelog
+
+Endringslogg for Data Workflow Manager (DWM), tidligere Noark 5 Workflow Manager.
+Nyeste versjon først. Ordinære releaser beskriver samlede endringer siden forrige release; alpha-oppføringer beskriver utviklingstrinn.
+
+Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `cd77e5903` (a26), eksisterende [versjonshistorikk](docs/RELEASES.md) og levert a27-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
+
+## v0.2.7-a27
+
+- Integrert felles DAKM-kunnskapsbase med pakkevalidering, språkvalg, PUID- og metadataoppslag samt gjenbruk av standardtekster med revisjonsspor i faglige merknader. Levert delta; lokal fulltest og push ikke bekreftet.
+
+## v0.2.7-a26
+
+- Samlet etterbehandlingsstatus på tvers av jobber og rettet synkronisering av aktiv jobb i Enkel modus; tilrettelegging for DAKM.
+
+## v0.2.7-a25
+
+- Tydeligere kjøretidsmålere, aktivitetsfarger og responsiv layout i seks kjørevisninger.
+
+## v0.2.7-a24
+
+- Verifisert A150-reparasjon, gjenbruk av evidens, fortsettelse av avhengige deljobber og oppdatering av depot- og KS-rapporter.
+
+## v0.2.7-a23
+
+- Samordnet løpende kjørestatus, tidsmålere, fremdrift og navigasjon til kjørelogg.
+
+## v0.2.7-a22
+
+- Håndtering av ikke-blokkerende Arkade-feil, delvis evidens og status Fullført med avvik.
+
+## v0.2.7-a21
+
+- Rettet PRONOM-evidens, delvis evidens og KS-koblinger på tvers av kjøringer.
+
+## v0.2.7-a19
+
+- Rettet gjenopptakelse av avbrutte jobber og gjenbruk av fullførte PRONOM-resultater.
+
+## v0.2.7-a18
+
+- Rettet F06 XPath-strømming og valg av aktiv kjørelogg fra Kjøredetaljer.
+
+## v0.2.7-a17
+
+- Strømmende XPath-behandling for store uttrekk og forbedret feilhåndtering.
+
+## v0.2.7-a16
+
+- Rettet A190 XPath-regresjon, feildiagnostikk og synlig delingslinje.
+
+## v0.2.7-a15
+
+- Automatisk etterbehandling og forenklet GUI.
+
+## v0.2.7-a14
+
+- Tilleggskjøring av deljobber og felles kjøreprofiler.
+
+## v0.2.7-a13
+
+- Fleruttrekkssøk, batch-import og jobblistelagring.
+
+## v0.2.7-a12
+
+- Flerjobb-import og strømmende U1-opptelling; dokumentert arkitekturvalg for Analyse, innsyn og SQLite/JSON.
+
+## v0.2.7-a10
+
+- Sikker kopipublisering ved Siegfried-sluttføring med WinError 5.
+
+## v0.2.7-a9
+
+- Formatvurdering per PUID og kompakt MIN/MAX-visning.
+
+## v0.2.7-a8
+
+- Sorterbare PUID-kolonner, lagret outputmappe og kopieringsvalg.
+
+## v0.2.7-a7
+
+- PUID-gruppering, MIME-kategorier, filnivå, Noark-navigasjon og kopihistorikk.
+
+## v0.2.7-a6
+
+- Noark-kontrollnivåer, filformatvurdering, PUID-filtrering og sikker dokumentkopiering.
+
+## v0.2.7-a5
+
+- Kildeverifisert objektnavigasjon fra arkiv til journalpost og korrigert kildeidentitet.
+
+## v0.2.7-a4
+
+- Kommentarer på flere analysenivåer, sporbar lagring, markører og filtrering.
+
+## v0.2.7-a3
+
+- Analyse med justerbare paneler, felles filtrering og årsdiagrammer.
+
+## v0.2.7-a2
+
+- Analyse med arkivdel- og årsnavigasjon, struktur, metadata og filformater.
+
+## v0.2.7-a1
+
+- Depotkontroll med evidens- og avviksstatus.
+
+## v0.2.6
+
+- Rettet A230-evidens, forbedret filformatvurdering, dokumentasjonsstruktur og releasekontroller.
+
+## v0.2.6-a3
+
+- Verifisert gjenkobling av Arkade PRONOM-evidens, trygg fortsettelse og feildiagnostikk.
+
+## v0.2.6-a2
+
+- Rettet oppstartskobling for Filformatvurdering i Qt.
+
+## v0.2.6-a1
+
+- Omorganisert dokumentasjon og innført varige dokumentasjons- og releasekontroller.
+
+## v0.2.5
+
+- Strømmelesing for A170/A180, modusbytte under kjøring, samlet flerjobbfortsettelse og stabilisert GUI-oppstart.
+
+## v0.2.5-a3
+
+- Samlet fortsettelse av avbrutte og klare jobber i begge moduser.
+
+## v0.2.5-a2
+
+- Integrert A170/A180-rettelser, utvidet arkivdelmetadata og korrigert gjenopptakelse.
+
+## v0.2.5-a1
+
+- Rettet A170 for store uttrekk og modusbytte under kjøring.
+
+## v0.2.4
+
+- Robust flerjobbkjøring, fortsett/nullstill, GUI-forbedringer og automatisk verktøyoppsett; anonymisert releasebeskrivelser.
+
+## v0.2.4-a5
+
+- Automatisk søk, versjonskontroll og lagring av Arkade 5 og Siegfried i Setup.
+
+## v0.2.4-a4
+
+- Automatisk paneltilpasning, lesbare kolonner og vedvarende vindus- og tabelljusteringer i Kjøredetaljer.
+
+## v0.2.4-a3
+
+- Rettet Qt-nedtrekksplassering og autosave-status.
+
+## v0.2.4-a2-a170
+
+- Migrert A170/A180 til Legacy, utvidet arkivdelmetadata og rettet XPath-analyse.
+
+## v0.2.4-a2
+
+- Fortsett og nullstill jobb fra deljobb og kontrollpunkt uten tap av tidligere resultater.
+
+## v0.2.4-a1
+
+- Robust Siegfried JSON-feilhåndtering, gjenopptakelse og synkronisert flerjobbvisning.
+
+## v0.2.3
+
+- Komplett kildebundet Veiledet KS, avleveringskontroller, XML-evidens og skalerbar rapportering.
+
+## v0.2.3-a19
+
+- XML-hierarki, kildeverifisering og presise forekomstankre i Veiledet KS.
+
+## v0.2.3-a18
+
+- Avstemt DWM- og Arkade-kontrollstatus, sikret store rapporter og rettet Windows-stier.
+
+## v0.2.3-a17
+
+- Strømlesing av depotrapporter med SHA-256-kontroll.
+
+## v0.2.3-a16
+
+- Strømlesing av XPath-masterfiler og kildeavstemming mot KDRS Query og Noark.
+
+## v0.2.3-a15
+
+- Fjernet kapasitetsgrenser for KS-funn og PRONOM-statistikk; rettet A260-eksport.
+
+## v0.2.3-a14
+
+- Fjernet 2 000-grensen for KS-vurderingshendelser og innført strømlesing.
+
+## v0.2.3-a13
+
+- Strømmet KS- og depotrapportering, sideinndelt HTML og SHA-256-manifest.
+
+## v0.2.3-a12
+
+- Sidevis Veiledet KS med søk, filtrering, SQLite-indeks og individuelle vurderinger.
+
+## v0.2.3-a11
+
+- Integrert individuelle avleveringsfunn i KS og A260 uten dobbelttelling.
+
+## v0.2.3-a10
+
+- Utvidet M051–M054-avleveringskontroller til Noark 5 v3.1, 4.0 og 5.0.
+
+## v0.2.3-a9
+
+- Kildebaserte M051–M054-kontroller for Noark 5.0 med XSD- og XML-sporbarhet.
+
+## v0.2.3-a8
+
+- Kildebundet SQLite-indeksering og sidevis lesing av store Arkade-funn.
+
+## v0.2.3-a7
+
+- Fjernet hardkodede Arkade-importgrenser og rettet Siegfried-formatgjenkjenning.
+
+## v0.2.3-a6
+
+- Rettet A260 for store Arkade-resultater med strømlesing og sporbar eksport.
+
+## v0.2.3-a4
+
+- Lineær KS-gjennomgang, M-feltkoblinger, flerjobblagring og integrerte A220-storfilrettelser.
+
+## v0.2.3-a3
+
+- Arkade-inspeksjon med standardverdier, avleveringskrav og kildebasert periodekontroll.
+
+## v0.2.3-a2
+
+- Arkade-inspeksjon med M-felt, observerte verdier, XPath og kildehenvisninger.
+
+## v0.2.3-a1
+
+- Inspeksjon av Arkade-funn med XML-forekomster, linjenummer, system-ID og XPath i Enkel modus.
+
+## v0.2.2
+
+- Avhengighetsstyrt arbeidsflyt, kjøreprofiler, KS-vurderinger og rapportering.
+
+## v0.2.2-a12
+
+- KS-arbeidsflate med testfiltrering, faglige vurderinger og evidensbasert eksport.
+
+## v0.2.2-a11
+
+- Automatisk paneltilpasning og lagret arbeidsflate i Avansert modus.
+
+## v0.2.2-a10
+
+- Forbedret kjøreprofiler, batchstart, Qt-oppstart og flerskjermsgeometri.
+
+## v0.2.2-a9
+
+- Samlet kjøreprofiler, deljobrekkefølge og etterbehandling i Setup.
+
+## v0.2.2-a8
+
+- Tre kjøreprofiler, uavhengige Arkade-valg og automatisk evidensbehandling.
+
+## v0.2.2-a7
+
+- Deljobbavhengigheter, evidensbehandling og KS-grunnlag.
+
+## v0.2.2-a6
+
+- Brukerbestemt rekkefølge på deljobber.
+
+## v0.2.2-a5
+
+- Parallell Siegfried-kjøring med konfigurerbart prosessantall og gjenopptakelse.
+
+## v0.2.2-a4
+
+- Fjernet Siegfried-grensen på 250 000 filer; strømmende batch og kontrollpunkter.
+
+## v0.2.2-a3
+
+- Avviksregister, vurderinger og KS-/godkjenningsrapporter med gjenbruk av Work.
+
+## v0.2.2-a2
+
+- Stabilisert Qt-oppstart og gjenåpning av flerjobbkontroller.
+
+## v0.2.2-a1
+
+- Samordnet flerjobblagring i Enkel og Avansert modus og oppstartsdiagnostikk.
+
+## v0.2.1
+
+- Kildebasert krav- og XPath-kartlegging, KDRS-kontroll, faglig avvikshåndtering, KS-/depotrapporter og DIAS/METS-metadata.
+
+## v0.2.1-a16
+
+- DIAS/METS-metadatahåndtering, kildevisning og direkte vurderingsknapper.
+
+## v0.2.1-a15
+
+- Depotsjekkliste med 49 kontrollpunkter, METS-kildevisning og rapportintegrasjon.
+
+## v0.2.1-a14
+
+- Avviksforklaringer, XML-kildehenvisninger og DIAS/METS-sporbarhet.
+
+## v0.2.1-a13
+
+- Integrert faglig funnvurdering og KS-/depotrapporter med Full-rapport.
+
+## v0.2.1-a12
+
+- KS- og godkjenningsrapporter med felles evidensgrunnlag.
+
+## v0.2.1-a11
+
+- KDRS Query Standard/U1/U2-import, XPath-sammenligning og avviksrapporter.
+
+## v0.2.1-a10
+
+- Krav–kontroll-matrise med XPath/XSD-koblinger og kilde-QA.
+
+## v0.2.1-a9
+
+- DOCX-basert kravregister, Word-nummerering og filtrerbar kilde-QA.
+
+## v0.2.1-a8
+
+- Kravkartlegging, KDRS-kontroll og XSD-validering.
+
+## v0.2.1-a7
+
+- Kildebasert kravmatrise for v3.1, 4.0 og 5.0 med XSD-integritetskontroll.
+
+## v0.2.1-a6
+
+- Semantisk verdiregister med stabile menings-ID-er og språkvarianter.
+
+## v0.2.1-a5
+
+- XSD-variantanalyse, diagnostisk validering og verdi-QA.
+
+## v0.2.1-a4
+
+- Metadata- og kravregister med XPath-koblinger og GUI-visning.
+
+## v0.2.1-a3
+
+- XPath-kartlegging, KDRS-regresjonskontroll og versjonsspesifikk XSD-analyse.
+
+## v0.2.0
+
+- Felles Qt-rammeverk for depotets produksjonslinje, arbeidsprofiler, kontroll og faglig vurdering.
+
+## v0.2.0-a6
+
+- Grupperte resultatfaner, lesbar evidens og responsiv panelvisning.
+
+## v0.2.0-a5
+
+- Felles produksjonsstatus, jobbfremdrift og hendelseshistorikk.
+
+## v0.2.0-a4
+
+- Rapportering, faglig depotvurdering og bevaringsoversikt i Qt.
+
+## v0.2.0-a3
+
+- Qt-Ingest med mottak, uttrekk og antivirusarbeidsflate.
+
+## v0.2.0-a2
+
+- Åtte arbeidsområder, profilbasert navigasjon og modenhetsfilter.
+
+## v0.2.0-a1
+
+- Nytt GUI-skall med startside, arbeidsprofiler og fast modusnavigasjon.
+
+## v0.1.15
+
+- Kanonisk resultatmodell, samlet evidens, KS-/godkjenningsrapporter og DIAS AIP-kobling.
+
+## v0.1.15-a16
+
+- OAIS-/DIAS-forankret produksjonslinje og skrivebeskyttet AIP-koblingskontroll.
+
+## v0.1.15-a15
+
+- Pakkekandidat med evidensfiler, rapporter og SHA-256-manifest.
+
+## v0.1.15-a14
+
+- Ferdigstillings- og beslutningsrapport med kontrollstatus og KS-referanser.
+
+## v0.1.15-a13
+
+- KS-rapport med proveniens, arkivdelinnhold, Arkade-avvik og PRONOM-statistikk.
+
+## v0.1.15-a12
+
+- Sporbar KS-rapport for arkivskapers gjennomgang.
+
+## v0.1.15-a11
+
+- Samlet dekningsmatrise for DWM og Arkade.
+
+## v0.1.15-a10
+
+- Arkade Noark og PRONOM i samlet ekstern resultatanalyse.
+
+## v0.1.15-a9
+
+- Dynamisk GUI-layout med justerbar midtdeler.
+
+## v0.1.15-a8
+
+- Kontrollutfall og KS-grunnlag adskilt fra faglig verifikasjon og aksept.
+
+## v0.1.15-a7
+
+- Versjonert kontrollplanutkast og korrigert menyplassering.
+
+## v0.1.15-a6
+
+- Justerbar resultatvisning og evidensdekning.
+
+## v0.1.15-a5
+
+- Evidenskobling, ekstern filoppdagelse og Siegfried JSON-støtte.
+
+## v0.1.15-a4
+
+- Faglige vurderinger og ekstern evidens koblet til kanonisk modell.
+
+## v0.1.15-a3
+
+- Kanoniske resultatdata i GUI med kildevalg og resultatindeks.
+
+## v0.1.15-a2
+
+- Automatisk oppdagelse av Work-resultater og kontrollert kildeutvalg.
+
+## v0.1.15-a1
+
+- Kanonisk Noark-resultatmodell med JSON Schema og sporbarhet.
+
+## v0.1.14
+
+- XML-evidens, XSD-versjonering, standardverdier, lokal erfaringsbase og trygg jobbgjenoppretting.
+
+## v0.1.14-a8
+
+- XML-kildekontekst og gjenoppretting av jobblister på frakoblede disker.
+
+## v0.1.14-a7
+
+- Noark XML-evidens, XSD-versjonering og lokale erfaringsvurderinger.
+
+## v0.1.14-a1
+
+- Flerskjermplassering, lagrede vindusstørrelser og konsollvarsling.
+
+## v0.1.13
+
+- Enkel modus med DIAS-metadata, årsfordeling, Work-håndtering og kontrollkjøring.
+
+## v0.1.13-a3
+
+- Dra-og-slipp, trygg Work-håndtering, valgfri jobbliste og automatisk resultatvisning.
+
+## v0.1.13-a2
+
+- Trinnvis Enkel modus, redigerbar LABEL og fullstendige filstier.
+
+## v0.1.13-a1
+
+- Delvise årstotaler, diagrammer, testrekkefølge og kontrollfiltrering.
+
+## v0.1.12
+
+- Rettet Setup-lagring for Arkade 5 CLI og Siegfried.
+
+## v0.1.11
+
+- Enkel modus, valgfrie kontroller, selvstendig Siegfried og utvidet kjørestatus.
+
+## v0.1.11-a3
+
+- Siegfried-integrasjon, fire valgfrie kontroller, kjørestatus og logger.
+
+## v0.1.11-a2
+
+- Kontrollprofiler, Arkade CLI, PRONOM-import og formatvurdering.
+
+## v0.1.11-a1
+
+- Enkel modus med Source, Work, standardkontroll og resultatvisninger.
+
+## v0.1.10
+
+- Forenklet Setup, lagringsprofiler, fargetemaer og lesbar resultatevidens.
+
+## v0.1.10-a5
+
+- Lesbar evidens, Arkade-tester og fleksibel resultatlayout.
+
+## v0.1.10-a4
+
+- Videreutviklet filformatkontroll og PRONOM-visning.
+
+## v0.1.10-a3
+
+- Fargetemaer, egne farger og fleksibel popup-plassering.
+
+## v0.1.10-a2
+
+- Tydeligere mappevalg, visuelle lagringsprofiler og trygg standardprofil.
+
+## v0.1.9
+
+- Resultatvisning, depotvurdering og portabel håndtering av jobblister og lagringsstier.
+
+## v0.1.9-a4
+
+- Relative stier og kontrollert omkobling av Source, Work og AIP.
+
+## v0.1.9-a3
+
+- Jobboversikt med Work-status og trygg omkobling av flyttede uttrekk.
+
+## v0.1.9-a2
+
+- Depotvurdering per uttrekk og arkivdel med evidens og historikk.
+
+## v0.1.9-a1
+
+- Utvidet resultatvisning, Arkade-dekning og evidensoversikt.
+
+## v0.1.8
+
+- Fleksibelt GUI, selvstendige jobber i Work, kjørehistorikk og rapportering.
+
+## v0.1.8-a14
+
+- Rapportmappevalg og lagring av sist brukte mapper.
+
+## v0.1.8-a13
+
+- Videreutviklet Noark 5-arbeidsflyt og resultatvisninger.
+
+## v0.1.8-a12
+
+- Resultatvisninger, samlerapportering og Qt-arbeidsflate.
+
+## v0.1.8-a11
+
+- Varig kjøreløp per deljobb med logger og resultater.
+
+## v0.1.8-a10
+
+- Selvstendige Work-jobber med identitet, historikk og gjenoppretting.
+
+## v0.1.8-a9
+
+- Selektiv deljobbkjøring, logghistorikk og fleksible loggvinduer.
+
+## v0.1.8-a8
+
+- Varig kjørelogg, historisk status og Work-klargjøring.
+
+## v0.1.8-a7
+
+- Setup, Arkade-kontroll og Work-klargjøring.
+
+## v0.1.8-a5
+
+- Rettet oppstart av opprinnelig CustomTkinter-GUI.
+
+## v0.1.8-a4
+
+- Nytt PySide6-GUI med fleksibel arbeidsflate og jobbliste.
+
+## v0.1.7
+
+- Depotrapportering, periodevurdering, kildeavstemming, DIAS-metadata og mottak.
+
+## v0.1.7-a20
+
+- Felles rapporttjeneste, kildeevidens og gjenfinning av DWM-jobber.
+
+## v0.1.7-a19
+
+- Mottak/Ingest med mottaks- og uttrekksmapper, profiler og depotlogging.
+
+## v0.1.7-a18
+
+- Periodevurdering med KDRS-årsfordeling og faglig vurdering.
+
+## v0.1.7-a17
+
+- Rettet periodevurdering på uttrekksnivå med KDRS-grunnlag.
+
+## v0.1.7-a16
+
+- Årsvolum, periodevurderinger og samlet rapporteksport.
+
+## v0.1.7-a15
+
+- Optimalisert XPath-analyse og videreføring etter XSD-avvik.
+
+## v0.1.7-a14
+
+- Rettet åpning av Resultatvisninger uten depotrapport.
+
+## v0.1.7-a13
+
+- Hovedrapport, separate uttrekksvedlegg og valgfri rapportstruktur.
+
+## v0.1.7-a12
+
+- Rapportprofiler, valgbart innhold og GO-begrunnelser.
+
+## v0.1.7-a11
+
+- Kildesammenligning, Arkade-mengdetall og valgbart rapportgrunnlag.
+
+## v0.1.7-a10
+
+- Oversikt over kontrollgrunnlag fra DWM, Arkade og KDRS.
+
+## v0.1.7-a9
+
+- Mappesøk på flere nivåer og robust PDF-eksport.
+
+## v0.1.7-a8
+
+- Jobbvalg, mappesøk og rapportgenerering.
+
+## v0.1.7-a7
+
+- Rettet rapportoppdagelse og innført GO-vurdering.
+
+## v0.1.7-a6
+
+- Samlet uttrekksoversikt, Arkade, PRONOM og PDF.
+
+## v0.1.7-a5
+
+- Ekstern KDRS-evidens, arkivdelvalg og sporbar rapportering.
+
+## v0.1.7-a4
+
+- KDRS-integrasjon med felles resultatgrunnlag og eksterne kilder.
+
+## v0.1.7-a3
+
+- DIAS METS-kildegjenbruk, metadatamaler og konflikthåndtering.
+
+## v0.1.7-a2
+
+- DIAS METS-feltmapping og Arkade-støtte.
+
+## v0.1.7-a1
+
+- Metadataimport, flerjobbvinduer og resultatvisninger.
+
+## v0.1.6
+
+- Noark 5-arbeidsflyt, Arkade-integrasjon og flerjobbkjøring.
+
+## v0.1.6-a39
+
+- Videreføring etter XSD-avvik.
+
+## v0.1.6-a38
+
+- Stabilisert jobbliste, batchkjøring og kjørestatus.
+
+## v0.1.6-a37
+
+- Stabilisert Noark-batch og sekvensiell klientkjøring.
+
+## v0.1.6-a36
+
+- Stabilisert paneldelere, jobbliste og komplett arbeidsflyt.
+
+## v0.1.6-a32
+
+- Jobbliste, justerbare paneler og effektiv arbeidsmappe.
+
+## v0.1.6-a31
+
+- Stabilisert jobbliste under batch og splitter i hovedvindu.
+
+## v0.1.6-a30
+
+- Utvidet workflowvalg og responsiv GUI for små skjermer.
+
+## v0.1.6-a29
+
+- Utvidet Noark 4-workflow og Arkade Noark 5-test og PRONOM.
+
+## v0.1.6-a28
+
+- Kontrollarbeidsflate og forhåndsdefinerte kjørelister.
+
+## v0.1.6-a27
+
+- Arkade-workflowoperasjoner med automatisk resultatimport og gjenkjøring.
+
+## v0.1.6-a26
+
+- Generell CLI-kjøring og Arkade-integrasjon.
+
+## v0.1.6-a25
+
+- Arkade-søk, kobling og resultatimport.
+
+## v0.1.6-a24
+
+- Generisk uttrekksfunn og massehandlinger for jobber.
+
+## v0.1.6-a23
+
+- Strukturert evidens og arkivdelutvalg i kontrollbehandling.
+
+## v0.1.6-a22
+
+- Kontrollbehandling med evidens, vurdering og arkivdelkontekst.
+
+## v0.1.6-a21
+
+- Resultatvisning, arkivdeler og filformater.
+
+## v0.1.6-a20
+
+- Utvidet analysegrunnlag og visuelle designreferanser.
+
+## v0.1.6-a19
+
+- Periodeprofiler og detaljvisning per arkivdel.
+
+## v0.1.6-a18
+
+- Forbedret resultatvisning og vurdering.
+
+## v0.1.6-a17
+
+- Flervalg og virtuell summering av arkivdeler.
+
+## v0.1.6-a16
+
+- Utvidet arkivdelanalyse og resultatvisninger.
+
+## v0.1.6-a15
+
+- Arkivdelanalyse og oppdatert KDRS-grunnlag.
+
+## v0.1.6-a14
+
+- Ryddet Resultatvisninger og innlasting av oversikt.
+
+## v0.1.6-a13
+
+- Depotvurdering og Arkade/PRONOM-resultatgrunnlag.
+
+## v0.1.6-a12
+
+- Standardisering av dialogvinduer med native Windows-kontroller; endringen ble senere reversert.
+
+## v0.1.6-a11
+
+- Referansemateriale og utviklingsgrunnlag for depotvurdering.
+
+## v0.1.6-a10
+
+- Ny arkivdelvisning og håndtering av utilgjengelig lagring.
+
+## v0.1.6-a9
+
+- Synliggjort manglende datagrunnlag per arkivdel.
+
+## v0.1.6-a8
+
+- Sortering og filterstyrt arkivdelnavigasjon.
+
+## v0.1.6-a7
+
+- Arbeidskø og filter for arkivdeler.
+
+## v0.1.6-a6
+
+- Skjermtilpasset arkivdelvisning.
+
+## v0.1.6-a5
+
+- Arkivdelgjennomgang og materialiseringsstatus.
+
+## v0.1.6-a4
+
+- Native vinduer og utvidet arkivdelvurdering.
+
+## v0.1.6-a3
+
+- Navigasjon og uttrekksoversikt for arkivdeler.
+
+## v0.1.6-a2
+
+- Arkivdelorientert resultatvisning i GUI.
+
+## v0.1.6-a1
+
+- Arkivdelorientert vurderingsrapport.
+
+## v0.1.5
+
+- Arkade-integrasjon, samlet testdekning og resultatvisning.
+
+## v0.1.5-a27
+
+- Forbedret gap- og overlappvisning for DWM og Arkade.
+
+## v0.1.5-a25
+
+- Forenklet resultatvisninger og ekstern evidens.
+
+## v0.1.5-a24
+
+- Tilpasset statuslinje og hovedvindu for mindre skjermer.
+
+## v0.1.5-a23
+
+- Adaptiv statuslinje med prioritert driftsinformasjon.
+
+## v0.1.5-a22
+
+- Rettet Ny jobbliste til å opprette blank JOB-001.
+
+## v0.1.5-a21
+
+- Ny jobbliste i hovedvinduet.
+
+## v0.1.5-a20
+
+- Standard- og brukerdefinerte workflowprofiler.
+
+## v0.1.5-a19
+
+- Direkte åpning og lagring av jobbliste.
+
+## v0.1.5-a18
+
+- Rettet jobbidentitet og Mapper-tilstand ved ny jobbliste.
+
+## v0.1.5-a17
+
+- Rettet resultatsti, automatisk Arkade-import og evidenshåndtering.
+
+## v0.1.5-a15
+
+- Oppdatert Arkade-integrasjon til 2.13.1.
+
+## v0.1.5-a14
+
+- Release readiness-kontroll for Arkade-integrasjonen.
+
+## v0.1.5-a13
+
+- Praktisk akseptansekontroll for Arkade-integrasjonen.
+
+## v0.1.5-a12
+
+- Integritetskontroll for Arkade-integrasjonen.
+
+## v0.1.5-a11
+
+- Arkade-dekningspolicy for DWM-gap.
+
+## v0.1.5-a10
+
+- GUI-visning av DWM/Arkade-gap og overlapp.
+
+## v0.1.5-a9
+
+- DWM/Arkade-gap- og overlappanalyse.
+
+## v0.1.5-a8
+
+- Portabel eksport av Arkade-evidens.
+
+## v0.1.5-a7
+
+- Filtrering og detaljvisning for Arkade-evidens.
+
+## v0.1.5-a6
+
+- Samlet DWM/Arkade-dekning i GUI.
+
+## v0.1.5-a5
+
+- Arkade-evidens i depotvalideringsrapport.
+
+## v0.1.5-a4
+
+- Samlet dekning for DWM og Arkade.
+
+## v0.1.5-a3
+
+- Komplett import og mapping av Arkade-resultater.
+
+## v0.1.5-a2
+
+- Dokumentert mapping mellom DWM og Arkade Noark-tester.
+
+## v0.1.5-a1
+
+- Dokumentert Arkade 2.13.0 Noark-tester.
+
+## v0.1.4-a15
+
+- Rapporteksport for Arkade-analyser og felles rapport-output.
+
+## v0.1.4-a14
+
+- Analyse og vurderingsvisning for Arkade-rapporter.
+
+## v0.1.4-a13
+
+- Ressursbank og håndtering av eksterne testresultater.
+
+## v0.1.4-a10
+
+- Noark-kontrolloversikt og resultatgjennomgang.
+
+## v0.1.4-a9
+
+- RUN-sikker kontrolloversikt og tydeligere vurderingsfunn.
+
+## v0.1.4-a8
+
+- Samlet Noark-kontrolloversikt og rapportflyt.
+
+## v0.1.4-a6
+
+- Parallell jobbkø, Work-utdata og robust jobbtilstand.
+
+## v0.1.4-a5
+
+- Adaptiv parallell batch, jobbnullstilling og feilvarsling.
+
+## v0.1.4-a4
+
+- Parallell kjøring i Core og RUN-sporbarhet.
+
+## v0.1.4-a3
+
+- Adaptiv ressursstrategi og oppstart ved utilgjengelig lagring.
+
+## v0.1.4-a2
+
+- Generisk runtime-miljø og klientmetadata.
+
+## v0.1.4-a1
+
+- Data Workflow Manager-identitet og navnemigrering.
+
+## v0.1.3
+
+- Flerjobbkjøring, sporbare resultater og robust XML-validering.
+
+## v0.1.3-a16.4.8.3
+
+- Forbedret stor XML-validering og isolerte jobbresultater.
+
+## v0.1.3-a16.4.6.9
+
+- Rettet gjenopptak fra feilet operasjon etter lagringsfeil.
+
+## v0.1.3-a16.4.6
+
+- Gjenoppretting og fortsettelse etter lagringsfeil.
+
+## v0.1.3-a14
+
+- Resultatversjoner, foreldet-status og workflow-UI.
+
+## v0.1.3-a13
+
+- Selektiv gjenkjøring og versjonerte resultater.
+
+## v0.1.3-a12
+
+- Forbedret fortsettelse og gjenopptak av workflow.
+
+## v0.1.3-a11
+
+- Masterresultater og ryddet Noark-operasjonsmodell.
+
+## v0.1.3-a10
+
+- Operasjoner, kjøresekvenser og vindusoppsett.
+
+## v0.1.3-a1–a9
+
+- Samlet commit for depotvurdering, annotasjoner, resultatvisninger og Arkade-evidens.
+
+## v0.1.2
+
+- Noark-validering, views og sporbar depotvalideringsrapport.
+
+## v0.1.2-a26
+
+- Depotvalideringsrapport med avvik, vurderingspunkter og sporbarhet.
+
+## v0.1.2-a25
+
+- Definisjonsdrevne views, compositions og målgruppespesifikke presentasjoner.
+
+## v0.1.2-a24
+
+- Maskinell U1/U2-regresjon og ordinær Noark-kjøring.
+
+## v0.1.2-a23
+
+- Noark-profil med standardverdier, kildeproveniens og kunnskapsmodell.
+
+## v0.1.2-a22
+
+- Individuelle Noark-analyser og U1/U2-dekning.
+
+## v0.1.2-a21
+
+- Kvalitetssikret testkatalog og testkjøring.
+
+## v0.1.2-a20
+
+- Systematiske XPath-tester med JSON-resultater.
+
+## v0.1.2-a19
+
+- Rettet jobb- og kildehåndtering og første U1-analyse.
+
+## v0.1.2-a18
+
+- Brukeridentitet og generisk loggarkitektur.
+
+## v0.1.2-a17
+
+- Jobbpersistens, resultathistorikk og GUI-kontrakter.
+
+## v0.1.2-a16
+
+- Jobbprofiler, mappehåndtering og persistens.
+
+## v0.1.2-a15
+
+- Noark-analyse og jobb-/mappehåndtering.
+
+## v0.1.2-a14
+
+- Prosjektstruktur, mappekontrakt og jobblistehåndtering.
+
+## v0.1.2-a13
+
+- Noark-analyse og XML/XSD-validering.
+
+## v0.1.2-a12
+
+- Forberedt generalisering til Data Workflow Manager.
+
+## v0.1.2-a11
+
+- Fortsettelse fra kontrollpunkt i GUI og CLI.
+
+## v0.1.2-a10
+
+- Kjøring av valgt jobb og jobbkontroll i GUI og CLI.
+
+## v0.1.2-a9
+
+- CLI-status for jobblister og enkeltjobber.
+
+## v0.1.2-a8
+
+- Profilbasert installasjon og deinstallasjon for Core, GUI og CLI.
+
+## v0.1.2-a7
+
+- n5wf CLI for headless kontroll og kjøring.
+
+## v0.1.2-a6
+
+- Skilt preflight fra GUI.
+
+## v0.1.2-a5
+
+- Skilt batchkjøring fra GUI med BatchRunner.
+
+## v0.1.2-a4
+
+- Skilt jobbkjøring fra GUI med JobRunner.
+
+## v0.1.2-a3
+
+- Arbeidsområde, kjørelogger, operasjonsstyring og versjonsgrense.
+
+## v0.1.2-a2
+
+- Kontrollpunkt og DIAS-oppsett.
+
+## v0.1.2-a1
+
+- Redigering og ny kjøring av jobber.
+
+## v0.1.1
+
+- Vedvarende jobblister og lokal batchhåndtering.
+
+## v0.1.1-a2
+
+- Jobber med individuelle kilde- og målkataloger.
+
+## v0.1.1-a1
+
+- Første jobbfunksjonalitet; samlet kjøring ennå ikke implementert.
+
+## v0.1.0
+
+- Første release av Noark 5 Workflow Manager.
+
+## v0.1.0-a10
+
+- Rettet plassering av PREMIS-logg i outputmappe.
+
+## v0.1.0-a9
+
+- Husket tidligere mappevalg per operasjon.
+
+## v0.1.0-a8
+
+- DIAS-pakking med utvidet fil- og mappehåndtering.
+
+## v0.1.0-a7
+
+- DIAS-filhåndtering og automatisk testlogging.
+
+## v0.1.0-a6
+
+- Forbedret metadata i DIAS-dialog.
+
+## v0.1.0-a5
+
+- Skriftsskalering.
+
+## v0.1.0-a4
+
+- SIP-/AIC-pakking.
+
+## v0.1.0-a3
+
+- GUI-oppdatering.
+
+## v0.1.0-a2
+
+- GUI-oppdatering.
+
+## v0.1.0-a1
+
+- Første commit og etablering av prosjektet.
+
+## Merknader til historikken
+
+- v0.2.7-a11 og a20 er ikke særskilt dokumentert i de gjennomgåtte commitmeldingene; de er derfor ikke gitt egne oppføringer.
+- Enkelte eldre commitmeldinger har motstridende versjonsangivelser. Committene `a0d8b0358` og `44dccb01a`, før v0.1.3-releasen, omtaler automatisk Noark-jobboppdagelse, Robocopy-logg og batchkjøring med v0.1.4-a15/a15.1 i meldingen. Committene `3b8a00074` og `f30a0fa8a` i utviklingen mot v0.1.5 omtaler depotvurdering, Arkade-evidens og testdekning med v0.1.3-a11/a12 i meldingen. Disse er ikke omnummerert på antakelse.
+- En separat ordinær v0.1.4-release er ikke bekreftet i det gjennomgåtte grunnlaget.
+- Midlertidige commits, rene skjermdump- og testresultatcommits er ikke egne endringspunkter.
+- Fremtidige deltaer bør oppdatere denne filen med faktiske endringer. Detaljert teknisk dokumentasjon beholdes i `docs/`.

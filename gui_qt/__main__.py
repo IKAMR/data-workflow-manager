@@ -52,6 +52,9 @@ def main() -> int:
     from app.workbench_api_v024_a2 import DwmWorkbenchAPI as _A2WorkbenchAPI
     from app.workbench_api_v024_a3 import DwmWorkbenchAPI as _A3WorkbenchAPI
     DwmWorkbenchAPI = _A3WorkbenchAPI
+    # Minimal headless startup doubles have no real Setup API.
+    if hasattr(DwmWorkbenchAPI, "save_setup") and hasattr(DwmWorkbenchAPI, "_assert_idle"):
+        from app.workbench_api_v027_a27 import DwmWorkbenchAPI
     from gui_qt.appearance_v0110_a3 import apply_appearance
     from gui_qt.qt_startup_policy_v022_a1_14 import select_qt_startup_features
 
@@ -129,6 +132,10 @@ def main() -> int:
         install_analysis_workspace_v8(window)
         from gui_qt.noark5_format_overview_v027_a9 import install_analysis_workspace_v9
         install_analysis_workspace_v9(window)
+        if getattr(window, "_analysis_v027_a9_installed", False):
+            from gui_qt.knowledge_v027_a27 import install_knowledge_setup, install_analysis_workspace_v27
+            install_knowledge_setup()
+            install_analysis_workspace_v27(window)
         install_batch_discovery(window)
     if features.popup_filter:
         from gui_qt.combobox_popup_v020_a2 import install_dropdown_positioning
