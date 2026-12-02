@@ -3,7 +3,13 @@
 Endringslogg for Data Workflow Manager (DWM), tidligere Noark 5 Workflow Manager.
 Nyeste versjon først. Ordinære releaser beskriver samlede endringer siden forrige release; alpha-oppføringer beskriver utviklingstrinn.
 
-Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `42c30989cc` (a33), eksisterende [versjonshistorikk](docs/RELEASES.md) og a34-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
+Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `ca7110f37b` (a34), eksisterende [versjonshistorikk](docs/RELEASES.md) og a35-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
+
+## v0.2.7-a35
+
+- A140/A210: kobler DWM-kjørings-ID til separat Siegfried-evidens-ID via Work-råresultatet, validerer jobb, Source, dokumentomfang, inventar og kanoniske SHA-256-referanser. Historiske brede eller ukjente skanninger kan ikke gjenbrukes ved etterkontroll; ny A140 må bekreftes.
+- A210–A260: bevarer hovedjobb og historikk, skiller fullført historisk kjøring fra verifisert etterkontroll, og viser planlagt gjenbruk eller ny teknisk kjøring per jobb.
+- Enkel og Avansert modus: øktbasert lås av fullført kjøregrunnlag, eksplisitt opplåsing, konsekvensvarsling, egen handling for gjenstående etterkontroll og status for separate deljobber. Ingen automatisk faglig godkjenning.
 
 ## v0.2.7-a34
 

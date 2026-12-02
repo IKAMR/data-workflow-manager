@@ -93,6 +93,8 @@ class A15AftercareTests(unittest.TestCase):
             patch('app.aftercare_v027_a15._preflight', side_effect=self._preflight),
             patch('app.aftercare_v027_a15._runs', side_effect=self._runs),
             patch('app.aftercare_v027_a15.run_additional_subjob', side_effect=self._extra),
+            patch('app.aftercare_v027_a15.validate_siegfried_result',
+                  return_value=SimpleNamespace(evidence_run_id='20261126T100000Z-1122334455')),
             patch('app.aftercare_v027_a15.verify_siegfried_link', side_effect=self._linked),
             patch('app.aftercare_v027_a15.reconcile_supplemental_audit', return_value=True),
         )
@@ -171,6 +173,19 @@ class A15AftercareTests(unittest.TestCase):
         self.assertEqual([v for v in self.api.calls if v in DOWNSTREAM],
                          list(DOWNSTREAM[1:]))
         self.assertEqual(read_aftercare(self.api.job)['status'], 'current')
+
+    def test_old_scope_resume_does_not_run_any_afterjob(self):
+        self.assertTrue(execute_aftercare(self.api, 'JOB-001', SIEGFRIED,
+                                          update_dependents=False))
+        self.api.calls.clear()
+        with patch('app.aftercare_v027_a15.validate_siegfried_result',
+                   side_effect=DwmApiError('Ny A140 kreves')):
+            self.assertFalse(execute_aftercare(self.api, 'JOB-001', SIEGFRIED, resume=True))
+        self.assertEqual(read_aftercare(self.api.job)['status'], 'blocked')
+        self.assertEqual(read_aftercare(self.api.job)['pending'], list(DOWNSTREAM))
+        self.assertFalse(any(oid in self.api.calls for oid in DOWNSTREAM))
+        self.assertEqual(self.a14_calls, [SIEGFRIED])
+        self.assertEqual(self.api.job.next_operation_index, 13)
 
     def test_operator_can_defer_derived_processing_and_resume(self):
         self.assertTrue(execute_aftercare(self.api, 'JOB-001', SIEGFRIED,

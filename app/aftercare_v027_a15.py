@@ -90,6 +90,8 @@ def aftercare_summary(job) -> str:
     record = read_aftercare(job)
     status = record.get('status')
     if status == 'current':
+        if record.get('source_operation') == SIEGFRIED and not record.get('evidence_run_id'):
+            return 'Etterkontroll: historisk fullført, dokumentomfang ikke verifisert'
         return 'Etterkontroll: evidens og rapporter oppdatert (faglig vurdering gjenstar)'
     if status == 'complete_unverified':
         return 'Etterkontroll kjort; kontroller kildevalg og rapportgrunnlag'
@@ -192,11 +194,29 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def validate_siegfried_result(work: Path, source_run_id: str):
+    from app.siegfried_binding_v027_a35 import resolve_binding
+    try:
+        return resolve_binding(work, source_run_id, verify_inventory=True)
+    except (OSError, ValueError, TypeError) as exc:
+        raise DwmApiError(str(exc)) from exc
+
+
 def verify_siegfried_link(work: Path, source_run_id: str) -> dict:
-    """A210 is not fresh unless it links the *new* A140 run and its SHA-256."""
+    """A210 must link the exact A140 evidence, not an unrelated DWM run ID."""
     source = _canonical_siegfried_source(work / ROOT / 'canonical-results.json')
     if not isinstance(source, dict) or not source_run_id:
         raise DwmApiError('A210 mangler referanse til ny Siegfried-evidens.')
+    # Real Work jobs require the authoritative raw-result binding. Keep the
+    # previous exact-ID check for isolated pre-Work compatibility callers.
+    if (work / 'job.json').is_file():
+        from app.siegfried_binding_v027_a35 import verify_canonical_binding
+        try:
+            binding = verify_canonical_binding(work, source_run_id, source)
+        except (OSError, ValueError, TypeError) as exc:
+            raise DwmApiError(str(exc)) from exc
+        return {'run_id': source_run_id, 'evidence_run_id': binding.evidence_run_id,
+                'manifest': str(source.get('manifest') or '')}
     manifest_path = _safe_work_member(work, str(source.get('manifest') or ''))
     statistics_path = _safe_work_member(work, str(source.get('file') or ''))
     manifest = _read_small_json(manifest_path)
@@ -315,14 +335,22 @@ def execute_aftercare(api, job_id: str, changed_id: str, *,
             completed_runs = _runs(work, job_id, changed_id)
             new_runs = [rid for rid, status in completed_runs.items()
                         if rid not in before and status == 'finished']
-            if not new_runs:
-                raise DwmApiError('Finner ingen varig, vellykket kjorelogg for ny deljobb.')
-            record['source_run_id'] = sorted(new_runs)[-1]
+            if len(new_runs) != 1:
+                raise DwmApiError('Finner ikke én entydig, vellykket kjørelogg for ny deljobb.')
+            record['source_run_id'] = new_runs[0]
             record['source_completed'] = True
             record['status'] = 'pending'
             _store(api, job_id, record, message='Teknisk deljobb fullfort')
             if progress:
                 progress(changed_id, True, 'Teknisk resultat er lagret')
+        if changed_id == SIEGFRIED:
+            # Also validate on resume, before running any derived operation.
+            # Never silently replace a historical broad scan with another run.
+            binding = validate_siegfried_result(work, record['source_run_id'])
+            record['evidence_run_id'] = binding.evidence_run_id
+            if can_resume and 'build_noark5_canonical_evidence' in record['done']:
+                verify_siegfried_link(work, record['source_run_id'])
+            _store(api, job_id, record, message='Verifisert A140-kilde og dokumentinventar')
         if not update_dependents:
             record['status'] = 'pending' if record['pending'] else 'complete_unverified'
             _store(api, job_id, record, message='Etterbehandling utsatt av bruker')

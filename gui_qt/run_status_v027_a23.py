@@ -217,6 +217,12 @@ class LiveStatusPanels:
         rows = [(position, operation_label(op_id, name), status, op_id)
                 for position, name, status, op_id in planned_operation_rows(
                     details.operations, job.status, job.current_operation)]
+        if getattr(window, '_a35_ready', False):
+            from app.run_protection_v027_a35 import current_rows
+            try:
+                rows = current_rows(window.api._require_job(job_id), rows)
+            except (AttributeError, KeyError, RuntimeError, ValueError):
+                pass
         key = (job_id, tuple((position, name, op_id) for position, name, _, op_id in rows))
         if key != viewer._basic_plan_key:
             tree.clear()

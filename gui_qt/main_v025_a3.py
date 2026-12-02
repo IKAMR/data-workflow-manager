@@ -25,6 +25,8 @@ class DwmMainWindow(_V025A1Window):
         if getattr(self, '_a23_status', None) is not None:
             from gui_qt.repair_v027_a24 import install_repair_dialog
             install_repair_dialog()
+            from gui_qt.run_protection_v027_a35 import install
+            install(self)
 
     def _v025_a3_install_actions(self) -> None:
         from PySide6.QtGui import QAction
@@ -88,20 +90,102 @@ class DwmMainWindow(_V025A1Window):
             control.setEnabled(available)
             control.setToolTip(reason)
 
+    def _a35_before_refresh(self):
+        if getattr(self, '_a35_ready', False):
+            from gui_qt.run_protection_v027_a35 import prepare_refresh
+            prepare_refresh(self)
+
+    def _a35_after_refresh(self):
+        if getattr(self, '_a35_ready', False):
+            from gui_qt.run_protection_v027_a35 import refresh
+            refresh(self)
+
     def _refresh(self, *args, **kwargs):
+        self._a35_before_refresh()
         result = super()._refresh(*args, **kwargs)
         self._v025_a3_update_actions()
+        self._a35_after_refresh()
         return result
 
     def _sync_basic_status(self):
+        self._a35_before_refresh()
         result = super()._sync_basic_status()
         self._v025_a3_update_actions()
+        self._a35_after_refresh()
         return result
 
     def _set_running_ui(self, running):
+        self._a35_before_refresh()
         result = super()._set_running_ui(running)
         self._v025_a3_update_actions()
+        self._a35_after_refresh()
         return result
+
+    def _a35_guard_change(self):
+        if not getattr(self, '_a35_ready', False):
+            return True
+        from gui_qt.run_protection_v027_a35 import guard_change
+        return guard_change(self)
+
+    def _run_selected(self, *args, **kwargs):
+        if self._a35_guard_change():
+            return super()._run_selected(*args, **kwargs)
+        return None
+
+    def _start_basic_control(self, *args, **kwargs):
+        if self._a35_guard_change():
+            return super()._start_basic_control(*args, **kwargs)
+        return None
+
+    def _v024_a2_reset_job(self, *args, **kwargs):
+        if self._a35_guard_change():
+            return super()._v024_a2_reset_job(*args, **kwargs)
+        return None
+
+    def _a8_choose_run_profile(self, *args, **kwargs):
+        if self._a35_guard_change():
+            return super()._a8_choose_run_profile(*args, **kwargs)
+        return None
+
+    def _choose_workflow(self, *args, **kwargs):
+        if self._a35_guard_change():
+            return super()._choose_workflow(*args, **kwargs)
+        return None
+
+    def _edit_storage(self, *args, **kwargs):
+        if self._a35_guard_change():
+            return super()._edit_storage(*args, **kwargs)
+        return None
+
+    def _change_selected_work_location(self, *args, **kwargs):
+        if self._a35_guard_change():
+            return super()._change_selected_work_location(*args, **kwargs)
+        return None
+
+    def _a3_reconnect_source(self, *args, **kwargs):
+        if self._a35_guard_change():
+            return super()._a3_reconnect_source(*args, **kwargs)
+        return None
+
+    def _a3_reconnect_work(self, *args, **kwargs):
+        if self._a35_guard_change():
+            return super()._a3_reconnect_work(*args, **kwargs)
+        return None
+
+    def _toggle_checkpoint(self, *args, **kwargs):
+        if self._a35_guard_change():
+            return super()._toggle_checkpoint(*args, **kwargs)
+        return None
+
+    def _a3_accept_source(self, *args, **kwargs):
+        if self._a35_guard_change():
+            return super()._a3_accept_source(*args, **kwargs)
+        return None
+
+    def _a3_accept_work(self, *args, **kwargs):
+        if self._a35_guard_change():
+            return super()._a3_accept_work(*args, **kwargs)
+        return None
 
     def _v025_a3_run_remaining(self, _checked=False):
         from PySide6.QtWidgets import QMessageBox

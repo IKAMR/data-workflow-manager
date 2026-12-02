@@ -132,7 +132,10 @@ def _row(view, job=None, *, read_error: str = '') -> AftercareRow:
             if (state == 'current' and raw.get('source_completed') is True
                     and run_id and not pending and not deferred and not not_configured
                     and not error):
-                status, label = 'current', 'Oppdatert i Work (faglig vurdering gjenstår)'
+                if source == 'siegfried_pronom_identification' and not raw.get('evidence_run_id'):
+                    status, label = 'unverified', 'Historisk fullført – dokumentomfang ikke verifisert'
+                else:
+                    status, label = 'current', 'Oppdatert i Work (faglig vurdering gjenstår)'
             elif state == 'current':
                 status, label = 'invalid', 'Motstridende fullført-status – undersøk Work'
             elif state == 'complete_unverified':

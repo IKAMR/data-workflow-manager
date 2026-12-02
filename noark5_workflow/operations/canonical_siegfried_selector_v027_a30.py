@@ -71,6 +71,14 @@ def select_external_sources(root: Path, identity: dict) -> dict[str, dict]:
         if not stat.is_file() or stat.is_symlink():
             continue
         statistics = base._read(stat)
+        # Explicit broad/invalid scope is historical only. Missing scope in
+        # pre-a29 evidence remains readable for backward-compatible history;
+        # the a35 A140 aftercare gate requires a proven document-only scope.
+        from app.document_scope_v027_a29 import scope_name
+        scopes = [v for v in (m.get('source_scope'), statistics.get('source_scope'))
+                  if v is not None and v != '']
+        if any(not scope_name(v) for v in scopes) or len({scope_name(v) for v in scopes}) > 1:
+            continue
         if ((m.get('run_id') and statistics.get('run_id') and
              m['run_id'] != statistics['run_id']) or
             (type(m.get('files_total')) is int and

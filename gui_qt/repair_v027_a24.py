@@ -40,6 +40,7 @@ def install_repair_dialog():
 
         def __init__(self, *args, **kwargs):
             self._manual_report = None
+            self._a35_reuse_errors = {}
             super().__init__(*args, **kwargs)
             self._import_button = QPushButton('Importer manuelt kjørt Arkade Noark 5-rapport…', self)
             self._import_button.setToolTip('Velg original JSON-rapport for nøyaktig denne Source. Ingen ny Arkade-kjøring.')
@@ -63,8 +64,23 @@ def install_repair_dialog():
 
         def _can_resume(self, job, oid):
             record = read_aftercare(job)
-            return (record.get('source_operation') == oid and record.get('source_completed') is True
-                    and record.get('status') in ('pending', 'running', 'blocked'))
+            possible = (record.get('source_operation') == oid and record.get('source_completed') is True
+                        and record.get('status') in ('pending', 'running', 'blocked'))
+            if not possible or oid != SIEGFRIED:
+                return possible
+            key = (job.job_id, record.get('source_run_id'))
+            if key not in self._a35_reuse_errors:
+                try:
+                    from app.aftercare_v027_a15 import _work
+                    from app.siegfried_binding_v027_a35 import resolve_binding
+                    resolve_binding(_work(self.api, job.job_id), key[1])
+                    self._a35_reuse_errors[key] = ''
+                except (OSError, ValueError, RuntimeError, TypeError, KeyError) as exc:
+                    self._a35_reuse_errors[key] = str(exc)
+            return not self._a35_reuse_errors[key]
+
+        def _reuse_error(self, job):
+            return self._a35_reuse_errors.get((job.job_id, read_aftercare(job).get('source_run_id')), '')
 
         def _update(self, *_args):
             # itemChanged can fire when the original _update writes the plan
@@ -102,6 +118,7 @@ def install_repair_dialog():
                     text += ' Etterbehandling utsettes; tidligere rapporter kan være utdaterte.'
                 else:
                     text += ' Bare berørte etterjobber kjøres i avhengighetsrekkefølge.'
+                text += ' Ny evidens kan kreve ny faglig gjennomgang; historiske merknader beholdes.'
                 self.note.setText(text)
                 self.go.setText('Importer rapport…' if self._manual_report else
                     'Fortsett etterbehandling…' if resumes and self.resume.isChecked() and self.auto_refresh.isChecked() else 'Kjør valgte deljobber…')
@@ -110,6 +127,12 @@ def install_repair_dialog():
                         state = read_aftercare(self.api._require_job(jid))
                         pending = ', '.join(dependency_label(x) for x in state.get('pending', []))
                         self.table.item(i, 2).setText('Gjenbruk teknisk resultat. Etterjobber: ' + (pending or 'sluttverifisering'))
+                    elif jid in ids and oid == SIEGFRIED:
+                        error = self._reuse_error(self.api._require_job(jid))
+                        if error:
+                            item = self.table.item(i, 2)
+                            item.setText('Ny A140 kreves: ' + error)
+                            item.setToolTip(item.text())
                 if self._manual_report:
                     self.table.item(self._job_ids.index(self._manual_report[0]), 2).setText('Importer valgt rapport; ingen ny A150 CLI-kjøring')
             finally:
@@ -155,10 +178,14 @@ def install_repair_dialog():
             missing, warnings, errors, plan_text = [], [], [], []
             approved_warnings = set()
             resume_count = 0
+            resume_by_job = {}
+            self._a35_reuse_errors.clear()
             for job_id in jobs:
                 try:
                     job = self.api._require_job(job_id)
-                    use_saved = resume and self._can_resume(job, operation)
+                    eligible = self._can_resume(job, operation)
+                    use_saved = resume and eligible
+                    resume_by_job[job_id] = use_saved
                     if use_saved:
                         resume_count += 1
                     if operation not in job.workflow_ids and operation not in additional_ids(job):
@@ -190,6 +217,8 @@ def install_repair_dialog():
                             approved_warnings.add((oid, str(item.message)))
                     technical = '0 tekniske (gjenbruk)' if use_saved else '0 tekniske (manuell import)' if manual else '1 teknisk'
                     msg = f'{job_id}: {technical} + {len(downstream) if update else 0} etterjobber'
+                    if operation == SIEGFRIED and not use_saved and self._reuse_error(job):
+                        msg += ' – ny A140 kreves: ' + self._reuse_error(job)
                     if unconfigured:
                         msg += ' (ikke konfigurerte: ' + ', '.join(dependency_label(i) for i in unconfigured) + ')'
                     plan_text.append(msg)
@@ -213,10 +242,11 @@ def install_repair_dialog():
             question.setText(old._full_name(operation, self.catalog) + '\n' + '\n'.join(plan_text) + '\n\n'
                 + ('Avhengige etterjobber oppdateres automatisk.\n' if update else 'Etterbehandling UTSETTES; rapportene kan være utdaterte.\n')
                 + ('A150-avviket fjernes først etter verifisert A200–A260.\n' if operation == A150 else '')
-                + 'Hovedjobbens fremdrift og historikk beholdes. Kjøringen er ikke en faglig godkjenning.\n\n'
+                + 'Hovedjobbens fremdrift og historikk beholdes. Ny evidens kan gjøre faglige vurderinger og rapporter utdaterte. Kjøringen er ikke en faglig godkjenning.\n\n'
                 + ('Forhåndskontroll: ' + '\n'.join(warnings) + '\n\n' if warnings else '') + 'Gjennomføre?')
             yes = question.addButton(button, QMessageBox.ButtonRole.YesRole)
-            question.addButton('Avbryt', QMessageBox.ButtonRole.NoRole)
+            no = question.addButton('Avbryt', QMessageBox.ButtonRole.NoRole)
+            question.setDefaultButton(no)
             question.exec()
             if question.clickedButton() is not yes:
                 return
@@ -244,7 +274,7 @@ def install_repair_dialog():
                         def report_step(oid, ok, detail):
                             window._worker_messages.put(('info', f'{job_id} {dependency_label(oid)}: ' + ('OK' if ok else 'FEIL') + ' - ' + detail))
                         try:
-                            ok = execute_aftercare(api, job_id, operation, update_dependents=update, resume=resume,
+                            ok = execute_aftercare(api, job_id, operation, update_dependents=update, resume=resume_by_job[job_id],
                                 approved_warnings=approvals, cancelled=window._batch_stop.is_set, progress=report_step,
                                 manual_report=manual[1] if manual else None, source_confirmed=bool(manual))
                             state = aftercare_summary(api._require_job(job_id))

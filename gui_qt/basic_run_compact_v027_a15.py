@@ -142,6 +142,9 @@ def _refresh_simple_run(window):
     menu = getattr(window, '_a15_more_actions', {})
     if 'rerun' in menu and run is not None:
         menu['rerun'].setEnabled(state == 'Ferdig' and not busy)
+    if getattr(window, '_a35_ready', False):
+        from gui_qt.run_protection_v027_a35 import refresh
+        refresh(window)
 
 
 def install_compact_simple_run(window) -> None:
