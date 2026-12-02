@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.aftercare_v027_a15 import aftercare_summary
+from app.aftercare_overview_v027_a26 import should_sync_basic_job
 
 
 class _ResponsiveRunPanels(QObject):
@@ -56,10 +57,48 @@ def _move_nested_widget(layout, widget, target_layout):
     return False
 
 
+def _a26_follow_completed_batch(window, busy):
+    """Reconcile Basic's display after the batch worker selected another job.
+
+    The worker updates _active_id while Basic's form still carries its old
+    _basic_job_id.  Do not rebind the form mid-run or discard unsaved edits.
+    """
+    selected = getattr(window, '_active_id', None)
+    try:
+        ids = tuple(view.job_id for view in window.api.workspace().jobs)
+    except (AttributeError, KeyError, OSError, RuntimeError, ValueError):
+        return False
+    if not should_sync_basic_job(
+        selected_id=selected,
+        displayed_id=getattr(window, '_basic_job_id', None),
+        registered_ids=ids,
+        basic_active=bool(getattr(window, '_basic_active', False)),
+        busy=busy,
+        draft=bool(getattr(window, '_v022_draft', False)),
+        pending_edits=bool(getattr(window, '_basic_selection_edited', False)
+                           or getattr(window, '_a2_pending_dirty', False)),
+    ):
+        return False
+    old = window._basic_job_id
+    window._basic_job_id = selected
+    try:
+        window._load_basic_active_job()
+    except (AttributeError, KeyError, OSError, RuntimeError, ValueError):
+        window._basic_job_id = old
+        return False
+    refresh = getattr(window, '_v022_refresh_selector', None)
+    if callable(refresh):
+        refresh(force=True)
+    return True
+
+
 def _refresh_simple_run(window):
     status_label = getattr(window, '_a15_aftercare_status', None)
     if status_label is None:
         return
+    busy = bool(getattr(window, '_worker', None) is not None
+                or window.api.running)
+    _a26_follow_completed_batch(window, busy)
     job_id = getattr(window, '_active_id', None)
     if job_id:
         try:
@@ -85,8 +124,6 @@ def _refresh_simple_run(window):
             summary = f'{len(chosen)} av 4: ' + ', '.join(chosen)
             if overview.text() != summary:
                 overview.setText(summary)
-    busy = bool(getattr(window, '_worker', None) is not None
-                or window.api.running)
     for name in ('a10_basic_all_button', 'v025_a3_basic_button'):
         button = getattr(window, name, None)
         if button is not None:
@@ -241,4 +278,8 @@ def install_compact_simple_run(window) -> None:
     timer = getattr(window, '_basic_timer', None)
     if timer is not None:
         timer.timeout.connect(lambda: _refresh_simple_run(window))
+    # A26: accessible in both Simple (More) and Advanced (Run) menus.
+    # Reads Work-backed in-memory state and does not modify historical results.
+    from gui_qt.aftercare_overview_v027_a26 import install_aftercare_overview
+    install_aftercare_overview(window, popup)
     _refresh_simple_run(window)
