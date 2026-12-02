@@ -113,3 +113,42 @@ Nøytral PUID-merknad har egen visningsstatus; den erstatter ikke en tidligere
 faglig beslutning. Merknadsstatus og teknisk identifikasjon er separate.
 
 [← Teknisk dokumentasjon](../README.md)
+
+
+### Samlingsmerknader i Analyse
+
+Velg en metadatakontroll i Analyse og trykk **Samlingsmerknad…**, eller velg
+PUID i Noark 5-kontroller/PUID-oversikt og bruk **Samlingsmerknad…** eller
+**Faglig vurdering…**. Dialogen viser antall, valgt uttrekk/arkivdel og
+medlemsliste med sidevis søk. Velg alle lagrede avviksforekomster, én
+verdigruppe (kun faktisk lagrede avvik), alle filer i PUID-gruppen, eller
+avmerk konkrete forekomster/filer. Søk alene avgrenser ikke samlingen.
+Individuelt håndplukket utvalg er begrenset til 5 000 medlemmer; hele
+kontrollen/PUID-gruppen lagres som selektor uten en slik utvalgsgrense.
+Fritekst fungerer også uten DAKM. Standardtekst kan settes inn og tilpasses;
+valgt kilderevisjon og språk bevares. Det tidligere A28-valget **Gjenbruk
+standardtekst på flere referanser…** er fortsatt en egen operasjon som lagrer
+separate merknader på hver referanse.
+
+Én post i `depot_annotations.json` får et additivt `collection`-felt med
+`schema=dwm.analysis.collection.v1`, `collection_id`, domene, kontroll/PUID,
+omfang, utvalgsselektor, antall, kildeidentitet/hash, vurderingstype og
+DAKM-proveniens. Metadata har stabile funn-ID-er og avvikspopulasjonens hash;
+filutvalg har dokumentindeksens og Siegfried-inventarets identitet og konkrete
+filstier/indeks-ID-er for håndplukkede filer. Hele grupper kan rekonstrueres
+fra det bundne evidensgrunnlaget. En metadata-samling gjelder lagrede avvik,
+ikke alle produksjonsverdier eller alle objekter i uttrekket. Per arkivdel
+viser filsamlingen bare entydig XML-koblede filer. Et valgt år begrenser ikke
+udaterte metadatakontroller. Ufullstendig, endret eller tvetydig evidens sperrer
+ny lagring. Rapportbinding, bruker, tid og eldre poster beholdes; Source
+endres ikke. Merknad er ikke vedtak. Bare en eksplisitt aksept/avviks-/
+avklaringsvurdering for hele PUID-gruppen i hele uttrekket endrer dens
+faglige status; delutvalg får egen vurdering. Formatstatus og teknisk
+identifikasjon endres ikke av standardtekst. Registeret skrives atomisk,
+men samtidige skrivere i samme Work støttes fortsatt ikke.
+
+`app.collection_annotations_v027_a31.collection_export_rows` gir det
+strukturerte, historiske samlingsgrunnlaget for videre rapportintegrasjon.
+Det genererer ikke en KS- eller depotrapport og gir ikke automatisk
+rapportinkludering eller formell godkjenning. Ny indeks/kildegrunnlag må
+verifiseres før historiske delutvalg kan brukes i en ny vurdering.

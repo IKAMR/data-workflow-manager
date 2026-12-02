@@ -18,7 +18,7 @@ from app.analysis_workspace_v027_a2 import (
 
 VIEW_ID = 'analysis'
 PREFIX = 'analysis-a4:'
-LEVELS = ('area', 'control', 'group', 'item')
+LEVELS = ('area', 'control', 'group', 'item', 'collection')
 AREAS_BY_KIND = {
     'part': AREAS[0], 'year': AREAS[1], 'period_finding': AREAS[1],
     'metadata': AREAS[2], 'format': AREAS[3], 'preservation': AREAS[4],
@@ -42,7 +42,7 @@ class Target:
             raise ValueError('Kommentar mangler entydig omfang eller kontroll')
         if self.level == 'group' and not self.group:
             raise ValueError('Gruppekommentar mangler verdivalg')
-        if self.level == 'item' and not self.item:
+        if self.level in ('item', 'collection') and not self.item:
             raise ValueError('Forekomstkommentar mangler faktisk funn-ID')
 
     @property
@@ -199,6 +199,7 @@ def comment_matches(snapshot: AnalysisSnapshot, kind: str, payload: Any,
     """
     area, control, scope = control_context(snapshot, kind, payload, part_index)
     result = []
+    populations = {}
     for target, note in annotated_record_ids(records):
         if target.area != area:
             continue
@@ -207,6 +208,13 @@ def comment_matches(snapshot: AnalysisSnapshot, kind: str, payload: Any,
             continue
         if target.level != 'area' and target.control != control:
             continue
+        if target.level == 'collection':
+            # A subset rolls up only to the control/parts it actually covers.
+            from app.collection_annotations_v027_a31 import metadata_collection_applies
+            if kind != 'metadata' or (part_index is not None and scope == 'extract') or not metadata_collection_applies(
+                    snapshot, target, note, scope, populations):
+                continue
+            relation = 'child'
         # Child level records roll up visibly to their parent control.
         if target.level in ('group', 'item') and relation == 'direct':
             relation = 'child'

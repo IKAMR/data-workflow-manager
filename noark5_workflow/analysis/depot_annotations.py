@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -77,6 +79,8 @@ def record_depot_annotation(
     target_id: str = "",
     target_label: str = "",
     status: str = "active",
+    collection: dict[str, Any] | None = None,
+    expected_report_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Append one structured annotation without mutating the depot report."""
     report_path = Path(report_path)
@@ -99,7 +103,12 @@ def record_depot_annotation(
     if not isinstance(user, UserIdentity):
         raise ValueError("Kommentar krever gyldig brukeridentitet.")
 
+    path = _annotations_path(report_path)
+    if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
+        raise ValueError("Kommentarlager kan ikke vaere en lenke.")
     store = load_depot_annotations(report_path)
+    if expected_report_sha256 is not None and store["report_sha256"] != expected_report_sha256:
+        raise ValueError("Rapportgrunnlaget er endret. Aapne vurderingen paa nytt.")
     annotation = {
         "annotation_id": str(uuid.uuid4()),
         "annotation_type": annotation_type,
@@ -114,9 +123,25 @@ def record_depot_annotation(
             "target_label": target_label,
         },
     }
+    if collection is not None:
+        if not isinstance(collection, dict):
+            raise ValueError("Ugyldig samlingsgrunnlag.")
+        # Additive extension of schema 1: older annotations retain their shape.
+        annotation["collection"] = json.loads(json.dumps(collection, ensure_ascii=False, allow_nan=False))
     store["annotations"].append(annotation)
-    path = _annotations_path(report_path)
-    path.write_text(json.dumps(store, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    # Publish complete ledger bytes at once. Never leave a truncated register
+    # if writing fails; concurrent writers are still not a supported workflow.
+    fd, temporary = tempfile.mkstemp(prefix=".depot-annotations-", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as out:
+            out.write(json.dumps(store, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
+            out.flush()
+            os.fsync(out.fileno())
+        if _report_hash(report_path) != store["report_sha256"] or path.is_symlink():
+            raise ValueError("Rapport eller kommentarlager er endret under lagring.")
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
     return annotation
 
 
