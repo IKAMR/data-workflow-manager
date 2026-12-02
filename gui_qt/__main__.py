@@ -145,6 +145,9 @@ def main() -> int:
                     if getattr(window, "_analysis_v027_a29_installed", False):
                         from gui_qt.collection_workspace_v027_a31 import install_analysis_workspace_v31
                         install_analysis_workspace_v31(window)
+                        if getattr(window, "_analysis_v027_a31_installed", False):
+                            from gui_qt.professional_status_v027_a33 import install_analysis_workspace_v33
+                            install_analysis_workspace_v33(window)
         install_batch_discovery(window)
     if features.popup_filter:
         from gui_qt.combobox_popup_v020_a2 import install_dropdown_positioning

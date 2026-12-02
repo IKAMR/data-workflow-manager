@@ -131,10 +131,11 @@ def _scope(scope):
 
 
 def _row(row_id, family, target, scope, status, text, user, when, source, source_sha,
-         *, evidence=None, count=None, lifecycle='', reference='', fixed=None, blocked=''):
+         *, evidence=None, count=None, lifecycle='', reference='', fixed=None, blocked='', status_code=''):
     if not isinstance(row_id, str) or not row_id.strip():
         raise ProfessionalReportError('Faglig registrering mangler stabil ID')
     return {'id': row_id, 'family': family, 'target': _text(target), 'scope': _scope(scope),
+            'scope_id': _text(scope), 'status_code': _text(status_code),
             'status': _text(status), 'lifecycle': _text(lifecycle), 'text': _text(text),
             'author': _actor(user), 'author_id': _text((user or {}).get('user_id')) if isinstance(user, dict) else '',
             'recorded_at': _text(when), 'source': source, 'source_sha256': source_sha,
@@ -392,7 +393,52 @@ def _depot_rows(root, report, index, sources):
                  'extract', labels[current['status']] + ' (tidligere registrert vurdering)', current.get('reason'),
                  current.get('user'), current.get('assessed_at'), rel, sources.hashes[rel],
                  evidence={'report_sha256': index['depot_sha256'], 'history_count': len(data.get('history') or []),
-                           'note': 'Tidligere faglig vurdering. Rapporteksport er ikke et nytt vedtak.'})]
+                           'note': 'Tidligere faglig vurdering. Rapporteksport er ikke et nytt vedtak.'},
+                 status_code=current['status'])]
+
+
+def _part_depot_rows(report, model, index, sources):
+    """Reuse the existing report-bound archive-part journal, never inherit decisions."""
+    rel = report.with_name('depot_assessment_parts.json').relative_to(sources.root).as_posix()
+    data = sources.read(rel, required=False)
+    if data is None:
+        return []
+    binding = data.get('report') or {}
+    if (data.get('format_version') != 1 or not isinstance(data.get('parts'), dict)
+            or not isinstance(binding, dict)
+            or binding.get('filename') != report.name
+            or binding.get('sha256') != index['depot_sha256']
+            or binding.get('job_uid') not in (None, '', index['job_uid'])
+            or (binding.get('run_id') and binding['run_id'] != _text(model.get('run_id')))):
+        raise ProfessionalReportError('Arkivdelvurderingene gjelder ikke valgt depotrapport og Work-jobb')
+    from collections import Counter
+    ids = Counter(_text((p.get('archive_part') or {}).get('system_id'))
+                  for p in model.get('archive_parts', ()) if isinstance(p, dict))
+    labels = {'accepted': 'Akseptert', 'accepted_with_deviation': 'Akseptert med avvik',
+              'requires_clarification': 'Krever avklaring', 'new_extraction_required': 'Nytt uttrekk kreves'}
+    rows = []
+    for sid, item in sorted(data['parts'].items()):
+        _cancel(sources.cancelled)
+        if not isinstance(item, dict) or not isinstance(item.get('current'), dict):
+            raise ProfessionalReportError('Ugyldig arkivdelhistorikk')
+        current, history = item['current'], item.get('history')
+        if (not current.get('assessment_id') or current.get('status') not in labels
+                or not isinstance(history, list) or not history or history[-1] != current
+                or not isinstance(current.get('reason'), str) or not current['reason'].strip()):
+            raise ProfessionalReportError('Ugyldig gjeldende arkivdelvurdering')
+        blocked = ''
+        if not sid or ids[sid] != 1 or item.get('system_id') != sid:
+            blocked = 'Arkivdelen mangler entydig system-ID i valgt rapport'
+        rows.append(_row('part-assessment:' + str(current['assessment_id']), 'Arkivdelvurdering',
+                         item.get('title') or sid, 'part:' + sid,
+                         labels[current['status']] + ' (tidligere registrert vurdering)',
+                         current['reason'], current.get('user'), current.get('assessed_at'),
+                         rel, sources.hashes[rel], reference=sid, blocked=blocked,
+                         status_code=current['status'],
+                         evidence={'report_sha256': index['depot_sha256'], 'history_count': len(history),
+                                   'native_system_id': sid,
+                                   'note': 'Egen lagret arkivdelvurdering. Ikke en ny beslutning for uttrekket.'}))
+    return rows
 
 
 def _period_rows(snapshot, model, sources):
@@ -434,7 +480,7 @@ def _period_rows(snapshot, model, sources):
                          item.get('comment'), None, item.get('updated_at'), rel, sources.hashes[rel],
                          evidence={'selected_years': item.get('selected_years'), 'source_report': data.get('source_report'),
                                    'note': 'Eldre perioderegister: run-ID og kandidatgrunnlag, ikke egen rapport-SHA eller brukeridentitet.'},
-                         blocked=blocked))
+                         blocked=blocked, status_code=item.get('status')))
     return rows
 
 
@@ -524,6 +570,7 @@ def load_catalog(work, snapshot, index, *, cancelled=None):
     report = _safe_file(root, rel)
     rows = (_annotation_rows(root, report, model, index, sources)
             + _depot_rows(root, report, index, sources)
+            + _part_depot_rows(report, model, index, sources)
             + _period_rows(snapshot, model, sources)
             + _context_rows(snapshot, sources)
             + _checklist_rows(root, snapshot, sources))

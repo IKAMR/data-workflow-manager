@@ -86,6 +86,8 @@ class DwmMainWindow(_A3Window):
             from gui_qt.workshop_v027_a29 import improve_ks_dialog
             from gui_qt.professional_workshop_v027_a32 import extend_ks_workshop
             KsWorkshopDialog = extend_ks_workshop(KsWorkshopDialog)
+            from gui_qt.professional_status_v027_a33 import extend_ks_status
+            KsWorkshopDialog = extend_ks_status(KsWorkshopDialog)
             improve_ks_dialog(KsWorkshopDialog(work, self)).exec()
         except (OSError, ValueError, RuntimeError) as exc:
             QMessageBox.warning(self, 'Kvalitetssikring',

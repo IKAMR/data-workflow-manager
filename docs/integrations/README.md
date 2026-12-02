@@ -180,3 +180,18 @@ Rapportpakken er et utkast. Hele pakken inneholder begge mottakernes filer
 og må ikke deles samlet med arkivskaper. Nye registerfiler og endrede
 rapportoversikter inngår i evidensmanifestets SHA-256-liste. Originale
 rapporter, merknadsregistre, tekniske testutfall og Source forblir uendret.
+
+## Samlet faglig status per uttrekk og arkivdel
+
+I **Analyse → Samlet faglig status…** eller **Kvalitetssikring og godkjenningsrapport – UTKAST → Rapportutkast → Samlet faglig status…** vises ett kildeverifisert øyeblikksbilde av valgt Work-jobb. Analyse bruker den eksakte valgte originalrapporten; den eksisterende A12-indeksen kan bygges eller gjenbrukes, uten å kjøre Noark-/Siegfried-/Arkade-kontroller på nytt. I KS brukes det allerede innlastede A12-grunnlaget.
+
+- **KS-funn**: alle unike kildebundne funn i komplett A12-register, med uendret nivå og kilde. Dette er ikke antall planlagte eller kjørte tester. Uttrekksraden inkluderer alle funn, også eksterne og manuelle observasjoner.
+- **Direkte KS-vurdert**: én gjeldende, kildebundet KS-vurdering per funn. Vurdert betyr ikke automatisk lukket eller akseptert. «Til avklaring (KS)» teller gjeldende direkte KS-status; andre faglige registreringer vises separat.
+- **Samlingskoblet**: unike metadataavvik fra verifiserte a31-samlinger, koblet via samme `delivery-funn.jsonl`-SHA, metadata-ID, forekomst-ID og arkivdel-ID til A12. Overlappende samlinger og direkte vurderinger dobbelttelles ikke i «Uten påvist kobling». Samlinger uten dokumentert KS-binding vises i faglig register, men regnes ikke som påvist funndekning.
+- **Faglige poster**: distinkte lagrede registreringer fra a32-katalogen og alle gjeldende sjekklisteposter, også interne svar. Arkivdelrader viser egne registreringer; samlingskoblinger på tvers av omfang vises separat. Hele uttrekket summerer registreringene én gang hver. Dokumentfil-/PUID-grupper og eldre merknader er ikke KS-funn, og det utledes ikke samlet fildekningsgrad eller faglig PUID-status fra historiske merknader.
+- **Sjekkliste**: direkte, manuelt besvarte kontrollpunkter i valgt omfang mot eksisterende katalog. Uttrekkets egen nevner er ikke summen av katalogen for alle arkivdeler. Fritekstpunkter og svarhistorikk vises separat; mottakervalg beholdes.
+- **Depot- og periodevurdering**: gjeldende lagret vurdering for eksakt omfang. Uttrekkets vurdering arves ikke av arkivdeler. `depot_assessment_parts.json` leses med rapport-SHA, eksisterende jobb-ID-binding og native system-ID; disse vurderingene er også valgbare i det eksisterende faglige rapportutvalget. Ingen beslutning opprettes i statusoversikten.
+
+Manglende eller dupliserte system-ID-er gir ukjente arkivdeltall. Funn uten sikker arkivdel samles i egen rad og beholdes i uttrekkstotalen. Ingen fordeling etter navn, radnummer eller antatt XML-kontekst. Faglige poster med sperret grunnlag kan inspiseres, men teller ikke som verifisert faglig dekning. Uleselig eller motstridende hovedgrunnlag gir uttrykkelig utilgjengelig status, aldri null som erstatning. Oppdatering kontrollerer alle leste kildehasher og KS-/sjekklisterevisjoner på nytt; gamle tall fjernes ved feil.
+
+Oversikten er intern og skrivebeskyttet. Den endrer verken Source, kontrollresultater, merknadsregistre eller mottakervalg. Innlasting skjer i egen Qt-arbeider; store eksisterende evidensfiler kan kreve tid til hashkontroll. Lukk og oppdater den opprinnelige Analyse/KS-visningen hvis rapport eller indeks er erstattet. Statusoversikten sendes ikke automatisk til arkivskaper.
