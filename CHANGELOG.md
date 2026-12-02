@@ -3,7 +3,12 @@
 Endringslogg for Data Workflow Manager (DWM), tidligere Noark 5 Workflow Manager.
 Nyeste versjon først. Ordinære releaser beskriver samlede endringer siden forrige release; alpha-oppføringer beskriver utviklingstrinn.
 
-Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `582297b340` (a30), eksisterende [versjonshistorikk](docs/RELEASES.md) og a31-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
+Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `de31bbf7d7` (a31), eksisterende [versjonshistorikk](docs/RELEASES.md) og a32-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
+
+## v0.2.7-a32
+
+- Samordnet lagrede faglige merknader, samlingsvurderinger, depot-/periodevurderinger, kontrollkontekst og eksisterende KS-/sjekklistevalg i komplett KS-/depotrapport. Eksplisitt mottakervalg, separat faglig register i HTML/CSV/JSONL, DAKM-proveniens og antall fra verifisert samlingsgrunnlag. Teknisk funnregister beholdes uendret; ingen ny kontroll eller automatisk godkjenning.
+- Kilde- og revisjonskontroll før atomisk rapportpublisering; bokmål/nynorsk for overskrifter i faglig tillegg, lagret tekst beholdes.
 
 ## v0.2.7-a31
 

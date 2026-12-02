@@ -152,3 +152,31 @@ strukturerte, historiske samlingsgrunnlaget for videre rapportintegrasjon.
 Det genererer ikke en KS- eller depotrapport og gir ikke automatisk
 rapportinkludering eller formell godkjenning. Ny indeks/kildegrunnlag må
 verifiseres før historiske delutvalg kan brukes i en ny vurdering.
+
+### Faglige registreringer i KS- og depotrapport
+
+I **Kvalitetssikring og godkjenningsrapport – UTKAST**, fanen
+**Rapportutkast**, velg **Velg faglig rapportinnhold…**. Bruk separate
+mottakeravkrysninger for Analyse-merknader, PUID-vurderinger, samlingsmerknader,
+depotvurdering, kildebundet perioderegister og kontrollkontekst. Ingen av
+disse nye mottakervalga er forhåndsvalgt. Eksisterende Veiledet KS- og
+sjekklistevalg beholdes; endre dem i sine respektive arbeidsflater.
+Forhåndsvis KS/depot separat. Målform gjelder overskriftene i det nye faglige
+tillegget; tidligere lagret tekst og DAKM-revisjon gjengis uten oversettelse
+eller ny kunnskapsbaseforespørsel.
+
+Komplett eksport beholder alle tekniske funn og de etablerte rapportfilene,
+og legger til mottakerspesifikke `ks-faglige-vurderinger` og
+`depot-faglige-vurderinger` i HTML, CSV og JSONL. Én registrering per merknad
+og mottaker; samlingsantall er ikke nye funn og summeres ikke på tvers av
+overlappende samlinger. Historiske PUID-merknader uten samlingsgrunnlag har
+ukjent medlemstall. Nyere samlinger kontrolleres mot deres eksakte lagrede
+Work-grunnlag, uten ny Source-skanning. Merknader med endret eller manglende
+samlingsgrunnlag er sperret for inkludering. Eldre periodevurderinger krever
+samsvarende rapport-run-ID og kandidatgrunnlag. Mottakervalg gjelder den
+aktuelle rapportøkten; endrede faglige registre krever nytt valg.
+
+Rapportpakken er et utkast. Hele pakken inneholder begge mottakernes filer
+og må ikke deles samlet med arkivskaper. Nye registerfiler og endrede
+rapportoversikter inngår i evidensmanifestets SHA-256-liste. Originale
+rapporter, merknadsregistre, tekniske testutfall og Source forblir uendret.

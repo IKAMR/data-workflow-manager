@@ -84,6 +84,8 @@ class DwmMainWindow(_A3Window):
                 raise ValueError('Valgt jobb har ikke en tilgjengelig Work-mappe')
             from gui_qt.ks_paged_v023_a12 import KsWorkshopDialog
             from gui_qt.workshop_v027_a29 import improve_ks_dialog
+            from gui_qt.professional_workshop_v027_a32 import extend_ks_workshop
+            KsWorkshopDialog = extend_ks_workshop(KsWorkshopDialog)
             improve_ks_dialog(KsWorkshopDialog(work, self)).exec()
         except (OSError, ValueError, RuntimeError) as exc:
             QMessageBox.warning(self, 'Kvalitetssikring',
