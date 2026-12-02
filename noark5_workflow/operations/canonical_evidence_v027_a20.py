@@ -6,6 +6,12 @@ from noark5_workflow.external_evidence.arkade5_pronom_standalone_v027_a20 import
 )
 from noark5_workflow.operations import canonical_evidence_v022_a7 as base
 from noark5_workflow.operations import canonical_evidence_v026_a3 as previous
+from noark5_workflow.operations.canonical_siegfried_selector_v027_a30 import select_external_sources
+
+# A210 in previous.build_evidence calls previous._sources, which delegates to
+# base._select_external_sources. Repair the selection at this shared boundary
+# so A210 and subsequent evidence checks agree on the same source identity.
+base._select_external_sources = select_external_sources
 
 
 def _refresh(root, identity):
@@ -85,8 +91,6 @@ class AuditNoark5EvidenceOperation(previous.AuditNoark5EvidenceOperation):
             if (audit.get('external_analysis_status') != 'analyzed'
                     or audit.get('missing_source_families') != ['arkade_noark']):
                 return result
-            # The base audit has verified every referenced hash. Preserve its
-            # missing_expected_sources status and null approval fields.
             warning = 'Arkade Noark 5-rapport mangler. Rapporter/KS er ufullstendige utkast; ingen godkjenning.'
             audit['report_preparation_with_missing_evidence'] = True
             audit['report_preparation_warning'] = warning
