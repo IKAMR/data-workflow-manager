@@ -70,9 +70,11 @@ def column_count(width: int) -> int:
 def create_status_card(parent, name):
     """Create a native card, or None for the historical minimal Qt doubles."""
     try:
+        # Reject minimal QtWidgets doubles before loading another native Qt
+        # extension: a real QtGui import with fake QtCore can crash Python.
+        from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QSizePolicy, QVBoxLayout
         from PySide6.QtCore import Qt
         from PySide6.QtGui import QFont, QFontDatabase
-        from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QSizePolicy, QVBoxLayout
     except ImportError:
         return None
 

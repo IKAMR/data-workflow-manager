@@ -204,7 +204,9 @@ v=NS(); v.summary,v.progress=mount(QLabel,QProgressBar); w._detached_run_window=
 p.attach_run_view(v)
 log=NS(); log.log_text,log.run_combo=mount(QLabel,QComboBox); log.run_combo.addItem('Old','old'); w._detached_log_window=log
 s=LiveSnapshot('JOB-001','subjob',100,14,14,'Active [A150]',5,'13:00:22','00:06:00','00:05:59','actual',5)
-p.telemetry=NS(live_for=lambda job:job=='JOB-001', snapshot=lambda job,details=None:s if job=='JOB-001' else None, active=True)
+# Mirror the RunTelemetry contract, including the identity of the live job.
+p.telemetry=NS(job_id=s.job_id, live_for=lambda job:job==s.job_id,
+               snapshot=lambda job,details=None:s if job==s.job_id else None, active=True)
 p.refresh()
 cards=[p.overview,p.log,p.run.timing,v._a23_run_panel.timing,log._a23_log_status,p.basic_card]
 for root in roots: root.show()
@@ -226,7 +228,7 @@ card._arrange(1)
 assert card.grid.getItemPosition(card.grid.indexOf(card.tiles[2]))==(2,0,1,1)
 card._arrange(3)
 assert card.grid.getItemPosition(card.grid.indexOf(card.tiles[2]))==(0,2,1,1)
-p.telemetry=NS(live_for=lambda _:False,snapshot=lambda *a:None,active=False)
+p.telemetry=NS(job_id=s.job_id, live_for=lambda _:False,snapshot=lambda *a:None,active=False)
 p.refresh()
 for card in cards: assert card.isHidden()
 for root in roots: root.close()

@@ -83,4 +83,33 @@ Ingen rapportgenerator, automatisk resultatkobling til alle test-ID-er eller
 fullstendig Noark-kravdekning innføres med denne integrasjonen. Avklar kildekodens og fagtekstenes
 lisensvilkår før offentlig distribusjon.
 
+## Siegfried og dokumentavstemming (Noark 5)
+
+DWM skanner én entydig toppnivåmappe med navn `DOKUMENT` eller
+`DOKUMENTER` (uavhengig av store/små bokstaver), inkludert undermapper.
+XML, XSD, leverandørdokumentasjon og andre parallelle mapper omfattes ikke.
+Manglende, flertydig eller lenket dokumentmappe avvises; hele uttrekket brukes
+aldri som fallback. Mapper som er symlenker/junctions, følges ikke.
+
+Analyse viser lagret inventarsum og differanse mot rapportert objektantall.
+PUID-oversikten bygger eller gjenbruker en separat Work-indeks med dokumentomfang,
+manifest-/inventarhash og råfilhash. XML-avstemming krever verifisert kildehash
+for arkivstruktur.xml. Fysiske filer, dokumentobjekter, dokumentbeskrivelser,
+unike brukbare referanser og referanseforekomster er forskjellige mengder.
+Gjentatte referanser, objekter uten brukbar referanse, manglende referanser i
+inventaret og filer uten gjenfunnet brukbar referanse vises separat. Uten
+kildeverifisert XML er detaljene ikke dokumentert; de settes ikke til null.
+Divergens er ikke automatisk et avvik eller en faglig godkjenning.
+
+Tidligere Siegfried-kjøringer og indekser beholdes. Historiske resultater med
+omfang hele uttrekket eller ukjent omfang brukes ikke som dokumentinventar i
+den nye Analyse/PUID-visningen. Kjør Siegfried på nytt for berørte jobber og
+oppdater avhengige resultater/rapporter. Korrekt dokumentavgrenset råevidens kan
+gjenbrukes uten ny filidentifikasjon; første åpning bygger ny avstemmingsindeks.
+Tidligere merknader er bundet til sin rapport/råkjøring og flyttes ikke automatisk.
+Øvrige eldre rapportvisninger er ikke endret til den nye avstemmingsmodellen.
+
+Nøytral PUID-merknad har egen visningsstatus; den erstatter ikke en tidligere
+faglig beslutning. Merknadsstatus og teknisk identifikasjon er separate.
+
 [← Teknisk dokumentasjon](../README.md)

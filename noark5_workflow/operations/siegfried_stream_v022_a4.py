@@ -87,10 +87,10 @@ def iter_document_files(source: Path, *, cancelled_cb=None) -> tuple[Iterable[Pa
     root = Path(source).resolve(strict=True)
     if not root.is_dir():
         raise ValueError('Uttrekksmappen finnes ikke.')
-    document_roots = [p for p in root.iterdir()
-                      if p.name.casefold() == 'dokument' and not _linked(p) and p.is_dir()]
-    scan_roots = sorted(document_roots, key=lambda p: p.name.casefold()) or [root]
-    scope = 'DOKUMENT' if document_roots else 'Hele uttrekksmappen (DOKUMENT finnes ikke)'
+    from app.document_scope_v027_a29 import document_root
+    scan_root = document_root(root)
+    scan_roots = [scan_root]
+    scope = scan_root.name.upper()
 
     def items():
         for scan_root in scan_roots:
@@ -98,7 +98,7 @@ def iter_document_files(source: Path, *, cancelled_cb=None) -> tuple[Iterable[Pa
                 if cancelled_cb is not None and cancelled_cb():
                     raise InterruptedError('Siegfried-skanningen ble avbrutt under filopptelling.')
                 here = Path(folder)
-                if not here.resolve(strict=True).is_relative_to(root):
+                if _linked(here) or not here.resolve(strict=True).is_relative_to(scan_root):
                     raise ValueError('Katalog peker utenfor Source: ' + folder)
                 directories[:] = sorted((n for n in directories
                                          if not _linked(here / n)), key=str.casefold)

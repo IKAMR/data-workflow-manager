@@ -83,7 +83,8 @@ class DwmMainWindow(_A3Window):
             if not work or not Path(work).is_dir():
                 raise ValueError('Valgt jobb har ikke en tilgjengelig Work-mappe')
             from gui_qt.ks_paged_v023_a12 import KsWorkshopDialog
-            KsWorkshopDialog(work, self).exec()
+            from gui_qt.workshop_v027_a29 import improve_ks_dialog
+            improve_ks_dialog(KsWorkshopDialog(work, self)).exec()
         except (OSError, ValueError, RuntimeError) as exc:
             QMessageBox.warning(self, 'Kvalitetssikring',
                                 'KS-grunnlaget kunne ikke åpnes. Kontroller A200–A260 '

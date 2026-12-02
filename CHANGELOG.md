@@ -3,7 +3,17 @@
 Endringslogg for Data Workflow Manager (DWM), tidligere Noark 5 Workflow Manager.
 Nyeste versjon først. Ordinære releaser beskriver samlede endringer siden forrige release; alpha-oppføringer beskriver utviklingstrinn.
 
-Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `46c073280` (a27), eksisterende [versjonshistorikk](docs/RELEASES.md) og a28-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
+Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `5127e7ddb` (a28), eksisterende [versjonshistorikk](docs/RELEASES.md) og a29-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
+
+## v0.2.7-a29
+
+- Avgrenset Siegfried til entydig DOKUMENT/DOKUMENTER-mappe med undermapper; ingen fallback til hele uttrekket. Eldre evidens beholdes.
+- Lagt til dokumentinventarsum og kildebundet avstemming av dokumentobjekter, unike filreferanser, gjentatte referanser og fysisk filinventar i Analyse/PUID-oversikt.
+- Skilt nøytral formatmerknad fra faglig avklaringsstatus og beholdt tidligere beslutninger; tilpasset KS-utkast med justerbart vindu, synlige inkluderingsvalg, lys rapportflate og fast kontrollpanel for periodediagram.
+
+- Rettet Qt-importrekkefølgen i statuskortet, slik at A23-regresjonstester med simulerte Qt-moduler ikke forsøker å laste native QtGui.
+
+- Rettet a25-testoppsettet for native statuskort slik at simulert telemetri har samme jobbidentitet som RunTelemetry; alle eksisterende GUI-testkrav beholdes.
 
 ## v0.2.7-a28
 

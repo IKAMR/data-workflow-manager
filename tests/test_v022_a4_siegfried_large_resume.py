@@ -292,13 +292,15 @@ print(json.dumps({'files':records}))
         self.assertEqual(len(rows), 103)
         self.assertFalse(any('half_written' in row for row in rows))
 
-    def test_missing_dokument_falls_back_to_extraction(self):
+    def test_missing_document_directory_never_falls_back_to_extraction(self):
         self.docs.rmdir()
         (self.source / 'arkivstruktur.xml').write_text('<arkiv/>')
-        paths, scope = document_files(self.source)
-        self.assertEqual([p.name for p in paths], ['arkivstruktur.xml'])
-        self.assertIn('Hele uttrekksmappen', scope)
-        self.assertEqual(self.run_scan()['model']['files_total'], 1)
+        with self.assertRaisesRegex(ValueError, 'DOKUMENT/DOKUMENTER'):
+            document_files(self.source)
+        with self.assertRaisesRegex(ValueError, 'DOKUMENT/DOKUMENTER'):
+            self.run_scan()
+        self.assertEqual(self.partials(), [])
+        self.assertFalse(self.log.exists())
 
     def test_completed_run_is_not_overwritten_on_repeat(self):
         self.docs_create(1)

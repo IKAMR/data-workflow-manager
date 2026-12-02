@@ -63,10 +63,11 @@ class SiegfriedEvidenceTests(unittest.TestCase):
     def test_cancelled_never_exposes_partial_run_as_success(self):
         with tempfile.TemporaryDirectory() as td:
             src=Path(td)/'Source';src.mkdir();work=Path(td)/'Work';work.mkdir()
-            (src/'test.bin').write_bytes(b'hello')
+            (src/'DOKUMENTER').mkdir()
+            (src/'DOKUMENTER'/'test.bin').write_bytes(b'hello')
             files,scope=document_files(src,cancelled_cb=lambda:False)
             self.assertEqual(len(files),1)
-            self.assertIn('Hele uttrekksmappen',scope)
+            self.assertEqual('DOKUMENTER',scope)
             with self.assertRaises(InterruptedError):
                 document_files(src,cancelled_cb=lambda:True)
             self.assertFalse(list_siegfried_runs(work))

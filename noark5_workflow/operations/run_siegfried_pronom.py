@@ -30,23 +30,23 @@ def document_files(source: Path, *, cancelled_cb=None, max_files: int | None = N
     root = Path(source).resolve(strict=True)
     if not root.is_dir():
         raise ValueError('Uttrekksmappen finnes ikke.')
-    document_roots = [p for p in root.iterdir()
-                      if p.is_dir() and not p.is_symlink() and p.name.casefold() == 'dokument']
-    scan_roots = document_roots or [root]
-    scope = 'DOKUMENT' if document_roots else 'Hele uttrekksmappen (DOKUMENT finnes ikke)'
+    from app.document_scope_v027_a29 import document_root, linked
+    document = document_root(root)
+    scan_roots = [document]
+    scope = document.name.upper()
     files = []
     for scan_root in scan_roots:
         for folder, dirs, names in os.walk(scan_root, topdown=True, followlinks=False):
             if cancelled_cb and cancelled_cb():
                 raise InterruptedError('Siegfried-skanningen ble avbrutt.')
             dirs[:] = sorted((name for name in dirs
-                              if not (Path(folder) / name).is_symlink()), key=str.casefold)
+                              if not linked(Path(folder) / name)), key=str.casefold)
             for name in sorted(names, key=str.casefold):
                 path = Path(folder) / name
-                if path.is_symlink() or not path.is_file():
+                if linked(path) or not path.is_file():
                     continue
                 resolved = path.resolve(strict=True)
-                if not resolved.is_relative_to(root):
+                if not resolved.is_relative_to(document):
                     raise ValueError('En fil peker utenfor Source: ' + str(path))
                 files.append(resolved)
                 if progress_cb is not None and progress_interval > 0 and len(files) % progress_interval == 0:
