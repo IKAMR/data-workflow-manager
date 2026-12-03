@@ -140,6 +140,28 @@ def _paint_workflow(tree, operations, failed_index):
             row.setToolTip(2, 'Første ikke-fullførte deljobb i en feilet hovedjobb. Se Kjøredetaljer og logg.')
 
 
+def _hold_batch_geometry(button, single_job):
+    """Prevent the old A15 timer from briefly occupying layout space.
+
+    Qt may receive show() from an older refresh callback between A39/A40
+    refreshes.  A zero maximum size guarantees that even this intermediate
+    state cannot paint a batch button or move its neighbour.  Restore the
+    original maximum size if a second job is added to the list.
+    """
+    if button is None or not all(hasattr(button, attr) for attr in
+            ('maximumSize', 'setMaximumSize', 'maximumWidth', 'maximumHeight')):
+        return
+    original = getattr(button, '_a41_original_maximum', None)
+    if single_job:
+        if original is None:
+            button._a41_original_maximum = button.maximumSize()
+        if button.maximumWidth() != 0 or button.maximumHeight() != 0:
+            button.setMaximumSize(0, 0)
+    elif original is not None:
+        button.setMaximumSize(original)
+        button._a41_original_maximum = None
+
+
 def _apply_stable_batch(window, jobs):
     button = getattr(window, 'v025_a3_basic_button', None)
     # In Advanced mode the toolbar/menu action is the same multi-job command.
@@ -151,6 +173,10 @@ def _apply_stable_batch(window, jobs):
             action.setVisible(wanted)
     if button is None:
         return
+    # A15's original timer may still issue show() before its later refresh
+    # callback hides the duplicate.  Fix the layout geometry, not just its
+    # end-of-tick visibility.
+    _hold_batch_geometry(button, len(jobs) == 1)
     eligible = re.search(r'\((\d+)\)', button.text())
     count = int(eligible.group(1)) if eligible else 0
     busy = bool(getattr(window, '_worker', None) is not None or
