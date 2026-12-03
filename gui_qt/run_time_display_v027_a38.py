@@ -92,4 +92,5 @@ def extend_run_time_display(base):
 
     from gui_qt.basic_status_v027_a39 import extend_basic_status_v39
     from gui_qt.status_emphasis_v027_a40 import extend_status_v40
-    return extend_status_v40(extend_basic_status_v39(DwmMainWindowV38))
+    from gui_qt.presentation_v027_a42 import extend_presentation_a42
+    return extend_presentation_a42(extend_status_v40(extend_basic_status_v39(DwmMainWindowV38)))
