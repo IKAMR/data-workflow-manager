@@ -5,6 +5,26 @@ One selective run is not equivalent to completing the whole workflow.
 """
 from __future__ import annotations
 
+from datetime import datetime
+
+
+def format_run_timestamp(value, *, zone=None) -> str:
+    """Present timezone-aware stored times in the OS-local zone, or an explicit test zone.
+
+    Never change the source timestamp or guess the timezone of legacy values.
+    Python 3.10 compatibility: convert the trailing ISO UTC Z to an offset.
+    """
+    stamp = str(value or '').strip()
+    if not stamp:
+        return 'Ukjent tid'
+    try:
+        parsed = datetime.fromisoformat(stamp[:-1] + '+00:00' if stamp.endswith('Z') else stamp)
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            return stamp.replace('T', ' ') + ' (tidssone ukjent)'
+        return parsed.astimezone(zone).strftime('%Y-%m-%d %H:%M:%S')
+    except (ValueError, TypeError, OverflowError, OSError):
+        return stamp + ' (tidssone ukjent)'
+
 
 def run_history_lines(runs, *, names: dict[str, str] | None = None,
                       limit: int = 12) -> tuple[str, ...]:
@@ -25,7 +45,7 @@ def run_history_lines(runs, *, names: dict[str, str] | None = None,
             title = "Deljobb: " + title
         else:
             title = "Hele arbeidsflyten"
-        timestamp = str(getattr(info, "started_at", "") or "").replace("T", " ")[:19]
+        timestamp = format_run_timestamp(getattr(info, "started_at", ""))
         state = state_names.get(str(getattr(info, "status", "")),
                                 str(getattr(info, "status", "unknown")))
         lines.append(f"{timestamp}  |  {title}  |  {state}")

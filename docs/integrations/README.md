@@ -235,3 +235,9 @@ strukturvisning. Hver jobb er et separat tidspunkt, ikke en transaksjon på
 tvers av Work-områder. Delvis tilgjengelige jobber beholder uavhengig,
 verifiserbart grunnlag. Ingen nye Noark-/Arkade-/Siegfried-kontroller,
 merknader, depotbeslutninger eller formelle samlerapporter opprettes.
+
+### Publisert Siegfried-evidens og kjøretid
+
+A210 velger kun publiserte Siegfried-manifester i Work. `.partial-*` og andre skjulte arbeidsmapper kan være bevart etter sikker kopipublisering; de er ikke egne ferdige kjøringer, og telles ikke som evidenskandidater. De slettes ikke. Ulike identiteter i en ordinær publisert mappe forblir en sperre. A35s krav ved eksplisitt etterkontroll er uendret.
+
+Nedtrekkslisten i kjøreloggen og oversikten over faktiske lagrede kjøringer bruker lokal tid fra operativsystemet, inkludert gjeldende historisk sommertid. Logginnhold, kjørings-ID og UTC i Work beholdes uendret; eldre tidsstempler uten offset merkes med ukjent tidssone.

@@ -57,7 +57,14 @@ def select_external_sources(root: Path, identity: dict) -> dict[str, dict]:
 
     sf = []
     seen_run_ids: set[str] = set()
-    for path in base._members(root, 'external_evidence/siegfried/*/manifest.json'):
+    # A10's Windows copy fallback deliberately preserves .partial-<run_id>.
+    # These stages are not published runs, even when a complete manifest was
+    # written there before publication. Exclude them BEFORE the candidate cap
+    # and all identity checks, not just after comparing run IDs.
+    for path in base._members(root, 'external_evidence/siegfried/[!.]*/manifest.json'):
+        if (path.parent.name.startswith('.') or path.parent.is_symlink()
+                or bool(getattr(path.parent, 'is_junction', lambda: False)())):
+            continue
         m = base._read(path)
         if str(m.get('job_id') or '') != identity['job_id']:
             continue
@@ -84,7 +91,8 @@ def select_external_sources(root: Path, identity: dict) -> dict[str, dict]:
             (type(m.get('files_total')) is int and
              type(statistics.get('files_total')) is int and
              m['files_total'] != statistics['files_total'])):
-            raise base.EvidenceError('Siegfried-manifest og PRONOM-statistikk gjelder ulike kjøringer.')
+            raise base.EvidenceError('Siegfried-manifest og PRONOM-statistikk gjelder ulike kjøringer: '
+                                     + path.relative_to(root).as_posix())
         manifest_id = str(m.get('run_id') or '').strip()
         statistics_id = str(statistics.get('run_id') or '').strip()
         if manifest_id or statistics_id:
@@ -93,7 +101,11 @@ def select_external_sources(root: Path, identity: dict) -> dict[str, dict]:
             # if both exist their equality was already checked above.
             if ((manifest_id and manifest_id != path.parent.name) or
                     (statistics_id and statistics_id != path.parent.name)):
-                raise base.EvidenceError('Siegfried-kjoringen mangler entydig eller konsistent run_id.')
+                raise base.EvidenceError(
+                    'Siegfried-kjoringen mangler entydig eller konsistent run_id: '
+                    + path.relative_to(root).as_posix()
+                    + f' (mappe={path.parent.name!r}, manifest={manifest_id!r}, '
+                      f'statistikk={statistics_id!r}).')
             run_id = manifest_id or statistics_id
         else:
             # Pre-run-id Work evidence is valid historical input. Preserve the

@@ -38,6 +38,8 @@ def main() -> int:
     DwmMainWindow = _V025A1Window
     from gui_qt.main_v025_a3 import DwmMainWindow as _V025A3Window
     DwmMainWindow = _V025A3Window
+    from gui_qt.run_time_display_v027_a38 import extend_run_time_display
+    DwmMainWindow = extend_run_time_display(DwmMainWindow)
     if (not issubclass(DwmMainWindow, _StableDwmMainWindow)
             or not issubclass(DwmMainWindow, _MultiJobDwmMainWindow)
             or not issubclass(DwmMainWindow, _A10DwmMainWindow)
