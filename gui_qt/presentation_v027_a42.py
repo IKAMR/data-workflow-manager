@@ -93,6 +93,11 @@ def _update_batch_slot(window):
         slot.setVisible(wanted)
 
 
+def history_recovered_color(dark: bool) -> str:
+    """Muted orange for resolved historical errors, not active-error red."""
+    return '#F2BE72' if dark else '#985900'
+
+
 def _decorate_history(tree):
     if tree is None or not hasattr(tree, 'topLevelItemCount'):
         return
@@ -120,7 +125,7 @@ def _decorate_history(tree):
     for index, state in zip(order, sorted_tones):
         tones[index] = state
     dark = tree.palette().color(QPalette.ColorRole.Base).lightness() < 128
-    recovered_color = '#C9B58B' if dark else '#71634B'
+    recovered_color = history_recovered_color(dark)
     active_error_color = '#FF9AA6' if dark else '#A11B25'
     for (item, original), tone in zip(items, tones):
         wanted = history_label(original, tone)

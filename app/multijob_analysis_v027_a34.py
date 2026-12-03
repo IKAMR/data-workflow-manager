@@ -320,7 +320,7 @@ def _scan_saved_formats(root, manifest, relative, scope, total, source, windows,
     count = 0
     # SQLite's empty filename is a private temporary DB, deleted on close.
     with closing(sqlite3.connect('')) as seen, raw.open('rb') as results, inv.open('rb') as inventory:
-        initial = (_stat_signature(os.fstat(results.fileno())), _stat_signature(os.fstat(inventory.fileno())))
+        initial = (_stat_signature(raw.stat()), _stat_signature(inv.stat()))
         seen.execute('PRAGMA temp_store=FILE')
         seen.execute('CREATE TABLE paths (key TEXT PRIMARY KEY) WITHOUT ROWID')
         while True:
