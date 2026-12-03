@@ -15,6 +15,8 @@ TESTS = ROOT / 'tests'
 
 # Explicitly bounded: avoids scanning every historical test on quick runs.
 QUICK = (
+    'test_v027_a44*.py',
+    'test_v027_a43*.py',
     'test_v027_a42*.py',
     'test_v027_a41*.py',
     'test_v027_a40*.py',
