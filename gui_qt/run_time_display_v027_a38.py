@@ -91,4 +91,5 @@ def extend_run_time_display(base):
                 combo.setToolTip(tip)
 
     from gui_qt.basic_status_v027_a39 import extend_basic_status_v39
-    return extend_basic_status_v39(DwmMainWindowV38)
+    from gui_qt.status_emphasis_v027_a40 import extend_status_v40
+    return extend_status_v40(extend_basic_status_v39(DwmMainWindowV38))
