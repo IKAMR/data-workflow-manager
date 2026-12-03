@@ -14,7 +14,7 @@ def run_label(run):
         str(getattr(run, 'operation_name', '') or '')
         or str(getattr(run, 'operation_id', '') or '')
     ) if getattr(run, 'run_kind', 'workflow') == 'subjob' else 'Arbeidsflyt'
-    return f'{format_run_timestamp(run.started_at)}  \u00b7  {category}  \u00b7  {run.status}'
+    return f'{format_run_timestamp(run.started_at)}  ·  {category}  ·  {run.status}'
 
 
 def extend_run_time_display(base):
@@ -37,7 +37,7 @@ def extend_run_time_display(base):
                 self.job_run_combo.blockSignals(True)
                 self.job_run_combo.clear()
                 self.job_run_combo.blockSignals(False)
-                self.job_log_text.setPlainText('Velg en jobb for \u00e5 se kj\u00f8reloggen.')
+                self.job_log_text.setPlainText('Velg en jobb for å se kjøreloggen.')
                 self._a9_sync_detached_log_choices()
                 return
             workspace = self.api.workspace()
@@ -63,7 +63,7 @@ def extend_run_time_display(base):
                     for run in runs:
                         self.job_run_combo.addItem(run_label(run), run.run_id)
                     if legacy_text:
-                        self.job_run_combo.addItem('Eldre loggoppf\u00f8ringer fra jobblisten', '__legacy__')
+                        self.job_run_combo.addItem('Eldre loggoppføringer fra jobblisten', '__legacy__')
                     wanted = (
                         options[0][0] if options and changed and self._a8_live_job == job_id
                         else previous if previous != '__legacy__' and any(item[0] == previous for item in options)
@@ -81,8 +81,8 @@ def extend_run_time_display(base):
             self._a9_sync_detached_log_choices()
             # The original ISO timestamps in the log body intentionally remain
             # untouched, so copied log text still matches Work byte for byte.
-            tip = ('Kj\u00f8ringslisten viser lokal tid. Original loggtekst beholdes '
-                   'med lagrede tidsstempler (UTC n\u00e5r offset er +00:00).')
+            tip = ('Kjøringslisten viser lokal tid. Original loggtekst beholdes '
+                   'med lagrede tidsstempler (UTC når offset er +00:00).')
             if hasattr(self.job_run_combo, 'setToolTip'):
                 self.job_run_combo.setToolTip(tip)
             viewer = getattr(self, '_detached_log_window', None)
@@ -90,4 +90,5 @@ def extend_run_time_display(base):
             if hasattr(combo, 'setToolTip'):
                 combo.setToolTip(tip)
 
-    return DwmMainWindowV38
+    from gui_qt.basic_status_v027_a39 import extend_basic_status_v39
+    return extend_basic_status_v39(DwmMainWindowV38)
