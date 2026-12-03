@@ -33,6 +33,31 @@ OBJECT_TAGS = {
     'registrering': 'registrering', 'journalpost': 'registrering',
     'basisregistrering': 'registrering',
 }
+# Extended projection is a new cache variant of the SAME reader. Old four-level
+# caches and annotation ordinals stay readable, never reinterpreted as full.
+EXPANDED_PROJECTION = 'all-object-levels-v1'
+EXPANDED_TAGS = {**OBJECT_TAGS, **{k: k for k in (
+    'klassifikasjonssystem', 'klasse', 'dokumentbeskrivelse', 'dokumentobjekt')}}
+EXPANDED_PARENTS = {
+    'arkiv': (None, 'arkiv'), 'arkivdel': ('arkiv',),
+    'klassifikasjonssystem': ('arkivdel',),
+    'klasse': ('klassifikasjonssystem', 'klasse'),
+    'mappe': ('arkivdel', 'klasse', 'mappe'),
+    'registrering': ('arkivdel', 'klasse', 'mappe'),
+    'dokumentbeskrivelse': ('registrering',),
+    # 3.1/4.0 also allow a direct document object under a registration.
+    'dokumentobjekt': ('dokumentbeskrivelse', 'registrering'),
+}
+MAX_EXPANDED_FIELDS = 128
+
+
+def _legacy_admissible(kind, parent):
+    return bool(kind == 'arkiv' and (parent is None or parent == 'arkiv') or
+                kind == 'arkivdel' and parent == 'arkiv' or
+                kind == 'mappe' and parent in ('arkivdel', 'mappe') or
+                kind == 'registrering' and parent in ('mappe', 'arkivdel'))
+
+
 FIELDS = {
     'systemID', 'tittel', 'arkivstatus', 'arkivdelstatus', 'saksstatus',
     'journalstatus', 'mappeID', 'registreringsID', 'saksaar',
@@ -211,7 +236,7 @@ def current_source_status(snapshot: Any, meta: dict) -> str:
             else 'Gjeldende Source lest; historisk SHA-256 er ikke dokumentert')
 
 
-def find_cached_index(snapshot: Any) -> dict | None:
+def find_cached_index(snapshot: Any, *, expanded: bool = False) -> dict | None:
     """Use a COMPLETE and unchanged cache; no XML or arbitrary disk traversal."""
     try:
         work, report, uid = _root(snapshot)
@@ -231,6 +256,8 @@ def find_cached_index(snapshot: Any) -> dict | None:
                 continue
             try:
                 doc = json.loads(path.read_text(encoding='utf-8'))
+                if bool(doc.get('projection') == EXPANDED_PROJECTION) != expanded:
+                    continue
                 if (doc.get('job_uid') != uid or doc.get('report_sha256') != report_sha
                         or (source_path and (doc.get('source_path') != source_path
                                              or doc.get('source_signature') != sig))):
@@ -261,7 +288,7 @@ class _HashingReader:
 def build_object_index(snapshot: Any, *,
                        cancelled: Callable[[], bool] | None = None,
                        progress: Callable[[int], None] | None = None,
-                       reuse: bool = True) -> dict:
+                       reuse: bool = True, expanded: bool = False) -> dict:
     """Read all of one explicit Source XML and atomically publish derived Work data.
 
     Memory remains proportional to XML depth, not the number of objects. On
@@ -273,7 +300,7 @@ def build_object_index(snapshot: Any, *,
     if cancelled and cancelled():
         raise ObjectIndexError('Indeksering avbrutt før start')
     if reuse:
-        existing = find_cached_index(snapshot)
+        existing = find_cached_index(snapshot, expanded=expanded)
         if existing is not None:
             return existing
     source = _source(snapshot)
@@ -291,6 +318,12 @@ def build_object_index(snapshot: Any, *,
     frames: list[dict] = []
     active: list[dict] = []
     ordinal = 0
+    # Track the legacy reader's ordinals alongside the full hierarchy. This
+    # retains the exact old annotation target even when classes/documents
+    # insert new rows ahead of it. It is not a second parse or a second ledger.
+    legacy_active: list[dict] = []
+    legacy_ordinal = 0
+    tags = EXPANDED_TAGS if expanded else OBJECT_TAGS
     event_total = 0
     root_tag = ''
     try:
@@ -306,6 +339,11 @@ def build_object_index(snapshot: Any, *,
         connection.execute('CREATE INDEX objects_by_parent ON objects(parent_id, id)')
         connection.execute('CREATE INDEX objects_by_part ON objects(part_id, id)')
         connection.execute('CREATE INDEX objects_by_native ON objects(native_id)')
+        if expanded:
+            from app.document_scope_v027_a29 import reference_key
+            connection.execute('CREATE INDEX objects_by_kind ON objects(kind, id)')
+            connection.execute('CREATE TABLE document_refs (object_id INTEGER PRIMARY KEY, ref_key TEXT NOT NULL)')
+            connection.execute('CREATE INDEX document_refs_key ON document_refs(ref_key)')
         with source.open('rb') as inp:
             reader = _HashingReader(inp)
             try:
@@ -328,20 +366,25 @@ def build_object_index(snapshot: Any, *,
                                     '<arkiv>, fant <' + root_tag + '>')
                         if len(frames) >= MAX_DEPTH:
                             raise ObjectIndexError('XML-hierarkiet overskrider sikker dybde')
+                        if frames:
+                            frames[-1]['has_child'] = True
                         parent = active[-1] if active else None
-                        kind = OBJECT_TAGS.get(name)
-                        # Archive hierarchy is anchored to observed parents;
-                        # the ignored intermediate klasse/system nodes keep
-                        # their actual archive-part owner on the active stack.
-                        admissible = (
-                            # An archive can contain underarkiv, not only arkivdel.
-                            kind == 'arkiv' and (parent is None or parent['kind'] == 'arkiv') or
-                            kind == 'arkivdel' and parent is not None and parent['kind'] == 'arkiv' or
-                            kind == 'mappe' and parent is not None and parent['kind'] in ('arkivdel', 'mappe') or
-                            kind == 'registrering' and parent is not None and parent['kind'] in ('mappe', 'arkivdel'))
+                        kind = tags.get(name)
+                        parent_kind = parent['kind'] if parent else None
+                        admissible = ((parent_kind in EXPANDED_PARENTS.get(kind, ())
+                                       and (not frames or frames[-1] is parent))
+                                      if expanded else _legacy_admissible(kind, parent_kind))
                         if kind and not admissible:
                             ignored[name] += 1
-                        frame = {'tag': name, 'kind': kind if admissible else None}
+                        frame = {'tag': name, 'kind': kind if admissible else None,
+                                 'has_child': False}
+                        if expanded:
+                            legacy_kind = OBJECT_TAGS.get(name)
+                            legacy_parent = legacy_active[-1]['legacy_kind'] if legacy_active else None
+                            if _legacy_admissible(legacy_kind, legacy_parent):
+                                legacy_ordinal += 1
+                                frame.update(legacy_kind=legacy_kind, legacy_id=legacy_ordinal)
+                                legacy_active.append(frame)
                         if admissible:
                             ordinal += 1
                             if ordinal > MAX_ROWS:
@@ -353,7 +396,7 @@ def build_object_index(snapshot: Any, *,
                                          parent_id=parent['id'] if parent else 0,
                                          part_id=(ordinal if kind == 'arkivdel' else
                                                   parent['part_id'] if parent else 0),
-                                         xsi_type=typ, fields={},
+                                         xsi_type=typ, fields={}, reference_count=0, fields_truncated=False,
                                          line=int(element.sourceline or 0))
                             active.append(frame)
                         frames.append(frame)
@@ -361,25 +404,44 @@ def build_object_index(snapshot: Any, *,
                         if not frames or frames[-1]['tag'] != name:
                             raise ObjectIndexError('Uventet XML-avslutning')
                         frame = frames[-1]
-                        if (name in FIELDS and len(frames) >= 2
-                                and frames[-2].get('kind') and name not in frames[-2]['fields']):
-                            raw = (element.text or '').strip()
-                            if len(raw) > 1000:
-                                raw = raw[:1000] + ' [forkortet]'
-                            frames[-2]['fields'][name] = raw
+                        owner = frames[-2] if len(frames) >= 2 else None
+                        if owner and owner.get('kind') and not frame.get('kind'):
+                            if expanded and name == 'referanseDokumentfil' and owner['kind'] == 'dokumentobjekt':
+                                owner['reference_count'] += 1
+                            if (((name in FIELDS and not expanded) or (expanded and not frame['has_child']))
+                                    and name != '_dwm_projection' and name not in owner['fields']):
+                                if not expanded or len(owner['fields']) < MAX_EXPANDED_FIELDS:
+                                    raw = (element.text or '').strip()
+                                    limit = 2048 if expanded and name == 'referanseDokumentfil' else 1000
+                                    if len(raw) > limit:
+                                        raw = raw[:limit] + ' [forkortet]'
+                                    owner['fields'][name] = raw
+                                else:
+                                    owner['fields_truncated'] = True
                         if frame.get('kind'):
                             fields = frame['fields']
                             title = fields.get('tittel', '')
+                            if expanded and not title:
+                                title = fields.get('referanseDokumentfil', '') or fields.get('klasseID', '')
                             native = fields.get('systemID', '')
                             status = (fields.get('saksstatus') or fields.get('journalstatus')
                                       or fields.get('arkivdelstatus') or fields.get('arkivstatus') or '')
                             search = ' '.join((native, title, frame['tag'], frame['xsi_type'],
-                                               *fields.values())).casefold()
+                                               *(fields.keys() if expanded else ()), *fields.values())).casefold()
+                            if expanded:
+                                fields['_dwm_projection'] = dict(
+                                    legacy_id=frame.get('legacy_id', 0),
+                                    reference_count=frame['reference_count'],
+                                    fields_truncated=frame['fields_truncated'])
                             connection.execute('INSERT INTO objects VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
                                                (frame['id'], frame['parent_id'], frame['part_id'],
                                                 frame['kind'], frame['tag'], frame['xsi_type'], native,
                                                 title, status, frame['line'],
                                                 json.dumps(fields, ensure_ascii=False), search))
+                            if expanded and frame['kind'] == 'dokumentobjekt' and frame['reference_count'] == 1:
+                                key = reference_key(fields.get('referanseDokumentfil', ''))
+                                if key:
+                                    connection.execute('INSERT INTO document_refs VALUES (?,?)', (frame['id'], key))
                             counts[frame['kind']] += 1
                             active.pop()
                             completed = sum(counts.values())
@@ -387,6 +449,8 @@ def build_object_index(snapshot: Any, *,
                                 connection.commit()
                             if completed % 1000 == 0 and progress:
                                 progress(completed)
+                        if expanded and frame.get('legacy_kind'):
+                            legacy_active.pop()
                         frames.pop()
                         element.clear()
                         parent_element = element.getparent()
@@ -435,6 +499,8 @@ def build_object_index(snapshot: Any, *,
             'automatic_approval': False,
             'note': 'Fullstendig strukturindeks, ikke en normativ Noark 5-godkjenning.',
         }
+        if expanded:
+            metadata['projection'] = EXPANDED_PROJECTION
         # Publish complete SQLite first, then its manifest. Never overwrite
         # a previous evidence version, test result or A4 review ledger.
         os.replace(stage, dest)
@@ -481,6 +547,9 @@ def _get(conn: sqlite3.Connection, object_id: int) -> dict | None:
     obj = dict(zip(('id','parent_id','part_id','kind','xml_tag','xsi_type',
                     'native_id','title','status','line','fields'), row))
     obj['fields'] = json.loads(obj['fields'])
+    projection = obj['fields'].pop('_dwm_projection', None)
+    if isinstance(projection, dict):
+        obj.update(projection)
     return obj
 
 
@@ -511,25 +580,44 @@ def object_details(snapshot: Any, meta: dict, object_id: int) -> dict:
         raise ObjectIndexError('Kan ikke lese objektindeks') from exc
 
 
-def object_page(snapshot: Any, meta: dict, *, parent_id: int = 0,
+def object_page(snapshot: Any, meta: dict, *, parent_id: int | None = 0,
                 page: int = 0, page_size: int = 100,
-                search: str = '', kind: str = '') -> dict:
+                search: str = '', kind: str = '', archive_part: str = '',
+                repeated_reference: bool = False) -> dict:
     """Read a bounded page of actual XML objects, never aggregate guesses."""
-    if (type(parent_id) is not int or parent_id < 0
+    expanded = isinstance(meta, dict) and meta.get('projection') == EXPANDED_PROJECTION
+    if ((not isinstance(meta, dict)) or
+            (repeated_reference and not expanded) or
+            (parent_id is None and not expanded) or
+            (parent_id is not None and (type(parent_id) is not int or parent_id < 0))
             or type(page) is not int or page < 0
             or type(page_size) is not int or not 1 <= page_size <= MAX_PAGE
-            or kind not in ('', 'arkiv', 'arkivdel', 'mappe', 'registrering')
-            or not isinstance(search, str) or len(search) > 240):
+            or kind not in ({''} | set((EXPANDED_TAGS if expanded else OBJECT_TAGS).values()))
+            or not isinstance(search, str) or len(search) > 240
+            or not isinstance(archive_part, str) or len(archive_part) > 1000):
         raise ObjectIndexError('Ugyldig side eller søkefilter')
     try:
         with _connection(snapshot, meta) as conn:
             if parent_id and _get(conn, parent_id) is None:
                 raise ObjectIndexError('Valgt overordnet objekt finnes ikke')
-            filters = ['parent_id=?']
-            args: list[Any] = [parent_id]
+            filters = ['1=1']
+            args: list[Any] = []
+            if parent_id is not None:
+                filters.append('parent_id=?')
+                args.append(parent_id)
+            if archive_part:
+                parts = conn.execute('SELECT id FROM objects WHERE kind=? AND native_id=? LIMIT 2',
+                                     ('arkivdel', archive_part)).fetchall()
+                if len(parts) != 1:
+                    raise ObjectIndexError('Arkivdelen har ikke entydig system-ID i denne indeksen')
+                filters.append('part_id=?')
+                args.append(parts[0][0])
             if kind:
                 filters.append('kind=?')
                 args.append(kind)
+            if repeated_reference:
+                filters.append('id IN (SELECT object_id FROM document_refs WHERE ref_key IN '
+                               '(SELECT ref_key FROM document_refs GROUP BY ref_key HAVING count(*) > 1))')
             if search.strip():
                 filters.append('instr(search_blob, ?) > 0')
                 args.append(search.strip().casefold())
@@ -554,8 +642,11 @@ def object_page(snapshot: Any, meta: dict, *, parent_id: int = 0,
 
 def _object_target(meta: dict, obj: dict) -> str:
     # Exact observed ordinal is only stable within the SHA-verified source.
-    return 'analysis-a5:' + json.dumps(
-        [str(meta['source_sha256']), int(obj['id']), str(obj['kind'])],
+    legacy = (obj.get('legacy_id', 0) if meta.get('projection') == EXPANDED_PROJECTION
+              else obj['id'])
+    prefix, ordinal = ('analysis-a5:', legacy) if legacy else ('analysis-a37:', obj['id'])
+    return prefix + json.dumps(
+        [str(meta['source_sha256']), int(ordinal), str(obj['kind'])],
         ensure_ascii=False, separators=(',', ':'))
 
 

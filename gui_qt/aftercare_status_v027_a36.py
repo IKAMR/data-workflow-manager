@@ -6,6 +6,7 @@ Historical 100% remains a separate fact, never a technical approval.
 from __future__ import annotations
 
 from app.run_protection_v027_a35 import current_rows, overall_status, operation_tone
+from app.workflow_dependencies_v022_a7 import dependency_label
 
 
 def color(widget, tone):
@@ -168,6 +169,11 @@ def refresh(window, active_job):
                 workflow.addTopLevelItem(item)
                 old_extras.append(item)
         for item, row in zip(old_extras, extras):
+            # Keep the real execution UserRole unset on supplementary rows.
+            # Reapply the display ID after older prefix decorators have run.
+            name = '[' + dependency_label(row[3]) + '] Tilleggsdeljobb'
+            if item.text(1) != name:
+                item.setText(1, name)
             if item.text(2) != row[2]:
                 item.setText(2, row[2])
             paint_item(workflow, item, 2, operation_tone(row[2]))

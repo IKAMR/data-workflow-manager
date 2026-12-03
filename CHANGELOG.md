@@ -3,7 +3,13 @@
 Endringslogg for Data Workflow Manager (DWM), tidligere Noark 5 Workflow Manager.
 Nyeste versjon først. Ordinære releaser beskriver samlede endringer siden forrige release; alpha-oppføringer beskriver utviklingstrinn.
 
-Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `35990f76e` (a35), eksisterende [versjonshistorikk](docs/RELEASES.md) og a36-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
+Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `e78756f6` (a36), eksisterende [versjonshistorikk](docs/RELEASES.md) og a37-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
+
+## v0.2.7-a37
+
+- Utvidet den eksisterende kildebundne objektindeksen til alle åtte strukturelle XML-nivåer, med sidevis søk i hele uttrekket eller valgt arkivdel, hierarki til dokumentobjekt, direkte metadata og trygg dokumentfilreferanse. Bevarer eldre objektmerknader via opprinnelige objektordninger. Dokumentfil/PUID bruker fortsatt Siegfried-inventaret.
+- Direkte objektnavigasjon fra hvert Noark-nivå, løpende søk i objekt- og PUID-visning, tydeligere inngang til eksisterende samlingsmerknader. Detaljvisninger av gjentatte filreferanser og filer uten entydig arkivdelkobling i Dokumentavstemming; ingen nye normative regler eller kjøringer.
+- Direkte Analyse, Kjøredetaljer og KS/rapport fra Avansert oversikt, bredere Setup, forsiktig automatisk panelbredde ved store vinduer og manuell tilpasning via Vis. Tilleggsdeljobber beholder riktig visnings-ID uten å bli kjørbare fra historikkraden.
 
 ## v0.2.7-a36
 
