@@ -328,3 +328,5 @@ def install(window):
     install_objects()
     install_analysis(window)
     install_run_navigation()
+    from .portable_insight_v027_a52 import install as install_portable_insight
+    install_portable_insight(window)
