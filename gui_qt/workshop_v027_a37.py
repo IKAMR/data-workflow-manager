@@ -425,30 +425,9 @@ def _install_advanced_actions(window):
     if layout is None or not hasattr(layout, 'insertLayout'):
         return
 
-    def active(callback):
-        if getattr(window, '_active_id', None):
-            callback()
-        else:
-            QMessageBox.information(window, 'Velg jobb', 'Velg et uttrekk i jobblisten først.')
-
-    def details():
-        viewer = getattr(window, '_detached_run_window', None)
-        if viewer is None:
-            window._a9_float_run()
-        else:
-            viewer.show()
-            viewer.raise_()
-            viewer.activateWindow()
-
-    row = QHBoxLayout()
-    for label, callback in (
-            ('Analyse…', window._analysis_action_v027_a2.trigger),
-            ('Kjøredetaljer…', details),
-            ('Kvalitetssikring / rapport…', window._a12_open_ks_workshop)):
-        button = QPushButton(label, anchor.parentWidget())
-        button.clicked.connect(lambda _checked=False, cb=callback: active(cb))
-        row.addWidget(button)
-    layout.insertLayout(layout.indexOf(anchor) + 1, row)
+    from .navigation_v027_a45 import workspace_grid
+    layout.insertLayout(layout.indexOf(anchor) + 1,
+                        workspace_grid(window, anchor.parentWidget()))
 
 
 def install_workshop_v37(window):

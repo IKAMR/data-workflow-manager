@@ -5,6 +5,12 @@ Nyeste versjon først. Ordinære releaser beskriver samlede endringer siden forr
 
 Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a37), eksisterende [versjonshistorikk](docs/RELEASES.md) og a38-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
 
+## v0.2.7-a45
+
+- Statusavhengig inngang i Enkel modus; ferdig jobb viser Oversikt, ikke ny kjøring.
+- Fire felles innganger i Enkel og Avansert modus, inkludert videreført klassisk Resultatvisninger og Funnvurdering.
+- Detaljer for valgt jobb, planlagt deljobb og faktisk kjøring. Logg og resultat knyttes til valgt run-ID og deljobb; beholdt eksisterende kjøre- og vurderingsregistre.
+
 ## v0.2.7-a38
 
 - A210 utelater upubliserte og bevarte skjulte Siegfried-arbeidsmapper før opptelling og run_id-kontroll. Ferdige kjøringer beholder eksisterende jobb-, Source-, omfangs- og identitetskontroller; ved konflikt vises den konkrete manifeststien og ID-ene. Ingen sletting, flytting eller omskriving av tidligere evidens.

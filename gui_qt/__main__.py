@@ -40,6 +40,8 @@ def main() -> int:
     DwmMainWindow = _V025A3Window
     from gui_qt.run_time_display_v027_a38 import extend_run_time_display
     DwmMainWindow = extend_run_time_display(DwmMainWindow)
+    from gui_qt.navigation_v027_a45 import extend_navigation_v45
+    DwmMainWindow = extend_navigation_v45(DwmMainWindow)
     if (not issubclass(DwmMainWindow, _StableDwmMainWindow)
             or not issubclass(DwmMainWindow, _MultiJobDwmMainWindow)
             or not issubclass(DwmMainWindow, _A10DwmMainWindow)
@@ -157,6 +159,8 @@ def main() -> int:
                                     from gui_qt.workshop_v027_a37 import install_workshop_v37
                                     install_workshop_v37(window)
         install_batch_discovery(window)
+        from gui_qt.navigation_v027_a45 import install_navigation_v45
+        install_navigation_v45(window)
     if features.popup_filter:
         from gui_qt.combobox_popup_v020_a2 import install_dropdown_positioning
         install_dropdown_positioning(application, window)

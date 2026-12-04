@@ -11,12 +11,17 @@ rapporter og bevaring ligger i
 Bruk dette som faglig hovedgrunnlag for de neste inkrementene; den øvrige
 backlogen beholdes som overordnet og historisk funksjonsoversikt.
 
-- [ ] a45: fire felles innganger (Analyse, Resultatvisninger, Kvalitetssikring, Kjøredetaljer), statusavhengig startvisning, korte beskrivende navn (Faglige vurderinger, Samlingsvurdering, Vurder objekt) og paritetskontroll av delte handlinger; bevar de ulike lagrede statuskontraktene.
-- [ ] a46: U1/U2- og individuell analysedekning i de ni nivåene.
+- [x] a45: fire felles hovedinnganger, statusavhengig startvisning og første detaljnavigasjon fra jobb, deljobb og historikk. Praktisk test avsluttet 2026-12-04; resterende navne-, detalj- og paritetspunkter følges i GUI-ToDo og NAV-kartet. Ingen påstand om full NAV-paritet eller alle jobbtilstander.
+- [ ] a46: U1/U2- og individuell analysedekning i de ni nivåene, hele uttrekket og per arkivdel.
 - [ ] a47: generiske metadata-/verdifordelinger per uttrekk og arkivdel.
-- [ ] a48: alle relevante forekomstgrupper, samlingsvurderinger og dokumentinnsyn; utvid a4-boble og faglig vurderingshistorikk til relevante visninger på alle ni nivåer.
-- [ ] a49: versjonsspesifikk Noark-katalog, verdier, XSD og kravkobling.
-- [ ] a50: samlet faglig gjennomgang, rapporter, mottakervalg og bevaringsdokumentasjon.
+- [ ] a48: felles detaljviser (lesbar/XML/JSON/JSONL/råtekst, forekomster og dokumentreferanser), sammendrag før filvalg, kildesikker neddrilling og konfigurerbar ekstern editor.
+- [ ] a49: versjonsspesifikk Noark-katalog, verdier, XSD, kravkobling og dokumentert dekningsmatrise.
+- [ ] a50: faglige vurderinger, samlingsvurderinger, DAKM, bobleindikator på relevante nivåer og kildebundet vurderingshistorikk; sammenhengende KS-prosess og fremdrift.
+- [ ] a51: samlet faglig status, mottakertilpassede rapporter, depotvurdering, godkjenningsgrunnlag og bevaringsdokumentasjon.
+- [ ] a52: forbedret søk og dokumentåpning, første portabel og skrivebeskyttet innsynspilot med tilgang til bevart Source og Output. Se [Portabelt innsyn](../architecture/PORTABELT-INNSYN-OG-BEVARING.md).
+- [ ] a53: GUI-konsolidering, alle 54 NAV-punkter, GUI-ToDo, ergonomi og sammenheng mellom de fire permanente arbeidsflatene.
+- [ ] a54: release-kandidat; helhetlig regresjon, store uttrekk, flerjobb, historikk, flyttbare kopier og rapportering.
+- [ ] v0.2.7: endelig QA, versjonsklargjøring og releasenotater.
 
 Versjonsfordelingen er et forslag, ikke ferdig implementasjon. **Beslutning
 2026-12-04:** Analyse og klassiske Qt-Resultatvisninger beholdes som varige,
@@ -30,6 +35,22 @@ ny parallell vurderingsdatabase. Sporadiske
 a34-testfeil må årsaksavklares, ikke
 maskeres av ny testkjøring. Små og store kosmetiske GUI-punkter registreres
 fortløpende i [GUI-ToDo](GUI-TODO.md) uten å duplisere den faglige planen.
+
+## Praktisk testoppfølging fra a45 (2026-12-04)
+
+Testgrunnlag: eksisterende Work for 1525_004, 1525_005 og 1525_006.
+Brukeren har avsluttet praktisk a45-test. Ingen ny hovedkjøring bestilt.
+Fire arbeidsflater, dobbeltklikk på jobb og deljobb samt loggåpning er
+prøvd; full automatisert teststatus og kildekode etter lokal a45-innlegging
+er ikke verifisert her. GUI-funn og avgrensede navigasjonsforbedringer
+registreres i [GUI-ToDo](GUI-TODO.md).
+
+- [ ] **Kilde- og omfangsavstemming (a46/a47):** Analyse viser formatgrupper med teksten «Hele uttrekksmappen (ikke avgrenset)». I Resultatvisninger/PRONOM for 1525_006 summerer historisk Arkade/PRONOM til 3722 filer, mens tidligere oppgitt fysisk dokumentinventar er 3696. Undersøk hvilket datasett hver flate faktisk bruker, omfang, tidspunkt og hvilken evidens som er gjeldende; ikke erstatt eller summer historiske kilder ukritisk. Skille importert KDRS Query Standard/U1/U2 fra DWM sine egne XPath-kontroller; manglende ekstern import er ikke manglende intern kontroll.
+- [ ] **Depotvurdering og status (a50/a51):** fem arkivdeler i 1525_006 vises med ukjent teknisk status; filteret «Manglende eller usikkert grunnlag» viser 0 av 6, mens tidligere valgte arkivdels detaljer blir stående. Undersøk statusgrunnlag og filtersemantikk separat; ikke konstruer arkivdelstatus fra uttrekkets samlede resultat. Tøm/marker foreldet detalj og sperr handling uten gyldig valg (GUI-019). Avstem også teknisk fullført arbeidsflyt mot faktisk kontrollutfall og faglig status; fullført er ikke bestått eller godkjent.
+- [ ] **Evidens og rapporthistorikk (a48/a51):** skill gjeldende og historiske depotrapporter, HTML/JSON, kilde, kjøring, filrolle og integritet. Behold alle rapporter. Fra Arkade-dekning skal dokumentert mapping kunne åpne relevant DWM-test uten å likestille testene. Intern skrivebeskyttet detaljviser som standard; ekstern editor konfigurerbar i Setup, med alternativ åpning eksternt. Historiske resultatfiler må verifiseres mot valgt kjøring; felles overskrevet fil er ikke automatisk historisk evidens.
+- [ ] **KS som sammenhengende faglig arbeidsprosess (a50/a51):** gi brukeren synlig arbeidsfase, vurdert/ikke vurdert/krever avklaring, gjenstående arbeid og neste naturlige handling, uten tvungen lineær rekkefølge. Koble Veiledet KS, Funn og vurderinger, Alle tester, Arkivdeler, Kilder og evidens og Rapportutkast gjennom samme jobb-/kilde-/vurderingsgrunnlag. DAKM-standardtekster tilgjengelige ved vurdering med proveniens. Behold manuell eksplisitt lagring og skille mellom funn, vurdering, innstilling og endelig depotgodkjenning.
+- [ ] **Forståelig rapportløp (a51):** foreslå tydelige steg: velg mottaker, velg innhold, faglig innstilling, forhåndsvis, generer. Forklar hva som inkluderes i lesbar rapport versus komplett evidenspakke. Vis ikke tom forhåndsvisning uten forklaring. Ingen automatisk innstilling, godkjenning, eksport eller utsendelse.
+- [ ] **Testinstruks per increment:** separat .md utenfor INC-ZIP, nøyaktig modus (Enkel/Avansert), aktiv jobb, meny/fane/knapp, handling og forventet resultat. Skill automatiserte og praktiske tester samt gjenbruk av Work fra nødvendige nye kjøringer.
 
 ## Faglig kontroll, kilder og presentasjon
 
