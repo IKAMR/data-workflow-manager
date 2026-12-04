@@ -15,6 +15,7 @@ from app.individual_analysis_v027_a46 import (
     AnalysisCancelled, LEVELS, LEVEL_CODES, load_individual_analysis,
 )
 from .workshop_v027_a37 import Noark5ControlWorkspaceV37
+from app.metadata_distribution_v027_a47 import metric_label
 
 
 STATES = {
@@ -25,6 +26,7 @@ STATES = {
     'error': 'Testfeil', 'disabled_by_legacy_source': 'Deaktivert i historisk kilde',
     'match': 'Samsvar', 'mismatch': 'Avvik', 'not_comparable': 'Ikke sammenlignbar',
     'review': 'Til vurdering', 'unknown': 'Ukjent',
+    'ok': 'Gjennomført', 'saved_index': 'Lagret indeks', 'covered': 'Kartlagt',
 }
 
 
@@ -164,6 +166,26 @@ class IndividualAnalysisDialog(QDialog):
         self.filter.addItem('Gap / avvik / ikke tilgjengelig', 'gaps')
         filters.addWidget(self.filter, 2)
         outer.addLayout(filters)
+        tools = QHBoxLayout()
+        metadata = QPushButton('Metadata og verdier (XML)…', self)
+        metadata.clicked.connect(self.open_metadata)
+        metadata.setToolTip('Observerte XML-felt på nivå 1–8. Fysiske filer og PUID beholdes i Noark 5-kontroller.')
+        metadata.setEnabled(self.level.currentData() != 9)
+        self.level.currentIndexChanged.connect(lambda *_: metadata.setEnabled(self.level.currentData() != 9))
+        tools.addWidget(metadata)
+        self.technical = QPushButton('Tekniske detaljer', self)
+        self.technical.setCheckable(True)
+        self.technical.toggled.connect(self.show_detail)
+        tools.addWidget(self.technical)
+        tools.addStretch(1)
+        tools.addWidget(QLabel('Visning:', self))
+        orientation = QComboBox(self)
+        orientation.addItem('Detaljer under', 'below')
+        orientation.addItem('Detaljer til høyre', 'right')
+        tools.addWidget(orientation)
+        reset = QPushButton('Standardoppsett', self)
+        tools.addWidget(reset)
+        outer.addLayout(tools)
         split = QSplitter(Qt.Orientation.Vertical, self)
         self.tabs = QTabWidget(split)
         self.metrics = AnalysisTable(('Test-ID', 'Individuell analyse', 'Målefelt', 'Lagret verdi', 'Tilgjengelighet', 'Teststatus'), self.tabs)
@@ -180,6 +202,8 @@ class IndividualAnalysisDialog(QDialog):
         split.setStretchFactor(0, 3)
         split.setStretchFactor(1, 2)
         outer.addWidget(split, 1)
+        from .panel_orientation_v027_a47 import PanelOrientation
+        self.panel_layout = PanelOrientation(split, orientation, reset, 'individual/a47', default='below')
         self.footer = plain('Avstemming gjelder hele uttrekket mot arkivdeler, ikke bare aktiv arkivdel. '
                             'Teknisk resultat og faglig vurdering er separate.', self)
         outer.addWidget(self.footer)
@@ -256,8 +280,10 @@ class IndividualAnalysisDialog(QDialog):
         available = row.get('status') in ('available', 'match')
         if chosen == 'available' and not available or chosen == 'gaps' and available:
             return False
-        return not text or text in ' '.join(str(row.get(k, '')) for k in (
-            'test_id', 'name', 'metric', 'label', 'id', 'legacy', 'status', 'value', 'reason', 'note')).casefold()
+        haystack = ' '.join(str(row.get(k, '')) for k in (
+            'test_id', 'name', 'metric', 'label', 'id', 'legacy', 'status', 'value', 'reason', 'note'))
+        haystack += ' ' + metric_label(row.get('test_id', ''), row.get('metric', ''))
+        return not text or text in haystack.casefold()
 
     def refresh(self, *_):
         m = self.model
@@ -271,11 +297,11 @@ class IndividualAnalysisDialog(QDialog):
         coverage = [r for r in m['coverage'] if self._matches(r, text)]
         # These are whole-extraction comparisons even under a part filter.
         rec = [r for r in m['reconciliation'] if self._matches(r, text)]
-        self.metrics.fill(((r['test_id'], r['name'], r['metric'], r['value'], state(r['status']), r['technical']), r) for r in metrics)
-        self.coverage.fill(((' / '.join(r['legacy']), r['label'], r['historical'],
+        self.metrics.fill(((r['test_id'], r['name'], metric_label(r['test_id'], r['metric']), r['value'], state(r['status']), state(r['technical'])), r) for r in metrics)
+        self.coverage.fill(((' / '.join(r['legacy']), r['label'], state(r['historical']),
                             f"{r['available']}/{r['expected']}" if r['expected'] else '–',
                             state(r['status']), r.get('note', '')), r) for r in coverage)
-        self.reconciliation.fill(((r['test_id'], r['name'], r['metric'], state(r['status']), 'Hele uttrekket'), r) for r in rec)
+        self.reconciliation.fill(((r['test_id'], r['name'], metric_label(r['test_id'], r['metric']), state(r['status']), 'Hele uttrekket'), r) for r in rec)
         counts = Counter(r['status'] for r in coverage)
         scope = ('Arkivdel: ' + m['part_title'] + ' | ' + m['part_id']) if m['part_id'] else 'Hele uttrekket'
         level = self.level.currentText()
@@ -309,17 +335,47 @@ class IndividualAnalysisDialog(QDialog):
             text.append('Manglende målinger:')
             text.extend(' eller '.join(g) for g in row['missing'])
         else:
-            text.extend([row['test_id'] + ' – ' + row['name'], row['metric'],
-                         'Status: ' + state(row['status']), 'Teknisk teststatus: ' + row.get('technical', '–'),
-                         row.get('reason', ''), 'XML-kildenavn: ' + row.get('source_xml', '–'),
-                         'Work: ' + (row.get('source') or 'Ikke tilgjengelig'),
-                         'SHA-256: ' + (row.get('sha256') or 'Ikke tilgjengelig'), ''])
+            label = metric_label(row['test_id'], row['metric'])
+            text.extend([label, row['name'],
+                         'Omfang: ' + (self.scope.currentText() if table is self.metrics else 'Hele uttrekket'),
+                         'Resultat: ' + str(row.get('value', state(row['status']))),
+                         'Tilgjengelighet / avstemming: ' + state(row['status']),
+                         'Teknisk status: ' + state(row.get('technical', '–'))])
+            if row.get('reason'):
+                text.append(row['reason'])
             if row.get('truncated'):
                 text.append('Begrenset forhåndsvisning – ikke full liste eller full fordeling.')
-            text.append(json.dumps(row.get('preview'), ensure_ascii=False, indent=2))
-        text.extend(['', 'Rapport: ' + self.model['report'], 'Noark-versjon fra lagret avleveringskontroll: ' +
-                     (self.model['version'] or 'Ukjent'), '', *self.model['limitations']])
+            value = row.get('preview')
+            if isinstance(value, dict) and value and all(isinstance(v, (str, int, float, bool)) or v is None for v in value.values()):
+                text.extend(['', 'Lagret fordeling / verdier:'])
+                text.extend(f'{k}: {v if v is not None else "Ukjent (null)"}' for k, v in value.items())
+            elif isinstance(value, (dict, list)):
+                text.append('Strukturert lagret verdi. Velg Tekniske detaljer for rå forhåndsvisning.')
+            elif row['status'] == 'available' and value is not None:
+                text.append('Lagret verdi: ' + str(value))
+            if self.technical.isChecked():
+                text.extend(['', 'Test-ID: ' + row['test_id'], 'Målefelt-ID: ' + row['metric'],
+                             'XML-kildenavn: ' + row.get('source_xml', '–'),
+                             'Work: ' + (row.get('source') or 'Ikke tilgjengelig'),
+                             'SHA-256: ' + (row.get('sha256') or 'Ikke tilgjengelig'), '',
+                             json.dumps(value, ensure_ascii=False, indent=2)])
+        text.extend(['', 'Lagrede målinger – ikke automatisk faglig godkjenning. U1/U2-dekning er ikke normativ kravdekning.'])
+        if self.technical.isChecked():
+            text.extend(['', 'Rapport: ' + self.model['report'], 'Noark-versjon fra lagret avleveringskontroll: ' +
+                         (self.model['version'] or 'Ukjent'), '', *self.model['limitations']])
+        else:
+            text.append('Kildehash, rådata og øvrige begrensninger: Tekniske detaljer.')
+            if table is self.reconciliation:
+                text.append('Avstemming gjelder alltid hele uttrekket mot arkivdelene.')
         self.detail.setPlainText('\n'.join(text))
+
+    def open_metadata(self):
+        if self.worker is not None or self.level.currentData() == 9:
+            return
+        from .metadata_distribution_v027_a47 import MetadataDialog
+        level = self.level.currentData()
+        kind = LEVEL_CODES[level-1] if isinstance(level, int) and 1 <= level <= 8 else 'registrering'
+        MetadataDialog(self.snapshot, self, kind=kind, part_id=str(self.scope.currentData() or '')).exec()
 
     def reject(self):
         if self.worker is not None:
@@ -345,6 +401,12 @@ class Noark5ControlWorkspaceV46(Noark5ControlWorkspaceV37):
         self.a46_button.setToolTip('Leser lagrede måleverdier, dekningsgap og avstemming. Ingen ny kontrollkjøring.')
         self.a46_button.clicked.connect(self.open_individual)
         self.layout().insertWidget(2, self.a46_button)
+        self.a47_metadata_button = QPushButton('Metadata og verdier (XML)…', self)
+        self.a47_metadata_button.clicked.connect(self.open_metadata)
+        self.a47_metadata_button.setToolTip('Velg et XML-nivå 1–8. PUID og dokumentfiler beholdes i denne arbeidsflaten.')
+        self.a47_metadata_button.setEnabled(self.level.currentData() in LEVEL_CODES[:-1])
+        self.level.currentIndexChanged.connect(lambda *_: self.a47_metadata_button.setEnabled(self.level.currentData() in LEVEL_CODES[:-1]))
+        self.layout().insertWidget(3, self.a47_metadata_button)
         if initial_part:
             index = self.scope.findData(initial_part)
             if index >= 0:
@@ -353,6 +415,12 @@ class Noark5ControlWorkspaceV46(Noark5ControlWorkspaceV37):
                 # Keep the unavailable selection explicit; do not widen it.
                 self.scope.addItem('Valgt arkivdel – ikke entydig', initial_part)
                 self.scope.setCurrentIndex(self.scope.count() - 1)
+
+    def open_metadata(self):
+        from .metadata_distribution_v027_a47 import MetadataDialog
+        code = self.level.currentData()
+        MetadataDialog(self.snapshot, self, kind=code if code in LEVEL_CODES[:-1] else 'registrering',
+                       part_id=str(self.scope.currentData() or '')).exec()
 
     def open_individual(self):
         code = self.level.currentData()
@@ -383,6 +451,15 @@ def install_individual_analysis_v46(window):
             self.a46_individual_button.setObjectName('a46_individual_from_analysis')
             self.a46_individual_button.clicked.connect(self._open_individual)
             self.layout().insertWidget(self.layout().count()-1, self.a46_individual_button)
+            self.a47_metadata_button = QPushButton('Metadata og verdifordelinger…', self)
+            self.a47_metadata_button.setObjectName('a47_metadata_from_analysis')
+            self.a47_metadata_button.setToolTip('Fordel observerte metadata per XML-nivå og arkivdel; ingen ny kontrollkjøring.')
+            self.a47_metadata_button.clicked.connect(self._open_metadata)
+            self.layout().insertWidget(self.layout().count()-1, self.a47_metadata_button)
+
+        def _open_metadata(self):
+            from .metadata_distribution_v027_a47 import MetadataDialog
+            MetadataDialog(self.snapshot, self, part_id=_initial_part(self)).exec()
 
         def _open_individual(self):
             IndividualAnalysisDialog(self.snapshot, self, part_id=_initial_part(self)).exec()

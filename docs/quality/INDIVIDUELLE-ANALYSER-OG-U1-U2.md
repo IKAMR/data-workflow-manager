@@ -135,3 +135,140 @@ etterprøvbare detaljer. Brukeren skal kunne bytte mellom detaljer under
 resultattabellen og detaljer til høyre, med lagrede splitterforhold.
 Se GUI-017/022/023 i [GUI-ToDo](../plans/GUI-TODO.md). Praktiske testlister
 skal ha få konkrete handlinger med angitt fane og forventet resultat.
+
+
+## Metadata og verdifordelinger (a47)
+
+Fra Analyse åpnes **Metadata og verdifordelinger…**, eller fra Individuelle
+analyser / U1/U2 og Noark 5-kontroller (XML-nivå 1–8). Velg nivå, hele uttrekket
+eller entydig arkivdel og søk etter en egenskap. Egenskapstabellen viser
+forekomster, unike eierobjekter med felt og eiere uten felt. Verdipanelet
+viser eksakte observerte verdigrupper med antall forekomster og eiere.
+Dobbeltklikk eller Vis forekomster åpner sidevise eieridentiteter og XML-linjer;
+Vis eiere uten felt viser eierobjekter uten den aktuelle stien. Ingen ny
+kontroll eller automatisk faglig vurdering. Fysiske dokumentfiler og PUID
+beholder eksisterende nivå 9 i Noark 5-kontroller. Lagrede C19-verdier
+og den nye observerte relasjonsfordelingen er forskjellige evidenstyper.
+
+### Grunnlag og måleenheter
+
+`app/metadata_distribution_v027_a47.py` bruker A37s utvidede strukturtagger
+og foreldreregler, eksisterende eksakte Source-oppslag og a46s sikre Work-
+filreferanser og normalisering av Windows Work-prefiks. A37s eksisterende
+objektindeks beholder bare første direkte verdi per navn og begrenser
+tekstlengder; den kan ikke brukes som en fullstendig verdifordeling.
+Derfor strømmer a47 ved første eksplisitte åpning **arkivstruktur.xml** til en
+supplerende, gjenoppbyggbar SQLite-leseindeks i Work:
+`noark5_evidence/metadata_observations/`. Dette er ikke en ny master/testmotor
+eller et parallelt vurderingsregister. Ingen eksisterende indeks, A130-, A140-,
+A210-, A250-, KS- eller Source-fil endres. Cachemanifestet binder jobb-UID,
+attesterte Source-byter, modellversjon og indeks-SHA; valgt original A250 og
+jobbmanifest verifiseres ved åpning. Et verifisert grunnlag med samme
+jobb-UID og Source-hash kan brukes uten å lese Source på nytt. Historisk
+lagret grunnlag merkes, ikke påstått attestasjon av dagens Source.
+Ny indeks krever at faktisk Source-hash samsvarer med fullført
+`delivery_validation.source_sha256` i valgt A250. Manglende attest,
+flertydig arkivdel, endret kilde, endret rapport under bygging eller korrupt
+cache avvises; ingen fallback til en annen jobb eller bredere omfang.
+Publisering skjer først etter full lesing og hashkontroll. Avbrutt bygging
+publiserer ikke en delvis indeks. Store depotrapporter bruker etablert
+A17-strømprojeksjon (avbrudd kontrolleres før/etter denne lesingen).
+
+- Eier = strukturelt XML-objekt på valgt nivå. Arkivdel velges med entydig
+  native systemID i både rapport og indeks. Arkivobjekter over arkivdelen
+  arves ikke inn i arkivdelens eiertall. Ingen eierobjekter betyr ingen
+  populasjon, ikke at alle metadata er kontrollert.
+- Forekomst = én observert feltsti, attributt, understruktur eller direkte
+  strukturrelasjon. En eier kan ha flere av samme verdi eller flere verdier.
+  Summen av verdigruppenes unike eiere kan derfor overstige antall eiere.
+- Observerte element-/attributtstier under nærmeste strukturelle eier
+  er søkbare. Gjentatte underobjekter som avskrivning, korrespondansepart,
+  part, skjerming og virksomhetsspesifikke metadata beholdes. Namespace
+  inngår i feltidentiteten; ulike utvidelsesnamespace slås ikke sammen.
+  Fremmede strukturtagger blir ikke nye Noark-eierobjekter.
+- Utvalgte feltstier er også synlige når ingen forekomst er observert.
+  Dette er en praktisk inngangsliste, **ikke** en versjonsspesifikk XSD-
+  eller kravkatalog. «Eiere uten felt» teller alle eiere på valgt nivå uten
+  den eksakte stien, ikke brudd på obligatorisk metadata. Ingen slutning
+  om relevans for spesialiseringer eller underobjektkardinalitet.
+- Tom tekst, bare blanktegn, xsi:nil oppgitt, understruktur, underobjekt
+  og konkret tekstverdi skilles. XML-parserens tegnverdi brukes uten trimming
+  eller semantisk normalisering (XMLs egen tegn-/linjesluttnormalisering
+  gjelder). For komplekse elementer telles strukturen; blandet innhold
+  i en container er ikke en komplett tekstfordeling. Oppgitt xsi:type
+  beholdes leksikalsk, ikke oppløst til en normativ typeidentitet.
+- Verdier grupperes eksakt i SQLite og hentes 100 om gangen. Lange
+  tekster forkortes i GUI; gruppevalg bruker full lagret verdi via en
+  scoped forekomstreferanse, ikke tekstforhåndsvisningen. Kolonneklikk
+  sorterer synlig side; SQL gir stabil global sideorden. Første indeksering
+  og store gruppeberegninger kan ta tid; avbrytbar bakgrunnslesing,
+  SQLite på disk og ingen materialisering av alle verdier i Qt.
+  Full ytelsestest på store faktiske uttrekk gjenstår.
+- XML-linjer tilhører de attesterte kildebytene. Flere XML-elementer kan
+  ha samme linjenummer. Intern eier-ID i a47 er ikke et løfte om samme
+  ordinal som A37 når en fremmed/feilplassert strukturtagg forekommer.
+  Full XML-kontekst, kildeeditor, standardverdier og faglige registreringer
+  følger i a48–a50. Katalogen omfatter arkivstruktur.xml, ikke øvrige
+  journal-/endringsloggfiler; disse beholdes i individuelle analyser.
+
+Kildekontroll for a47: DWM `b0de246469c1b10f3764d8bb92d7eaa631ac0b52`.
+De tre `arkivstruktur.xsd`-filene for v3.1/4.0/5.0 fra
+`IKAMR/digital-archive-workflow` `8d28e312e1e38af8cb93bfe05cecef11e09af34f`,
+og KDRS Standard/U1/U2 fra `IKAMR/KDRS_Query`
+`a68d809ee04c8aceb75976c668bf9746e26d67cb` er kontrollert for aktuelle
+status-/type-/relasjonsfelt. Filstier som i kildeavsnittet ovenfor.
+Ingen normative eller historiske XPath-regler endres. M-ID, versjonsrelevans,
+forventede verdier og full krav-/regresjonsparitet er ikke etablert av a47.
+
+### Presentasjon og test
+
+`gui_qt/panel_orientation_v027_a47.py` deles av Individuelle analyser og
+Metadata og verdier. Detaljer under / til høyre, drabar splitter,
+separate forhold per orientering/arbeidsflate og Standardoppsett lagres i
+lokale Qt-innstillinger, aldri i originaldata. Individuelle analyser får
+norske etiketter for prioriterte målefelt (ukjente beholdes), lagret verdi
+først og egen knapp Tekniske detaljer for kilde-ID, SHA og rå forhåndsvisning.
+Fullstendig norsk målefeltregister, felles detaljviser og øvrig GUI-ToDo
+følger senere. Separat vindusgeometri for Enkel/Avansert er fortsatt åpen.
+
+Regresjon: `tests/test_v027_a47_metadata_distribution.py`.
+Fulltest a46 etter fix1 er nå dokumentert i pushet `docs/test-results/v0.2.7-a46.md`
+(5439 tester, 5396 bestått, 43 hoppet over, ingen feil). A47: bruker rapporterte full `test.bat` OK før fix1. Ved første åpning av
+Metadata og verdier forsvant visningen etter indeksering. Fix1 benytter native
+Qt-sortering med typede celleverdier og helt avsluttet spørringstråd før
+neste spørring; ny `tests/test_v027_a47_metadata_gui.py`. Praktisk åpning
+og gjennomgang etter fix1 fungerer ifølge bruker. Selve krasjårsaken er
+ikke bekreftet; full Windows-testlogg etter fix1 er ikke gjennomgått her.
+
+### Praktisk a47-verifikasjon (2026-12-04)
+
+Observerte resultater i brukerens skjermbilder fra Enkel modus, Metadata og
+verdier, nivå 6 Registrering/journalpost:
+
+| Jobb / omfang | Egenskap | Observerte tall |
+| --- | --- | --- |
+| JOB-003 / hele uttrekket | Metadataoversikt | 11 694 objekter i indeksen, 2 077 registreringer, 64 egenskaper |
+| JOB-003 / hele uttrekket | Journalstatus | 2 077 forekomster hos 2 077 eiere, ingen eiere uten felt. Fire grupper: 2 028 + 35 + 9 + 5 = 2 077. |
+| JOB-003 / STHA3 | Journalstatus | 671 forekomster hos 671 eiere, alle i gruppen Arkivert |
+| JOB-003 / STHA3 | Avskrivningsmåte | 146 forekomster hos 144 eiere; 527 av 671 eiere uten felt. Fem grupper: 134 + 6 + 3 + 2 + 1 = 146. |
+| JOB-002 / Strandafjellet KF 3 | Journalstatus | 150 forekomster hos 150 eiere, alle i gruppen Arkivert. 2 895 objekter i hele indeksen. |
+
+Avskrivning viser hvorfor forekomst og eier må holdes adskilt. Eiere uten
+felt er ikke automatisk et avvik. Bytte mellom Detaljer under og Detaljer
+til høyre er praktisk vist. Testingen er avsluttet av bruker. Disse
+observasjonene dokumenterer viste verdier og omfang, ikke uavhengig
+reberegning fra original XML eller full normativ dekning. JOB-001, full
+forekomstneddrilling, vedvarende orientering etter omstart og storfiltest
+er ikke dokumentert med konkrete skjermbilder i denne gjennomgangen.
+
+### Videre faglig presentasjon og navigasjon
+
+M-ID skal være egen, smal kolonne i egenskapstabellen, med verifisert
+Noark 5-versjon og metadata-/objektkontekst. Ukjente eller flertydige
+referanser markeres uten å skjule feltet eller konstruere M-ID. Den
+generelle referansemodellen skal kunne utvides med katalog, versjon,
+metadataidentifikator og objekt-/feltsti for andre datasett (Noark 4,
+SIARD og andre metadatakataloger), uten å tvinge alle til M-ID-format.
+Dette er planlagt a49, ikke ferdige adaptere. Analyse-navigasjonen bør
+samordnes fra a48; lesbar detaljvisning og kildeinnsyn følger a48, faglige
+vurderinger a50. Se [GUI-ToDo](../plans/GUI-TODO.md) GUI-024–026.

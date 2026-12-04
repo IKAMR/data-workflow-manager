@@ -12,10 +12,10 @@ Bruk dette som faglig hovedgrunnlag for de neste inkrementene; den øvrige
 backlogen beholdes som overordnet og historisk funksjonsoversikt.
 
 - [x] a45: fire felles hovedinnganger, statusavhengig startvisning og første detaljnavigasjon fra jobb, deljobb og historikk. Praktisk test avsluttet 2026-12-04; resterende navne-, detalj- og paritetspunkter følges i GUI-ToDo og NAV-kartet. Ingen påstand om full NAV-paritet eller alle jobbtilstander.
-- [ ] a46: første individuelle analyse- og U1/U2-dekningsvisning implementert for nivå 1–9, med tverrgående kontroller, entydig arkivdelvalg, lagret avstemming og synlige evidensgap. Praktisk prøve på JOB-003 i Enkel modus er dokumentert etter fix1; fulltest etter fix1 og øvrig praktisk dekning er ikke bekreftet i dialogen. Full uttrykksparitet, store enkeltfiler og komplett verdifordeling er ikke bekreftet. Se [Individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md).
-- [ ] a47: generiske metadata-/verdifordelinger per uttrekk og arkivdel.
-- [ ] a48: felles detaljviser (lesbar/XML/JSON/JSONL/råtekst, forekomster og dokumentreferanser), sammendrag før filvalg, kildesikker neddrilling og konfigurerbar ekstern editor.
-- [ ] a49: versjonsspesifikk Noark-katalog, verdier, XSD, kravkobling og dokumentert dekningsmatrise.
+- [x] a46: Individuelle analyser og U1/U2-dekning på nivå 1–9. Praktisk prøve JOB-003 dokumentert; commit `b0de246469c1b10f3764d8bb92d7eaa631ac0b52` og full Windows-test etter fix1 (5439 kjørt, 5396 bestått, 43 hoppet over, ingen feil) verifisert i pushet testlogg. Full uttrykksparitet, store enkeltresultatfiler og øvrig praktisk dekning gjenstår. Se [Individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md).
+- [x] a47: implementert generiske metadata-/verdifordelinger for åtte XML-nivåer, hele uttrekket og entydig arkivdel, inkludert understrukturer, relasjoner og attributter. Nivå 9 beholdes i eksisterende PUID-/dokumentflate. Supplerende SHA-bundet SQLite-leseindeks, ikke ny valideringsmotor. Norske etiketter og valgfri panelorientering i de to analyseflatene. Bruker rapporterte bestått test.bat før fix1 og avsluttet praktisk test etter fix1 på JOB-003 og JOB-002 2026-12-04. Ingen fulltestlogg etter fix1 er gjennomgått her; storfiltest, øvrige nivåer og full forekomstnavigasjon gjenstår. Se [Individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md).
+- [ ] a48: felles detaljviser (lesbar/XML/JSON/JSONL/råtekst, forekomster og dokumentreferanser), sammendrag før filvalg, kildesikker neddrilling og konfigurerbar ekstern editor. Start samordning av Analyse-innganger (GUI-025) i stedet for nye separate bunnknapper; avklar eksakt layout før omfattende ombygging.
+- [ ] a49: versjonsspesifikk Noark-katalog, verdier, XSD, kravkobling og dokumentert dekningsmatrise. Generell metadatareferansemodell og M-ID-kolonne i Metadata og verdier (GUI-026).
 - [ ] a50: faglige vurderinger, samlingsvurderinger, DAKM, bobleindikator på relevante nivåer og kildebundet vurderingshistorikk; sammenhengende KS-prosess og fremdrift.
 - [ ] a51: samlet faglig status, mottakertilpassede rapporter, depotvurdering, godkjenningsgrunnlag og bevaringsdokumentasjon.
 - [ ] a52: forbedret søk og dokumentåpning, første portabel og skrivebeskyttet innsynspilot med tilgang til bevart Source og Output. Se [Portabelt innsyn](../architecture/PORTABELT-INNSYN-OG-BEVARING.md).
@@ -55,8 +55,24 @@ registreres i [GUI-ToDo](GUI-TODO.md).
 ## Praktisk testoppfølging fra a46 (2026-12-04)
 
 - [ ] **Analyse og lesbarhet (a47/a48):** a46 viser lagrede individuelle analyser, U1/U2-dekningskart og avstemming. Brukerens faglige gjennomgang må starte med forståelige norske målefeltnavn, resultat og kontekst, med teknisk evidens i et eget detaljnivå. Begrensningsstatus må fortsatt fremgå. Se GUI-023 og [Individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md).
-- [ ] **Dekning og omfang (a47/a49):** praktisk JOB-003 viser 188 målefelt, 180 tilgjengelige, og 42 tilgjengelige kartlagte U1/U2-punkter for hele uttrekket. Dette er ikke full uttrykksparitet. Undersøk de åtte utilgjengelige målefeltene før eventuell ny kjøring; C19 mangler egen arkivdelmåling og avstemming. Dokumentinventar 3696 filer er synlig i a46, men tidligere brede PRONOM-rapporters omfang skal fortsatt avklares per kilde og visning.
-- [ ] **Fleksibel GUI (a48/a53):** separat vindusgeometri for Enkel og Avansert modus, med skjerm-/DPI-tilpasning (GUI-017). Felles valg mellom topp/bunn og venstre/høyre for resultattabell og verdier/detaljer, med lagring og drabar splitter (GUI-022). Innfør i detaljviseren a48 der relevant og konsolider øvrige flater a53. Ingen påvirkning av analysegrunnlaget.
+- [ ] **Dekning og omfang (a47/a49):** praktisk JOB-003 viser 188 målefelt, 180 tilgjengelige, og 42 tilgjengelige kartlagte U1/U2-punkter for hele uttrekket. Dette er ikke full uttrykksparitet. Undersøk de åtte utilgjengelige målefeltene før eventuell ny kjøring; C19 mangler egen arkivdelmåling og avstemming i A130. A47 viser separat observerte direkte dokumentbeskrivelsesrelasjoner per eier og arkivdel, ikke en rekonstruksjon av lagret C19. Dokumentinventar 3696 filer er synlig i a46, men tidligere brede PRONOM-rapporters omfang skal fortsatt avklares per kilde og visning.
+- [ ] **Fleksibel GUI (a48/a53):** separat vindusgeometri for Enkel og Avansert modus, med skjerm-/DPI-tilpasning (GUI-017). Felles valg mellom topp/bunn og venstre/høyre for resultattabell og verdier/detaljer, med lagring og drabar splitter (GUI-022). A47 innfører valg og lagret splitterforhold i Individuelle analyser og Metadata og verdier. Viderefør felles mekanisme i detaljviseren a48 og konsolider øvrige flater a53. Ingen påvirkning av analysegrunnlaget.
+
+## Praktisk testoppfølging fra a47 (2026-12-04)
+
+Brukeren rapporterte `test.bat` OK for a47 før fix1. Første åpning av
+Metadata og verdier for JOB-003 forsvant etter indeksering. Fix1 endret
+Qt-tabellsortering til native sammenligning med typede verdier, og sikret
+venting på avsluttet bakgrunnstråd før neste spørring; også egen Qt-regresjon.
+Brukeren har deretter praktisk prøvd metadataarbeidsflaten og avsluttet
+praktisk testing. Den eksakte opprinnelige krasjårsaken er ikke bekreftet.
+Se faglig dokument for observerte tall og testavgrensninger.
+
+- [ ] **Prioriter Analyse-samordning (a48 og videre):** gruppér beslektede innganger etter brukeroppgave, ikke stadig flere fullbreddeknapper nederst. Forslag og krav i GUI-025. Bevar fire hovedinnganger og eksisterende funksjoner/registre. Første samordning prioriteres nå sammen med felles detaljviser; større GUI-ombygging avklares før implementasjon. Full konsolidering a53.
+- [ ] **Metadatareferanser (a49):** gjenbruk versjonert katalog for M-ID, navn, eierobjekt/feltsti, kildereferanse og relevans. Ikke koble kun etter lokalt feltnavn; skill entydig, flertydig, ikke kartlagt og ikke relevant. Vis M-ID først i Metadata og verdier. Referansekontrakten skal kunne utvides til Noark 4s dokumenterte metadatareferanser, tabell og felt, SIARD-skjema/tabell/kolonne og andre datasett med egne katalogidentiteter. Ingen påstand om at disse adapterne eller normativ kravdekning er implementert. Se GUI-026.
+- [ ] **Lesbarhet og sidevisning (a48/a53):** behold valgt egenskap ved omfangsbytte, ellers automatisk første synlige rad. Vis Forrige/Neste bare ved flere sider; bevar korrekt valgt rad, filter, antall og omfang. Kolonnesortering er foreløpig begrenset til synlig side. Se GUI-024.
+- [ ] **Visningsvalg (a53):** felles Setup-standard for detaljer under, til høyre eller siste brukte (default); fortsatt lokalt orienteringsvalg og separat splitterforhold. a47s panelbytte fungerer i praktisk test. Separat hovedvindugeometri for Enkel/Avansert og Qt-advarsel på to skjermer er fortsatt åpent (GUI-017/022).
+- [ ] **Regresjon og kildegrunnlag:** retest a47 ved første indeksering, gjenbruk av cache, avbrudd/lukking, sidevisning og konkrete forekomster på flere nivåer og store uttrekk. Gjenbruk eksisterende Work; ikke kjør A130/A140 eller hovedarbeidsflyten på nytt kun for GUI-test. Hold teknisk utførelse, observerte XML-verdier, standardverdikontroll og faglig vurdering adskilt.
 
 ## Faglig kontroll, kilder og presentasjon
 
