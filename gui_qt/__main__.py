@@ -158,6 +158,9 @@ def main() -> int:
                                 if getattr(window, "_analysis_v027_a34_installed", False):
                                     from gui_qt.workshop_v027_a37 import install_workshop_v37
                                     install_workshop_v37(window)
+        if getattr(window, "_analysis_v027_a37_installed", False):
+            from gui_qt.individual_analysis_v027_a46 import install_individual_analysis_v46
+            install_individual_analysis_v46(window)
         install_batch_discovery(window)
         from gui_qt.navigation_v027_a45 import install_navigation_v45
         install_navigation_v45(window)

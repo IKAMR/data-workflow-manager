@@ -1,0 +1,400 @@
+"""A46: scope-aware saved individual analysis, alongside the existing GUI."""
+from __future__ import annotations
+
+import json
+from collections import Counter
+
+from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtWidgets import (
+    QComboBox, QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+    QPlainTextEdit, QPushButton, QSplitter, QTabWidget, QTreeWidget,
+    QTreeWidgetItem, QVBoxLayout,
+)
+
+from app.individual_analysis_v027_a46 import (
+    AnalysisCancelled, LEVELS, LEVEL_CODES, load_individual_analysis,
+)
+from .workshop_v027_a37 import Noark5ControlWorkspaceV37
+
+
+STATES = {
+    'available': 'Tilgjengelig', 'partial': 'Delvis', 'missing': 'Mangler',
+    'outside_scope': 'Utenfor kartlagt omfang', 'unmapped': 'Ikke kartlagt',
+    'not_run': 'Ikke i kjøringen', 'source_missing': 'Kildefil mangler',
+    'evidence_error': 'Evidensfeil', 'unavailable': 'Ukjent / utilgjengelig',
+    'error': 'Testfeil', 'disabled_by_legacy_source': 'Deaktivert i historisk kilde',
+    'match': 'Samsvar', 'mismatch': 'Avvik', 'not_comparable': 'Ikke sammenlignbar',
+    'review': 'Til vurdering', 'unknown': 'Ukjent',
+}
+
+
+def state(value):
+    return STATES.get(value, str(value))
+
+
+def plain(text, parent):
+    label = QLabel(str(text), parent)
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    label.setWordWrap(True)
+    return label
+
+
+class LoadWorker(QThread):
+    progress = Signal(int, int, str)
+    loaded = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, snapshot, part_id, meta, parent):
+        super().__init__(parent)
+        self.snapshot, self.part_id, self.meta = snapshot, part_id, meta
+
+    def run(self):
+        try:
+            model = load_individual_analysis(self.snapshot, part_id=self.part_id,
+                                             document_meta=self.meta,
+                                             cancelled=self.isInterruptionRequested,
+                                             progress=self.progress.emit)
+            if not self.isInterruptionRequested():
+                self.loaded.emit(model)
+        except AnalysisCancelled:
+            self.failed.emit('Innlasting avbrutt. Ingen nye resultater ble vist.')
+        except Exception as exc:
+            self.failed.emit(str(exc))
+
+
+class AnalysisTable(QTreeWidget):
+    def __init__(self, headers, parent):
+        super().__init__(parent)
+        self.setHeaderLabels(headers)
+        self.setRootIsDecorated(False)
+        self.setAlternatingRowColors(True)
+        self.setUniformRowHeights(True)
+        self.setSortingEnabled(True)
+        self.header().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self.header().setStretchLastSection(True)
+        for i, width in enumerate((125, 275, 245, 155, 155, 130)):
+            if i < len(headers):
+                self.setColumnWidth(i, width)
+
+    def fill(self, rows):
+        self.setUpdatesEnabled(False)
+        self.setSortingEnabled(False)
+        self.clear()
+        for cells, payload in rows:
+            item = QTreeWidgetItem([str(c) for c in cells])
+            item.setData(0, Qt.ItemDataRole.UserRole, payload)
+            for col, value in enumerate(cells):
+                item.setToolTip(col, str(value))
+            self.addTopLevelItem(item)
+        self.setSortingEnabled(True)
+        self.setUpdatesEnabled(True)
+        if self.topLevelItemCount():
+            self.setCurrentItem(self.topLevelItem(0))
+
+
+class IndividualAnalysisDialog(QDialog):
+    """Read-only sibling of object/PUID inspection, preserving scope on entry."""
+    def __init__(self, snapshot, parent=None, *, level=None, part_id='', document_meta=None):
+        super().__init__(parent, Qt.WindowType.Window)
+        self.snapshot = snapshot
+        self.document_meta = document_meta
+        self.model = None
+        self.worker = None
+        self.close_later = False
+        self.setObjectName('dwm_individual_analysis_v027_a46')
+        self.setWindowTitle('Individuelle analyser – Noark 5 – ' + snapshot.job_id)
+        self.resize(1330, 820)
+        self.setMinimumSize(780, 530)
+        outer = QVBoxLayout(self)
+        outer.addWidget(plain(snapshot.job_id + ' | ' + str(snapshot.job_name or '') +
+                              ' | Lagrede Work-resultater – ingen ny kjøring', self))
+        bar = QHBoxLayout()
+        bar.addWidget(QLabel('Nivå:', self))
+        self.level = QComboBox(self)
+        self.level.addItem('Alle nivåer', -1)
+        for ident, label in sorted(LEVELS, key=lambda p: (p[0] == 0, p[0])):
+            self.level.addItem((str(ident) + '  ' if ident else '') + label, ident)
+        if level is not None:
+            i = self.level.findData(level)
+            if i >= 0:
+                self.level.setCurrentIndex(i)
+        bar.addWidget(self.level, 2)
+        bar.addWidget(QLabel('Omfang:', self))
+        self.scope = QComboBox(self)
+        self.scope.addItem('Hele uttrekket', '')
+        identities = [p.get('archive_part') or {} for p in snapshot.parts]
+        counts = Counter(p.get('system_id') for p in identities if p.get('system_id'))
+        unavailable_parts = 0
+        for part in identities:
+            ident = part.get('system_id')
+            if not isinstance(ident, str) or not ident or counts[ident] != 1:
+                unavailable_parts += 1
+                continue
+            self.scope.addItem(str(part.get('title') or 'Arkivdel') + ' | ' + ident, ident)
+        self.scope.setToolTip('Velg entydig arkivdel via systemID; titler kan være like.')
+        if part_id:
+            index = self.scope.findData(part_id)
+            if index >= 0:
+                self.scope.setCurrentIndex(index)
+            else:
+                # Never silently widen an unavailable scope to whole extraction.
+                self.scope.addItem('Valgt arkivdel – ikke entydig', part_id)
+                self.scope.setCurrentIndex(self.scope.count() - 1)
+        bar.addWidget(self.scope, 4)
+        self.reload = QPushButton('Last på nytt', self)
+        self.reload.clicked.connect(self.start_load)
+        bar.addWidget(self.reload)
+        self.cancel = QPushButton('Avbryt innlasting', self)
+        self.cancel.setEnabled(False)
+        self.cancel.clicked.connect(self.cancel_load)
+        bar.addWidget(self.cancel)
+        outer.addLayout(bar)
+        if unavailable_parts:
+            outer.addWidget(plain(f'{unavailable_parts} arkivdel(er) mangler entydig systemID og kan ikke velges separat.', self))
+        self.summary = plain('Leser lagrede analyser og kontrollerer kildebinding…', self)
+        outer.addWidget(self.summary)
+        filters = QHBoxLayout()
+        self.search = QLineEdit(self)
+        self.search.setPlaceholderText('Søk i test-ID, navn, målefelt eller status…')
+        self.search.setClearButtonEnabled(True)
+        filters.addWidget(self.search, 3)
+        self.filter = QComboBox(self)
+        self.filter.addItem('Alle resultater', 'all')
+        self.filter.addItem('Tilgjengelig / samsvar', 'available')
+        self.filter.addItem('Gap / avvik / ikke tilgjengelig', 'gaps')
+        filters.addWidget(self.filter, 2)
+        outer.addLayout(filters)
+        split = QSplitter(Qt.Orientation.Vertical, self)
+        self.tabs = QTabWidget(split)
+        self.metrics = AnalysisTable(('Test-ID', 'Individuell analyse', 'Målefelt', 'Lagret verdi', 'Tilgjengelighet', 'Teststatus'), self.tabs)
+        self.coverage = AnalysisTable(('Historisk grunnlag', 'U1/U2-datapunkt', 'Dekningsstatus (historisk)', 'Målinger nå', 'Visningsdekning', 'Merknad'), self.tabs)
+        self.reconciliation = AnalysisTable(('Test-ID', 'Avstemming', 'Målefelt', 'Status', 'Omfang'), self.tabs)
+        self.tabs.addTab(self.metrics, 'Individuelle analyser')
+        self.tabs.addTab(self.coverage, 'U1/U2-dekningskart')
+        self.tabs.addTab(self.reconciliation, 'Avstemming')
+        split.addWidget(self.tabs)
+        self.detail = QPlainTextEdit(split)
+        self.detail.setReadOnly(True)
+        self.detail.setPlaceholderText('Velg en rad for lagret verdi, kildehenvisning og begrensninger.')
+        split.addWidget(self.detail)
+        split.setStretchFactor(0, 3)
+        split.setStretchFactor(1, 2)
+        outer.addWidget(split, 1)
+        self.footer = plain('Avstemming gjelder hele uttrekket mot arkivdeler, ikke bare aktiv arkivdel. '
+                            'Teknisk resultat og faglig vurdering er separate.', self)
+        outer.addWidget(self.footer)
+        close = QPushButton('Lukk', self)
+        close.clicked.connect(self.reject)
+        outer.addWidget(close)
+        self.level.currentIndexChanged.connect(self.refresh)
+        self.scope.currentIndexChanged.connect(self.start_load)
+        self.search.textChanged.connect(self.refresh)
+        self.filter.currentIndexChanged.connect(self.refresh)
+        self.tabs.currentChanged.connect(self.show_detail)
+        for table in (self.metrics, self.coverage, self.reconciliation):
+            table.currentItemChanged.connect(self.show_detail)
+        self.start_load()
+
+    def start_load(self, *_):
+        if self.worker is not None:
+            return
+        self.model = None
+        self.refresh()
+        self.scope.setEnabled(False)
+        self.reload.setEnabled(False)
+        self.cancel.setEnabled(True)
+        self.summary.setText('Kontrollerer lagrede Work-kilder…')
+        worker = LoadWorker(self.snapshot, str(self.scope.currentData() or ''), self.document_meta, self)
+        self.worker = worker
+        worker.progress.connect(self.on_progress)
+        worker.loaded.connect(self.on_loaded)
+        worker.failed.connect(self.on_failed)
+        worker.finished.connect(self.on_finished)
+        worker.start()
+
+    def cancel_load(self):
+        if self.worker is not None:
+            self.worker.requestInterruption()
+            self.cancel.setEnabled(False)
+            self.summary.setText('Avbryter innlasting…')
+
+    def on_progress(self, done, total, test_id):
+        if self.worker and not self.worker.isInterruptionRequested():
+            self.summary.setText(f'Leser lagrede individuelle analyser {done}/{total}: {test_id}')
+
+    def on_loaded(self, model):
+        if self.worker is not None and not self.worker.isInterruptionRequested():
+            self.model = model
+            self.refresh()
+
+    def on_failed(self, message):
+        self.model = None
+        self.refresh()
+        self.summary.setText('Grunnlag utilgjengelig: ' + message)
+        self.detail.setPlainText(message + '\n\nIngen annen jobb eller nyere kjøring brukes som reserve. '
+                                 'Eksisterende Resultatvisninger og Kvalitetssikring er uendret.')
+
+    def on_finished(self):
+        worker, self.worker = self.worker, None
+        if worker is not None:
+            if worker.isInterruptionRequested():
+                self.model = None
+                self.refresh()
+                self.summary.setText('Innlasting avbrutt.')
+            worker.deleteLater()
+        self.scope.setEnabled(True)
+        self.reload.setEnabled(True)
+        self.cancel.setEnabled(False)
+        if self.close_later:
+            self.reject()
+
+    def _matches(self, row, text):
+        level = self.level.currentData()
+        if level != -1 and level not in row.get('levels', ()):
+            return False
+        chosen = self.filter.currentData()
+        available = row.get('status') in ('available', 'match')
+        if chosen == 'available' and not available or chosen == 'gaps' and available:
+            return False
+        return not text or text in ' '.join(str(row.get(k, '')) for k in (
+            'test_id', 'name', 'metric', 'label', 'id', 'legacy', 'status', 'value', 'reason', 'note')).casefold()
+
+    def refresh(self, *_):
+        m = self.model
+        if m is None:
+            for table in (self.metrics, self.coverage, self.reconciliation):
+                table.clear()
+            self.detail.clear()
+            return
+        text = self.search.text().strip().casefold()
+        metrics = [r for r in m['metrics'] if self._matches(r, text)]
+        coverage = [r for r in m['coverage'] if self._matches(r, text)]
+        # These are whole-extraction comparisons even under a part filter.
+        rec = [r for r in m['reconciliation'] if self._matches(r, text)]
+        self.metrics.fill(((r['test_id'], r['name'], r['metric'], r['value'], state(r['status']), r['technical']), r) for r in metrics)
+        self.coverage.fill(((' / '.join(r['legacy']), r['label'], r['historical'],
+                            f"{r['available']}/{r['expected']}" if r['expected'] else '–',
+                            state(r['status']), r.get('note', '')), r) for r in coverage)
+        self.reconciliation.fill(((r['test_id'], r['name'], r['metric'], state(r['status']), 'Hele uttrekket'), r) for r in rec)
+        counts = Counter(r['status'] for r in coverage)
+        scope = ('Arkivdel: ' + m['part_title'] + ' | ' + m['part_id']) if m['part_id'] else 'Hele uttrekket'
+        level = self.level.currentText()
+        self.summary.setText(f'{scope} | {level} | {len(metrics)} målefelt, '
+                             f'{sum(r["status"] == "available" for r in metrics)} tilgjengelige. '
+                             f'U1/U2: {counts["available"]} tilgjengelige, {counts["partial"]} delvise, '
+                             f'{counts["missing"] + counts["unmapped"]} gap, {counts["outside_scope"]} utenfor kartlagt omfang.')
+        self.footer.setText('A130: ' + m['master'] + ' | ' +
+                            ('Kanonisk SHA-256 bekreftet av A230.' if m['canonical_audited'] else 'Kanonisk indeks ikke attestert av A230.') +
+                            ' | Avstemming: hele uttrekket. Ingen automatisk godkjenning.')
+        self.show_detail()
+
+    def show_detail(self, *_):
+        if self.model is None:
+            return
+        table = self.tabs.currentWidget()
+        item = table.currentItem() if table else None
+        row = item.data(0, Qt.ItemDataRole.UserRole) if item else None
+        if not isinstance(row, dict):
+            self.detail.setPlainText('Ingen rader i valgt filter.\n\n' + '\n'.join(self.model['limitations']))
+            return
+        text = []
+        if table is self.coverage:
+            text.extend([row['label'], 'Historisk kart: ' + str(row['historical']),
+                         'Historiske test-ID-er: ' + ', '.join(row.get('historical_tests', [])),
+                         'Historiske omfang: ' + ', '.join(row.get('historical_scopes', [])),
+                         'Visningsdekning: ' + state(row['status']),
+                         f"Tilgjengelige referansegrupper: {row['available']} av {row['expected']}",
+                         row.get('note', ''), '', 'Tilgjengelige målinger:'])
+            text.extend(' / '.join(g['available']) for g in row['evidence'])
+            text.append('Manglende målinger:')
+            text.extend(' eller '.join(g) for g in row['missing'])
+        else:
+            text.extend([row['test_id'] + ' – ' + row['name'], row['metric'],
+                         'Status: ' + state(row['status']), 'Teknisk teststatus: ' + row.get('technical', '–'),
+                         row.get('reason', ''), 'XML-kildenavn: ' + row.get('source_xml', '–'),
+                         'Work: ' + (row.get('source') or 'Ikke tilgjengelig'),
+                         'SHA-256: ' + (row.get('sha256') or 'Ikke tilgjengelig'), ''])
+            if row.get('truncated'):
+                text.append('Begrenset forhåndsvisning – ikke full liste eller full fordeling.')
+            text.append(json.dumps(row.get('preview'), ensure_ascii=False, indent=2))
+        text.extend(['', 'Rapport: ' + self.model['report'], 'Noark-versjon fra lagret avleveringskontroll: ' +
+                     (self.model['version'] or 'Ukjent'), '', *self.model['limitations']])
+        self.detail.setPlainText('\n'.join(text))
+
+    def reject(self):
+        if self.worker is not None:
+            self.close_later = True
+            self.cancel_load()
+            return
+        super().reject()
+
+    def closeEvent(self, event):
+        if self.worker is not None:
+            self.close_later = True
+            self.cancel_load()
+            event.ignore()
+        else:
+            super().closeEvent(event)
+
+
+class Noark5ControlWorkspaceV46(Noark5ControlWorkspaceV37):
+    def __init__(self, snapshot, settings=None, parent=None, *, initial_puid='', initial_part=''):
+        super().__init__(snapshot, settings, parent, initial_puid=initial_puid)
+        self.a46_button = QPushButton('Individuelle analyser / U1/U2 – valgt nivå og omfang…', self)
+        self.a46_button.setObjectName('a46_individual_analysis')
+        self.a46_button.setToolTip('Leser lagrede måleverdier, dekningsgap og avstemming. Ingen ny kontrollkjøring.')
+        self.a46_button.clicked.connect(self.open_individual)
+        self.layout().insertWidget(2, self.a46_button)
+        if initial_part:
+            index = self.scope.findData(initial_part)
+            if index >= 0:
+                self.scope.setCurrentIndex(index)
+            else:
+                # Keep the unavailable selection explicit; do not widen it.
+                self.scope.addItem('Valgt arkivdel – ikke entydig', initial_part)
+                self.scope.setCurrentIndex(self.scope.count() - 1)
+
+    def open_individual(self):
+        code = self.level.currentData()
+        level = LEVEL_CODES.index(code) + 1 if code in LEVEL_CODES else None
+        IndividualAnalysisDialog(self.snapshot, self, level=level,
+                                 part_id=str(self.scope.currentData() or ''),
+                                 document_meta=self.meta).exec()
+
+
+def _initial_part(dialog):
+    index = dialog._part_index()
+    if index is None:
+        return ''
+    if isinstance(index, int) and 0 <= index < len(dialog.snapshot.parts):
+        return str((dialog.snapshot.parts[index].get('archive_part') or {}).get('system_id') or '__a46_unavailable_scope__')
+    return '__a46_unavailable_scope__'
+
+
+def install_individual_analysis_v46(window):
+    if not getattr(window, '_analysis_v027_a37_installed', False) or getattr(window, '_analysis_v027_a46_installed', False):
+        return False
+    base = window._analysis_dialog_class
+
+    class AnalysisWorkspaceDialogV46(base):
+        def __init__(self, snapshot, parent=None):
+            super().__init__(snapshot, parent)
+            self.a46_individual_button = QPushButton('Individuelle analyser / U1/U2…', self)
+            self.a46_individual_button.setObjectName('a46_individual_from_analysis')
+            self.a46_individual_button.clicked.connect(self._open_individual)
+            self.layout().insertWidget(self.layout().count()-1, self.a46_individual_button)
+
+        def _open_individual(self):
+            IndividualAnalysisDialog(self.snapshot, self, part_id=_initial_part(self)).exec()
+
+        def _open_controls(self, initial_puid=''):
+            settings = getattr(getattr(self.parent(), 'api', None), 'settings', None)
+            Noark5ControlWorkspaceV46(self.snapshot, settings, self,
+                                      initial_puid=initial_puid if isinstance(initial_puid, str) else '',
+                                      initial_part=_initial_part(self)).exec()
+            self._read_annotations(self.snapshot)
+            self._reload_dakm()
+
+    window._analysis_dialog_class = AnalysisWorkspaceDialogV46
+    window._analysis_v027_a46_installed = True
+    return True

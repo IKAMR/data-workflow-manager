@@ -1,0 +1,1350 @@
+{
+  "format_version": 1,
+  "model_id": "dwm.noark5.individual-analysis-levels.v1",
+  "basis": {
+    "dwm_commit": "960fd143b29244740cfe25944cdd001e141b2d71",
+    "kdrs_commit": "a68d809ee04c8aceb75976c668bf9746e26d67cb",
+    "kdrs_paths": [
+      "doc/xml-queries_noark5_2026-05-26.txt",
+      "doc/xml-queries_noark5_2026-05-26_U1.txt",
+      "doc/xml-queries_noark5_2026-05-26_U2.txt"
+    ],
+    "noark_source_commit": "8d28e312e1e38af8cb93bfe05cecef11e09af34f",
+    "noark_source_paths": [
+      "docs/kilder/noark/noark5/v3.1/schemas/arkivstruktur.xsd",
+      "docs/kilder/noark/noark5/v4.0/schemas/arkivstruktur.xsd",
+      "docs/kilder/noark/noark5/v5.0/schemas/arkivstruktur.xsd"
+    ],
+    "limitation": "Faglig ruting og utvalgte målefelter, ikke verifisert normativ dekning eller full uttrykksparitet. Historisk dekningskart beholdes separat."
+  },
+  "test_levels": {
+    "kdrs.c01": [
+      1
+    ],
+    "kdrs.c02": [
+      2
+    ],
+    "kdrs.c03": [
+      2
+    ],
+    "kdrs.dwm.arkivuttrekk_metadata": [
+      0
+    ],
+    "kdrs.c05": [
+      3
+    ],
+    "kdrs.c06": [
+      4
+    ],
+    "kdrs.c07": [
+      4
+    ],
+    "kdrs.c08": [
+      5
+    ],
+    "kdrs.c09": [
+      5
+    ],
+    "kdrs.c10": [
+      4,
+      5
+    ],
+    "kdrs.c11": [
+      4,
+      5
+    ],
+    "kdrs.c11_01": [
+      4
+    ],
+    "kdrs.c12": [
+      5
+    ],
+    "kdrs.c13": [
+      5
+    ],
+    "kdrs.c14": [
+      6
+    ],
+    "kdrs.c15": [
+      6,
+      7
+    ],
+    "kdrs.c16": [
+      6
+    ],
+    "kdrs.c17": [
+      4,
+      6
+    ],
+    "kdrs.c18": [
+      4,
+      6
+    ],
+    "kdrs.c18_01": [
+      4
+    ],
+    "kdrs.c19": [
+      6,
+      7
+    ],
+    "kdrs.c20": [
+      6
+    ],
+    "kdrs.c21": [
+      7
+    ],
+    "kdrs.c22": [
+      7,
+      8
+    ],
+    "kdrs.c23": [
+      7
+    ],
+    "kdrs.c24": [
+      8
+    ],
+    "kdrs.c25": [
+      7
+    ],
+    "kdrs.f01": [
+      5,
+      6,
+      7
+    ],
+    "kdrs.f02": [
+      5,
+      6,
+      7
+    ],
+    "kdrs.f03": [
+      4,
+      5,
+      6
+    ],
+    "kdrs.f04": [
+      5,
+      6
+    ],
+    "kdrs.f05": [
+      6
+    ],
+    "kdrs.f06": [
+      6
+    ],
+    "kdrs.f07": [
+      6
+    ],
+    "kdrs.f08": [
+      2,
+      4,
+      5,
+      6,
+      7
+    ],
+    "kdrs.f09": [
+      2,
+      5,
+      6,
+      7
+    ],
+    "kdrs.f10": [
+      2,
+      4,
+      5,
+      6,
+      7
+    ],
+    "kdrs.f11": [
+      2,
+      4,
+      5,
+      6,
+      7
+    ],
+    "kdrs.f12": [
+      8
+    ],
+    "kdrs.f13": [
+      7,
+      8
+    ],
+    "kdrs.h01": [
+      0,
+      6
+    ],
+    "kdrs.h02": [
+      0,
+      6
+    ],
+    "kdrs.h03": [
+      0,
+      6
+    ],
+    "kdrs.h04": [
+      0,
+      6
+    ],
+    "kdrs.h05": [
+      0,
+      6
+    ],
+    "kdrs.h06": [
+      0,
+      6
+    ],
+    "kdrs.h07": [
+      0,
+      6
+    ],
+    "kdrs.i01": [
+      0,
+      6
+    ],
+    "kdrs.i02": [
+      0,
+      6
+    ],
+    "kdrs.j01": [
+      0
+    ],
+    "kdrs.l02": [
+      0,
+      5,
+      6,
+      7
+    ],
+    "kdrs.c05_01_r3": [
+      3,
+      4
+    ],
+    "kdrs.c09_r4": [
+      5
+    ],
+    "kdrs.c10_r5": [
+      4,
+      5
+    ],
+    "kdrs.c13_01": [
+      5
+    ],
+    "kdrs.c15_01": [
+      6
+    ],
+    "kdrs.c16_r6": [
+      6
+    ],
+    "kdrs.c16_01_r7": [
+      6
+    ]
+  },
+  "coverage": [
+    {
+      "id": "archive_identity",
+      "label": "Arkividentitet og arkivstatus",
+      "levels": [
+        1
+      ],
+      "whole": [
+        [
+          "kdrs.c01:archive_count"
+        ],
+        [
+          "kdrs.c01:archive_records"
+        ],
+        [
+          "kdrs.c01:archive_status_counts"
+        ]
+      ],
+      "part": [],
+      "note": ""
+    },
+    {
+      "id": "archive_creator_identity",
+      "label": "Arkivskapere",
+      "levels": [
+        1
+      ],
+      "whole": [
+        [
+          "kdrs.c01:archive_creator_count"
+        ],
+        [
+          "kdrs.c01:archive_creator_records"
+        ]
+      ],
+      "part": [],
+      "note": ""
+    },
+    {
+      "id": "archive_part_identity",
+      "label": "Arkivdelidentitet og status",
+      "levels": [
+        2
+      ],
+      "whole": [
+        [
+          "kdrs.c02:archive_part_count"
+        ],
+        [
+          "kdrs.c02:archive_part_records"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c02:archive_part_records"
+        ]
+      ],
+      "note": "Arkivdelidentitet velges med entydig systemID, aldri bare tittel eller ordinal."
+    },
+    {
+      "id": "archive_part_main_counts",
+      "label": "Hovedtall i arkivdeler",
+      "levels": [
+        2
+      ],
+      "whole": [
+        [
+          "kdrs.c02:folder_count"
+        ],
+        [
+          "kdrs.c02:registration_count"
+        ],
+        [
+          "kdrs.c02:document_description_count"
+        ],
+        [
+          "kdrs.c24:document_object_count"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c02:folder_count"
+        ],
+        [
+          "kdrs.c02:registration_count"
+        ],
+        [
+          "kdrs.c02:document_description_count"
+        ],
+        [
+          "kdrs.c24:document_object_count"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "archive_part_date_ranges",
+      "label": "Arkivdelers opprettet-/avsluttetdato",
+      "levels": [
+        2
+      ],
+      "whole": [
+        [
+          "kdrs.c02:archive_part_created_date_range"
+        ],
+        [
+          "kdrs.c02:archive_part_closed_date_range"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c02:archive_part_created_date_range"
+        ],
+        [
+          "kdrs.c02:archive_part_closed_date_range"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "classification_counts",
+      "label": "Klassifikasjonssystemer og klasser",
+      "levels": [
+        3,
+        4
+      ],
+      "whole": [
+        [
+          "kdrs.c05:classification_system_count"
+        ],
+        [
+          "kdrs.c06:class_count"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c05_01_r3:classification_system_count"
+        ],
+        [
+          "kdrs.c05_01_r3:class_count"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "class_structure_conflicts",
+      "label": "Klasse med underklasse og mappe",
+      "levels": [
+        4,
+        5
+      ],
+      "whole": [
+        [
+          "kdrs.c10:class_with_subclass_and_folder"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c10_r5:class_with_subclass_and_folder"
+        ]
+      ],
+      "note": "Historisk mål teller tilknyttede mapper, ikke nødvendigvis unike klasser."
+    },
+    {
+      "id": "folder_counts_types_levels",
+      "label": "Mapper: antall, type og nivå",
+      "levels": [
+        5
+      ],
+      "whole": [
+        [
+          "kdrs.c08:folder_count"
+        ],
+        [
+          "kdrs.c08:folder_type_counts"
+        ],
+        [
+          "kdrs.c08:level_1"
+        ],
+        [
+          "kdrs.c08:level_2"
+        ],
+        [
+          "kdrs.c08:level_3"
+        ],
+        [
+          "kdrs.c08:level_4"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c08:folder_count"
+        ],
+        [
+          "kdrs.c08:folder_type_counts"
+        ],
+        [
+          "kdrs.c08:level_1"
+        ],
+        [
+          "kdrs.c08:level_2"
+        ],
+        [
+          "kdrs.c08:level_3"
+        ],
+        [
+          "kdrs.c08:level_4"
+        ]
+      ],
+      "note": "Arkivdelvise nivåfordelinger er ikke deklarert i C08; vises som gap hvis de mangler."
+    },
+    {
+      "id": "folder_empty_or_without_registration",
+      "label": "Mapper uten undermapper eller registreringer",
+      "levels": [
+        5
+      ],
+      "whole": [
+        [
+          "kdrs.c08:without_subfolder_or_registration",
+          "kdrs.c13:without_subfolder_or_registration",
+          "kdrs.c12:folder_without_content"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c08:without_subfolder_or_registration",
+          "kdrs.c13:without_subfolder_or_registration"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "folder_status",
+      "label": "Saksstatus",
+      "levels": [
+        5
+      ],
+      "whole": [
+        [
+          "kdrs.c13:status_counts"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c13:status_counts",
+          "kdrs.c13_01:status_counts"
+        ]
+      ],
+      "note": "Historisk U1/U2 bruker også sakstatus/Underbehandling. DWM viser lagret saksstatus; ingen stille ekvivalens."
+    },
+    {
+      "id": "folder_date_ranges",
+      "label": "Mappe-, saks- og møtedatoer",
+      "levels": [
+        5
+      ],
+      "whole": [
+        [
+          "kdrs.c08:folder_created_date_range"
+        ],
+        [
+          "kdrs.c08:folder_closed_date_range"
+        ],
+        [
+          "kdrs.c08:case_date_range"
+        ],
+        [
+          "kdrs.c08:meeting_date_range"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c08:folder_created_date_range"
+        ],
+        [
+          "kdrs.c08:folder_closed_date_range"
+        ],
+        [
+          "kdrs.c08:case_date_range"
+        ],
+        [
+          "kdrs.c08:meeting_date_range"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "folder_year_counts",
+      "label": "Mapper per opprettelsesår",
+      "levels": [
+        5
+      ],
+      "whole": [
+        [
+          "kdrs.c09:created_per_year"
+        ],
+        [
+          "kdrs.c09:case_folder_created_per_year"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c09:created_per_year",
+          "kdrs.c09_r4:per_year"
+        ],
+        [
+          "kdrs.c09:case_folder_created_per_year"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "registration_counts_types",
+      "label": "Registreringer: antall og type",
+      "levels": [
+        6
+      ],
+      "whole": [
+        [
+          "kdrs.c14:registration_count"
+        ],
+        [
+          "kdrs.c14:type_counts"
+        ],
+        [
+          "kdrs.c14:without_specialization"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c14:registration_count"
+        ],
+        [
+          "kdrs.c14:type_counts"
+        ],
+        [
+          "kdrs.c14:without_specialization"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "registration_archived_date_range",
+      "label": "Registreringer: arkivertdato",
+      "levels": [
+        6
+      ],
+      "whole": [
+        [
+          "kdrs.c14:archived_date_range"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c14:archived_date_range"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "registration_without_document_description",
+      "label": "Registreringer uten dokumentbeskrivelse",
+      "levels": [
+        6,
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.c19:registration_without_document_description"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c19:registration_without_document_description"
+        ]
+      ],
+      "note": "Historisk dekningskart peker på C16/C16_R6; faktisk mål i katalogen er C19. Ingen ny beregning. C19 har ikke deklarert arkivdelmål."
+    },
+    {
+      "id": "registration_created_year_counts",
+      "label": "Registreringer per opprettelsesår",
+      "levels": [
+        6
+      ],
+      "whole": [
+        [
+          "kdrs.c16:created_per_year"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c16:created_per_year",
+          "kdrs.c16_r6:per_year"
+        ]
+      ],
+      "note": "Historisk kart peker på C16_01_R7 (journaldato). OpprettetDato bruker C16/C16_R6."
+    },
+    {
+      "id": "journalpost_types",
+      "label": "Journalposter: antall og journalposttype",
+      "levels": [
+        6
+      ],
+      "whole": [
+        [
+          "kdrs.c15:journalpost_count"
+        ],
+        [
+          "kdrs.c15:journalpost_type_counts"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c15:journalpost_count"
+        ],
+        [
+          "kdrs.c15:journalpost_type_counts",
+          "kdrs.c15_01:journalpost_type_counts"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "journal_status",
+      "label": "Journalstatus",
+      "levels": [
+        6
+      ],
+      "whole": [
+        [
+          "kdrs.c15:journal_status_counts",
+          "kdrs.c20:journal_status_counts"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c15:journal_status_counts"
+        ]
+      ],
+      "note": "Historisk U2s faste Ekspedert-uttrykk teller Utgår. Behold rå observerte verdier; ikke normativ paritet."
+    },
+    {
+      "id": "journal_document_relation",
+      "label": "Journalposter med/uten hoveddokument",
+      "levels": [
+        6,
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.c15:main_document_count"
+        ],
+        [
+          "kdrs.c15:non_main_document_count"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c15:main_document_count"
+        ],
+        [
+          "kdrs.c15:non_main_document_count"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "journal_date_range_cross_file",
+      "label": "Journaldato: sammenligning mellom filer",
+      "levels": [
+        0,
+        6
+      ],
+      "whole": [
+        [
+          "kdrs.i02:*"
+        ],
+        [
+          "kdrs.h03:journal_date_range"
+        ],
+        [
+          "kdrs.h07:journal_date_range"
+        ]
+      ],
+      "part": [],
+      "note": "Løpende og offentlig journal er egne kildefiler; ikke fordelt på arkivdel uten særskilt grunnlag."
+    },
+    {
+      "id": "journal_year_counts",
+      "label": "Journalposter per journaldatoår",
+      "levels": [
+        0,
+        6
+      ],
+      "whole": [
+        [
+          "kdrs.c16:journalpost_journal_date_per_year"
+        ],
+        [
+          "kdrs.h02:journal_date_per_year"
+        ],
+        [
+          "kdrs.h06:journal_date_per_year"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c16:journalpost_journal_date_per_year"
+        ]
+      ],
+      "note": "C16_01_R7 teller registreringer med journaldato; ikke samme populasjon som avgrenset journalpostserie. Journalfiler forblir heluttrekk."
+    },
+    {
+      "id": "change_log",
+      "label": "Endringer i endringslogg",
+      "levels": [
+        0
+      ],
+      "whole": [
+        [
+          "kdrs.j01:change_count"
+        ],
+        [
+          "kdrs.j01:change_date_range"
+        ],
+        [
+          "kdrs.j01:changes_per_year"
+        ]
+      ],
+      "part": [],
+      "note": ""
+    },
+    {
+      "id": "document_description_counts_relations",
+      "label": "Dokumentbeskrivelser: antall og tilknytning",
+      "levels": [
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.c21:document_description_count"
+        ],
+        [
+          "kdrs.c21:relation_type_counts"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c21:document_description_count"
+        ],
+        [
+          "kdrs.c21:relation_type_counts"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "document_number_distribution",
+      "label": "Dokumentnummer",
+      "levels": [
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.c21:document_number_counts"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c21:document_number_counts"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "document_type_distribution",
+      "label": "Dokumenttype",
+      "levels": [
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.c21:document_type_counts"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c21:document_type_counts"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "document_without_object",
+      "label": "Dokumentbeskrivelser uten dokumentobjekt",
+      "levels": [
+        7,
+        8
+      ],
+      "whole": [
+        [
+          "kdrs.c22:without_object_count"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c22:without_object_count"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "document_status",
+      "label": "Dokumentstatus",
+      "levels": [
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.c23:status_counts"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c23:status_counts"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "document_object_variant_version_format",
+      "label": "Dokumentobjekt: variant, versjon, format og detaljer",
+      "levels": [
+        8
+      ],
+      "whole": [
+        [
+          "kdrs.c24:document_object_count"
+        ],
+        [
+          "kdrs.c24:variant_format_counts"
+        ],
+        [
+          "kdrs.c24:version_number_counts"
+        ],
+        [
+          "kdrs.c24:format_counts"
+        ],
+        [
+          "kdrs.c24:format_details_counts"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c24:document_object_count"
+        ],
+        [
+          "kdrs.c24:variant_format_counts"
+        ],
+        [
+          "kdrs.c24:version_number_counts"
+        ],
+        [
+          "kdrs.c24:format_counts"
+        ],
+        [
+          "kdrs.c24:format_details_counts"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "document_created_date_range",
+      "label": "Dokumentbeskrivelse: opprettetdato",
+      "levels": [
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.c25:created_date_range"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c25:created_date_range"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "file_size_statistics",
+      "label": "Oppgitt filstørrelse i XML",
+      "levels": [
+        8
+      ],
+      "whole": [
+        [
+          "kdrs.c24:file_size_stats"
+        ],
+        [
+          "kdrs.c24:file_size_buckets"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.c24:file_size_stats"
+        ],
+        [
+          "kdrs.c24:file_size_buckets"
+        ]
+      ],
+      "note": "Ikke fysisk filstørrelse. Bruk motorens lagrede avstemming, ikke summer gjennomsnitt."
+    },
+    {
+      "id": "part_and_sakspart",
+      "label": "Sakspart og part",
+      "levels": [
+        5,
+        6,
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.f01:sakspart_count_v31_v40"
+        ],
+        [
+          "kdrs.f01:part_count_v50"
+        ],
+        [
+          "kdrs.f01:mappe_part_count"
+        ],
+        [
+          "kdrs.f01:registrering_part_count"
+        ],
+        [
+          "kdrs.f01:dokumentbeskrivelse_part_count"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.f01:sakspart_count_v31_v40"
+        ],
+        [
+          "kdrs.f01:part_count_v50"
+        ],
+        [
+          "kdrs.f01:mappe_part_count"
+        ],
+        [
+          "kdrs.f01:registrering_part_count"
+        ],
+        [
+          "kdrs.f01:dokumentbeskrivelse_part_count"
+        ]
+      ],
+      "note": "Versjonsfeltene holdes adskilt; ingen antakelse om uttrekksversjon."
+    },
+    {
+      "id": "correspondence_party",
+      "label": "Korrespondansepart og type",
+      "levels": [
+        6
+      ],
+      "whole": [
+        [
+          "kdrs.f05:correspondence_party_count"
+        ],
+        [
+          "kdrs.f05:correspondence_party_type_counts"
+        ],
+        [
+          "kdrs.f05:parent_type_counts"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.f05:correspondence_party_count"
+        ],
+        [
+          "kdrs.f05:correspondence_party_type_counts"
+        ],
+        [
+          "kdrs.f05:parent_type_counts"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "notes_crossrefs_precedent",
+      "label": "Merknader, kryssreferanser og presedenser",
+      "levels": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.f02:note_count"
+        ],
+        [
+          "kdrs.f03:cross_reference_children"
+        ],
+        [
+          "kdrs.f04:precedent_count"
+        ]
+      ],
+      "part": [],
+      "note": ""
+    },
+    {
+      "id": "writeoff",
+      "label": "Avskrivninger, metode og referanser",
+      "levels": [
+        6
+      ],
+      "whole": [
+        [
+          "kdrs.f06:writeoff_method_count"
+        ],
+        [
+          "kdrs.f06:method_counts"
+        ],
+        [
+          "kdrs.f06:journalpost_with_method"
+        ],
+        [
+          "kdrs.f06:reference_to_other_journalpost"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.f06:writeoff_method_count"
+        ],
+        [
+          "kdrs.f06:method_counts"
+        ],
+        [
+          "kdrs.f06:journalpost_with_method"
+        ],
+        [
+          "kdrs.f06:reference_to_other_journalpost"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "document_flow",
+      "label": "Dokumentflyt",
+      "levels": [
+        6
+      ],
+      "whole": [
+        [
+          "kdrs.f07:document_flow_count"
+        ],
+        [
+          "kdrs.f07:value_counts"
+        ],
+        [
+          "kdrs.f07:journalpost_count"
+        ],
+        [
+          "kdrs.f07:archive_note_count"
+        ]
+      ],
+      "part": [],
+      "note": ""
+    },
+    {
+      "id": "screening",
+      "label": "Skjerming",
+      "levels": [
+        2,
+        4,
+        5,
+        6,
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.f08:screening_count"
+        ],
+        [
+          "kdrs.f08:access_restriction_counts"
+        ],
+        [
+          "kdrs.f08:screening_metadata_counts"
+        ],
+        [
+          "kdrs.f08:screening_document_counts"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.f08:screening_count"
+        ],
+        [
+          "kdrs.f08:access_restriction_counts"
+        ],
+        [
+          "kdrs.f08:screening_metadata_counts"
+        ],
+        [
+          "kdrs.f08:screening_document_counts"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "grading",
+      "label": "Gradering",
+      "levels": [
+        2,
+        5,
+        6,
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.f09:grading_v31_v40_count"
+        ],
+        [
+          "kdrs.f09:grading_v50_count"
+        ],
+        [
+          "kdrs.f09:grading_value_counts_v50"
+        ]
+      ],
+      "part": [],
+      "note": "Versjonsavhengige felter; historisk kart angir bare hele uttrekket."
+    },
+    {
+      "id": "disposal",
+      "label": "Kassasjonsvedtak",
+      "levels": [
+        2,
+        4,
+        5,
+        6,
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.f10:disposal_decision_count"
+        ],
+        [
+          "kdrs.f10:disposal_decision_value_counts"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.f10:disposal_decision_count"
+        ],
+        [
+          "kdrs.f10:disposal_decision_value_counts"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "performed_disposal",
+      "label": "Utført kassasjon",
+      "levels": [
+        2,
+        4,
+        5,
+        6,
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.f11:performed_disposal_count"
+        ],
+        [
+          "kdrs.f11:arkivdel"
+        ],
+        [
+          "kdrs.f11:klasse"
+        ],
+        [
+          "kdrs.f11:mappe"
+        ],
+        [
+          "kdrs.f11:registrering"
+        ],
+        [
+          "kdrs.f11:dokumentbeskrivelse"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.f11:performed_disposal_count"
+        ],
+        [
+          "kdrs.f11:arkivdel"
+        ],
+        [
+          "kdrs.f11:klasse"
+        ],
+        [
+          "kdrs.f11:mappe"
+        ],
+        [
+          "kdrs.f11:registrering"
+        ],
+        [
+          "kdrs.f11:dokumentbeskrivelse"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "conversion",
+      "label": "Konvertering",
+      "levels": [
+        8
+      ],
+      "whole": [
+        [
+          "kdrs.f12:conversion_count"
+        ],
+        [
+          "kdrs.f12:converted_from_format_counts"
+        ],
+        [
+          "kdrs.f12:converted_to_format_counts"
+        ],
+        [
+          "kdrs.f12:conversion_tool_counts"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.f12:conversion_count"
+        ],
+        [
+          "kdrs.f12:converted_from_format_counts"
+        ],
+        [
+          "kdrs.f12:converted_to_format_counts"
+        ],
+        [
+          "kdrs.f12:conversion_tool_counts"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "deletion",
+      "label": "Sletting utenom kassasjon",
+      "levels": [
+        7,
+        8
+      ],
+      "whole": [
+        [
+          "kdrs.f13:deletion_count"
+        ],
+        [
+          "kdrs.f13:deletion_type_counts"
+        ]
+      ],
+      "part": [
+        [
+          "kdrs.f13:deletion_count"
+        ],
+        [
+          "kdrs.f13:deletion_type_counts"
+        ]
+      ],
+      "note": ""
+    },
+    {
+      "id": "business_specific_metadata",
+      "label": "Virksomhetsspesifikke metadata",
+      "levels": [
+        0,
+        5,
+        6,
+        7
+      ],
+      "whole": [
+        [
+          "kdrs.l02:count"
+        ],
+        [
+          "kdrs.l02:mappe"
+        ],
+        [
+          "kdrs.l02:sakspart"
+        ],
+        [
+          "kdrs.l02:part"
+        ],
+        [
+          "kdrs.l02:basisregistrering"
+        ],
+        [
+          "kdrs.l02:registrering"
+        ],
+        [
+          "kdrs.l02:dokumentbeskrivelse"
+        ]
+      ],
+      "part": [],
+      "note": ""
+    }
+  ]
+}
