@@ -385,3 +385,44 @@ delmengder er ikke innført her. Eldre rapportlesere kan lese merknadens
 etikett og tekst, men strukturert projeksjon av `assessment`, fullstendig
 felles historikk og rapportvalg med verifisert medlemskap gjenstår.
 Praktisk Windows-/Qt-test og ytelse med mange vurderinger gjenstår.
+
+
+## Samlet faglig status og mottakerrapport (a51)
+
+A51 utvider den etablerte A32/A33-katalogen fra den virkelige Qt-integrasjonen
+(`gui_qt/report_workflow_v027_a51.py`) med
+`noark5_workflow/reporting/observed_assessment_projection_v027_a51.py`.
+Ingen nye kontrollresultater eller registre skrives. Den originale A32-
+katalogen, rapportvalget, HTML/CSV/JSONL, revisjonskontrollen og atomiske
+publiseringen beholdes. For headless bruk av de eksisterende A32/A33-API-ene
+må `install_projection()` aktiveres eksplisitt; dette er ikke en endring av
+CLI-syntaks eller samtlige eldre rapportveier.
+
+- A50-gruppe, manglende felt og eierobjekt gjenverifiseres mot eksakt lagret
+  metadataindeks og dens manifest, jobb og valgt A250-rapport. Ingen ny lesing
+  av original XML eller ny teknisk test. Indekser kan brukes uten montert
+  Source dersom lagret grunnlag er intakt.
+- Forekomst- og eierantall, avgrensning, DAKM-proveniens, siste registrering
+  for samme mål og historiske vurderinger vises separat. Uverifisert eller
+  endret grunnlag gir sperret historikk, ikke null medlemmer eller godkjenning.
+  Arkivdelkobling krever entydig ID og verifisert medlemskap. Hele uttrekkets
+  grupperegistrering kan vises som relatert i en arkivdel; ikke som vedtak.
+- Samlet faglig status viser registreringer, ikke summert samlingsmedlemskap
+  eller nye direkte KS-vurderte funn. Tidligere A4/A31/A37-registre beholdes.
+- Rapportutkast har tydeligere valg av mottaker og arbeidsrekkefølge: velg
+  faglig innhold per mottaker, begrunn eventuell innstilling, forhåndsvis
+  og generer. Endrede valg fjerner utdatert forhåndsvisning; ny eksport
+  kontrollerer revisjonen. Ingen tvungen rekkefølge eller automatisk lagring.
+- `ks-delingsoversikt.json` og `depot-delingsoversikt.json` er lokale
+  inventar over eksisterende mottakerspesifikke rapportfiler med byteantall
+  og SHA-256. De inngår i A32s publiserte evidensmanifest. Den komplette
+  lokale pakken er fortsatt intern og kan inneholde begge mottakernes
+  faglige merknader. En delingsoversikt er ikke en sanitert leveranse: kontroller
+  innhold, autorisasjon og eventuelle interne lenker før utlevering.
+  Bevaringsutvalg og endelig vedtak gjøres eksplisitt i etablerte prosesser.
+
+Avgrensning: ikke full tverrvisningsparitet eller automatisk godkjennings-/
+bevaringsbeslutning, ingen ny arkivstandard. A51s GUI-adapter og full A32/A33
+rapportintegrasjon må retestes i komplett repo; lokal test har ikke native
+Qt eller alle gamle moduler. Ytelse, store eksportpakker og distribuerte
+Work-kopier gjenstår.

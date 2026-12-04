@@ -82,15 +82,20 @@
 ## Obligatorisk format for foreslått Git commit-tekst
 
 - Foreslå alltid **én kort, konkret og innholdsrik beskrivende setning på norsk**.
+- **Maks 72 tegn totalt på én linje**, inkludert alle mellomrom og
+  versjonsnummeret. Prioriter hovedendringen; øvrige detaljer hører hjemme
+  i endringsloggen eller releasenotatene.
 - **Versjonsnummeret plasseres sist**, med format `vX.Y.Z-aN` for alpha eller
   `vX.Y.Z` for ferdig release. Ingen tekst eller skilletegn etter versjonsnummeret.
 - **Ingen versjonsprefiks** som `vX.Y.Z-aN:` og ingen `feat:`, `fix:` eller annen
   kategoriprefiks, med mindre brukeren uttrykkelig ber om en annen form.
 - Beskriv faktiske tekniske/funksjonelle endringer. Unngå tomme innledninger som
   "Denne versjonen inneholder" eller annet fyllstoff.
-- Før en commit-tekst foreslås skal AI kontrollere at den følger denne regelen.
-  Brukeren utfører fortsatt selve commit og push.
+- Før en commit-tekst foreslås skal AI lese denne regelen, telle tegnene
+  (selve commit-teksten, ikke Git-kommandoen eller anførselstegnene) og
+  forkorte teksten dersom den overskrider grensen. Kontroller også øvrige
+  formatkrav. Brukeren utfører fortsatt selve commit og push.
 
 Eksempel:
 
-`Utvidet Noark-kravregister med kildebasert kravkartlegging, KDRS Standard/U1/U2-kontroll, XSD-validering og filtrerbar QA-gjennomgang v0.2.1-a8`
+`Utvidet Noark-kravregister og XPath-kontroller v0.2.1-a8`

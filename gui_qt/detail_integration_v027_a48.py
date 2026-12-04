@@ -321,6 +321,8 @@ def install_objects():
 
 
 def install(window):
+    from .report_workflow_v027_a51 import install as install_report_workflow
+    install_report_workflow()
     install_setup()
     install_classic()
     install_objects()
