@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QHeaderView, QLa
 
 from app import metadata_distribution_v027_a47 as data
 from app.individual_analysis_v027_a46 import LEVELS
+from app import metadata_reference_v027_a49 as references
 
 
 def _label(value, parent):
@@ -143,6 +144,8 @@ class MetadataDialog(QDialog):
         self.snapshot=snapshot; self.index=None; self.worker=None; self._done=None
         self.close_later=False; self.cancel_requested=False; self.field_id=None; self.group_result=None
         self._a48_preferred_field = None
+        self.reference = None
+        self.reference_error = ""
         self.setObjectName('dwm_metadata_observations_v027_a47')
         self.setWindowTitle('Metadata og verdier – '+str(snapshot.job_id))
         self.resize(1320,810); self.setMinimumSize(780,520)
@@ -172,10 +175,13 @@ class MetadataDialog(QDialog):
         outer.addLayout(bar)
         self.status=_label('Leser og verifiserer valgt Work og Source…',self); outer.addWidget(self.status)
         tool=QHBoxLayout(); self.search=QLineEdit(self); self.search.setClearButtonEnabled(True)
-        self.search.setPlaceholderText('Finn egenskap, f.eks. journalstatus, avskrivning, format…')
+        self.search.setPlaceholderText('Finn M-ID eller egenskap, f.eks. M053, journalstatus, avskrivning…')
         self.search_button=QPushButton('Søk',self); self.search_button.clicked.connect(self._new_fields)
         self.search.returnPressed.connect(self._new_fields)
         tool.addWidget(self.search,3); tool.addWidget(self.search_button)
+        self.catalogue_button=QPushButton("Katalog / krav…",self)
+        self.catalogue_button.clicked.connect(self._open_catalogue); self.catalogue_button.setEnabled(False)
+        tool.addWidget(self.catalogue_button)
         self.layout_choice=QComboBox(self); self.layout_choice.addItem('Detaljer til høyre','right'); self.layout_choice.addItem('Detaljer under','below')
         tool.addWidget(QLabel('Visning:',self)); tool.addWidget(self.layout_choice)
         reset=QPushButton('Standardoppsett',self); tool.addWidget(reset)
@@ -183,14 +189,14 @@ class MetadataDialog(QDialog):
         self.split=QSplitter(self); self.split.setChildrenCollapsible(False)
         fields=QWidget(self.split); fl=QVBoxLayout(fields); fl.setContentsMargins(0,0,0,0)
         fl.addWidget(_label('1. Velg egenskap',fields))
-        self.fields=Table(('Egenskap','XML-felt','Forekomster','Eiere med felt','Eiere uten felt'),(210,210,90,100,100),fields)
-        self.fields.sortByColumn(0,Qt.SortOrder.AscendingOrder)
+        self.fields=Table(('M-ID','Egenskap','XML-felt','Forekomster','Eiere med felt','Eiere uten felt'),(75,200,210,90,100,100),fields)
+        self.fields.sortByColumn(1,Qt.SortOrder.AscendingOrder)
         fl.addWidget(self.fields,1); self.field_pages=Paging(fields); fl.addWidget(self.field_pages)
         self.field_pages.changed.connect(self._load_fields)
         self.fields.currentItemChanged.connect(self._field_selected)
         values=QWidget(self.split); vl=QVBoxLayout(values); vl.setContentsMargins(0,0,0,0)
         self.value_heading=_label('2. Verdier – velg en egenskap',values); vl.addWidget(self.value_heading)
-        self.values=Table(('Observert verdi','Tilstand','Forekomster','Eiere'),(270,125,90,80),values)
+        self.values=Table(('Observert verdi','Tilstand','Forekomster','Eiere','Standardliste','Avleveringsliste'),(245,105,85,70,110,115),values)
         self.values.sortByColumn(2,Qt.SortOrder.DescendingOrder)
         vl.addWidget(self.values,1); self.value_pages=Paging(values); vl.addWidget(self.value_pages)
         self.value_pages.changed.connect(self._load_groups)
@@ -213,6 +219,7 @@ class MetadataDialog(QDialog):
     def _busy(self,busy):
         for w in (self.level,self.scope,self.reload,self.search,self.search_button,self.fields,self.values,self.field_pages,self.value_pages): w.setEnabled(not busy)
         self.cancel.setEnabled(busy)
+        self.catalogue_button.setEnabled(not busy and self.reference is not None)
         self.occurrences.setEnabled(not busy and bool(self.values.selected()) and self.group_result is not None)
         self.missing.setEnabled(not busy and bool(self.group_result and self.group_result['missing']))
 
@@ -292,18 +299,30 @@ class MetadataDialog(QDialog):
 
     def _prepare(self,*_):
         if self.worker: return
-        self.index=None; self._clear_fields()
+        self.index=None; self.reference=None; self.reference_error=''; self._clear_fields()
         self.status.setText('Kontrollerer lagret kildeattest. Første åpning kan bygge en metadataindeks i Work…')
-        self._run(lambda cancel,notice: data.prepare_index(self.snapshot,cancelled=cancel,
-                   progress=lambda owners,facts: notice(f'Indekserer {_num(owners)} objekter og {_num(facts)} forekomster…')),
-                  self._prepared)
+        def load(cancel,notice):
+            index=data.prepare_index(self.snapshot,cancelled=cancel,
+                   progress=lambda owners,facts: notice(f'Indekserer {_num(owners)} objekter og {_num(facts)} forekomster…'))
+            notice('Leser versjonsspesifikke katalogreferanser…')
+            try:
+                reference=references.for_index(index,cancelled=cancel)
+                return index,reference,''
+            except (OSError,ValueError) as exc:
+                data.cancel_check(cancel)
+                return index,None,str(exc)
+        self._run(load,self._prepared)
 
-    def _prepared(self,index):
+    def _prepared(self,result):
+        index,self.reference,self.reference_error=result
         self.index=index
+        self.catalogue_button.setEnabled(self.reference is not None)
         self.footer.setText(f'Lagret XML-grunnlag: Noark-versjon {index.binding.version or "ukjent"} fra A250. '
             f'{_num(index.owners)} objekter i indeksen. SHA-256 verifisert ved bygging; ingen ny kontroll eller faglig godkjenning. '
             + (f'{_num(index.ignored)} strukturtagger uten forventet eier er ikke egne objekter. ' if index.ignored else '') +
-            'Eiere uten felt er ikke normbrudd. Kolonnesortering gjelder synlig side. Filer/PUID: eksisterende Noark 5-kontroller.')
+            'Eiere uten felt er ikke normbrudd. Kolonnesortering gjelder synlig side. Filer/PUID: eksisterende Noark 5-kontroller.' +
+            (' M-ID: valgt XSD-versjon, eksakt feltsti.' if self.reference and self.reference.schema else
+             ' M-ID-grunnlag utilgjengelig eller versjon ikke støttet: '+self.reference_error))
         self._load_fields(0)
 
     def _new_fields(self,*_): self._load_fields(0)
@@ -314,13 +333,19 @@ class MetadataDialog(QDialog):
         if selected is not None: self._a48_preferred_field=selected['id']
         self._clear_fields(); self.status.setText('Leser egenskaper i valgt omfang…')
         index,kind,part,needle=self.index,self.level.currentData(),str(self.scope.currentData() or ''),self.search.text().strip()
-        self._run(lambda cancel,_: data.field_page(index,kind,part,search=needle,page=page,cancelled=cancel), self._fields_loaded)
+        reference=self.reference
+        self._run(lambda cancel,_: data.field_page(index,kind,part,search=needle,page=page,cancelled=cancel,reference=reference), self._fields_loaded)
 
     def _fields_loaded(self,result):
         self.status.setText(f'{self.scope.currentText()} | {_num(result["owners"])} eierobjekter | {_num(result["total"])} egenskaper. '
                             + ('Velg en egenskap for å se verdiene.' if result['owners'] else 'Ingen eierobjekter i valgt omfang; dette er ikke en feltkontroll.'))
         with QSignalBlocker(self.fields):
-            self.fields.fill(((r['label'],r['path'],r['occurrences'],r['present'],r['missing']),r) for r in result['rows'])
+            self.fields.fill(((r.get('metadata_id') or '—',r['label'],r['path'],r['occurrences'],r['present'],r['missing']),r) for r in result['rows'])
+            for i in range(self.fields.topLevelItemCount()):
+                item=self.fields.topLevelItem(i)
+                payload=self.fields._payloads[item.data(0,Qt.ItemDataRole.UserRole)]
+                state=payload.get('reference_state','unavailable')
+                item.setToolTip(0,references.STATES.get(state,state))
             if self.fields.topLevelItemCount():
                 preferred = self._a48_preferred_field
                 items = [self.fields.topLevelItem(i) for i in range(self.fields.topLevelItemCount())]
@@ -349,22 +374,45 @@ class MetadataDialog(QDialog):
         self.value_heading.setText(f'{result["label"]} – {_num(result["occurrences"])} forekomster hos {_num(result["present"])} av '
                                    f'{_num(result["owners"])} eiere. {_num(result["missing"])} eiere uten felt. '
                                    f'{_num(result["total"])} verdigrupper.')
+        lookup=self._reference_lookup()
         with QSignalBlocker(self.values):
-            self.values.fill(((_short(_value(r['state'],r['value'])),data.STATE_LABELS[r['state']],r['occurrences'],r['owners']),r) for r in result['rows'])
+            self.values.fill(((_short(_value(r['state'],r['value'])),data.STATE_LABELS[r['state']],r['occurrences'],r['owners'],
+                               *(self.reference.relations(lookup,r['state'],r['value'],r['value_length']==len(r['value'])) if self.reference else ('Ikke koblet','Ikke koblet'))),r) for r in result['rows'])
         self.value_pages.update_page(result['page'],result['total']); self.missing.setEnabled(result['missing']>0)
-        self.detail.setPlainText('XML-felt: '+result['path']+'\nIngen verdi er automatisk vurdert som riktig eller feil. '
+        self.detail.setPlainText(self._field_reference_text()+'\n\nXML-felt: '+result['path']+'\nIngen verdi er automatisk vurdert som riktig eller feil. '
                                  'Manglende felt gjelder alle eiere på valgt nivå, også der feltet kan være irrelevant.')
 
     def _value_selected(self,*_):
         r=self.values.selected(); self.occurrences.setEnabled(bool(r) and self.worker is None)
         if not self.group_result: return
         if not r:
-            self.detail.clear(); return
+            self.detail.setPlainText(self._field_reference_text()); return
+        lookup=self._reference_lookup()
+        standard,delivery=self.reference.relations(lookup,r['state'],r['value'],r['value_length']==len(r['value'])) if self.reference else ('Ikke koblet','Ikke koblet')
         self.detail.setPlainText('Observert verdi: '+_short(_value(r['state'],r['value']),8000)+'\n'+
             f'{_num(r["occurrences"])} forekomster · {_num(r["owners"])} unike eierobjekter\n'+
             'XML-felt: '+self.group_result['path']+'\n'+
             ('Lang verdi er forkortet i visningen; eksakt verdi beholdes i indeksen.\n' if r['value_length']>len(r['value']) else '')+
-            'Velg Vis forekomster for eierens system-ID og XML-linje.')
+            'Standardliste: '+standard+' · Avleveringsliste: '+delivery+' (listeoppslag, ikke kontrollutfall)\n'+
+            self._field_reference_text()+'\nVelg Vis forekomster for eierens system-ID og XML-linje.')
+
+    def _reference_lookup(self):
+        if self.reference is not None and self.group_result:
+            return self.reference.lookup(self.level.currentData(),self.group_result['qualified_path'])
+        return references.Lookup('unavailable')
+
+    def _field_reference_text(self):
+        lookup=self._reference_lookup()
+        if self.reference is None:
+            return references.STATES['unavailable']+' '+self.reference_error
+        return self.reference.field_detail(lookup)
+
+    def _open_catalogue(self,*_):
+        if self.worker or self.reference is None:
+            return
+        from .metadata_reference_v027_a49 import CatalogueDialog
+        lookup=self._reference_lookup()
+        CatalogueDialog(self.reference,self,initial=lookup).exec()
 
     def _open_occurrences(self,*_):
         r=self.values.selected()

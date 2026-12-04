@@ -280,3 +280,70 @@ bruker deklarerte kildehash og åpner originaltekst/struktur uten ny kontroll.
 Dette løser tilgang til kildefilen, ikke a46s målefeltmaterialisering over
 32 MiB. A47s metadataforekomster kan navigeres på tvers av sider og åpnes
 på dokumentert XML-linje. M-ID og faglige vurderinger følger a49/a50.
+
+
+## Metadatareferanser og katalogoppslag
+
+Fra a49 viser Metadata og verdier en egen M-ID-kolonne først i tabellen,
+med søk på identifikator eller feltnavn. Oppslaget bruker versjonen fra
+lagret A250 og eksakt XML-namespace, eiernivå og relativ elementsti.
+Spesialiserte XSD-typer brukes som mulige deklarasjonskontekster, ikke som
+bevis for at alle eierobjekter har den spesialiseringen. Manglende eller
+flertydige koblinger skal ikke skjule de observerte feltene. At et felt
+har 0 forekomster er ikke i seg selv en normativ vurdering.
+
+`config/noark5/standards/noark5_xsd_metadata_reference.json` er en avledet
+leseprojeksjon fra `IKAMR/digital-archive-workflow`, commit
+`8d28e312e1e38af8cb93bfe05cecef11e09af34f`, og de seks konkrete
+`metadatakatalog.xsd`- og `arkivstruktur.xsd`-filene under versjonsmappene
+v3.1, v4.0 og v5.0. Eksakte stier og Git-blob-SHA står i datafilen.
+Dataprojeksjonen inneholder navngitte M-merkede typer, deres basetyper og
+utvalgte direkte XSD-fasetter, og lokale elementdeklarasjoner i navngitte
+strukturtyper. Den er sammenlignet mot de seks kildefilene, ikke en ny
+XSD-valideringsmotor. Hver versjon er et selvstendig datasett.
+
+| Versjon | M-merkede XSD-typer | Strukturtyper | Unike kartlagte eiernivå/feltstier |
+| --- | ---: | ---: | ---: |
+| 3.1 | 158 | 29 | 315 |
+| 4.0 | 158 | 29 | 315 |
+| 5.0 | 159 | 29 | 336 |
+
+Katalog / krav åpner et separat referanseoppslag, med M-ID, XSD-type,
+basetype, strukturstier, kildefil og versjonsidentitet. Andre versjoner
+kan undersøkes uten å endre valgt jobb eller tilskrive dem jobbens lagrede
+teststatus. Den eksisterende metadata-, standardverdi-, avleverings- og
+kravregistreringen leses som egne kilder. Listen skiller eksplisitt
+registrerte standardverdikontroller fra kandidater funnet ved feltnavn i
+XPath-katalogen. Lagret A250-status vises bare når den er entydig og den
+konkrete depotrapporten fortsatt har SHA-256 som metadataindeksens binding.
+En katalogkobling eller en gjennomført test er ikke normativ kravdekning.
+Kravfanen viser de eksisterende registrerte kravene, deres dokumenterte
+status og kilde. Fravær av registrerte krav betyr ikke fravær av krav i
+standarden.
+
+Standardliste og avleveringsliste sammenlignes separat med den observerte,
+uforandrede verdien. Forkortede verdier sammenlignes ikke. Forskjell mellom
+XSD-enumerasjoner og eksisterende standardverdiliste flagges i detaljene
+som QA-behov uten å endre kontrollregler. Eksempelvis er M300 i XSD 3.1/4.0
+og det registrerte standardverdigrunnlaget ikke nødvendigvis likt. XSD 5.0
+har også erstattet flere tidligere enumerasjoner med tekstbegrensninger.
+Lokalt minOccurs/maxOccurs er ikke samlet kardinalitet gjennom foreldre,
+valg, underobjekter eller spesialiseringer. Ingen nye normbrudd, faglige
+vurderinger eller godkjenninger utledes av oppslaget.
+
+`app/metadata_reference_v027_a49.py` har en generell referanseidentitet
+med profil, versjon, identifikator, eier, feltsti, namespace og kilde.
+Adaptere for Noark 4, SIARD og andre datasett er ikke implementert.
+Originale Noark-dokumenter utover de seks XSD-filene kunne ikke leses som
+binærfiler via tilkoblingen under denne leveransen. Eksisterende delvise
+normative registre gjenbrukes uten utvidelse eller ny normativ attestasjon.
+KDRS Standard/U1/U2 ble gjennomgått i kildecommit
+`a68d809ee04c8aceb75976c668bf9746e26d67cb`; de eksisterende testdefinisjonene
+og historiske uttrykkene endres ikke. Full krav- og metadatakatalogrevisjon,
+alle kontrollkoblinger, XSD-validering av faktisk uttrekk og faglige
+beslutninger er fortsatt separate oppgaver.
+
+Praktisk test: JOB-003, nivå 6, søk M053, og kontroller at tidligere
+verdifordeling og arkivdelomfang er uendret. Velg katalogoppslag og se 5.0,
+3.1 og 4.0 som adskilte referanser. Ved M619 må eier-/forekomsttall og
+feltnavn fortsatt være uendret. Test av GUI og hele Windows-suiten gjenstår.

@@ -572,7 +572,7 @@ def _page(page):
     return page * PAGE_SIZE
 
 
-def field_page(index,kind,part_id='',*,search='',page=0,cancelled=None):
+def field_page(index,kind,part_id='',*,search='',page=0,cancelled=None,reference=None):
     """All observed or seeded paths, no fallback to whole-extraction counts."""
     offset = _page(page)
     with connection(index,cancelled) as conn:
@@ -581,6 +581,17 @@ def field_page(index,kind,part_id='',*,search='',page=0,cancelled=None):
         needle = search.casefold()
         where = 'kind=? AND instr(search,?)>0' if needle else 'kind=?'
         query_args = (kind,needle) if needle else (kind,)
+        if needle and reference is not None and reference.version == index.binding.version:
+            paths = reference.search_paths(kind,needle)
+            if re.fullmatch(r'm[0-9]{1,3}', needle):
+                # An M-ID query means the catalogue identity, not an
+                # extension whose literal name happens to contain M053.
+                where = ('kind=? AND path IN (' + ','.join('?' for _ in paths) + ')'
+                         if paths else 'kind=? AND 0')
+                query_args = (kind,*paths)
+            elif paths:
+                where = 'kind=? AND (instr(search,?)>0 OR path IN (' + ','.join('?' for _ in paths) + '))'
+                query_args += paths
         count = conn.execute('SELECT count(*) FROM fields WHERE '+where,query_args).fetchone()[0]
         rows = conn.execute('SELECT id,label,display_path,path FROM fields WHERE '+where+
                             ' ORDER BY label COLLATE NOCASE,path LIMIT ? OFFSET ?',(*query_args,PAGE_SIZE,offset)).fetchall()
@@ -591,8 +602,12 @@ def field_page(index,kind,part_id='',*,search='',page=0,cancelled=None):
                 'SELECT count(*),count(distinct f.owner),'
                 "coalesce(sum(f.state='empty'),0),coalesce(sum(f.state='whitespace'),0),coalesce(sum(f.state='nil'),0) "
                 'FROM facts f JOIN owners o ON o.id=f.owner WHERE f.field=? AND '+scope,(ident,*args)).fetchone()
-            results.append(dict(id=ident,label=label,path=path,qualified_path=raw,occurrences=occurrences,
-                                present=present,missing=owners-present,empty=empty,whitespace=whitespace,nil=nil))
+            item = dict(id=ident,label=label,path=path,qualified_path=raw,occurrences=occurrences,
+                        present=present,missing=owners-present,empty=empty,whitespace=whitespace,nil=nil)
+            if reference is not None and reference.version == index.binding.version:
+                lookup = reference.lookup(kind,raw)
+                item.update(metadata_id=lookup.identifier,reference_state=lookup.state)
+            results.append(item)
         return dict(total=count,owners=owners,page=page,rows=results)
 
 

@@ -105,7 +105,14 @@ def _native():
             until(lambda: dialog.worker is None)
             item = next(dialog.fields.topLevelItem(i)
                         for i in range(dialog.fields.topLevelItemCount())
-                        if dialog.fields.topLevelItem(i).text(1) == 'journalstatus')
+                        if dialog.fields.topLevelItem(i).text(2) == 'journalstatus')
+            assert item.text(0) == 'M053'
+            dialog.search.setText('M053')
+            dialog._new_fields()
+            until(lambda: dialog.worker is None)
+            assert dialog.fields.topLevelItemCount() == 1
+            item = dialog.fields.topLevelItem(0)
+            assert item.text(0) == 'M053' and item.text(2) == 'journalstatus'
             dialog.fields.setCurrentItem(item)
             until(lambda: dialog.worker is None)
             assert dialog.group_result['owners'] == 5
