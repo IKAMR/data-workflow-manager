@@ -21,10 +21,14 @@ Dette er dokumentasjonen for **utvikling, drift og teknisk oppbygning**. Enkle b
 | [Lagring](storage/) | Source, Work og lagringsstruktur |
 | [Rapportering](reporting/) | Logger, resultater og rapportformater |
 | [GUI](gui/) | Tekniske beskrivelser av brukergrensesnittet |
+| [Detaljnavigasjon og innsyn](gui/DETALJNAVIGASJON-OG-INNSYN.md) | Felles mønster for radaktivering, detaljer, logg, resultater og kildeinnsyn |
+| [Portabelt arkivinnsyn og bevaring](architecture/PORTABELT-INNSYN-OG-BEVARING.md) | Åpne bevarte og autoriserte lokale kopier direkte i DWM, søk, dokumentinnsyn og integritet |
+| [Faglig kontroll og rapportering](quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md) | Samlet arbeidsanalyse: Analyse og Resultatvisninger, felles begreper, Noark-nivå 1–9, U1/U2, faglige vurderinger og status, bobleindikator, DAKM, KS og bevaring |
 | [Kvalitet og depotvurdering](NOARK5-DEPOT-PRESENTATION-AND-ASSESSMENT.md) | Faglige kontroller og vurdering |
 | [Arkitektur](architecture) | Tekniske arkitektur- og ressursbeskrivelser |
 | [Utvikling](development) | Utviklings- og oppsettsdetaljer |
 | [Planer](plans) | Veikart og planer |
+| [Løpende GUI-ToDo](plans/GUI-TODO.md) | Praktiske visnings- og navigasjonsforbedringer |
 | [Historikk](history/README.md) | Eldre alpha-notater, delta-manifester og testnotater |
 
 **Historikk er bevart, ikke slettet.** Gamle utviklingsnotater er flyttet ut av `docs/`-roten. Faste dokumenter og releasekontrakter beholder kjente stier der dette kreves av prosjektet.

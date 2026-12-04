@@ -2,6 +2,35 @@
 
 Planpunkter oppsummert fra arbeidsdialogene «N5 WF Man 24» (november 2026) og videreføringen «N5 WF Man 25». **Historisk diskutert** er ikke lik **implementert eller ferdig testet**. Behold dette dokumentet som varig oversikt; slett først et punkt etter implementasjon, regresjonstest og oppdatert dokumentasjon.
 
+## Prioritert videreføring fra v0.2.7-a44 (2026-12-04)
+
+Den samlede arbeidsanalysen med konkret kart over nye og klassiske flater,
+Noark-nivå 1–9, U1/U2, metadata og faglige gjennomganger, DAKM, Work-registre,
+rapporter og bevaring ligger i
+[Noark 5 – faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md).
+Bruk dette som faglig hovedgrunnlag for de neste inkrementene; den øvrige
+backlogen beholdes som overordnet og historisk funksjonsoversikt.
+
+- [ ] a45: fire felles innganger (Analyse, Resultatvisninger, Kvalitetssikring, Kjøredetaljer), statusavhengig startvisning, korte beskrivende navn (Faglige vurderinger, Samlingsvurdering, Vurder objekt) og paritetskontroll av delte handlinger; bevar de ulike lagrede statuskontraktene.
+- [ ] a46: U1/U2- og individuell analysedekning i de ni nivåene.
+- [ ] a47: generiske metadata-/verdifordelinger per uttrekk og arkivdel.
+- [ ] a48: alle relevante forekomstgrupper, samlingsvurderinger og dokumentinnsyn; utvid a4-boble og faglig vurderingshistorikk til relevante visninger på alle ni nivåer.
+- [ ] a49: versjonsspesifikk Noark-katalog, verdier, XSD og kravkobling.
+- [ ] a50: samlet faglig gjennomgang, rapporter, mottakervalg og bevaringsdokumentasjon.
+
+Versjonsfordelingen er et forslag, ikke ferdig implementasjon. **Beslutning
+2026-12-04:** Analyse og klassiske Qt-Resultatvisninger beholdes som varige,
+komplementære perspektiver, også etter oppnådd funksjonell paritet. Felles
+resultat-, DAKM-, vurderings- og rapportgrunnlag skal konsolideres, ikke
+nødvendigvis GUI. Bevar klassiske spesialfunksjoner. Se punkt 2.4 og 2.5 i
+det faglige hoveddokumentet for beslutning og navneforslag. Punkt 6.4–6.5
+presiserer eksisterende statusfamilier, faglig terminologi og felles
+bobleindikator med kildebundet historikk. Ingen automatisk statusarv eller
+ny parallell vurderingsdatabase. Sporadiske
+a34-testfeil må årsaksavklares, ikke
+maskeres av ny testkjøring. Små og store kosmetiske GUI-punkter registreres
+fortløpende i [GUI-ToDo](GUI-TODO.md) uten å duplisere den faglige planen.
+
 ## Faglig kontroll, kilder og presentasjon
 
 - [ ] Systematisk krav-/kontrollplan og dekningsmatrise for komplett uttrekk; skille ikke kjørt, ikke relevant, avbrutt, feilet og bestått; sikre riktige hovedtall og separat faglig godkjenning.
