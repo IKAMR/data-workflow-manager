@@ -347,3 +347,41 @@ Praktisk test: JOB-003, nivå 6, søk M053, og kontroller at tidligere
 verdifordeling og arkivdelomfang er uendret. Velg katalogoppslag og se 5.0,
 3.1 og 4.0 som adskilte referanser. Ved M619 må eier-/forekomsttall og
 feltnavn fortsatt være uendret. Test av GUI og hele Windows-suiten gjenstår.
+
+## Faglige registreringer på observerte metadata og objekter
+
+Metadata og verdier har fra a50 faglige vurderinger for en hel observert
+verdigruppe, alle eiere uten valgt felt i valgt omfang eller ett konkret
+eierobjekt. Kolonnen Faglig status viser siste direkte registrering;
+💬 n viser direkte registreringer og ↳ 💬 n viser dokumentert relasjon til
+andre registreringer. Relatert betyr ikke at objektet har arvet en faglig
+status. Manglende felt er en observasjon, ikke automatisk et avvik.
+
+`app/observed_assessments_v027_a50.py` bruker eksisterende
+`depot_annotations.json` med et additivt `assessment`-felt. Målet bindes til
+jobb, rapport, XML, indeks, omfang og eksakt gruppe eller objekt. Hele
+verdien brukes i medlemskap, også når GUI forkorter den. Gruppevurdering
+lagres én gang, ikke én kopi per forekomst. Original XML og indeks
+kontrolleres på nytt før eksplisitt lagring med eksisterende brukeridentitet.
+Tidligere og ikke lenger verifiserbare registreringer vises separat i
+historikken; de gir ikke aktiv status eller bobletelling.
+
+DAKM-oppslag gjenbruker valgt M-ID og Noark-versjon når de er dokumentert.
+Fritekst krever ikke konfigurert DAKM. Standardtekst og kildeproveniens
+lagres med den menneskelige vurderingen. Ingen ny Noark-regel innføres.
+
+KS-fremdrift teller direkte vurderte funn i den verifiserte A12-indeksen.
+Krever avklaring er en delmengde av vurderte funn; grupperegistreringer
+telles ikke som direkte KS-funnvurderinger. Aktiv fase og neste handling
+vises uten tvungen rekkefølge. Eksisterende KS-lagring og faglig innstilling
+beholdes.
+
+Avgrensning: A50s bobler gjelder det nye observerte vurderingsgrunnlaget i
+Metadata og verdier. Eksisterende A4/A31/A37- og PUID-vurderinger beholdes
+med sine identiteter; de er ikke automatisk koblet til A50-eieridentitet.
+A31s samlingsvurderinger gjelder fortsatt avviksforekomster og PUID.
+A50s hele verdigruppers medlemskap gjenverifiseres mot indeksen; eksplisitte
+delmengder er ikke innført her. Eldre rapportlesere kan lese merknadens
+etikett og tekst, men strukturert projeksjon av `assessment`, fullstendig
+felles historikk og rapportvalg med verifisert medlemskap gjenstår.
+Praktisk Windows-/Qt-test og ytelse med mange vurderinger gjenstår.

@@ -25,7 +25,11 @@ ANNOTATIONS_FILENAME = "depot_annotations.json"
 
 
 def _report_hash(report_path: Path) -> str:
-    return hashlib.sha256(report_path.read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with report_path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def _annotations_path(report_path: Path) -> Path:
@@ -81,6 +85,7 @@ def record_depot_annotation(
     status: str = "active",
     collection: dict[str, Any] | None = None,
     expected_report_sha256: str | None = None,
+    assessment: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Append one structured annotation without mutating the depot report."""
     report_path = Path(report_path)
@@ -128,6 +133,11 @@ def record_depot_annotation(
             raise ValueError("Ugyldig samlingsgrunnlag.")
         # Additive extension of schema 1: older annotations retain their shape.
         annotation["collection"] = json.loads(json.dumps(collection, ensure_ascii=False, allow_nan=False))
+    if assessment is not None:
+        if not isinstance(assessment, dict):
+            raise ValueError("Ugyldig faglig vurderingsgrunnlag.")
+        # Additive data, not the A31 collection contract or a new ledger.
+        annotation["assessment"] = json.loads(json.dumps(assessment, ensure_ascii=False, allow_nan=False))
     store["annotations"].append(annotation)
     # Publish complete ledger bytes at once. Never leave a truncated register
     # if writing fails; concurrent writers are still not a supported workflow.

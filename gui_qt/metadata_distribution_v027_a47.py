@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QHeaderView, QLa
 from app import metadata_distribution_v027_a47 as data
 from app.individual_analysis_v027_a46 import LEVELS
 from app import metadata_reference_v027_a49 as references
+from . import observed_assessments_v027_a50 as assessments
 
 
 def _label(value, parent):
@@ -196,17 +197,20 @@ class MetadataDialog(QDialog):
         self.fields.currentItemChanged.connect(self._field_selected)
         values=QWidget(self.split); vl=QVBoxLayout(values); vl.setContentsMargins(0,0,0,0)
         self.value_heading=_label('2. Verdier – velg en egenskap',values); vl.addWidget(self.value_heading)
-        self.values=Table(('Observert verdi','Tilstand','Forekomster','Eiere','Standardliste','Avleveringsliste'),(245,105,85,70,110,115),values)
+        self.values=Table(('Observert verdi','Tilstand','Forekomster','Eiere','Standardliste','Avleveringsliste','Faglig status','💬'),(245,105,85,70,110,115,170,95),values)
         self.values.sortByColumn(2,Qt.SortOrder.DescendingOrder)
         vl.addWidget(self.values,1); self.value_pages=Paging(values); vl.addWidget(self.value_pages)
         self.value_pages.changed.connect(self._load_groups)
         self.values.currentItemChanged.connect(self._value_selected)
         self.values.itemDoubleClicked.connect(self._open_occurrences)
+        self.values.itemClicked.connect(self._a50_group_clicked)
         self.detail=QPlainTextEdit(values); self.detail.setReadOnly(True); self.detail.setMaximumHeight(150); vl.addWidget(self.detail)
         buttons=QHBoxLayout()
         self.occurrences=QPushButton('Vis forekomster…',values); self.occurrences.clicked.connect(self._open_occurrences); self.occurrences.setEnabled(False)
         self.missing=QPushButton('Vis eiere uten felt…',values); self.missing.clicked.connect(self._open_missing); self.missing.setEnabled(False)
-        buttons.addWidget(self.occurrences); buttons.addWidget(self.missing); vl.addLayout(buttons)
+        self.review_button=QPushButton('Faglige vurderinger…',values); self.review_button.setEnabled(False)
+        self.review_button.clicked.connect(self._a50_group_review)
+        buttons.addWidget(self.occurrences); buttons.addWidget(self.missing); buttons.addWidget(self.review_button); vl.addLayout(buttons)
         self.split.addWidget(fields); self.split.addWidget(values); outer.addWidget(self.split,1)
         from .panel_orientation_v027_a47 import PanelOrientation
         self.panel_layout=PanelOrientation(self.split,self.layout_choice,reset,'metadata/a47',default='right')
@@ -222,6 +226,7 @@ class MetadataDialog(QDialog):
         self.catalogue_button.setEnabled(not busy and self.reference is not None)
         self.occurrences.setEnabled(not busy and bool(self.values.selected()) and self.group_result is not None)
         self.missing.setEnabled(not busy and bool(self.group_result and self.group_result['missing']))
+        self.review_button.setEnabled(not busy and bool(self.values.selected()) and self.group_result is not None)
 
     def _run(self, task, done):
         if self.worker is not None:
@@ -290,7 +295,7 @@ class MetadataDialog(QDialog):
         with QSignalBlocker(self.values): self.values.clear()
         self.value_pages.update_page(0,0); self.detail.clear()
         self.value_heading.setText('2. Verdier – velg en egenskap')
-        self.occurrences.setEnabled(False); self.missing.setEnabled(False)
+        self.occurrences.setEnabled(False); self.missing.setEnabled(False); self.review_button.setEnabled(False)
 
     def _clear_fields(self):
         self.field_id=None
@@ -363,11 +368,13 @@ class MetadataDialog(QDialog):
         self._clear_groups()
         if self.field_id is not None: self._load_groups(0)
 
-    def _load_groups(self,page=0):
+    def _load_groups(self,page=0,*,preserve=False):
         if self.worker or self.field_id is None or self.index is None: return
+        selected=self.values.selected() if preserve else None
+        self._a50_preferred_group=(selected['state'],selected['sample']) if selected else None
         self._clear_groups(); self.value_heading.setText('Leser verdifordeling…')
         index,kind,ident,part=self.index,self.level.currentData(),self.field_id,str(self.scope.currentData() or '')
-        self._run(lambda cancel,_: data.group_page(index,kind,ident,part,page=page,cancelled=cancel),self._groups_loaded)
+        self._run(lambda cancel,_: assessments.group_page(data,index,kind,ident,part,page,cancel),self._groups_loaded)
 
     def _groups_loaded(self,result):
         self.group_result=result
@@ -377,13 +384,26 @@ class MetadataDialog(QDialog):
         lookup=self._reference_lookup()
         with QSignalBlocker(self.values):
             self.values.fill(((_short(_value(r['state'],r['value'])),data.STATE_LABELS[r['state']],r['occurrences'],r['owners'],
-                               *(self.reference.relations(lookup,r['state'],r['value'],r['value_length']==len(r['value'])) if self.reference else ('Ikke koblet','Ikke koblet'))),r) for r in result['rows'])
+                               *(self.reference.relations(lookup,r['state'],r['value'],r['value_length']==len(r['value'])) if self.reference else ('Ikke koblet','Ikke koblet')),r.get('status',''),r.get('badge','')),r) for r in result['rows'])
+            preferred=getattr(self,'_a50_preferred_group',None)
+            if preferred is not None:
+                for i in range(self.values.topLevelItemCount()):
+                    item=self.values.topLevelItem(i)
+                    row=self.values._payloads[item.data(0,Qt.ItemDataRole.UserRole)]
+                    if (row['state'],row['sample'])==preferred:
+                        self.values.setCurrentItem(item); break
         self.value_pages.update_page(result['page'],result['total']); self.missing.setEnabled(result['missing']>0)
+        if result.get('review_error'):
+            self.value_heading.setText(self.value_heading.text()+' | Vurderinger utilgjengelige: '+result['review_error'])
+        elif result.get('review_old'):
+            self.value_heading.setText(self.value_heading.text()+f" | {result['review_old']} historiske/ikke verifiserte vurderinger")
         self.detail.setPlainText(self._field_reference_text()+'\n\nXML-felt: '+result['path']+'\nIngen verdi er automatisk vurdert som riktig eller feil. '
                                  'Manglende felt gjelder alle eiere på valgt nivå, også der feltet kan være irrelevant.')
+        if self.values.currentItem() is not None: self._value_selected()
 
     def _value_selected(self,*_):
         r=self.values.selected(); self.occurrences.setEnabled(bool(r) and self.worker is None)
+        self.review_button.setEnabled(bool(r) and self.worker is None and self.group_result is not None)
         if not self.group_result: return
         if not r:
             self.detail.setPlainText(self._field_reference_text()); return
@@ -395,6 +415,18 @@ class MetadataDialog(QDialog):
             ('Lang verdi er forkortet i visningen; eksakt verdi beholdes i indeksen.\n' if r['value_length']>len(r['value']) else '')+
             'Standardliste: '+standard+' · Avleveringsliste: '+delivery+' (listeoppslag, ikke kontrollutfall)\n'+
             self._field_reference_text()+'\nVelg Vis forekomster for eierens system-ID og XML-linje.')
+
+    def _a50_group_clicked(self,item,column):
+        if column==7 and self.values.selected() and self.values.selected().get('badge'):
+            self._a50_group_review()
+
+    def _a50_group_review(self,*_):
+        row=self.values.selected()
+        if self.worker or not row or self.group_result is None: return
+        lookup=self._reference_lookup()
+        if assessments.open_group(self,self.index,self.level.currentData(),self.field_id,str(self.scope.currentData() or ''),
+                row['state'],row['sample'],lookup.identifier or ''):
+            self._load_groups(self.value_pages.page,preserve=True)
 
     def _reference_lookup(self):
         if self.reference is not None and self.group_result:
@@ -422,8 +454,10 @@ class MetadataDialog(QDialog):
         if not self.worker and self.group_result and self.group_result['missing']: self._occurrences('missing','')
 
     def _occurrences(self,state,value,sample=None):
-        OccurrencesDialog(self.index,self.level.currentData(),self.field_id,str(self.scope.currentData() or ''),
-                          self.group_result,state,value,self,sample=sample).exec()
+        dialog=OccurrencesDialog(self.index,self.level.currentData(),self.field_id,str(self.scope.currentData() or ''),
+                          self.group_result,state,value,self,sample=sample)
+        dialog.exec()
+        if dialog.a50_changed: self._load_groups(self.value_pages.page,preserve=True)
 
     def reject(self):
         if self.worker: self.close_later=True; self._cancel()
@@ -440,24 +474,32 @@ class OccurrencesDialog(QDialog):
         super().__init__(parent,Qt.WindowType.Window)
         self.index,self.kind,self.field_id,self.part_id=index,kind,field_id,part_id
         self.state,self.value,self.sample=state,value,sample; self.worker=None; self.close_later=False; self.cancel_requested=False
-        self.total=0; self._target=0
+        self.total=0; self._target=0; self.a50_changed=False
+        self.a50_metadata_id=''
+        if getattr(parent,'reference',None) is not None:
+            self.a50_metadata_id=parent.reference.lookup(kind,group['qualified_path']).identifier or ''
         self.setWindowTitle('Forekomster – '+group['label']); self.resize(1120,670)
         layout=QVBoxLayout(self)
         layout.addWidget(_label(group['label']+' | '+_short(_value(state,value),300),self))
         self.status=_label('Leser lagret indeks…',self); layout.addWidget(self.status)
-        self.table=Table(('Eierens system-ID','Objektnr.','Eierlinje','Forekomstlinje','Type'),(350,90,85,100,180),self)
+        self.table=Table(('Eierens system-ID','Objektnr.','Eierlinje','Forekomstlinje','Type','Faglig status','💬'),(350,90,85,100,180,170,95),self)
         layout.addWidget(self.table,1); self.pages=Paging(self); self.pages.changed.connect(self._load); layout.addWidget(self.pages)
         layout.addWidget(_label('Kilde: arkivstruktur.xml | Linjer er fra de attesterte XML-bytene. '
                                 'Flere forekomster kan ligge på samme linje. Objektnummer er internt i denne indeksen.',self))
         self.source=QPlainTextEdit(self); self.source.setReadOnly(True); self.source.setMaximumHeight(100); layout.addWidget(self.source)
         self.table.currentItemChanged.connect(self._selected)
         self.table.itemDoubleClicked.connect(self._open_xml)
+        self.table.itemClicked.connect(self._a50_owner_clicked)
         nav=QHBoxLayout(); self.occ_label=_label('',self); nav.addWidget(self.occ_label,1)
         self.occ_buttons=[]
         for label,command in (('Første forekomst','first'),('Forrige forekomst','prev'),('Neste forekomst','next'),('Siste forekomst','last')):
             b=QPushButton(label,self); b.clicked.connect(lambda _checked=False,k=command:self._navigate(k)); nav.addWidget(b); self.occ_buttons.append(b)
         self.xml_button=QPushButton('Vis XML-linje…',self); self.xml_button.clicked.connect(self._open_xml); nav.addWidget(self.xml_button)
-        layout.addLayout(nav); self._nav_state()
+        layout.addLayout(nav)
+        review_row=QHBoxLayout()
+        self.owner_review=QPushButton('Vurder objekt…',self); self.owner_review.clicked.connect(self._a50_owner_review); review_row.addWidget(self.owner_review)
+        self.group_review=QPushButton('Samlingsvurdering…',self); self.group_review.clicked.connect(self._a50_collection_review); review_row.addWidget(self.group_review)
+        review_row.addStretch(1); layout.addLayout(review_row); self._nav_state()
         bar=QHBoxLayout(); self.cancel=QPushButton('Avbryt',self); self.cancel.clicked.connect(self._cancel); bar.addWidget(self.cancel)
         close=QPushButton('Lukk',self); close.clicked.connect(self.reject); bar.addWidget(close); layout.addLayout(bar)
         self._load(0)
@@ -466,6 +508,7 @@ class OccurrencesDialog(QDialog):
         if self.worker:
             return
         self._target=page*data.PAGE_SIZE if target is None else target
+        self.total=0
         self.table.clear()
         self.source.clear()
         self.pages.setEnabled(False)
@@ -473,8 +516,8 @@ class OccurrencesDialog(QDialog):
         self.cancel_requested = False
         self.cancel.setEnabled(True)
         self.status.setText('Leser forekomster…')
-        worker = Worker(lambda c, _: data.occurrence_page(self.index, self.kind, self.field_id, self.part_id,
-                        state=self.state, value=self.value, sample=self.sample, page=page, cancelled=c), self)
+        worker = Worker(lambda c, _: assessments.occurrence_page(data,self.index,self.kind,self.field_id,self.part_id,
+                        self.state,self.value,self.sample,page,c), self)
         self.worker = worker
         self._nav_state()
         worker.finished.connect(self._finished, Qt.ConnectionType.QueuedConnection)
@@ -507,11 +550,12 @@ class OccurrencesDialog(QDialog):
             self.total=r['total']
             rows=[dict(x,_ordinal=r['page']*data.PAGE_SIZE+i) for i,x in enumerate(r['rows'])]
             self.table.fill(((x['system_id'] or '(ikke entydig system-ID)', x['owner'], x['owner_line'],
-                              '–' if self.state == 'missing' else x['line'], x['xsi_type'] or '–'), x)
+                              '–' if self.state == 'missing' else x['line'], x['xsi_type'] or '–',x.get('status',''),x.get('badge','')), x)
                             for x in rows)
             self._select_ordinal(self._target)
             self.pages.update_page(r['page'], r['total'])
-            self.status.setText(f'{_num(r["total"])} ' + ('eiere uten felt' if self.state == 'missing' else 'forekomster'))
+            self.status.setText(f'{_num(r["total"])} ' + ('eiere uten felt' if self.state == 'missing' else 'forekomster') +
+                (' | Vurderinger utilgjengelige: '+r['review_error'] if r.get('review_error') else ''))
             self._nav_state()
         except Exception as exc:
             self.table.clear()
@@ -533,6 +577,8 @@ class OccurrencesDialog(QDialog):
         for b,enabled in zip(self.occ_buttons,(ordinal>0,ordinal>0,ordinal+1<self.total,ordinal+1<self.total)):
             b.setEnabled(ready and enabled)
         self.xml_button.setEnabled(ready and bool(row.get('line') or row.get('owner_line')))
+        self.owner_review.setEnabled(ready)
+        self.group_review.setEnabled(not self.worker and self.total>0)
 
     def _select_ordinal(self,ordinal):
         for i in range(self.table.topLevelItemCount()):
@@ -549,6 +595,22 @@ class OccurrencesDialog(QDialog):
         if not 0<=target<self.total: return
         if target//data.PAGE_SIZE==self.pages.page: self._select_ordinal(target)
         else: self._load(target//data.PAGE_SIZE,target)
+
+    def _a50_owner_clicked(self,item,column):
+        if column==6 and self.table.selected() and self.table.selected().get('badge'):
+            self._a50_owner_review()
+
+    def _a50_owner_review(self,*_):
+        row=self.table.selected()
+        if self.worker or not row: return
+        if assessments.open_owner(self,self.index,self.kind,row['owner'],self.a50_metadata_id):
+            self.a50_changed=True; self._load(self.pages.page,row['_ordinal'])
+
+    def _a50_collection_review(self,*_):
+        if self.worker or not self.total: return
+        if assessments.open_group(self,self.index,self.kind,self.field_id,self.part_id,self.state,self.sample,self.a50_metadata_id):
+            self.a50_changed=True
+            row=self.table.selected(); self._load(self.pages.page,row['_ordinal'] if row else None)
 
     def _open_xml(self,*_):
         row=self.table.selected()

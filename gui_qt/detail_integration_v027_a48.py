@@ -135,6 +135,8 @@ def extend_main(base):
             from .navigation_v027_a45 import busy, selected
             if not busy(self) and selected(self):
                 install_ks()
+                from .ks_progress_v027_a50 import install as install_ks_progress
+                install_ks_progress()
             return super()._a12_open_ks_workshop(_checked)
 
         def _a11_open_operation_results(self,operation_id,*,run_id=None):
