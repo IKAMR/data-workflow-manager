@@ -9,6 +9,9 @@ class PanelOrientation:
         self.active=''
         self.switching=False
         saved=str(self.settings.value(key+'/orientation',default))
+        preferred=str(self.settings.value('detail_viewer/a48/orientation','last'))
+        if preferred in ('below','right'):
+            saved=preferred
         with QSignalBlocker(combo):
             pos=combo.findData(saved)
             combo.setCurrentIndex(pos if pos>=0 else combo.findData(default))

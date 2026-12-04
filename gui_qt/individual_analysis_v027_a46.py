@@ -177,6 +177,10 @@ class IndividualAnalysisDialog(QDialog):
         self.technical.setCheckable(True)
         self.technical.toggled.connect(self.show_detail)
         tools.addWidget(self.technical)
+        self.a48_source = QPushButton('Vis lagret kildefil…', self)
+        self.a48_source.setEnabled(False)
+        self.a48_source.clicked.connect(self.open_source_file)
+        tools.addWidget(self.a48_source)
         tools.addStretch(1)
         tools.addWidget(QLabel('Visning:', self))
         orientation = QComboBox(self)
@@ -291,6 +295,7 @@ class IndividualAnalysisDialog(QDialog):
             for table in (self.metrics, self.coverage, self.reconciliation):
                 table.clear()
             self.detail.clear()
+            self.a48_source.setEnabled(False)
             return
         text = self.search.text().strip().casefold()
         metrics = [r for r in m['metrics'] if self._matches(r, text)]
@@ -320,6 +325,8 @@ class IndividualAnalysisDialog(QDialog):
         table = self.tabs.currentWidget()
         item = table.currentItem() if table else None
         row = item.data(0, Qt.ItemDataRole.UserRole) if item else None
+        from app.detail_viewer_v027_a48 import supported
+        self.a48_source.setEnabled(bool(isinstance(row,dict) and supported(row.get('source')) and row.get('sha256') and table is not self.coverage))
         if not isinstance(row, dict):
             self.detail.setPlainText('Ingen rader i valgt filter.\n\n' + '\n'.join(self.model['limitations']))
             return
@@ -369,6 +376,19 @@ class IndividualAnalysisDialog(QDialog):
                 text.append('Avstemming gjelder alltid hele uttrekket mot arkivdelene.')
         self.detail.setPlainText('\n'.join(text))
 
+    def open_source_file(self):
+        if self.worker is not None or self.model is None:
+            return
+        table = self.tabs.currentWidget()
+        item = table.currentItem() if table else None
+        row = item.data(0, Qt.ItemDataRole.UserRole) if item else None
+        if not isinstance(row, dict) or not row.get('source') or not row.get('sha256') or table is self.coverage:
+            return
+        from .detail_viewer_v027_a48 import open_work
+        open_work(self, self.snapshot.work, row['source'], row['sha256'],
+                  context=str(row.get('name') or row.get('test_id') or ''),
+                  summary=metric_label(row['test_id'], row['metric']) + ' · ' + str(row.get('value', '')))
+
     def open_metadata(self):
         if self.worker is not None or self.level.currentData() == 9:
             return
@@ -400,13 +420,16 @@ class Noark5ControlWorkspaceV46(Noark5ControlWorkspaceV37):
         self.a46_button.setObjectName('a46_individual_analysis')
         self.a46_button.setToolTip('Leser lagrede måleverdier, dekningsgap og avstemming. Ingen ny kontrollkjøring.')
         self.a46_button.clicked.connect(self.open_individual)
-        self.layout().insertWidget(2, self.a46_button)
         self.a47_metadata_button = QPushButton('Metadata og verdier (XML)…', self)
         self.a47_metadata_button.clicked.connect(self.open_metadata)
         self.a47_metadata_button.setToolTip('Velg et XML-nivå 1–8. PUID og dokumentfiler beholdes i denne arbeidsflaten.')
         self.a47_metadata_button.setEnabled(self.level.currentData() in LEVEL_CODES[:-1])
         self.level.currentIndexChanged.connect(lambda *_: self.a47_metadata_button.setEnabled(self.level.currentData() in LEVEL_CODES[:-1]))
-        self.layout().insertWidget(3, self.a47_metadata_button)
+        self.a46_button.setText('Individuelle analyser / U1/U2…')
+        row = QHBoxLayout()
+        row.addWidget(self.a46_button)
+        row.addWidget(self.a47_metadata_button)
+        self.layout().insertLayout(2, row)
         if initial_part:
             index = self.scope.findData(initial_part)
             if index >= 0:

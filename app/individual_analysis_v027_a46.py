@@ -405,10 +405,11 @@ def _finite(value):
     return not isinstance(value, float) or math.isfinite(value)
 
 
-def _read_test(ctx, test_id, *, cancelled=None):
+def _declared_result_ref(ctx, test_id):
+    """Exact canonical reference even if the measure cannot be materialized."""
     entry = ctx.entries.get(test_id)
     if not entry:
-        return None, 'not_run', 'Testen finnes ikke i rapportens lagrede A130-master', '', ''
+        return '', ''
     obs = ctx.observations.get(test_id)
     if not obs:
         raise AnalysisError('Kanonisk observasjon mangler for testen')
@@ -421,6 +422,15 @@ def _read_test(ctx, test_id, *, cancelled=None):
     if len(refs) != 1 or not HEX.fullmatch(str(refs[0].get('sha256') or '')):
         raise AnalysisError('Individuelt resultat mangler entydig SHA-256-binding')
     digest = refs[0]['sha256']
+    return rel, digest
+
+
+def _read_test(ctx, test_id, *, cancelled=None):
+    entry = ctx.entries.get(test_id)
+    if not entry:
+        return None, 'not_run', 'Testen finnes ikke i rapportens lagrede A130-master', '', ''
+    obs = ctx.observations.get(test_id)
+    rel, digest = _declared_result_ref(ctx, test_id)
     result, _ = _read(work_file(ctx.work, rel), expected=digest, limit=MAX_RESULT_BYTES, cancelled=cancelled)
     status = str(result.get('status') or 'unknown')
     if result.get('test_id') != test_id or status != entry.get('status') or status != obs.get('status'):
@@ -547,6 +557,7 @@ def load_individual_analysis(snapshot, *, part_id='', document_meta=None, includ
         name = str(definition.get('name') or ctx.entries.get(tid, {}).get('name') or tid)
         rel, digest, values = '', '', {}
         try:
+            rel, digest = _declared_result_ref(ctx, tid)
             payload, technical, reason, rel, digest = _read_test(ctx, tid, cancelled=cancelled)
             if payload is not None:
                 raw_values = _object(payload.get('values'), 'lagrede testverdier')

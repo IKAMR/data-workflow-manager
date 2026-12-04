@@ -272,3 +272,11 @@ SIARD og andre metadatakataloger), uten å tvinge alle til M-ID-format.
 Dette er planlagt a49, ikke ferdige adaptere. Analyse-navigasjonen bør
 samordnes fra a48; lesbar detaljvisning og kildeinnsyn følger a48, faglige
 vurderinger a50. Se [GUI-ToDo](../plans/GUI-TODO.md) GUI-024–026.
+
+## Videreføring i a48
+
+Felles [detaljviser og forekomstinnsyn](../gui/XML-JSON-OG-FOREKOMSTINNSYN.md)
+bruker deklarerte kildehash og åpner originaltekst/struktur uten ny kontroll.
+Dette løser tilgang til kildefilen, ikke a46s målefeltmaterialisering over
+32 MiB. A47s metadataforekomster kan navigeres på tvers av sider og åpnes
+på dokumentert XML-linje. M-ID og faglige vurderinger følger a49/a50.

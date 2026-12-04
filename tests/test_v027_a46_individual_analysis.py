@@ -277,6 +277,13 @@ class IndividualAnalysisTests(unittest.TestCase):
             m=self.load()
         self.assertEqual(self.metric(m,'folder_count')['status'],'evidence_error')
         self.assertIn('for stor',self.metric(m,'folder_count')['reason'])
+        row=self.metric(m,'folder_count')
+        self.assertTrue(row['source'].endswith('/results/kdrs_c13.json'))
+        self.assertRegex(row['sha256'],r'^[a-f0-9]{64}$')
+        from app.detail_viewer_v027_a48 import prepare,work_ref
+        viewer=prepare(work_ref(self.snapshot.work,row['source'],row['sha256']))
+        self.addCleanup(viewer.close)
+        self.assertGreater(viewer.nodes,0)
 
     def test_startup_wiring_preserves_a45(self):
         source=(a46.ROOT/'gui_qt/__main__.py').read_text(encoding='utf-8')

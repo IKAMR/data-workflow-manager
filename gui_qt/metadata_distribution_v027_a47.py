@@ -96,7 +96,7 @@ class Paging(QWidget):
     def __init__(self,parent):
         super().__init__(parent)
         row=QHBoxLayout(self); row.setContentsMargins(0,0,0,0)
-        self.prev=QPushButton('← Forrige',self); self.next=QPushButton('Neste →',self)
+        self.prev=QPushButton('← Forrige side',self); self.next=QPushButton('Neste side →',self)
         self.label=QLabel('',self)
         row.addWidget(self.prev); row.addWidget(self.label,1); row.addWidget(self.next)
         self.page=self.total=0
@@ -110,6 +110,7 @@ class Paging(QWidget):
         high=min((page+1)*data.PAGE_SIZE,total)
         self.label.setText(f'{_num(low)}–{_num(high)} av {_num(total)}')
         self.prev.setEnabled(page>0); self.next.setEnabled(high<total)
+        self.prev.setVisible(total>data.PAGE_SIZE); self.next.setVisible(total>data.PAGE_SIZE)
 
 
 class Worker(QThread):
@@ -141,6 +142,7 @@ class MetadataDialog(QDialog):
         super().__init__(parent,Qt.WindowType.Window)
         self.snapshot=snapshot; self.index=None; self.worker=None; self._done=None
         self.close_later=False; self.cancel_requested=False; self.field_id=None; self.group_result=None
+        self._a48_preferred_field = None
         self.setObjectName('dwm_metadata_observations_v027_a47')
         self.setWindowTitle('Metadata og verdier – '+str(snapshot.job_id))
         self.resize(1320,810); self.setMinimumSize(780,520)
@@ -308,6 +310,8 @@ class MetadataDialog(QDialog):
 
     def _load_fields(self,page=0):
         if self.worker or self.index is None: return
+        selected=self.fields.selected()
+        if selected is not None: self._a48_preferred_field=selected['id']
         self._clear_fields(); self.status.setText('Leser egenskaper i valgt omfang…')
         index,kind,part,needle=self.index,self.level.currentData(),str(self.scope.currentData() or ''),self.search.text().strip()
         self._run(lambda cancel,_: data.field_page(index,kind,part,search=needle,page=page,cancelled=cancel), self._fields_loaded)
@@ -317,13 +321,20 @@ class MetadataDialog(QDialog):
                             + ('Velg en egenskap for å se verdiene.' if result['owners'] else 'Ingen eierobjekter i valgt omfang; dette er ikke en feltkontroll.'))
         with QSignalBlocker(self.fields):
             self.fields.fill(((r['label'],r['path'],r['occurrences'],r['present'],r['missing']),r) for r in result['rows'])
-            # Keep user-driven choice; don't auto-query a random high-cardinality field.
+            if self.fields.topLevelItemCount():
+                preferred = self._a48_preferred_field
+                items = [self.fields.topLevelItem(i) for i in range(self.fields.topLevelItemCount())]
+                chosen = next((item for item in items if self.fields._payloads[item.data(0, Qt.ItemDataRole.UserRole)]['id']==preferred),items[0])
+                self.fields.setCurrentItem(chosen)
         self.field_pages.update_page(result['page'],result['total'])
+        if self.fields.currentItem() is not None:
+            self._field_selected()
 
     def _field_selected(self,*_):
         if self.worker or self.index is None: return
         row=self.fields.selected()
         self.field_id=row['id'] if isinstance(row,dict) else None
+        if self.field_id is not None: self._a48_preferred_field=self.field_id
         self._clear_groups()
         if self.field_id is not None: self._load_groups(0)
 
@@ -376,11 +387,12 @@ class MetadataDialog(QDialog):
 
 
 class OccurrencesDialog(QDialog):
-    """Page exact index rows. No live Source navigation or assessment writes."""
+    """Page exact index rows, with explicit SHA-bound original XML inspection."""
     def __init__(self,index,kind,field_id,part_id,group,state,value,parent,*,sample=None):
         super().__init__(parent,Qt.WindowType.Window)
         self.index,self.kind,self.field_id,self.part_id=index,kind,field_id,part_id
         self.state,self.value,self.sample=state,value,sample; self.worker=None; self.close_later=False; self.cancel_requested=False
+        self.total=0; self._target=0
         self.setWindowTitle('Forekomster – '+group['label']); self.resize(1120,670)
         layout=QVBoxLayout(self)
         layout.addWidget(_label(group['label']+' | '+_short(_value(state,value),300),self))
@@ -391,22 +403,32 @@ class OccurrencesDialog(QDialog):
                                 'Flere forekomster kan ligge på samme linje. Objektnummer er internt i denne indeksen.',self))
         self.source=QPlainTextEdit(self); self.source.setReadOnly(True); self.source.setMaximumHeight(100); layout.addWidget(self.source)
         self.table.currentItemChanged.connect(self._selected)
+        self.table.itemDoubleClicked.connect(self._open_xml)
+        nav=QHBoxLayout(); self.occ_label=_label('',self); nav.addWidget(self.occ_label,1)
+        self.occ_buttons=[]
+        for label,command in (('Første forekomst','first'),('Forrige forekomst','prev'),('Neste forekomst','next'),('Siste forekomst','last')):
+            b=QPushButton(label,self); b.clicked.connect(lambda _checked=False,k=command:self._navigate(k)); nav.addWidget(b); self.occ_buttons.append(b)
+        self.xml_button=QPushButton('Vis XML-linje…',self); self.xml_button.clicked.connect(self._open_xml); nav.addWidget(self.xml_button)
+        layout.addLayout(nav); self._nav_state()
         bar=QHBoxLayout(); self.cancel=QPushButton('Avbryt',self); self.cancel.clicked.connect(self._cancel); bar.addWidget(self.cancel)
         close=QPushButton('Lukk',self); close.clicked.connect(self.reject); bar.addWidget(close); layout.addLayout(bar)
         self._load(0)
 
-    def _load(self, page):
+    def _load(self, page, target=None):
         if self.worker:
             return
+        self._target=page*data.PAGE_SIZE if target is None else target
         self.table.clear()
         self.source.clear()
         self.pages.setEnabled(False)
+        self._nav_state()
         self.cancel_requested = False
         self.cancel.setEnabled(True)
         self.status.setText('Leser forekomster…')
         worker = Worker(lambda c, _: data.occurrence_page(self.index, self.kind, self.field_id, self.part_id,
                         state=self.state, value=self.value, sample=self.sample, page=page, cancelled=c), self)
         self.worker = worker
+        self._nav_state()
         worker.finished.connect(self._finished, Qt.ConnectionType.QueuedConnection)
         worker.start()
 
@@ -434,11 +456,15 @@ class OccurrencesDialog(QDialog):
                 print(error_trace, end='')
             return
         try:
+            self.total=r['total']
+            rows=[dict(x,_ordinal=r['page']*data.PAGE_SIZE+i) for i,x in enumerate(r['rows'])]
             self.table.fill(((x['system_id'] or '(ikke entydig system-ID)', x['owner'], x['owner_line'],
                               '–' if self.state == 'missing' else x['line'], x['xsi_type'] or '–'), x)
-                            for x in r['rows'])
+                            for x in rows)
+            self._select_ordinal(self._target)
             self.pages.update_page(r['page'], r['total'])
             self.status.setText(f'{_num(r["total"])} ' + ('eiere uten felt' if self.state == 'missing' else 'forekomster'))
+            self._nav_state()
         except Exception as exc:
             self.table.clear()
             self.pages.update_page(0, 0)
@@ -449,6 +475,42 @@ class OccurrencesDialog(QDialog):
         r=self.table.selected()
         if r: self.source.setPlainText('System-ID: '+(r['system_id'] or '(ikke entydig)')+'\nXML-verdi: '+_short(_value(r['state'],r['value']),8000)+'\nSHA-256 (XML): '+self.index.binding.source_sha)
         else: self.source.clear()
+        self._nav_state()
+
+    def _nav_state(self):
+        row=self.table.selected(); ordinal=row.get('_ordinal',-1) if row else -1
+        if not hasattr(self,'occ_buttons'): return
+        ready=not self.worker and ordinal>=0
+        self.occ_label.setText(f'{_num(ordinal+1) if ready else 0} av {_num(self.total)}')
+        for b,enabled in zip(self.occ_buttons,(ordinal>0,ordinal>0,ordinal+1<self.total,ordinal+1<self.total)):
+            b.setEnabled(ready and enabled)
+        self.xml_button.setEnabled(ready and bool(row.get('line') or row.get('owner_line')))
+
+    def _select_ordinal(self,ordinal):
+        for i in range(self.table.topLevelItemCount()):
+            item=self.table.topLevelItem(i)
+            row=self.table._payloads[item.data(0,Qt.ItemDataRole.UserRole)]
+            if row['_ordinal']==ordinal:
+                self.table.setCurrentItem(item); return
+
+    def _navigate(self,command):
+        row=self.table.selected()
+        if self.worker or not row or not self.total: return
+        ordinal=row['_ordinal']
+        target={'first':0,'prev':ordinal-1,'next':ordinal+1,'last':self.total-1}[command]
+        if not 0<=target<self.total: return
+        if target//data.PAGE_SIZE==self.pages.page: self._select_ordinal(target)
+        else: self._load(target//data.PAGE_SIZE,target)
+
+    def _open_xml(self,*_):
+        row=self.table.selected()
+        if self.worker or not row: return
+        line=row.get('owner_line') if self.state=='missing' else row.get('line')
+        if not line: return
+        from .detail_viewer_v027_a48 import open_source
+        open_source(self,self.index.binding.work,self.index.binding.source_sha,line,
+                    context='System-ID: '+str(row.get('system_id') or '(ikke entydig)')+' · '+
+                    ('eierlinje, feltet mangler' if self.state=='missing' else 'forekomstlinje; flere elementer kan dele linjen'))
 
     def _cancel(self):
         if self.worker:
