@@ -119,6 +119,7 @@ class ReviewEvidenceDialog(QDialog):
         self.evidence.setPlainText(_render(_review_payload(row), limit=250_000))
         layout.addWidget(self.evidence, 1)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText("Lukk")
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
@@ -207,6 +208,7 @@ class DepotReviewPanel(QWidget):
         self._rows: tuple[DepotReviewRow, ...] = ()
         self._items: dict[tuple[str, str], QTreeWidgetItem] = {}
         self._initial_split_applied = False
+        self._matching_keys: set[tuple[str, str]] = set()
         layout = QVBoxLayout(self)
         note = QLabel("Depotvurdering per uttrekk og per arkivdel. "
                       "DWM, Arkade 5 og KDRS Query er separate evidenskilder. "
@@ -220,6 +222,7 @@ class DepotReviewPanel(QWidget):
         self.filter.addItem("Trenger faglig vurdering", "pending")
         self.filter.addItem("Faglig vurderte", "reviewed")
         self.filter.addItem("Manglende eller usikkert grunnlag", "missing")
+        self.filter.setToolTip("Manglende rapport, advarsel, ukjent teknisk status eller ukjent antall vurderingspunkter. Ingen status beregnes på nytt.")
         self.filter.currentIndexChanged.connect(self._apply_filter)
         options.addWidget(self.filter)
         options.addWidget(QLabel("S\u00f8k:"))
@@ -269,7 +272,7 @@ class DepotReviewPanel(QWidget):
         self.review_button.clicked.connect(self._review_selected)
         self.period_button = QPushButton("Vurder periode...")
         self.period_button.clicked.connect(self._period_selected)
-        report = QPushButton("Åpne kilde-rapport")
+        self.report_button = report = QPushButton("Åpne kilde-rapport")
         report.clicked.connect(self._open_report)
         profile = QPushButton("Brukerprofil...")
         profile.clicked.connect(self._edit_profile)
@@ -287,6 +290,7 @@ class DepotReviewPanel(QWidget):
         self.detail_button.setEnabled(False)
         self.review_button.setEnabled(False)
         self.period_button.setEnabled(False)
+        self.report_button.setEnabled(False)
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -302,10 +306,14 @@ class DepotReviewPanel(QWidget):
             self.splitter.setSizes([int(available * 0.62), int(available * 0.38)])
 
     def set_snapshots(self, snapshots, *, sources=()):
+        had_rows = bool(self._rows)
         previous = self.current_row()
         selected_key = previous.key if previous else None
-        self._rows = build_depot_review_rows(snapshots, sources=sources)
+        rows = build_depot_review_rows(snapshots, sources=sources)
+        # Clear the old selection before changing its row-index authority.
+        self._matching_keys.clear()
         self.tree.clear()
+        self._rows = rows
         self._items.clear()
         parent_by_uid = {}
         for index, row in enumerate(self._rows):
@@ -330,23 +338,33 @@ class DepotReviewPanel(QWidget):
             self._items[row.key] = item
         self.tree.expandAll()
         self._apply_filter()
-        if selected_key and selected_key in self._items:
+        if selected_key in self._matching_keys:
             self.tree.setCurrentItem(self._items[selected_key])
-        elif self.tree.topLevelItemCount():
-            self.tree.setCurrentItem(self.tree.topLevelItem(0))
+        elif not had_rows:
+            # Initial load selects the first actual match, never a context-only parent.
+            first = next((self._items[row.key] for row in self._rows
+                          if row.key in self._matching_keys), None)
+            if first is not None:
+                self.tree.setCurrentItem(first)
         self._selection_changed()
 
     def current_row(self) -> DepotReviewRow | None:
         item = self.tree.currentItem()
-        if item is None:
+        if item is None or item.isHidden() or not item.isSelected():
             return None
         index = item.data(0, Qt.ItemDataRole.UserRole)
-        return self._rows[index] if isinstance(index, int) and 0 <= index < len(self._rows) else None
+        if not isinstance(index, int) or not 0 <= index < len(self._rows):
+            return None
+        row = self._rows[index]
+        # A parent retained solely to expose matching children is not a hit.
+        return row if row.key in self._matching_keys and self._items.get(row.key) is item else None
 
     def _apply_filter(self, _unused=None):
         kind = str(self.filter.currentData() or "all")
         needle = self.search.text().strip().casefold()
-        visible = 0
+        previous = self.current_row()
+        selected_key = previous.key if previous else None
+        matching = set()
         for row in self._rows:
             item = self._items.get(row.key)
             if item is None:
@@ -355,20 +373,36 @@ class DepotReviewPanel(QWidget):
                     "Krever avklaring", "Nytt uttrekk kreves") and row.history_count > 0
             matches = (kind == "all" or kind == "reviewed" and checked
                        or kind == "pending" and not checked
-                       or kind == "missing" and bool(row.warning or not row.report_path))
+                       or kind == "missing" and bool(
+                           row.warning or not row.report_path
+                           or row.technical_status.strip().casefold() in ("", "ukjent")
+                           or row.deviation_count is None))
             matches = matches and (not needle or any(needle in value.casefold() for value in (
                 row.job_name, row.job_id, row.native_id, row.title, row.professional_status,
                 row.technical_status, row.period_status,
             )))
-            item.setHidden(not matches)
-            visible += bool(matches)
+            if matches:
+                matching.add(row.key)
+        # Publish matching authority before Qt can emit selection signals.
+        self._matching_keys = matching
+        for row in self._rows:
+            item = self._items.get(row.key)
+            if item is not None:
+                item.setHidden(row.key not in matching)
         # Keep extraction-level parent visible if a matching child is visible.
         for idx in range(self.tree.topLevelItemCount()):
             parent = self.tree.topLevelItem(idx)
             if any(not parent.child(i).isHidden() for i in range(parent.childCount())):
                 parent.setHidden(False)
+        # Do not silently move an assessment target when a filter changes.
+        if selected_key in matching:
+            self.tree.setCurrentItem(self._items[selected_key])
+        else:
+            self.tree.clearSelection()
+            self.tree.setCurrentItem(None)
+        self._selection_changed()
         self.summary.setText(
-            f"{visible} av {len(self._rows)} vurderingsomfang. "
+            f"{len(matching)} av {len(self._rows)} vurderingsomfang. "
             "Et manglende funn er ukjent, ikke automatisk null eller godkjent."
         )
 
@@ -377,6 +411,7 @@ class DepotReviewPanel(QWidget):
         self.detail_button.setEnabled(bool(row))
         self.review_button.setEnabled(bool(row and row.editable))
         self.period_button.setEnabled(bool(row and row.report_path))
+        self.report_button.setEnabled(bool(row and row.report_path))
         if not row:
             self.detail.clear()
             return
@@ -413,7 +448,7 @@ class DepotReviewPanel(QWidget):
             QMessageBox.information(self, "Depotvurdering", "Velg et omfang med entydig, lesbar rapport.")
             return
         user = self._identity()
-        if user is None:
+        if user is None or self.current_row() is not row:
             return
         dialog = DepotDecisionDialog(row, user, self)
         if dialog.exec() == QDialog.DialogCode.Accepted:

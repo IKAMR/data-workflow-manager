@@ -7,6 +7,7 @@ from app import index_preflight_v027_a54 as preflight
 from app.index_policy_v027_a54 import current
 from app import index_status_v027_a55 as status_data
 from app.index_execution_v027_a55 import A270,A280
+from app.subjob_history_v018_a9 import format_run_timestamp
 from .detail_viewer_v027_a48 import plain,settings
 from .portable_insight_v027_a52 import _button,_run
 
@@ -117,23 +118,26 @@ class IndexBatchDialog(QDialog):
         self.detail_for_row(); self.status.setText('Status er sist kontrollert nå. Ny forhåndskontroll kreves før start.')
 
     def detail_for_row(self):
-        i=self.table.currentRow()
+        selected=self.table.selectionModel().selectedRows(0)
+        i=selected[0].row() if len(selected)==1 else -1
         if 0<=i<len(self.jobs):
             jid=self.jobs[i].job_id
             sections=[]
             for op,code in ((A270,'A270'),(A280,'A280')):
                 obs=self.observations.get((jid,op))
-                if obs: sections.append(code+' · '+obs.label+' · '+obs.checked_at+'\n'+obs.detail)
+                if obs: sections.append(code+' · '+obs.label+' · '+format_run_timestamp(obs.checked_at)+' (lokal tid)\n'+obs.detail)
             if jid in self.saved_details: sections.append('Godkjenningsgrunnlag (siste forhåndskontroll)\n'+self.saved_details[jid])
             if jid in self.histories: sections.append('Siste registrerte indekskjøringer\n'+self.histories[jid])
             self.details.setPlainText('\n\n'.join(sections))
+        else:
+            self.details.clear()
 
     def update_row(self,jid,operation,observation):
         i=self.by_id.get(jid)
         if i is not None:
             self.observations[jid,operation]=observation
             item=self.table.item(i,3 if operation==A270 else 4)
-            item.setText(observation.label); item.setToolTip(observation.checked_at+'\n'+observation.detail)
+            item.setText(observation.label); item.setToolTip('Sist kontrollert (lokal tid): '+format_run_timestamp(observation.checked_at)+'\nLagret: '+observation.checked_at+'\n'+observation.detail)
             from .index_projection_v027_a55 import remember
             remember(self.window,self.jobs[i],operation,observation)
             if self.table.currentRow()==i: self.detail_for_row()

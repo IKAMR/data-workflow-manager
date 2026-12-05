@@ -24,15 +24,18 @@ backlogen beholdes som overordnet og historisk funksjonsoversikt.
   - Mål indekserte felt, XML-bytes, SQLite-bytes og tidsbruk per klargjøring (A37 og rot-XML separat). Syntetisk lokal Linux-test: 125 001 metadatafelt, 5 599 660 XML-bytes, 11 452 416 SQLite-bytes, 0,823 s inkludert bygg/verifisering; delstrengssøk 0,039 s (25 000 treff). Bare rot-XML-måling, ikke A37-bygg, produksjonsuttrekk eller nettverksdisk. Retest representative små og større uttrekk; ikke bruk syntetisk resultat som kapasitetsgaranti. Dokumentinnhold leses ikke. Egen valgfri dokumentfulltekstjobb krever avtalt formatdekning, ekstraksjon/OCR, sikkerhets-/tilgangsgrenser, avbrudd/gjenopptakelse, kildeidentitet, måling av dokumentvolum/tid/disk og separat rapport om utelatte/feilede filer. Dokumentfulltekstsøk er senere innført som ordinær Work-pilot i a53. Komplett relasjons-/XPath-kontekst, OCR, portabel fulltekst og automatisk planlagt etterarbeid er fortsatt åpne.
 - [ ] a53: valgfri dokumentfulltekst i ordinær Work, egen individuell etterarbeidsoppgave med Start/Fortsett, avbrudd og atomisk kontrollpunkt per fysisk dokument. SQLite FTS5, lokal tekstekstraksjon av PDF-tekstlag, DOCX og tekstfiler; separat dekning/utelatelser, faktisk tidsbruk og diskplass, søk også i delvis indeks. Gjenbruk eksisterende A37/XML-/rapportbinding, ingen ny kontroll eller endring av kilde/hovedjobb. Avgrensede størrelses-, tids- og minnegrenser, ingen OCR; portabel fulltekst og mottakerfiltrering gjenstår. Ordinær kjøreprofil: foreslå A270 metadata og A280 dokumentfulltekst etter A260/før A900, begge opt-in; faktisk register-/runner-integrasjon gjenstår. Se [Dokumentfulltekst og indeksering](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md). Pushet a52 verifisert ved `cef2366b3d4c0ea098f0f1a5e9c67278bcfbbd10`, fulltest 5567/5519/48 uten feil. Pushet baseline manglet fix2-filer (Enter i søk); de er inkludert i a53. Praktisk a52: metadataindekser klargjort for flere uttrekk, med gjenbruk av A37 der grunnlaget var gyldig, målt tid/plass og åpning av ordinært Innsyn. Ny metadataetterarbeids-splitter lagrer forhold. Praktisk a53: løpende status, avbrudd, søk i stoppet/delvis indeks, fortsettelse fra lagret fremdrift og fullført behandling observert. Fullført betyr ikke at alle filer inneholder søkbar tekst. Pushet a53 `a8c85ab59a5475eeeff65983b12bd2be0a083691`; fulltest 5585 kjørt, 5535 bestått, 50 hoppet over, 0 feil verifisert i `docs/test-results/v0.2.7-a53.md`. Full applikasjonsomstart før fortsettelse, direkte dokumentåpning, sluttindekssøk, flerjobbstatus og større dokumentmengder gjenstår som praktisk akseptanse.
 - [ ] a54: prioritert GUI-konsolidering og ordinær kjøreprofilintegrasjon. Først ett samlet Innsyn-søk med valgbare kilder (metadata, journaler, endringslogg, dokumentinnhold), tydelig dekning og avgrensning, treff med arkivkontekst og direkte dokumentinnsyn; separat indeksklargjøring og status i etterarbeid/Kjøredetaljer. Forhåndsberegning av tid/plass og gjenstående arbeid, opt-in A270/A280 i eksisterende arbeidsflyt uten å endre historiske jobber. Deretter gjennomgå alle 54 NAV-punkter og GUI-ToDo, de fire permanente kontrollarbeidsflatene, visningsvalg, geometri, navigasjon og ergonomi. Ikke lukk punkter uten verifisering. Del opp arbeidet i flere inkrementer dersom integrasjon/regresjon krever det; ikke gjør a54 til en utestet stor ombygging.
-- [ ] a55: foreløpig planlagt release-kandidat; avhenger av ferdig og testet a54-arbeid. Helhetlig regresjon, store uttrekk, flerjobb, avbrudd/fortsettelse, historikk, flyttbare kopier og rapportering. Flytt milepæl dersom akseptansekriteriene ikke er oppfylt.
+- [ ] a55: indeksintegrasjon, separat status og kjørehistorikk. Pushet `dda672ddd225a48b87ec02c5b3c73f279bec7508`; fulltest 5617/5567/50 uten feil. Praktisk indeks-, runner- og GUI-akseptanse gjenstår. Ikke release-kandidat.
+- [ ] a56: gjennomgang per NAV-01–54 og GUI-001–034, konkrete rettelser i Depotvurdering og indeksvisning. Se [NAV](../gui/DETALJNAVIGASJON-OG-INNSYN.md) og [GUI-ToDo](GUI-TODO.md). Praktisk retest gjenstår.
+- [ ] a57: konsolider aktive GUI-ruter, knapper, splitter og separat modusgeometri. Prioriter åpne høye NAV-/GUI-krav, identitetsbinding og lesbarhet. Ikke fjern eldre funksjonalitet.
+- [ ] RC: helhetlig regresjon og praktisk akseptanse, større uttrekk, flerjobb, avbrudd/fortsettelse, historikk, flyttbare kopier og rapportering. Flytt milepæl dersom kravene ikke er oppfylt.
 - [ ] v0.2.7: endelig QA, versjonsklargjøring og releasenotater.
 
 ### Prioritert leveranseplan etter pushet a53
 
 A54 er neste planlagte funksjonelle milepæl. Del opp i flere inkrementer ved
 behov; milepælen er ikke en garanti om at alle punktene kan ferdigstilles i
-én delta. A55 er foreløpig release-kandidat, ikke et pålegg om release før
-akseptanse. Gjennomføring og teststatus registreres per konkret krav.
+én delta. A55 er gjennomført som indeksintegrasjon; a56/a57 og
+release-kandidaten følger før eventuell release. Gjennomføring og teststatus registreres per konkret krav.
 
 | Prioritet | Arbeid | Referanse / akseptanse |
 | --- | --- | --- |
@@ -45,7 +48,7 @@ akseptanse. Gjennomføring og teststatus registreres per konkret krav.
 | H | NAV-01–54 og GUI-ToDo | Kartlegg aktiv klasse/signal, registrer implementert/delvis/åpent og verifiser begge modi; ikke fjern funksjoner for å redusere antall knapper |
 | M | Ressursgrenser i Setup | Konfigurerbare validerte grenser for filstørrelse, sideantall, tekstmengde, tids-/minnebruk og kapasitet; policyendring skal ha dokumentert indeksidentitet, ikke stille gjenbruk |
 
-A55/release-port: full Windows-regresjon, representativt større syntetisk
+Release-port (etter a56/a57): full Windows-regresjon, representativt større syntetisk
 materiale og autoriserte lokale uttrekk, eldre Work og jobblister, avbrudd/
 omstart/fortsettelse, flerjobb, rapportrevisjoner, portabel/offline åpning,
 bevaringsgrunnlag, installasjon, dokumentasjonskontroll og release-gate.
@@ -251,3 +254,24 @@ executor-/historikkspor ved ordinær etterarbeidskjøring. Status er sist unders
 ikke kontinuerlig verifisert. Full Windows- og native Qt-regresjon, ordinær runner
 med faktisk A250/A260, avbrudd/fortsettelse og bred NAV-/GUI-gjennomgang står åpne.
 Ingen nye obligatoriske operasjoner eller normative kontroller.
+
+
+### a56 – gjennomgang og neste prioritering
+
+Alle 54 NAV- og 34 GUI-ToDo-ID-er er gjennomgått på krav- og
+kodekartnivå. Matrisene viser per ID konkret relevant komponent/rute,
+begrensninger og praktisk akseptanse. Ingen hele krav er lukket bare
+fordi en modul eller test finnes. GUI-019: filtre på manglende/usikkert
+grunnlag inkluderer uttrykkelig ukjent teknisk status og ukjent antall
+vurderingspunkter, uten å inferere tekniske eller faglige beslutninger.
+En skjult eller forelder som kun vises som kontekst kan ikke være vurderingsmål;
+knapper og detaljer følger eksplisitt, fortsatt gyldig rad. Ingen
+automatisk erstatning av et mistet vurderingsmål. Ny lokal visning av
+a55-indekstider beholder rå UTC; indeksdetaljer tømmes uten entydig
+valg. GUI-009: intern evidensviser har norsk Lukk.
+
+Neste prioritet i a57: GUI-002/013/015/017/018/022/025 og åpne
+høyprioriterte NAV-ruter; bevar funksjoner og alle relevante registre.
+Særskilt praktisk akseptanse for GUI-019/008, A270/A280, null treff,
+kildevalg, historikk og avbrudd/fortsettelse. Større ombygging eller
+nye faglige analyser avgrenses fra GUI-konsolidering.

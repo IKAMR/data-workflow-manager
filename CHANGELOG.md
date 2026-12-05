@@ -7,6 +7,12 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.2.7-a56
+
+- Individuelt NAV-/GUI-ToDo-kart med kodebelegg, regresjonsreferanser og resterende akseptanse for 54 NAV- og 34 GUI-punkter. Baseline a55 verifisert; ikke full praktisk akseptanse eller release-kandidat.
+- Depotvurdering: filtrert bort eller rad som kun vises som kontekst kan ikke brukes som vurderingsmål. Behold gyldig rad ved filter/oppdatering, tøm detaljer og sperr radhandlinger ved manglende valg. Ukjent teknisk status og ukjent antall vurderingspunkter omfattes av filter for usikkert grunnlag. Ingen ny vurdering eller endring av lagret status.
+- Indeksstatus, etterarbeidsdialog og historikk viser lokal tid uten å endre lagret tidsstempel. Indeksdetaljer følger entydig radvalg. Norsk Lukk i evidensdialog; varig regresjonsvern for filtrering, valg og detaljvisning.
+
 ## v0.2.7-a55
 
 - Separat A270/A280-indeksstatus i eksisterende jobbliste og Enkel-oversikt, med eksplisitt statuskontroll av alle uttrekk, tidsstempel for siste undersøkelse, dekningsinformasjon og siste registrerte indekskjøringer. Ikke undersøkt, manglende, frakoblet og ferdig med utelatelser holdes adskilt.

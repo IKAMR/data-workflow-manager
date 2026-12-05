@@ -109,3 +109,61 @@ kan undersøke alle jobber uten avkryssing. Tidsstemplet status må ikke tolkes
 som live-kontroll. Akseptanse: små/store skjermer, modusbytte, frakoblet Work,
 valgt jobb, oppdatert rapportgrunnlag, avbrudd/fortsettelse og historievisning.
 Behold eksisterende NAV-/GUI-ID-er; ingen punkter lukkes kun på grunnlag av kode.
+
+## a56 – gjennomgang per GUI-ToDo-ID
+
+Baseline: `dev-0.2.7-alpha`, `dda672ddd225a48b87ec02c5b3c73f279bec7508`
+(a55). Den pushede testoppsummeringen viser 5617 kjørt, 5567 bestått,
+50 hoppet over, ingen feil. Dette er ikke akseptanse per krav.
+Gjennomgangen følger `gui_qt/__main__.py`, installasjonskjeden og
+relevante kodeutdrag i den låste revisjonen; de gjennomgåtte lokale
+erstatningsfilene er kontrollert med Git-blobhash. Hele repository og
+native Qt var ikke tilgjengelig under a56-gjennomgangen.
+
+Status: **D** = delvis kodebelegg for kravet (ikke full paritet),
+**K** = relevant komponent kartlagt, ende-til-ende-rute eller vesentlig
+kravdel fortsatt ikke bekreftet, **R** = konkret rettelse i dette
+inkrementet, praktisk akseptanse fortsatt åpen. Ingen krav lukkes her.
+NAV-referansene peker på [NAV-kartet](../gui/DETALJNAVIGASJON-OG-INNSYN.md).
+Historiske rader og praktiske observasjoner over beholdes. R-merking
+angir bare rettet del av et punkt. Gjennomfør praktisk retest uten å
+omkjøre ferdige kontroller bare for GUI-verifisering.
+
+<!-- audit-matrix-start -->
+| GUI-ID | Status | Kodebelegg / konkret endring | Relatert NAV | Resterende akseptanse |
+| --- | --- | --- | --- | --- |
+| GUI-001 | D | navigation_v027_a45.extend_navigation_v45._a45_route_open | NAV-01 | Ferdig jobb har Oversikt-rute; retest ny/klar/feil/avbrutt og manuelt steg. |
+| GUI-002 | D | navigation_v027_a45.install_navigation_v45/workspace_grid; a48.install_analysis | NAV-01, 02, 41 | Fire innganger finnes; behold Funnvurdering-funksjon, konsolider dubletter i a57. |
+| GUI-003 | K | window_positions_v0114_a1.WindowPositionController; advanced_splitter_v027_a16 | NAV-02, 54 | Laptop/widescreen; brukerdratt bredde skal ikke overskrives. |
+| GUI-004 | K | advanced_splitter_v027_a16.install_visible_run_history_splitter; navigation_v027_a45.wire_detached | NAV-05, 06 | Fest/løsne, splitter og plassfordeling må retestes. |
+| GUI-005 | K | setup_tool_health_v024_a5.install_tool_health_setup; format_assessment_layout_v026_a2 | NAV-50, 51 | Setup-størrelse, rulling, DPI, nye policyfelt. |
+| GUI-006 | K | navigation_v027_a45.planned_details; a48.install_run_navigation | NAV-03, 04, 08 | Verifiser tillegg-ID, read-only historikk og at stopp/avkryssing ikke åpner feil dialog. |
+| GUI-007 | D | run_status_v027_a23.refresh_plan/refresh; a55 indeksstatus | NAV-07, 08 | Aktiv etterjobb vs historisk 100 %, flere jobber og restarbeid. |
+| GUI-008 | R | a48.install_run_navigation bruker local_time; a56 bruker felles format_run_timestamp i indeksstatus, indeksdialog og jobbliste | NAV-05, 06, 08 | Rå UTC beholdt. Retest norsk lokal tid, sommer/vinter og ukjent eldre tid i alle visninger. |
+| GUI-009 | R | depot_review_v019_a2.ReviewEvidenceDialog: Close har eksplisitt Lukk | NAV-38 | Én konkret knapp rettet; øvrige norske etiketter og entall/flertall retestes. |
+| GUI-010 | D | metadata_distribution_v027_a47._load_fields; insight_search_v027_a54.SearchPanel.run_search | NAV-14, 18–21 | Enter/clear/søk i alle flater, C19 vs Avstemming og felles omfang. |
+| GUI-011 | D | noark5_document_workbench_v027_a6._selected_formats/_apply_filter; a9._show_groups | NAV-22, 23, 26 | Sortering, MIN/MAX, merk/fjern, størrelse og stor tabell. |
+| GUI-012 | K | window_positions_v0114_a1.restored_main_rect; depot_review_v019_a2._dialog_size | NAV-54 | Praktisk laptop, stor skjerm og kontrast; ingen full geometriendring i a56. |
+| GUI-013 | D | detail_integration_v027_a48.install_analysis; a45.workspace_grid | NAV-01, 11, 28, 29 | Språk og kompakte navn uten tap av funksjoner i a57. |
+| GUI-014 | D | professional_status_v027_a33; observed_assessments_v027_a50.ReviewDialog | NAV-26, 27, 45 | Boble-/statusparitet på nivå 1–9 og KS, direkte/relaterte, ingen arv. |
+| GUI-015 | D | navigation_v027_a45; detail_integration_v027_a48.install_run_navigation | NAV-01–54 | Full paritet knapp/Enter/dobbeltklikk/kontekstmeny og tilbakeflyt åpen; NAV-matrisen under faglig hovedkart. |
+| GUI-016 | D | detail_integration_v027_a48.install_classic/install_ks/install_objects | NAV-10, 21, 37, 44 | Store XML/JSON, intern lesing, sikker ekstern kopi og kildebinding. |
+| GUI-017 | K | window_positions_v0114_a1.WindowPositionController._load_main_rect/_save_main/_save_result | NAV-01, 05, 54 | Prioriter separat modusgeometri, samme skjerm og fallback i a57; ekte Windows/DPI-test. |
+| GUI-018 | D | individual_analysis_v027_a46.show_detail; a48._a11_open_operation_results | NAV-11, 13, 31–37 | Lesbart faglig først, ikke bare UUID/hash/JSON; retest alle gamle faner. |
+| GUI-019 | R | depot_review_v019_a2.current_row/_apply_filter/set_snapshots og index_batch_v027_a54.detail_for_row | NAV-38, 39, 08 | Ny test av skjult rad, kontekstforelder, ukjent grunnlag og radvalg; Windows Qt gjenstår. |
+| GUI-020 | D | detail_integration_v027_a48.install_run_navigation/_a11_open_operation_results | NAV-03–06 | Én kjøring direkte; flere med valg, A-ID og lokal tid, korrekt logg og resultat; tillegg/paritet åpent. |
+| GUI-021 | D | ks_progress_v027_a50.install; report_workflow_v027_a51.install | NAV-41–48 | Praktisk KS-fase, gjenstående og mottakerforhåndsvisning; ingen tvungen lagring. |
+| GUI-022 | D | panel_orientation_v027_a47.save; detail_integration_v027_a48.install_setup; a54 lagret splitter | NAV-11, 19, 50–51 | Behold brukerens orientering og splitter per flate, retest restart og begge modi. |
+| GUI-023 | D | individual_analysis_v027_a46.IndividualAnalysisDialog.show_detail; metadata_distribution_v027_a47 | NAV-11, 14, 18 | Lesbar status, måleenhet, ID-søk og verdigrupper i alle omfang. |
+| GUI-024 | D | metadata_distribution_v027_a47._load_fields/_load_groups; a56 retter separat Depotvurdering | NAV-14, 15, 38 | Bevar valgt felt og side, null treff tømmer verdi, deaktiverer handling; retest native. |
+| GUI-025 | D | detail_integration_v027_a48.install_analysis | NAV-11–18, 28–29 | Grupperte knapper finnes; full konsolidering, behold alle funksjoner i a57. |
+| GUI-026 | D | metadata_reference_v027_a49.CatalogueDialog; a47._load_fields | NAV-14, 36 | Eksakt M-ID, versjon, søk og sortering; ikke konstruer referanse. |
+| GUI-027 | D | observed_assessments_v027_a50.open_group/open_owner; report_workflow_v027_a51.install | NAV-15, 26, 27, 45 | Verifiser direkte/relatert historikk og samme register i alle flater. |
+| GUI-028 | D | portable_insight_v027_a52.AccessDialog/open_preserved/open_browser | NAV-19–24 | Flyttet kopi, offline, verifisert dokument, ingen Source/Work-mutasjon, tilbakeflyt. |
+| GUI-029 | D | index_batch_v027_a54.start_jobs/pause; document_index_v027_a53; a55 kjede | NAV-07, 08, 23 | Start/avbrudd/omstart/fortsettelse, utelatelser, separat kontrollstatus og splitter. |
+| GUI-030 | D | insight_search_v027_a54.SearchPanel | NAV-19–24 | Felles kildevalg og dekning finnes; felles arkivdel-/nivåavgrensning og full kobling fortsatt åpen. |
+| GUI-031 | D | index_preflight_v027_a54; index_batch_v027_a54.inspect/approve_one | NAV-08, 50 | Inventar, ressursbehov, diskreserve og anslag på representativt materiale. |
+| GUI-032 | D | index_projection_v027_a55; index_batch_v027_a54; a55 executor | NAV-03, 07, 08, 51 | A270/A280 opt-in, status og logg; praktisk ordinær profil/etterarbeid og restart. |
+| GUI-033 | D | insight_search_v027_a54.SearchPanel.invalidate/load/select | NAV-19–24 | Manglende/delvis/opptatt, dekningsforklaring, behold søkeord og nytt søk ved invalidert grunnlag. |
+| GUI-034 | D | index_policy_v027_a54; detail_integration_v027_a48.install_setup; a55 preflight | NAV-50, 51 | Policyvalg, validering, separat revisjon og omstart; full Windows/Setup akseptanse. |
+<!-- audit-matrix-end -->

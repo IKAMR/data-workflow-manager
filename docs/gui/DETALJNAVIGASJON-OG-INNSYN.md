@@ -520,3 +520,82 @@ stoppet indeks, valg av treffgruppe, flertydig dokumentreferanse, direkte
 åpning, tilbake til tidligere søketreff, splitterlagring og kontroll av at
 Source og historiske Work-resultater ikke blir endret. Oppdater status per
 NAV-ID først etter faktisk verifisering av aktiv GUI-rute.
+
+## a56 – gjennomgang per NAV-ID
+
+Baseline: `dev-0.2.7-alpha`, `dda672ddd225a48b87ec02c5b3c73f279bec7508`
+(a55). Den pushede testoppsummeringen viser 5617 kjørt, 5567 bestått,
+50 hoppet over, ingen feil. Dette er ikke akseptanse per krav.
+Gjennomgangen følger `gui_qt/__main__.py`, installasjonskjeden og
+relevante kodeutdrag i den låste revisjonen; de gjennomgåtte lokale
+erstatningsfilene er kontrollert med Git-blobhash. Hele repository og
+native Qt var ikke tilgjengelig under a56-gjennomgangen.
+
+Status: **D** = delvis kodebelegg for kravet (ikke full paritet),
+**K** = relevant komponent kartlagt, ende-til-ende-rute eller vesentlig
+kravdel fortsatt ikke bekreftet, **R** = konkret rettelse i dette
+inkrementet, praktisk akseptanse fortsatt åpen. Ingen krav lukkes her.
+Modulnavn viser til `gui_qt/` med mindre annet fremgår av konteksten;
+indeks-/avhengighetsmodellene ligger i `app/`. Testreferanser er relevante
+eksisterende `tests/test_<navn>.py` (uten prefiks/suffiks), ikke en
+påstand om utført enkeltvis test. Sjekk faktisk aktiv rute og dokumenter
+praktisk kontroll etter punkt 5.1 før lukking.
+
+<!-- audit-matrix-start -->
+| NAV-ID | Status | Kodebelegg / rute eller komponent | Relevant regresjon | Resterende akseptanse |
+| --- | --- | --- | --- | --- |
+| NAV-01 | D | navigation_v027_a45: opening_step, job_details, workspace_grid; index_projection_v027_a55.install | v027_a45_navigation, v027_a55_index_integration | Retest alle jobbtilstander, bytte av jobb og de fire inngangene i Enkel. |
+| NAV-02 | D | navigation_v027_a45: _job_double_clicked, row_key, job_details | v027_a45_navigation | Retest sortert/filtrert rad og kontekstmeny; rett Source/Work og ingen kjøring. |
+| NAV-03 | D | navigation_v027_a45.install_navigation_v45 + detail_integration_v027_a48.install_run_navigation | v027_a45_navigation, v027_a48_detail_viewer | Plan, null/én/flere kjøringer, tilleggsdeljobb og stoppkolonne; full avhengighetsvisning åpen. |
+| NAV-04 | K | run_status_v027_a23.refresh_plan og felles a45/a48-detaljrute | v027_a23_live_status, v027_a45_navigation | Koble/retest samme detaljer fra alle Enkel-planrader og tillegg, ikke bare hovedtreet. |
+| NAV-05 | D | navigation_v027_a45.wire_detached/run_details; detail_integration_v027_a48.install_run_navigation | v027_a45_navigation, v018_a11_operation_history | Festet/eget vindu, eksakt run_id og operation_id etter oppdatering; resultat-/loggparitet. |
+| NAV-06 | D | active_log_v027_a18.open_history_log, refresh_operation_history | v027_a18_gui_log, v027_a23_log_navigation | Retest historisk logg vs aktiv, feilhendelse og eksakt relatert deljobb. |
+| NAV-07 | D | run_status_v027_a23.refresh_plan/refresh; index_projection_v027_a55.refresh | v027_a23_live_status, v027_a25_run_status_cards, v027_a55_index_integration | Aktiv hovedjobb og etterarbeid adskilt; live avbrudd/fortsettelse og sperrebegrunnelse. |
+| NAV-08 | D | index_batch_v027_a54.IndexBatchDialog.inspect/start_jobs/pause; a55 index_execution | v027_a26_aftercare_overview, v027_a55_index_integration | Verifiser A140/A210–260 og A270/A280 uten ny hovedjobb; status og gjenbruk. |
+| NAV-09 | D | batch_discovery_v027_a11.BatchDiscoveryDialog._select_info_xml, _render_candidates | v027_a11_batch_discovery | Retest kandidatens detalj, konflikt og Work-forslag; dobbeltklikk skal ikke registrere ukontrollert jobb. |
+| NAV-10 | D | detail_integration_v027_a48._a11_open_operation_results/ install_classic | v027_a48_detail_viewer, v027_a48_detail_gui | Eksakt Work-referanse, historiske bytes, mapper, store filer og tilbakeflyt. |
+| NAV-11 | K | analysis_workspace_v027_a4.AnalysisWorkspaceDialogV4._selection; individual_analysis_v027_a46.show_detail | v027_a46_individual_analysis | Retest total → delresultat → riktig arkivdel/objekt; ingen falsk populasjon. |
+| NAV-12 | D | workshop_v027_a37.ObjectBrowserV37._refresh_page; portable_insight_v027_a52.AccessDialog._load | v027_a37_navigation, v027_a52_portable_insight | Native-ID og flere like titler; arkivdelsprofil, U2 og kontekst i begge perspektiver. |
+| NAV-13 | K | individual_analysis_v027_a46.show_detail; result_center_v019_a1.refresh | v027_a46_individual_analysis, v019_a2_depot_review | Årsrad/diagram til datoegenskap og forekomster; faktisk rute og tilbakeflyt må verifiseres. |
+| NAV-14 | D | metadata_distribution_v027_a47.MetadataDialog._load_fields/_load_groups; metadata_reference_v027_a49.CatalogueDialog | v027_a47_metadata_distribution, v027_a49_metadata_reference | Retest alle tre Noark-versjoner og ukjent/flertydig M-ID. |
+| NAV-15 | D | metadata_distribution_v027_a47._open_occurrences/_open_missing, OccurrencesDialog._open_xml | v027_a47_metadata_distribution, v027_a50_observed_assessments | Retest vanlige verdier, fravær, repeterte felt og historikk; behold valgt omfang. |
+| NAV-16 | K | metadata_distribution_v027_a47.MetadataDialog, individual_analysis_v027_a46 | v027_a47_metadata_distribution, v027_a46_individual_analysis | Sammensatt skjerming/gradering/kassasjon/sletting og verifisert objektgrunnlag er ikke fullstendig kartlagt. |
+| NAV-17 | D | noark5_document_workbench_v027_a6._refresh_groups/_show_details; workshop_v027_a37._open_reconciliation | v027_a6_document_workbench, v027_a37_navigation | Inventar vs referanser vs dokumentfiler; klikk fra alle totalsummer og rett populasjon. |
+| NAV-18 | D | individual_analysis_v027_a46.install_individual_analysis_v46, open_metadata/open_individual/_open_controls | v027_a46_individual_analysis, v027_a47_metadata_distribution | Nivå 1–9, valgt arkivdel og egenskap; full PUID-/metadata-paritet åpen. |
+| NAV-19 | D | portable_insight_v027_a52.AccessDialog._load/_back; workshop_v027_a37.ObjectBrowserV37 | v027_a37_navigation, v027_a52_portable_gui | Retest bladnode/undernivå, valgt side og tilbake til fellessøk; ingen tom detalj som eneste resultat. |
+| NAV-20 | D | portable_insight_v027_a52.AccessDialog._selected; detail_integration_v027_a48.install_objects | v027_a52_portable_insight, v027_a48_detail_viewer | Sammensatte felt, M-ID, referansemål, relasjoner og verifisert XML-kontekst. |
+| NAV-21 | D | metadata_distribution_v027_a47.OccurrencesDialog._open_xml; detail_integration_v027_a48.install_objects | v027_a47_metadata_gui, v027_a48_detail_viewer | Retest faktisk fil/linje, XPath, versjon, rot-XML og kryssreferanse uten gjetting. |
+| NAV-22 | D | noark5_format_overview_v027_a9._show_groups/_open_compact_details; a6._selected_formats | v027_a7_format_overview, v027_a9_format_policy_compact | Sorter/filter/velg PUID, åpne eksakt filutvalg og aktiv faglig profil. |
+| NAV-23 | D | noark5_document_workbench_v027_a6._selected_file_changed/_show_details; insight_search_v027_a54.SearchPanel.select | v027_a6_document_workbench, v027_a54_insight_indices | Relativ fil, identifisering, hash og flere XML-koblinger; dokumentåpning og retur. |
+| NAV-24 | D | workshop_v027_a37.UnlinkedFileDialog/_open_reconciliation; insight_search_v027_a54.object_id | v027_a37_navigation, v027_a54_insight_indices | Retest gjentatt/manglende/ureferert og ikke-entydig arkivdel; dokumenter med flere referanser. |
+| NAV-25 | K | noark5_document_workbench_v027_a6._copy_selected; portable_insight_v027_a52.CopyDialog | v027_a6_document_workbench, v027_a52_portable_insight | Egen historikk for konkret tidligere kopihendelse/manifest ikke verifisert; ingen ny kopi ved navigasjon. |
+| NAV-26 | D | collection_workspace_v027_a31.CollectionDialog._selected_count; observed_assessments_v027_a50.open_group | v027_a31_collections, v027_a50_observed_assessments | Medlemmer, eksakt omfang, avkryssing og direkte/relaterte registreringer. |
+| NAV-27 | D | professional_status_v027_a33.ProfessionalStatusDialog; observed_assessments_v027_a50.ReviewDialog | v027_a33_professional_status, v027_a50_observed_assessments | Boble og tekst i alle relevante perspektiver; historikk/DAKM og ingen automatisk arv. |
+| NAV-28 | D | knowledge_v027_a28.KnowledgeCatalogueDialog/ReuseDialog/_select_knowledge | v027_a28_knowledge, v027_a49_metadata_reference | Retest PUID/M-ID, versjon, målform og revisjon; separat eksplisitt innsetting. |
+| NAV-29 | D | multijob_analysis_v027_a34.MultiJobAnalysisDialog._selection_changed/_choose_report | v027_a34_multijob_analysis | Fra sammenligningsrad til konkret valgt jobb/arkivdel; tvetydig rad krever valg. |
+| NAV-30 | K | result_center_v0110_a4.ResultCenterWindow.refresh; result_center_v019_a1.refresh | v019_a2_qt_wiring, v019_a2_depot_review | Retest oversikt → arkivdel/år → Analyse med rett omfang; endelig signalparitet åpen. |
+| NAV-31 | D | ks_workshop_v022_a12._refresh_tests_table; ks_inspector_v023_a1._test_double_clicked/_show_inspector | v022_a12_ks_workshop, v023_a1_arkade_inspector | Teknisk test-ID, definisjon, omfang og eksakt kjøring/funn/evidens fra klassisk visning. |
+| NAV-32 | D | result_center_v019_a1._filter_coverage; ks_inspector_v023_a1.OccurrenceInspectDialog | v019_a2_qt_wiring, v023_a1_arkade_inspector | Original Arkade-rapport, mapping og konkrete forekomster; separate testutfall. |
+| NAV-33 | K | result_center_siegfried_v0111_a3.ResultCenterWindow.refresh; a6/a9 dokument- og PUID-visning | v027_a7_format_overview, v027_a38_siegfried_and_run_time | Skille Arkade PRONOM og Siegfried, åpne rett kilde og gruppe i Resultatvisninger. |
+| NAV-34 | D | result_center_v019_a1._filter_kdrs; individual_analysis_v027_a46.show_detail | v027_a46_individual_analysis, v019_a2_qt_wiring | Retest Standard/U1/U2 import-ID, hash, rapport og avgrensning; ikke koble arkivdel på tittel. |
+| NAV-35 | D | noark5_xpath_audit_v021_a1.XPathCoverageDialog._selection_changed/_open_result | v021_a1_xpath_audit, v027_a49_metadata_reference | Fra kontroll til forventet/observert, forekomst, XSD og valgt versjon; gammel/ny rute. |
+| NAV-36 | D | noark5_xpath_audit_v021_a1._render_metadata/_render_a8/_render_a9/_render_a10; a49 CatalogueDialog | v021_a1_xpath_audit, v027_a49_metadata_reference | Kravkandidat, kildereferanse, versjon og implementerte kontroller uten normativ dekningspåstand. |
+| NAV-37 | D | detail_integration_v027_a48.install_classic/_open_file_path | v027_a48_detail_viewer, v027_a48_detail_gui | Kilde-, rapport- og revisjonsbinding, historisk resultatfil og sikkert filvalg. |
+| NAV-38 | R | depot_review_v019_a2.DepotReviewPanel.current_row/_apply_filter/_period_selected; a56 sperre | v019_a2_depot_review, v027_a56_depot_review_filter | Retest hele uttrekket/arkivdel, filter og gammel/ny rapport; ingen lagring ved visning. |
+| NAV-39 | D | depot_process_v027_a1._show_selected/_open_guided_ks/_open_depot_review/_open_technical | v027_a32_professional_reporting, v019_a2_depot_review | Retest riktig uttrekks prosessgrunnlag og status etter navigasjon. |
+| NAV-40 | D | canonical_results_v0115_a3.CanonicalResultsDialog._selection_changed/select_matrix_profile | v0115_a1_canonical_results | Kilde-ID, original/avledet, proveniens, manglende evidens og kobling til relevant visning. |
+| NAV-41 | D | ks_inspector_v023_a1.KsWorkshopDialog._show_inspector; qa_workflow_v022_a3.QaFindingReviewDialogV022A3 | v023_a1_arkade_inspector, v023_a4_guided_review | Sammenlign eldre funnvurdering og ny KS på felles register/eksakt funn, ikke automatisk lagring. |
+| NAV-42 | D | ks_inspector_v023_a1.OccurrenceInspectDialog._selected/_open_evidence; ks_paged_v023_a12 | v023_a1_arkade_inspector, v023_a12_paged_review | Paging, Neste/Forrige og XML/metadata/kilde for eksakt testforekomst. |
+| NAV-43 | K | ks_workshop_v022_a12._refresh_parts_table; depot_review_v019_a2._period_selected | v022_a12_ks_workshop, v019_a2_depot_review | Riktig arkivdel, ufordelte funn og overgang til egen depot-/periodevurdering. |
+| NAV-44 | D | ks_workshop_v022_a12._open_selected_source/_open_relative; detail_integration_v027_a48.install_ks | v022_a12_ks_workshop, v027_a48_detail_viewer | Evidens-/rapporthash, rett fil, ingen fallback ved manglende kilde. |
+| NAV-45 | D | professional_status_v027_a33.ProfessionalStatusDialog/KsWorkshopDialogV33; a50 ReviewDialog | v027_a33_professional_status, v027_a50_observed_assessments | Direkte/relatert, DAKM og tell samlinger riktig; fullt felles tverrperspektiv åpent. |
+| NAV-46 | D | checklist_v021_a15.DepotChecklistDialog._select/_open_complete_metadata; dias_metadata_v021_a16._selected | v021_a15_depot_checklist, v021_a16_complete_dias_metadata | Sjekkpunkt, bevis, metadata og eksplisitt lagring; full tastatur-/detaljparitet. |
+| NAV-47 | D | report_workflow_v027_a51.install; ks_paged_v023_a12._export | v027_a51_observed_reporting, v027_a32_professional_reporting | Eksakt mottaker/revisjon og lesbar forhåndsvisning; ingen distribusjon fra navigasjon. |
+| NAV-48 | D | report_selected_v018_a12.SelectedReportDialog._selected_ids/_open_latest | a16_selected_report, v027_a51_observed_reporting | Velg historisk pakke og konkret jobb, hash/manifest og samlerapport; ingen ny eksport ved åpning. |
+| NAV-49 | K | reporting_preservation_v020_a4.refresh; canonical_results_v0115_a3; a55 indekskvitteringer | v0115_a15_preservation, v027_a55_index_integration | Endelig AIP/AIC-kandidat, innsynsindeksers bevaringsutvalg og DIAS-kobling ikke ferdig verifisert. |
+| NAV-50 | D | setup_tool_health_v024_a5.install_tool_health_setup; index_policy_v027_a54 | v024_a5_tool_health, v027_a54_insight_indices | Verktøyhelse, faktisk programversjon/stier, ressursgrenser og sperreårsak etter omstart. |
+| NAV-51 | D | profile_editor_v022_a9; workflow_dependencies_v022_a7; format_assessment_layout_v026_a2 | v022_a6_workflow_order, v027_a14_profile_sync, v027_a55_index_integration | Egendefinert A270/A280, rekkefølge og standardprofiler, depot-/formatprofil og lagring. |
+| NAV-52 | D | knowledge_v027_a28._load_dakm/KnowledgeCatalogueDialog; setup a27/a28 | v027_a27_knowledge, v027_a28_knowledge | DAKM-pakkevalg, status, eksakt kildeversjon og eksplisitt oppdatering. |
+| NAV-53 | K | batch_discovery_v027_a11._choose_work_folders; navigation_v027_a45.identity; a55 index_status.identity | v019_a4_storage_portability, v027_a11_batch_discovery | Frakoblet/relokalisert Work, rett identitet, konflikt, Source-rolle og trygg mottakskandidat. |
+| NAV-54 | K | active_log_v027_a18.install_active_run_log; gui_qt/__main__._boot_phase | v027_a18_gui_log, v022_a12_1_console_dpi | Diagnostikk/varsler og logg for faktisk feil; DPI/Qt-avvik og synlig fallback må testes. |
+<!-- audit-matrix-end -->

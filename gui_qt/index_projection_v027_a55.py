@@ -5,6 +5,7 @@ persistent job UID and Work path and are never claims of live coverage.
 """
 from app.index_status_v027_a55 import identity
 from app.index_execution_v027_a55 import A270,A280
+from app.subjob_history_v018_a9 import format_run_timestamp
 
 
 def remember(window,view,operation,observation):
@@ -29,7 +30,7 @@ def refresh(window):
         if str(getattr(view,'status','')).startswith('Frakoblet') or view.job_id in getattr(window.api,'_unavailable_work_ids',()): return 'Work frakoblet',''
         obs=cache.get((identity(view),op))
         if not obs: return 'Ikke undersøkt','Åpne Indeksstatus og klargjøring for kontroll.'
-        return obs.label,'Sist kontrollert: '+obs.checked_at+'\n'+obs.detail
+        return obs.label,'Sist kontrollert (lokal tid): '+format_run_timestamp(obs.checked_at)+'\nLagret: '+obs.checked_at+'\n'+obs.detail
     tree=getattr(window,'jobs_tree',None)
     if tree is not None:
         for i in range(tree.topLevelItemCount()):

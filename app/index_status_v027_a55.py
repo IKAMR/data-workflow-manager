@@ -13,6 +13,7 @@ import sqlite3
 from app import index_preflight_v027_a54 as preflight
 from app import portable_insight_v027_a52 as access
 from app.index_execution_v027_a55 import A270, A280
+from app.subjob_history_v018_a9 import format_run_timestamp
 
 
 @dataclass(frozen=True)
@@ -68,7 +69,7 @@ def history(selection):
     for operation,code in ((A270,'A270'),(A280,'A280')):
         for row in store.list_runs(operation_id=operation,limit=10):
             verdict=('OK' if row.execution_ok is True else 'Ikke fullført' if row.execution_ok is False else row.execution_status)
-            rows.append((row.recorded_at,f'{row.recorded_at} · {code} · {row.run_kind} · {verdict} · {row.run_id}'))
+            rows.append((row.recorded_at,f'{format_run_timestamp(row.recorded_at)} · {code} · {row.run_kind} · {verdict} · {row.run_id}'))
     return '\n'.join(text for _,text in sorted(rows,reverse=True)) or 'Ingen registrert ordinær indekshistorikk (eldre indeks kan finnes).'
 
 
