@@ -56,6 +56,8 @@ def status_text(s):
            f"Dokumentinventar: {_mib(s['source_bytes'])} · Lest: {_mib(s['read_bytes'])} · SQLite-indeks: {_mib(s['index_bytes'])} · Teksttegn: {_num(s['chars'])}"]
     if s['done'] is not None:
         lines.append(' · '.join(f'{LABELS[k]}: {_num(c.get(k,0))}' for k in ('empty','unsupported','protected','too_large','error','timeout','blocked')))
+    from app.index_batch_v027_a54 import eta
+    lines.append('Estimert gjenstående tid: '+eta(s))
     if s.get('current'): lines.append('Aktuell fil: '+s['current'])
     if s.get('message'): lines.append(s['message'])
     return '\n'.join(lines)
@@ -85,8 +87,9 @@ class DocumentIndexDialog(QDialog):
         layout=QVBoxLayout(self)
         layout.addWidget(plain('Valgfri dokumentfulltekst i ordinær Work. Ingen ny kontroll eller endring av Source. '
             'Internt autorisert innsyn: indeksert tekst kan inneholde skjermede opplysninger. Ikke en distribuert innsynskopi.',self))
-        layout.addWidget(plain('PDF med tekstlag, DOCX og tekstfiler. Ingen OCR. Maks 128 MiB per fil, 2 000 PDF-sider, '
-            '2 millioner teksttegn og 45 sekunder per tekstprosess. Avbrudd beholder fullførte dokumenter.',self))
+        from app.index_policy_v027_a54 import DEFAULT
+        limits=plan.limits or DEFAULT
+        layout.addWidget(plain(f'PDF med tekstlag, DOCX og tekstfiler. Ingen OCR. Valgt policy: {limits.file_bytes//1048576} MiB per fil, {limits.pdf_pages} PDF-sider, {limits.text_chars:,} tegn, {limits.timeout} s per tekstprosess. Avbrudd beholder fullførte dokumenter.',self))
         self.bar=QProgressBar(self); self.bar.setRange(0,1000); layout.addWidget(self.bar)
         self.summary=plain('',self); layout.addWidget(self.summary)
         actions=QHBoxLayout(); self.start=_button(self,actions,'Start dokumentindeksering…',self._start)
@@ -137,6 +140,7 @@ class DocumentIndexDialog(QDialog):
         self.pause.setEnabled(busy and not self.worker.isInterruptionRequested())
         self.refresh.setEnabled(not busy)
         self.find.setEnabled(can_read); self.query.setEnabled(can_read); self.phrase.setEnabled(can_read)
+        self.query.setToolTip('Søk i lagret tekst' if can_read else 'Klargjør dokumentindeksen først, eller vent til pågående jobb er avsluttet.')
         self.coverage.setEnabled(not busy and bool(self.state) and state not in ('not_started','recovery'))
         self.table.setEnabled(can_read); self.prev.setVisible(self.pages>1); self.next.setVisible(self.pages>1)
         self.prev.setEnabled(can_read and self.page>0); self.next.setEnabled(can_read and self.page+1<self.pages)
@@ -152,7 +156,19 @@ class DocumentIndexDialog(QDialog):
 
     def _start(self):
         if self.worker is not None or not self.start.isEnabled(): return
-        answer=QMessageBox.question(self,'Dokumentindeksering',
+        from app.index_preflight_v027_a54 import document_estimate
+        estimate=document_estimate(self.plan.entries,self.state,self.plan.limits)
+        import shutil,tempfile
+        from app.index_policy_v027_a54 import DEFAULT
+        reserve=(self.plan.limits or DEFAULT).reserve
+        from pathlib import Path
+        work=self.plan.context.work; temp_path=Path(tempfile.gettempdir())
+        free=shutil.disk_usage(work).free; temp=shutil.disk_usage(temp_path).free
+        shared=work.stat().st_dev==temp_path.stat().st_dev
+        if free<reserve+estimate.extra_bytes[1]+(estimate.temp_bytes if shared else 0) or (estimate.temp_bytes and temp<reserve+estimate.temp_bytes):
+            QMessageBox.warning(self,'Diskplass','For lite plass i Work eller temp etter valgt reserve og øvre ressursanslag.'); return
+        extra=(f"Gjenstår: {self.state.get('pending') if self.state.get('pending') is not None else 'ukjent'} oppføringer. Anslått tid {estimate.seconds[0]/60:.1f}–{estimate.seconds[1]/60:.1f} min. Ekstra Work-plass opptil {_mib(estimate.extra_bytes[1])}, temp {_mib(estimate.temp_bytes)}. Ledig Work {_mib(free)}, temp {_mib(temp)}.\n{estimate.basis}\n\n")
+        answer=QMessageBox.question(self,'Dokumentindeksering',extra+
             'Les dokumenter i den eksplisitt valgte dokumentmappen og lagre ekstrahert tekst i Work? '
             'Dette kan ta tid og kreve plass. Fullførte dokumenter gjenbrukes. Ingen OCR eller ny Noark-kontroll. '
             'Indeksen er for internt autorisert innsyn og kan inneholde skjermede opplysninger.',
@@ -313,7 +329,8 @@ def open_context(parent,ctx,live_selection):
     if notice or attached.source is None:
         QMessageBox.warning(parent,'Dokumentindeks',notice or 'Registrert Source mangler'); return
     def load(c,p):
-        plan=data.make_plan(attached,cancelled=c,progress=p)
+        from app.index_policy_v027_a54 import current
+        plan=data.make_plan(attached,limits=current(),cancelled=c,progress=p)
         return plan,data.status(plan,cancelled=c,deep=True)
     result=_run(parent,'Kartlegg dokumentinventar og kontrollpunkt',load)
     if result is not None: DocumentIndexDialog(*result,parent=parent).exec()
@@ -325,10 +342,10 @@ def open_selection(parent,selection):
     if result.context is None:
         if not result.can_build:
             QMessageBox.warning(parent,'Dokumentindeks',result.message); return
-        answer=QMessageBox.question(parent,'Objektindeks mangler',
-            'Bygg nødvendig arkivstrukturindeks i denne arbeidsjobben? Ingen dokumenttekst leses før du velger Start.',
-            QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)
-        if answer!=QMessageBox.StandardButton.Yes: return
+        from .index_batch_v027_a54 import approve_one
+        approved=approve_one(parent,selection,metadata=False,documents=True)
+        if approved is None: return
+        selection=approved.selection
         result=_run(parent,'Klargjør arkivstruktur',lambda c,p:prep.prepare_job(selection,build=True,metadata=False,cancelled=c,progress=p))
         if result is None or result.context is None: return
     open_context(parent,result.context,selection)

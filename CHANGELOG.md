@@ -7,6 +7,14 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.2.7-a54
+
+- Felles kildebevisst Innsyn-søk over eksisterende objekt-, rot-XML- og dokumentindekser, med kildeavkryssing, separate treff-enheter, dekningsstatus, arkivkontekst og verifisert dokumentåpning fra eksakte referanser. Beholder hierarkivisningen og avviser ubegrunnede koblinger.
+- Forhåndskontroll av inventar, tid og Work-/tempplass, sekvensiell flerjobbklargjøring med separat metadata-/dokumentvalg, løpende status, kontrollpunkt og grovt resttidsanslag. Ingen ny kontroll for etterarbeid.
+- Registrert valgfrie A270/A280-operasjoner, avhengigheter etter A250/A260 og egne profilvalg. Innebygde standardprofiler og historiske jobblister beholdes. Validerte ressursgrenser i Setup; uendret standardpolicy gjenbruker a53-indeks, endret policy gir egen revisjon.
+- Kompaktert kilde-/integritetsinformasjon i Innsyn, lagrede splittere og tydeligere manglende søkegrunnlag. Full native Qt-, ordinær runner-/PREMIS-integrasjon og bred GUI-/NAV-konsolidering må fortsatt verifiseres; se backlog.
+- a54-fix1: skilt valgfrie A270/A280 fra automatisk A210–A260-evidens- og rapportetterbehandling; beholdt workflow-avhengigheter og separat indeksstatus. Retter metadata-kategoritesten og regresjonsvern for historiske jobber og eksplisitt fortsettelse.
+
 ## v0.2.7-a53
 
 - Valgfri dokumentfulltekst i ordinær Work: SQLite FTS5, fysisk dokumentinventar, lokal ekstraksjon av tekstbasert PDF, DOCX og støttede tekstfiler. Ingen OCR eller automatisk distribusjon av indeksen. Ressursgrenser og separate statuser for ikke støttet, ingen tekst, avgrensning, timeout og andre utelatelser.

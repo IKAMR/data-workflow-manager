@@ -22,6 +22,10 @@ from noark5_workflow.operations.canonical_evidence_v027_a20 import (
     AuditNoark5EvidenceOperation,
 )
 
+from noark5_workflow.operations.insight_indices_v027_a54 import (
+    PrepareMetadataIndexOperation, PrepareDocumentIndexOperation,
+)
+
 NOARK5_CATEGORIES = (
     'Pipeline', 'Integritet', 'Sikkerhet', 'Innhold',
     'Systemspesifikt', 'Kompatibilitet', 'Rapport', 'Metadata',
@@ -59,6 +63,8 @@ NOARK5_PROFILE = WorkflowProfile(
         ComposeNoark5ViewsOperation,
         BuildNoark5DepotReportOperation,
         BuildNoark5QaDraftOperation,
+        PrepareMetadataIndexOperation,
+        PrepareDocumentIndexOperation,
         ValidateXmlSchemaOperation,
         DiasPackageOperation,
     ),

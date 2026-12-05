@@ -15,7 +15,7 @@ from app.run_profiles_v022_a8 import (
     serialize_custom,
 )
 from app.workflow_dependencies_v022_a7 import (
-    AFTER_TESTS, ensure_a7_processing, validate_dependencies,
+    AFTER_TESTS, OPTIONAL_INDEX_IDS, ensure_a7_processing, validate_dependencies,
 )
 
 # Actual registered operation IDs. A190 is the 2026 regression adapter,
@@ -34,13 +34,13 @@ class ProfileEdit:
 
 def technical_operations(profile: RunProfile) -> tuple[str, ...]:
     """Only the editable operations; dependent processing is always derived."""
-    unknown = set(profile.operation_ids) - set(TECHNICAL_IDS) - set(AFTER_TESTS)
+    unknown = set(profile.operation_ids) - set(TECHNICAL_IDS) - set(AFTER_TESTS) - set(OPTIONAL_INDEX_IDS)
     if unknown:
         raise ValueError('Profilen har ikke-redigerbare operasjoner: ' + ', '.join(sorted(unknown)))
     return tuple(op for op in profile.operation_ids if op in TECHNICAL_IDS)
 
 
-def compose_profile_operations(ordered_technical: Iterable[str]) -> tuple[str, ...]:
+def compose_profile_operations(ordered_technical: Iterable[str], *, optional_indices: Iterable[str] = ()) -> tuple[str, ...]:
     """Validate the operator's exact technical order, then append processing.
 
     Do not claim processing microtasks are separately switchable. A210-A260
@@ -59,7 +59,10 @@ def compose_profile_operations(ordered_technical: Iterable[str]) -> tuple[str, .
     for required in MANDATORY_IDS:
         if required not in ids:
             raise ValueError('A130 DWM Noark 5 XPath må inngå når kanonisk evidens og KS brukes.')
-    flow = ensure_a7_processing(ids)
+    optional = tuple(optional_indices)
+    if len(optional)!=len(set(optional)) or set(optional)-set(OPTIONAL_INDEX_IDS):
+        raise ValueError('Ugyldige valgfrie indeksoperasjoner.')
+    flow = ensure_a7_processing((*ids,*optional))
     problems = validate_dependencies(flow)
     if problems:
         raise ValueError('Ugyldig avhengighetsrekkefølge: ' + ' | '.join(problems))
@@ -75,7 +78,7 @@ def compose_profile_operations(ordered_technical: Iterable[str]) -> tuple[str, .
 
 
 def stage_profile_edit(settings: Mapping, source_profile_id: str,
-                       name: str, ordered_technical: Iterable[str]) -> ProfileEdit:
+                       name: str, ordered_technical: Iterable[str], *, optional_indices: Iterable[str] = ()) -> ProfileEdit:
     """Build a validated settings delta, without saving or changing a job.
 
     Builtins: create a new custom_ ID. User templates: update the selected ID.
@@ -88,7 +91,7 @@ def stage_profile_edit(settings: Mapping, source_profile_id: str,
     clean_name = str(name or '').strip()
     if not 1 <= len(clean_name) <= 100:
         raise ValueError('Profilnavnet må inneholde 1–100 tegn.')
-    flow = compose_profile_operations(ordered_technical)
+    flow = compose_profile_operations(ordered_technical, optional_indices=optional_indices)
     if original.builtin:
         existing = custom_profiles(settings)
         if len(existing) >= 100:

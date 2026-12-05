@@ -19,11 +19,18 @@ from app.additional_subjobs_v027_a14 import (
     SIEGFRIED, additional_ids, run_additional_subjob,
 )
 from app.run_log_history_v018_a8 import RunLogStore
-from app.workflow_dependencies_v022_a7 import BY_ID, BY_NUMBER, dependency_label
+from app.workflow_dependencies_v022_a7 import (
+    BY_ID, BY_NUMBER, OPTIONAL_INDEX_IDS, dependency_label,
+)
 from app import depot_binding_v027_a36 as a36
 
 STATE_KEY = 'dwm_a15_aftercare'
-PROCESSING = frozenset(oid for oid, spec in BY_ID.items() if spec.phase == 'processing')
+# A270/A280 belong to the normal workflow dependency graph, but are
+# independent, opt-in index work rather than required evidence/report repairs.
+# A changed report binding invalidates index reuse through the index service;
+# do not start potentially expensive indexing as a side effect of A140.
+PROCESSING = frozenset(oid for oid, spec in BY_ID.items()
+                       if spec.phase == 'processing' and oid not in OPTIONAL_INDEX_IDS)
 ROOT = 'noark5_evidence'
 
 
@@ -40,14 +47,14 @@ class AftercarePlan:
 
 
 def affected_operations(changed_id: str) -> tuple[str, ...]:
-    """Compute transitive data dependencies, not only adjacent operations."""
+    """Compute transitive evidence/report repairs, excluding opt-in indexing."""
     if changed_id not in BY_ID or changed_id == 'dias_package':
         raise DwmApiError('Ukjent eller ikke-stottet Noark 5-deljobb.')
     affected = {changed_id}
     while True:
         expanded = affected | {
             oid for oid, spec in BY_ID.items()
-            if spec.phase == 'processing'
+            if oid in PROCESSING
             and any(BY_NUMBER[n].operation_id in affected
                     for n in (*spec.follows, *spec.required))
         }
@@ -303,8 +310,17 @@ def execute_aftercare(api, job_id: str, changed_id: str, *,
                   and stored.get('source_completed') is True
                   and stored.get('status') in ('blocked', 'pending', 'running')
                   and isinstance(stored.get('pending'), list))
+    detached = []
     if can_resume:
         record = dict(stored)
+        # A pre-fix a54 checkpoint may have included the index operations.
+        # Keep completed history, but return unfinished index work to its own
+        # explicit index workflow instead of starting it on evidence resume.
+        for field in ('pending', 'deferred', 'not_configured'):
+            values = record.get(field, [])
+            if isinstance(values, (list, tuple)):
+                detached.extend(oid for oid in values if oid in OPTIONAL_INDEX_IDS)
+                record[field] = [oid for oid in values if oid not in OPTIONAL_INDEX_IDS]
         record['status'] = 'running'
         record['error'] = ''
     else:
@@ -314,7 +330,11 @@ def execute_aftercare(api, job_id: str, changed_id: str, *,
             'done': [], 'deferred': list(plan.deferred),
             'not_configured': list(plan.not_configured), 'error': '',
         }
-    _store(api, job_id, record, message='Planlagt ' + dependency_label(changed_id))
+    message = 'Planlagt ' + dependency_label(changed_id)
+    if detached:
+        message += '; valgfri indeksering behandles separat: ' + ', '.join(
+            dependency_label(oid) for oid in dict.fromkeys(detached))
+    _store(api, job_id, record, message=message)
     try:
         if not can_resume:
             if cancelled and cancelled():

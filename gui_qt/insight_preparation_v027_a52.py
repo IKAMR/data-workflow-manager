@@ -82,12 +82,10 @@ def open_job(parent, selection):
     if result.context is None:
         if not result.can_build:
             QMessageBox.warning(parent,'Innsyn',result.message); return
-        answer=QMessageBox.question(parent,'Klargjør metadataindekser',
-            result.message+'\n\nBygg nødvendige metadataindekser i valgt arbeidsjobb nå? '
-            'Arkivstruktur, løpende/offentlig journal og endringslogg behandles når de finnes. '
-            'Ingen dokumentfulltekst, ny kontroll eller endring av jobbstatus.',
-            QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)
-        if answer!=QMessageBox.StandardButton.Yes: return
+        from .index_batch_v027_a54 import approve_one
+        approved=approve_one(parent,selection,metadata=True)
+        if approved is None: return
+        selection=approved.selection
         result=_run(parent,'Klargjør innsyn som etterarbeid',lambda c,p: prep.prepare_job(selection,build=True,metadata=True,cancelled=c,progress=p))
         if result is None or result.context is None: return
         QMessageBox.information(parent,'Metadataindekser',_metric_text(result.object_metrics,result.metadata_metrics))
@@ -130,7 +128,7 @@ def open_selector(window):
         dialog.accept()
     button=_button(dialog,outer,'Åpne innsyn i valgt uttrekk',lambda: choose('job'))
     button.setEnabled(bool(combo.currentData())); combo.currentIndexChanged.connect(lambda *_: button.setEnabled(bool(combo.currentData())))
-    _button(dialog,outer,'Klargjør metadataindekser som etterarbeid…',lambda: choose('prepare')).setEnabled(bool(views))
+    _button(dialog,outer,'Indeksstatus og klargjøring…',lambda: choose('prepare')).setEnabled(bool(views))
     doc_button=_button(dialog,outer,'Dokumentindeksering / fulltekstsøk…',lambda: choose('documents'))
     doc_button.setEnabled(bool(combo.currentData()))
     combo.currentIndexChanged.connect(lambda *_: doc_button.setEnabled(bool(combo.currentData())))
@@ -227,7 +225,8 @@ def open_prepare(window,selected_ids=None,parent=None):
     if not _idle(window): return
     if selected_ids is None:
         ident=_selected(window); selected_ids=(ident,) if ident else ()
-    PreparationDialog(window,selected_ids,parent).exec()
+    from .index_batch_v027_a54 import IndexBatchDialog
+    IndexBatchDialog(window,selected_ids,parent).exec()
 
 
 class MetadataDialog(QDialog):
@@ -331,6 +330,10 @@ def open_metadata_search(parent,ctx,live_selection=None):
 
 
 def build_metadata_search(parent,ctx,live_selection):
+    from .index_batch_v027_a54 import approve_one
+    approved=approve_one(parent,live_selection,metadata=True)
+    if approved is None: return
+    live_selection=approved.selection
     result=_run(parent,'Klargjør rot-XML-indeks',lambda c,p:prep.prepare_current_metadata(live_selection,ctx,cancelled=c,progress=p))
     if result is None: return
     index,metrics=result
@@ -347,9 +350,9 @@ def install_afterwork(window):
             _a52_afterwork_installed=True
             def __init__(self,*args,**kwargs):
                 super().__init__(*args,**kwargs)
-                button=QPushButton('Klargjør metadataindekser til innsyn…',self)
+                button=QPushButton('Indeksstatus og klargjøring…',self)
                 button.setObjectName('v027_a52_afterwork_metadata')
-                button.setToolTip('Valgfritt etterarbeid uten ny teknisk deljobb eller dokumentfulltekst')
+                button.setToolTip('Valgfri metadata- og dokumentindeksering; ingen ny teknisk kontroll')
                 def launch():
                     ids=tuple(jid for i,jid in enumerate(self._job_ids) if self.table.item(i,0).checkState()==Qt.CheckState.Checked)
                     open_prepare(self.window,ids,self)
@@ -367,7 +370,7 @@ def install_afterwork(window):
                 doc.clicked.connect(launch_documents)
                 self.layout().insertWidget(max(0,self.layout().count()-1),doc)
         module.AdditionalSubjobsDialog=WithInsightPreparation
-    action=QAction('Klargjør metadataindekser til innsyn…',window)
+    action=QAction('Indeksstatus og klargjøring…',window)
     action.triggered.connect(lambda:open_prepare(window))
     for top in window.menuBar().actions():
         menu=top.menu()

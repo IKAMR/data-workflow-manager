@@ -8,7 +8,7 @@ from PySide6.QtCore import QProcess, QSignalBlocker, QSize, QTimer, Qt
 from PySide6.QtGui import QAction, QImageReader, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
     QFileDialog, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit,
-    QPushButton, QScrollArea, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout)
+    QPushButton, QScrollArea, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget, QTabWidget)
 
 from app import portable_insight_v027_a52 as access
 from app import detail_viewer_v027_a48 as detail
@@ -262,18 +262,22 @@ class AccessDialog(QDialog):
         self.resize(1350, 800); self.setMinimumSize(760, 500); self.setSizeGripEnabled(True)
         outer = QVBoxLayout(self)
         outer.addWidget(plain('Skrivebeskyttet innsyn · ' + (ctx.job_id or ctx.job_uid) + ' · intern autorisert kopi', self))
-        outer.addWidget(plain('Lagret rapport: ' + ctx.report.relative + '\nIndeks: ' + ctx.index.relative, self))
-        outer.addWidget(plain('Piloten leser den eksisterende A37-indeksen. Ingen ny jobb, ingen kontrollkjøring, ingen lagring av vurderinger. '
-                              'Ikke et tilgangsfilter for distribuert/avgrenset innsyn.', self))
+        outer.addWidget(plain('Internt autorisert innsyn. Ingen ny kontroll eller lagring av vurderinger.',self))
         source_row = QHBoxLayout()
         self.source_status = plain(ctx.source_status, self); source_row.addWidget(self.source_status, 1)
         _button(self, source_row, 'Velg Source (XML)…', self._source)
         self.detach = _button(self, source_row, 'Koble fra Source', self._detach)
+        _button(self, source_row, 'Kilde og integritet…', self._integrity)
         _button(self, source_row, 'Lagret depotrapport…', self._report)
         _button(self, source_row, 'Søk i XML-metadata…', self._metadata_search)
         if self.live_selection is not None:
             _button(self, source_row, 'Dokumentfulltekst…', self._document_text_search)
         outer.addLayout(source_row)
+        self.tabs=QTabWidget(self); outer.addWidget(self.tabs,1)
+        self.hierarchy_tab=QWidget(self.tabs); outer=QVBoxLayout(self.hierarchy_tab)
+        from .insight_search_v027_a54 import SearchPanel
+        self.common=SearchPanel(self); self.tabs.addTab(self.common,'Søk'); self.tabs.addTab(self.hierarchy_tab,'Arkivstruktur')
+        self.tabs.setCurrentWidget(self.hierarchy_tab if initial_object or live_selection is None else self.common)
         filters = QHBoxLayout()
         self.field = QComboBox(self)
         for label, key in FIELD_LABELS: self.field.addItem(label, key)
@@ -345,8 +349,15 @@ class AccessDialog(QDialog):
         self._filling = False
         self._source_state()
         QTimer.singleShot(0, lambda: self._initial(initial_object))
+        self.tabs.currentChanged.connect(self._tab_changed)
+
+    def _tab_changed(self, _index):
+        if self.tabs.currentWidget() is self.hierarchy_tab and self.result_data is None:
+            self._load(access.Search())
 
     def _initial(self, ident):
+        if self.tabs.currentWidget() is self.common and not ident:
+            self.common.load(); return
         if ident:
             try:
                 spec = access.locate(self.ctx, ident)
@@ -359,6 +370,7 @@ class AccessDialog(QDialog):
     def _source_state(self):
         self.source_status.setText(self.ctx.source_status)
         self.detach.setEnabled(self.ctx.source is not None)
+        if hasattr(self,'common'): self.common.invalidate()
 
     def _source(self):
         filename, _ = QFileDialog.getOpenFileName(self, 'Velg arkivstruktur.xml fra autorisert Source-kopi', str(Path.home()), 'XML (arkivstruktur.xml);;XML (*.xml)')
@@ -371,6 +383,9 @@ class AccessDialog(QDialog):
 
     def _detach(self):
         self.ctx = access.detach_source(self.ctx); self._source_state(); self._selected()
+
+    def _integrity(self):
+        QMessageBox.information(self,'Kilde og integritet', 'Lagret rapport: '+self.ctx.report.relative+'\nSHA-256: '+self.ctx.report.digest+'\nIndeks: '+self.ctx.index.relative+'\nSHA-256: '+self.ctx.index.digest+'\n'+self.ctx.source_status+'\nIkke et tilgangsfilter for distribuert innsyn.')
 
     def _report(self):
         try: open_ref(self, self.ctx.report_ref(), context='Eksakt bevart depotrapport; ingen ny kontroll eller godkjenning.')

@@ -80,3 +80,22 @@ Praktiske a52/a53-delresultater og åpne forbedringspunkter er registrert i GUI-
 Legg til neste ledige `GUI-035` osv. i tabellen. Bruk for eksempel:
 
 `GUI-nnn | prioritet | arbeidsflate: faktisk -> ønsket | Åpen, dato, versjon`
+
+## Oppfølging etter a54-implementasjon
+
+- GUI-028/030/033: Felles søkefane med kildevalg, dekningsstatus, separat
+  treffantall/enhet, kontekst, dokumentåpning og beholdt Arkivstruktur-fane.
+  Tekniske bindinger ligger under Kilde og integritet. Ugyldiggjort treffliste
+  ber om nytt søk. Full arkivdel-/nivåfiltrering i fellessøket og komplett
+  metadata-til-objektkobling gjenstår. Native Qt og praktisk akseptanse åpne.
+- GUI-029/031/032: Felles indeksstatus-/klargjøringsdialog med valg per jobb,
+  forhåndskontroll, estimat og separat dokumentkontrollpunkt. A270/A280 er
+  registrert og valgbare i egendefinerte profiler. Normal runner-/PREMIS-
+  kjøring og varig status i hovedjobbliste og Kjøredetaljer gjenstår å teste
+  og konsolidere. Ikke marker ferdig uten faktisk akseptanse.
+- GUI-034: Validerte ressursgrenser i Setup er implementert. Default gir
+  kompatibel a53-revisjon, endrede grenser gir egen dokumentindeks.
+  Full Setup-regresjon og omstart gjenstår.
+- Nye søke- og indeksdialoger har drabare splittere med lagring. Øvrig
+  vindusgeometri, felles splittervalg, gamle knapper og NAV-paritet står
+  fortsatt åpent. Ingen hele ToDo-punkter lukkes i a54.

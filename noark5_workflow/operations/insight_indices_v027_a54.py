@@ -1,0 +1,142 @@
+"""Optional A270/A280 operations through the existing operation executor.
+
+Only explicitly selected new workflows use these operations. Interactive
+index preparation remains a separate afterwork action for historical jobs.
+The exact A250 report is pinned by the A260 draft/export manifest, not by
+an mtime or a coincidentally newest report in Work.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from time import monotonic
+
+from noark5_workflow.core.operation import BaseOperation, ExecutionTarget, OperationDefinition
+from noark5_workflow.core.result import OperationResult
+
+A270 = 'prepare_noark5_metadata_index'
+A280 = 'prepare_noark5_document_index'
+A250 = 'build_noark5_depot_report'
+
+
+def _selection(ctx):
+    from app import portable_insight_v027_a52 as access
+    from app import insight_preparation_v027_a52 as prep
+    root = access._root(ctx.work_operations)
+    job, job_stamp = access._read_json(root,'job.json',2_000_000,ctx.cancelled)
+    uid = str(ctx.metadata.get('job_uid') or ctx.settings.get('_current_job_uid') or '')
+    jid = str(ctx.metadata.get('job_id') or '')
+    info = job.get('job') or {}
+    if (not uid or not jid or job.get('file_type')!='dwm-work-job' or job.get('job_uid')!=uid
+            or info.get('job_id')!=jid):
+        raise ValueError('Indeksoperasjonen krever entydig aktiv Work-jobbidentitet')
+    draft, draft_stamp = access._read_json(root,'noark5_evidence/qa-basis-draft.json',32_000_000,ctx.cancelled)
+    relative = draft.get('depot_report_source')
+    if (draft.get('job_uid')!=uid or draft.get('status')!='UTKAST' or draft.get('automatic_approval') is not False
+            or not isinstance(relative,str) or not access.REPORT_PATTERN.fullmatch(relative)):
+        raise ValueError('Mangler kildebundet A260-utkast for valgt jobb')
+    manifest_rel = draft.get('export_manifest')
+    if not isinstance(manifest_rel,str) or not manifest_rel:
+        raise ValueError('Mangler A260-eksportmanifest')
+    export, export_stamp = access._read_json(root,manifest_rel,2_000_000,ctx.cancelled)
+    digest = export.get('depot_report_sha256')
+    if (export.get('job_uid')!=uid or export.get('depot_report')!=relative or not access._hash(digest)
+            or export.get('automatic_approval') is not False):
+        raise ValueError('A260-eksportmanifest samsvarer ikke med valgt rapport')
+    # If A250 ran in this executor context, it must agree with A260. A resumed
+    # run may have an empty ctx.results; the persisted A260 pin is then used.
+    actual = (ctx.results.get(A250) or {}).get('report_model')
+    if actual and access.relative_selection(root,Path(actual).absolute())!=relative:
+        raise ValueError('A250 fra denne kjøringen og A260 refererer ulike rapporter')
+    selected=prep.JobSelection(root,jid,uid,str(info.get('name') or ''),relative,digest)
+    snap,_,report_stamp,_=prep.snapshot_for_job(selected,ctx.cancelled)
+    xml, stamp=prep._source_stamp(snap,ctx.cancelled,None)
+    if xml is None or stamp.digest != (snap.report.get('delivery_validation') or {}).get('source_sha256'):
+        raise ValueError('Registrert Source er ikke verifisert mot valgt A250')
+    # Do not assume a saved Source is the active input root. Alias-safe path
+    # comparison is deliberately confined to the exact XML parent.
+    active=Path(ctx.extraction_root).resolve(strict=True)
+    if xml.parent.resolve(strict=True)!=active and not xml.parent.resolve(strict=True).is_relative_to(active):
+        raise ValueError('Aktiv Source og Work-registrering er forskjellige')
+    for ref in (job_stamp,draft_stamp,export_stamp,report_stamp): ref.checked(root)
+    return selected
+
+
+class _IndexOperation(BaseOperation):
+    raw_result_record = True
+    premis_record = True
+    premis_event_type = 'Derivation'
+    premis_event_label = 'Søkeindeks i Work'
+    # Use normal workflow cursor, not an additional mandatory checkpoint.
+    allow_checkpoint = False
+
+    def can_run(self, ctx):
+        if ctx.work_operations is None:
+            return False,'Jobben mangler Work – operasjoner'
+        if ctx.cancelled():
+            return False,'Indeksklargjøring avbrutt før start'
+        return True,''
+
+    def premis_output_dir(self,result,ctx):
+        return Path(ctx.work_operations) if ctx.work_operations is not None else None
+
+    def run(self,ctx):
+        from app import portable_insight_v027_a52 as access
+        from app import insight_preparation_v027_a52 as prep
+        from app import document_index_v027_a53 as docs
+        from app import index_preflight_v027_a54 as preflight
+        from app.index_policy_v027_a54 import from_settings
+        started=monotonic()
+        try:
+            selection=_selection(ctx); limits=from_settings(ctx.settings)
+            want_doc=self.definition.operation_id==A280
+            p=preflight.inspect(selection,metadata=not want_doc,documents=want_doc,limits=limits,
+                                cancelled=ctx.cancelled,progress=lambda msg:ctx.progress(0,msg))
+            # Log only inventory counts and estimates; no document text, titles
+            # or per-file contents in executor/PREMIS result records.
+            ctx.log(preflight.format_estimate(p))
+            if p.blocked:
+                return OperationResult(False,'Indeksoperasjon sperret: '+'; '.join(p.blocked))
+            # Scheduled operations must not start with a knowingly insufficient
+            # conservative estimate. Interactive jobs can explicitly reconsider.
+            if p.notes and any('overstiger ledig' in note for note in p.notes):
+                return OperationResult(False,'Indeksoperasjon sperret av kapasitet; se ressursanslag og Work-plass')
+            prepared=prep.prepare_job(selection,build=True,metadata=not want_doc,cancelled=ctx.cancelled,
+                                      progress=lambda msg:ctx.progress(0,msg))
+            if prepared.context is None:
+                raise ValueError(prepared.message)
+            if not want_doc:
+                data={'state':'finished','object_metrics':prepared.object_metrics,'metadata_metrics':prepared.metadata_metrics,
+                      'report_sha256':prepared.context.report.digest,'index_scope':'metadata','automatic_approval':False,
+                      'seconds':monotonic()-started}
+                ctx.progress(1,'Metadataindekser klargjort')
+                return OperationResult(True,'Metadataindekser klargjort; ingen ny kontroll',data=data)
+            plan=docs.make_plan(prepared.context,limits=limits,cancelled=ctx.cancelled)
+            if plan.entries!=p.entries:
+                raise ValueError('Dokumentinventar endret etter ressurskontroll')
+            def report(s):
+                n=s.get('done'); total=s.get('total')
+                ctx.progress((n/total) if n is not None and total else 0,
+                             f"Dokumentindeks: {n if n is not None else '–'} / {total or 0} behandlet; {s.get('indexed') or 0} med tekst")
+            s=docs.run(plan,cancelled=ctx.cancelled,progress=report)
+            clean={k:v for k,v in s.items() if k not in ('current','message')}
+            clean.update(report_sha256=prepared.context.report.digest,index_scope='documents',automatic_approval=False)
+            ok=s['state']=='finished'
+            warnings=[]
+            if ok and s.get('indexed',0)<s['total']:
+                warnings.append('Ikke alle oppføringer har søkbar tekst; se indeksdekning og utelatelser')
+            return OperationResult(ok,'Dokumentindeks behandlet' if ok else 'Dokumentindeks stoppet; kontrollpunkt beholdt',data=clean,warnings=warnings)
+        except (OSError,ValueError,RuntimeError) as exc:
+            return OperationResult(False,'Indeksoperasjon avbrutt' if ctx.cancelled() else 'Indeksoperasjon ikke fullført: '+str(exc),
+                                   data={'state':'paused' if ctx.cancelled() else 'failed','automatic_approval':False})
+
+
+class PrepareMetadataIndexOperation(_IndexOperation):
+    definition = OperationDefinition(A270,'Metadataindeksering til innsyn',
+        'Valgfri avledet arkivstruktur- og rot-XML-indeks etter A250/A260; ingen dokumenttekst eller ny kontroll.',
+        ExecutionTarget.LOCAL,'Metadata',0)
+
+
+class PrepareDocumentIndexOperation(_IndexOperation):
+    definition = OperationDefinition(A280,'Dokumentfulltekstindeksering',
+        'Valgfri avbrytbar dokumentindeks med varig kontrollpunkt og separat dekning.',
+        ExecutionTarget.LOCAL,'Metadata',0)

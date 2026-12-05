@@ -213,3 +213,31 @@ uttrekkstall og skjermbilder oppbevares utenfor repoet.
 - Delta-ZIP direkte over sist committede versjon, bare komplette repo-filer og korrekte relative stier; korte versjonsriktige filnavn, ingen midlertidige README/patch-oppgaver.
 - Bruk versjonstester som tåler nyere versjoner og unngå hardkoding av gamle releaseversjoner.
 - Dokumenter både implementert omfang og kjent uferdig arbeid; full Windows `test.bat` utføres av utvikler før commit.
+
+## Implementasjonsstatus a54 (2026-12-05)
+
+Grunnlag: pushet a53-dokumentasjonscommit `8bbdb1af684a65260e860b3692bc64a4026687b6`.
+Full a53-test er verifisert. A54 viderefører de avtalte elleve punktene; denne
+statusen skiller konkret implementasjon fra lokal regresjon og gjenstående
+praktisk akseptanse. Eksisterende krav og ToDo beholdes.
+
+| Nr. | Status a54 | Gjenstår |
+| ---: | --- | --- |
+| 1 | Felles søkefane, kildeavkryssing, separat dekning og treff per kilde | Native Qt, større grunnlag, felt-/nivå-/arkivdelfilter i felles treffliste |
+| 2 | Arkivkontekst fra eksakt objekthierarki og dokumentreferanser; utdrag, kilde og fil | Eksakt kobling av rot-XML-treff til arkivobjekt der dokumentert; flertydige/manglende koblinger må forbli synlige |
+| 3 | Direkte verifisert dokumentåpning; valg av eksakt objekt ved flere referanser | Native dokumentviser og tilbakeflyt i praktisk test |
+| 4 | Inventar, XML-størrelser, estimatintervall, Work-/tempplass og revisjonsbundet restarbeid | Kalibrering på representative datasett; gjenbruk av målinger på tvers av revisjoner, faktisk toppforbruk |
+| 5–6 | A270/A280 registrert med avhengigheter og eksplisitte profilvalg; lokal operasjonstest mot syntetisk A260-grunnlag | Full registry-, executor-, runner-, logg-/PREMIS- og begge modusintegrasjoner |
+| 7 | Felles sekvensiell flerjobbklargjøring, avbrudd/fortsettelse fra dokumentkontrollpunkt, grov resttid | Windows, omstart, store inventarer og normal kjøreplan; rot-XML-bygg er ikke filvis gjenopptakbart |
+| 8 | Felles indeksstatus-/klargjøringsdialog fra begge modi | Permanente statuskolonner i hovedjobbliste, Oversikt og Kjøredetaljer |
+| 9 | Dokumentert kravgjennomgang av NAV-01–54, ingen lukket på antakelse | Aktiv klasse/signal og praktisk akseptanse per NAV-punkt |
+| 10 | Ny kompakt Innsyn-fane, kilde-/integritetsvalg, drabare lagrede splittere, status og paging | Resterende GUI-ToDo, vindusgeometri og alle eldre detaljflater |
+| 11 | Setup-ressursgrenser og validering; separat policyrevisjon | Native Setup, lagring/omstart og full runner-test |
+
+Isolerte regresjoner på tilgjengelig kildeutvalg: 176 kjørt, 166 bestått,
+10 hoppet over, ingen feil. Dette inkluderer 10 nye a54-testtilfeller. Ikke
+full `test.bat`; full repo-/Qt-/ijson-integrasjon og releaseporter gjenstår.
+A270/A280 er utviklingsfunksjoner, ikke dokumentert releaseklare. Før neste
+release-kandidat: gjennomfør praktisk integrasjon og prioriter åpne NAV-/GUI-krav.
+Dersom mer implementasjon trengs, flyttes release-kandidaten i stedet for å
+lukke krav uten evidens. Ingen reelle uttrekksdata eller målinger i repoet.

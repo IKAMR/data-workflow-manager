@@ -12,7 +12,7 @@ def install_setup():
     # Install after the existing Setup/knowledge/tool decorators, not during
     # early Qt bootstrap. Local GUI preferences are committed only on Save.
     from . import setup_run_profiles_v022_a9 as module
-    from PySide6.QtWidgets import QComboBox, QFileDialog, QHBoxLayout, QLineEdit, QMessageBox, QPushButton, QWidget
+    from PySide6.QtWidgets import QComboBox, QFileDialog, QHBoxLayout, QLineEdit, QMessageBox, QPushButton, QWidget, QSpinBox
     from .detail_viewer_v027_a48 import settings, SETTINGS_PREFIX, plain
     base = module.DwmSetupDialog
     if getattr(base,'_a48_detail_setup',False): return
@@ -41,6 +41,26 @@ def install_setup():
             self._a48_orientation.setCurrentIndex(max(0,self._a48_orientation.findData(str(settings().value(SETTINGS_PREFIX+'orientation','last')))))
             form.addRow('Standard panelorientering:',self._a48_orientation)
             form.addRow(plain('Lokalt valg per vindu kan overstyre standard. Innstillingene er lokale for denne Windows-brukeren.',self))
+            from app.index_policy_v027_a54 import BOUNDS, DEFAULT, from_settings, MIB
+            _,resources = self._tab('Indeksering')
+            resources.addRow(plain('Grenser for A280 og dokumentetterarbeid. Endret policy gir ny indeksrevisjon; gamle indekser slettes ikke. Ingen OCR.',self))
+            policy=from_settings(api.settings) or DEFAULT
+            self._a54_limits={}
+            for key,label,scale in (('file_bytes','Maks filstørrelse (MiB)',MIB),('text_chars','Maks teksttegn',1),
+                    ('pdf_pages','Maks PDF-sider',1),('xml_bytes','Maks DOCX/XML (MiB)',MIB),('timeout','Tidsgrense per fil (s)',1),
+                    ('worker_rss','Minnegrense tekstprosess (MiB)',MIB),('entries','Maks inventaroppføringer',1),
+                    ('depth','Maks mappedybde',1),('reserve','Diskreserve (MiB)',MIB)):
+                widget=QSpinBox(self); minimum,maximum=BOUNDS[key]; widget.setRange(minimum//scale,maximum//scale)
+                widget.setValue(getattr(policy,key)//scale); resources.addRow(label,widget); self._a54_limits[key]=(widget,scale)
+            reset=QPushButton('Bruk standardgrenser',self)
+            def defaults():
+                for key,(widget,scale) in self._a54_limits.items(): widget.setValue(getattr(DEFAULT,key)//scale)
+            reset.clicked.connect(defaults); resources.addRow(reset)
+        def _updates(self):
+            from app.index_policy_v027_a54 import KEY, Limits
+            result=super()._updates()
+            result[KEY]=Limits(**{k:w.value()*scale for k,(w,scale) in self._a54_limits.items()}).as_dict()
+            return result
         def _save(self):
             paths={key:field.text().strip() for key,field in self._a48_editors.items()}
             try:

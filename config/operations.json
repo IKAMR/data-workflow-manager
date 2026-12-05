@@ -198,6 +198,24 @@
         "noark5"
       ],
       "display_order": 6
+    },
+    "prepare_noark5_metadata_index": {
+      "maturity": "alpha",
+      "short_name": "Metadataindeksering",
+      "display_category": "Resultat",
+      "profiles": [
+        "noark5"
+      ],
+      "display_order": 7
+    },
+    "prepare_noark5_document_index": {
+      "maturity": "alpha",
+      "short_name": "Dokumentfulltekst",
+      "display_category": "Resultat",
+      "profiles": [
+        "noark5"
+      ],
+      "display_order": 8
     }
   }
 }

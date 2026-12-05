@@ -43,7 +43,9 @@ SPECS = (
                (130, 200, 230, 240)),
     Dependency(260, 'build_noark5_qa_draft', 'processing',
                (230, 250), (230, 250)),
-    Dependency(900, 'dias_package', 'packaging', (260,)),
+    Dependency(270, 'prepare_noark5_metadata_index', 'processing', (250, 260), (250, 260)),
+    Dependency(280, 'prepare_noark5_document_index', 'processing', (250, 260, 270), (250, 260)),
+    Dependency(900, 'dias_package', 'packaging', (260, 270, 280)),
 )
 BY_ID = {spec.operation_id: spec for spec in SPECS}
 BY_NUMBER = {spec.number: spec for spec in SPECS}
@@ -56,6 +58,7 @@ NEW_A7 = ('build_noark5_canonical_evidence',
 AFTER_TESTS = ('import_arkade5_reports', *NEW_A7[:3],
                'compose_noark5_views', 'build_noark5_depot_report',
                NEW_A7[3])
+OPTIONAL_INDEX_IDS = ('prepare_noark5_metadata_index', 'prepare_noark5_document_index')
 ARKADE = ('arkade5_noark5_test', 'arkade5_pronom_analysis')
 
 
@@ -98,7 +101,7 @@ def validate_dependencies(operation_ids: Iterable[str], *,
             if prior in order and order[prior] >= order[op_id]:
                 failures.append(f'{dependency_label(op_id)} {op_id} maa komme etter '
                                 f'A{number:03d} {prior}.')
-        if strict_new:
+        if strict_new or op_id in OPTIONAL_INDEX_IDS:
             for number in spec.required:
                 prior = BY_NUMBER[number].operation_id
                 if prior not in order:
@@ -119,15 +122,18 @@ def ensure_a7_processing(operation_ids: Iterable[str]) -> tuple[str, ...]:
     by explicit user-triggered migration of an existing workflow.
     """
     ids = tuple(operation_ids)
+    if len(ids) != len(set(ids)):
+        raise ValueError('Arbeidsflyten inneholder dupliserte deljobber.')
     if 'run_noark5_xpath_tests_2026' not in ids:
         return ids  # Arkade-only, selective or historical workflow.
-    tech = [oid for oid in ids if oid not in AFTER_TESTS]
+    tech = [oid for oid in ids if oid not in AFTER_TESTS and oid not in OPTIONAL_INDEX_IDS]
     if any(oid in tech for oid in ARKADE):
         tech.append('import_arkade5_reports')
     tech.extend(('build_noark5_canonical_evidence',
                  'analyze_noark5_external_evidence',
                  'audit_noark5_evidence', 'compose_noark5_views',
                  'build_noark5_depot_report', 'build_noark5_qa_draft'))
+    tech.extend(oid for oid in OPTIONAL_INDEX_IDS if oid in ids)
     # Keep any optional package creation after the analysis.
     if 'dias_package' in tech:
         tech.remove('dias_package')
@@ -144,10 +150,10 @@ def arkade_last_with_dependencies(operation_ids: Iterable[str]) -> tuple[str, ..
     """Last two technical tests are Arkade Noark/PRONOM, then processing."""
     from app.workflow_order_v022_a6 import checked_order
     ids = tuple(operation_ids)
-    tech = [oid for oid in ids if oid not in AFTER_TESTS and oid != 'dias_package']
+    tech = [oid for oid in ids if oid not in (*AFTER_TESTS, *OPTIONAL_INDEX_IDS, 'dias_package')]
     tail = [oid for oid in ARKADE if oid in tech]
     tech = [oid for oid in tech if oid not in ARKADE] + tail
-    post = [oid for oid in AFTER_TESTS if oid in ids]
+    post = [oid for oid in (*AFTER_TESTS, *OPTIONAL_INDEX_IDS) if oid in ids]
     packages = [oid for oid in ids if oid == 'dias_package']
     proposed = checked_order(ids, [*tech, *post, *packages])
     failures = validate_dependencies(proposed)

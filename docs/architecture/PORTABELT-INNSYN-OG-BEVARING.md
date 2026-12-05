@@ -586,3 +586,21 @@ Aktive tillegg fra a52/a53 er `app/portable_insight_v027_a52.py`,
 `app/document_text_v027_a53.py` og tilsvarende Qt-ruter. Se
 [Dokumentfulltekst og indeksering](DOKUMENTFULLTEKST-OG-INDEKSERING.md) for
 konkret implementasjonsavgrensning og akseptanse.
+
+## A54: felles innsynssøk og fortsatt portabilitetsavgrensning
+
+Ny søkefane kombinerer logisk objekt-, rot-XML- og dokumentindeks, uten å
+summere ulike treff-enheter eller endre historisk rapportgrunnlag. Brukeren
+velger kilder eksplisitt. Ved bevart kopi velges bare verifisert lagret
+metadatarevisjon; flere aktuelle revisjoner krever eksplisitt valg. Ordinær
+Work bruker gjeldende registrert Source for dokumentfulltekst; bevart
+lesemodus har ingen skrivbar dokumentindeks. Ved frakoblet Source skal
+manglende dekning vises som utilgjengelig, ikke som null treff. XML- og
+filåpning beholder eksisterende byte-/referansekontroll. Felles søk erstatter
+ikke den eksisterende Arkivstruktur-fanen.
+
+A270/A280 og flerjobbklargjøring gjelder ordinær autorisert Work, ikke
+bevaringspakker eller automatisk utlevering. Fulltekstsøk i distribuert kopi,
+tilgangsfiltrert eksport, felles fleruttrekkskatalog og komplett manifestert
+pakke er fortsatt framtidige krav. INNSYN-T01–T17 beholdes; lokal syntetisk
+a54-regresjon er ikke full akseptanse av portabelt innsyn.

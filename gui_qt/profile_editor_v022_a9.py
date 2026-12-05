@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLineEdit,
+    QCheckBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QMessageBox, QPushButton,
     QTextEdit, QVBoxLayout, QSplitter, QWidget,
 )
@@ -17,7 +17,7 @@ from app.run_profiles_v022_a9 import (
     MANDATORY_IDS, TECHNICAL_IDS, compose_profile_operations,
     stage_profile_edit, technical_operations,
 )
-from app.workflow_dependencies_v022_a7 import dependency_label
+from app.workflow_dependencies_v022_a7 import dependency_label, OPTIONAL_INDEX_IDS
 from app.operation_metadata import short_name
 
 
@@ -77,6 +77,10 @@ class RunProfileOrderEditor(QDialog):
         self.preview = QTextEdit(self)
         self.preview.setReadOnly(True)
         process_layout.addWidget(self.preview, 1)
+        self.index_choices={}
+        for op,label in zip(OPTIONAL_INDEX_IDS,('A270 – Metadataindekser (valgfri)','A280 – Dokumentfulltekst (valgfri)')):
+            box=QCheckBox(label,self); box.setChecked(op in profile.operation_ids)
+            process_layout.addWidget(box); self.index_choices[op]=box
         self.section_splitter.addWidget(process_section)
         self.section_splitter.setChildrenCollapsible(False)
         self.section_splitter.setStretchFactor(0, 3)
@@ -112,7 +116,12 @@ class RunProfileOrderEditor(QDialog):
         self.items.blockSignals(False)
         if self.items.count():
             self.items.setCurrentRow(0)
+        for box in self.index_choices.values(): box.toggled.connect(self._preview)
+        self.items.itemChanged.connect(self._preview)
         self._preview()
+
+    def optional_indices(self):
+        return tuple(op for op,box in self.index_choices.items() if box.isChecked())
 
     def checked_technical(self) -> tuple[str, ...]:
         return tuple(str(self.items.item(i).data(Qt.ItemDataRole.UserRole))
@@ -133,7 +142,7 @@ class RunProfileOrderEditor(QDialog):
 
     def _preview(self, _item=None):
         try:
-            operations = compose_profile_operations(self.checked_technical())
+            operations = compose_profile_operations(self.checked_technical(), optional_indices=self.optional_indices())
         except ValueError as exc:
             self.preview.setPlainText('Arbeidsflyten er ikke gyldig ennå.')
             self.note.setText('Kan ikke lagre: ' + str(exc))
@@ -152,7 +161,7 @@ class RunProfileOrderEditor(QDialog):
         try:
             self.result_edit = stage_profile_edit(
                 self.settings, self.profile.profile_id, self.name.text(),
-                self.checked_technical())
+                self.checked_technical(), optional_indices=self.optional_indices())
         except ValueError as exc:
             QMessageBox.warning(self, 'Ugyldig kjøreprofil', str(exc))
             return

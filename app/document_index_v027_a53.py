@@ -26,6 +26,7 @@ from time import monotonic, sleep
 from app import portable_insight_v027_a52 as access
 from app import insight_preparation_v027_a52 as prep
 from app import document_text_v027_a53 as extractor
+from app.index_policy_v027_a54 import Limits
 from app.document_scope_v027_a29 import document_root, linked, reference_key
 
 MODEL = 'dwm.noark5.document-text.v027-a53.v1'
@@ -77,6 +78,7 @@ class Plan:
     entries: tuple[Entry, ...]
     binding: str
     key: str
+    limits: Limits | None = None
 
     @property
     def relative(self):
@@ -94,14 +96,14 @@ def _source(ctx):
     return root
 
 
-def make_plan(ctx, *, cancelled=None, progress=None):
+def scan_inventory(root, *, limits=None, cancelled=None, progress=None):
     """Read physical file names and signatures only, under one explicit folder.
 
     The inventory is never a PRONOM or Noark count. Blocked links/directories
     are listed as excluded entries; their contents are not counted or read.
     A changed inventory gets a new revision, not a reset of an older index.
     """
-    root = _source(ctx)
+    root = access._root(root)
     folder = document_root(root)
     if not access._component(folder.name):
         raise IndexError('Utrygg dokumentmappe')
@@ -117,14 +119,14 @@ def make_plan(ctx, *, cancelled=None, progress=None):
             for child in children:
                 _check(cancelled)
                 visited += 1
-                if visited > MAX_ENTRIES:
-                    raise IndexError('Dokumentinventaret overskrider pilotens grense på 500 000 oppføringer')
+                if visited > (limits.entries if limits else MAX_ENTRIES):
+                    raise IndexError('Dokumentinventaret overskrider valgt oppføringsgrense')
                 path = Path(child.path)
                 rel = path.relative_to(root).as_posix()
                 if linked(path) or len(rel) > 4096 or not access._component(child.name):
                     entries.append(Entry(rel, (), 'Lenke/junction eller utrygg sti; ikke fulgt'))
                 elif child.is_dir(follow_symlinks=False):
-                    if depth >= MAX_DEPTH:
+                    if depth >= (limits.depth if limits else MAX_DEPTH):
                         entries.append(Entry(rel, (), 'Mappedybde overskrider pilotgrense; ikke fulgt'))
                     else:
                         stack.append((path, depth+1))
@@ -143,15 +145,27 @@ def make_plan(ctx, *, cancelled=None, progress=None):
             raise IndexError('Tvetydige dokumentstier i inventaret')
         seen.add(key)
         h.update((_json((entry.relative,entry.signature,entry.blocked))+'\n').encode('utf-8'))
-    binding = _json({'model_id':MODEL,'job_uid':ctx.job_uid,'report_sha256':ctx.report.digest,
+    return tuple(entries), folder, h.hexdigest()
+
+
+def make_plan(ctx, *, limits=None, cancelled=None, progress=None):
+    if limits is not None and not isinstance(limits, Limits):
+        raise IndexError('Ugyldig ressursgrense')
+    root = _source(ctx)
+    entries, folder, inventory_hash = scan_inventory(root, limits=limits, cancelled=cancelled, progress=progress)
+    binding_doc = {'model_id':MODEL,'job_uid':ctx.job_uid,'report_sha256':ctx.report.digest,
                      'report_relative':ctx.report.relative,'xml_sha256':ctx.source_sha256,
-                     'object_index_sha256':ctx.index.digest,'inventory_sha256':h.hexdigest(),
+                     'object_index_sha256':ctx.index.digest,'inventory_sha256':inventory_hash,
                      'source_root':str(root),'document_folder':folder.name,'entries':len(entries),
                      'policy':{'file_bytes':extractor.MAX_FILE_BYTES,'text_chars':extractor.MAX_TEXT,
                                'pdf_pages':extractor.MAX_PDF_PAGES,'timeout':extractor.TIMEOUT_SECONDS,
-                               'worker_rss':extractor.MAX_WORKER_RSS,'suffixes':sorted(extractor.SUPPORTED)}})
+                               'worker_rss':extractor.MAX_WORKER_RSS,'suffixes':sorted(extractor.SUPPORTED)}}
+    if limits is not None:
+        binding_doc['policy'].update(limits.as_dict())
+        binding_doc['policy']['configured_policy'] = 'a54-v1'
+    binding = _json(binding_doc)
     _source(ctx)
-    return Plan(ctx, tuple(entries), binding, sha256(binding.encode('utf-8')).hexdigest())
+    return Plan(ctx, entries, binding, sha256(binding.encode('utf-8')).hexdigest(), limits)
 
 
 def _assert_plan(plan):
@@ -200,13 +214,13 @@ def _lock(folder):
                 fcntl.flock(fp.fileno(), fcntl.LOCK_UN)
 
 
-def _initial(entry):
+def _initial(entry, limits=None):
     if entry.blocked:
         return 'blocked',entry.blocked
     if Path(entry.relative).suffix.casefold() not in extractor.SUPPORTED:
         return 'unsupported','Ikke støttet tekstformat i denne piloten'
-    if entry.size > extractor.MAX_FILE_BYTES:
-        return 'too_large','Overskrider 128 MiB'
+    if entry.size > (limits.file_bytes if limits else extractor.MAX_FILE_BYTES):
+        return 'too_large','Overskrider valgt filstørrelsesgrense'
     return 'pending',''
 
 
@@ -229,7 +243,7 @@ def _create(plan, path, cancelled):
                 _check(cancelled)
                 batch=[]
                 for ident,entry in enumerate(plan.entries[start:start+1000], start+1):
-                    state,detail=_initial(entry)
+                    state,detail=_initial(entry,plan.limits)
                     batch.append((ident,entry.relative,entry.size,_json(entry.signature),state,detail))
                 conn.executemany('INSERT INTO files(id,relative,size,signature,status,detail) VALUES (?,?,?,?,?,?)',batch)
             conn.commit()
@@ -275,7 +289,7 @@ def _validate(conn, plan, *, deep=False, cancelled=None):
             row=cursor.fetchone()
             if (not row or row[:4]!=(ident,entry.relative,entry.size,_json(entry.signature))
                     or row[4] not in TERMINAL|{'pending'} or type(row[6]) is not int or row[6]<0
-                    or (row[4] in TEXT_STATES and (not access._hash(row[5]) or not 0<row[6]<=extractor.MAX_TEXT))):
+                    or (row[4] in TEXT_STATES and (not access._hash(row[5]) or not 0<row[6]<=(plan.limits.text_chars if plan.limits else extractor.MAX_TEXT)))):
                 raise IndexError('Dokumentindeksens oppføringer samsvarer ikke med inventaret')
         if cursor.fetchone() is not None:
             raise IndexError('Uventede oppføringer i dokumentindeks')
@@ -343,20 +357,20 @@ def status(plan, *, cancelled=None, deep=False):
         return _status(plan,path,meta,counts,chars,read)
 
 
-def _check_space(path):
+def _check_space(path, limits=None):
     import shutil
-    if shutil.disk_usage(path).free < MIN_FREE:
-        raise IndexError('For lite ledig diskplass til å fortsette dokumentindekseringen (minst 64 MiB reserve)')
+    if shutil.disk_usage(path).free < (limits.reserve if limits else MIN_FREE):
+        raise IndexError('For lite ledig diskplass til å fortsette dokumentindekseringen (valgt diskreserve)')
 
 
-def _copy_extract(ctx,entry,cancelled,heartbeat):
+def _copy_extract(ctx,entry,cancelled,heartbeat, *, limits=None):
     """One bounded local copy + supervised parser process; no source edits."""
     root=_source(ctx); path=access._file(root,entry.relative)
     if access._signature(path)!=entry.signature:
         raise IndexError('Dokumentinventaret er endret: '+entry.relative)
     with tempfile.TemporaryDirectory(prefix='dwm-doc-text-',dir=access._check_temp_location(ctx)) as tmp:
-        tmp=Path(tmp); _check_space(tmp)
-        if __import__('shutil').disk_usage(tmp).free < entry.size+MIN_FREE:
+        tmp=Path(tmp); _check_space(tmp,limits)
+        if __import__('shutil').disk_usage(tmp).free < entry.size+(limits.reserve if limits else MIN_FREE):
             raise IndexError('For lite midlertidig diskplass til dokumentkopi')
         copied=tmp/('document'+path.suffix.casefold()); result=tmp/'result.json'
         h=sha256(); total=0
@@ -366,7 +380,7 @@ def _copy_extract(ctx,entry,cancelled,heartbeat):
                 chunk=src.read(access.BLOCK)
                 if not chunk: break
                 total+=len(chunk)
-                if total>entry.size or total>extractor.MAX_FILE_BYTES:
+                if total>entry.size or total>(limits.file_bytes if limits else extractor.MAX_FILE_BYTES):
                     raise IndexError('Dokumentstørrelse endret under lesing: '+entry.relative)
                 h.update(chunk); out.write(chunk); heartbeat()
         if total!=entry.size or access._signature(access._file(root,entry.relative))!=entry.signature:
@@ -376,6 +390,8 @@ def _copy_extract(ctx,entry,cancelled,heartbeat):
         # Keep pip --user packages on Windows, but ignore PYTHONPATH and
         # run a trusted absolute script from the app, never archive code.
         args=[sys.executable,'-E',str(worker),str(copied),str(result)]
+        if limits is not None:
+            args.append(_json(limits.as_dict()))
         # No shell; silence parser output (may contain archival data). The child
         # writes only a bounded result into this local temporary directory.
         process=subprocess.Popen(args,cwd=tmp,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
@@ -389,11 +405,12 @@ def _copy_extract(ctx,entry,cancelled,heartbeat):
             start=monotonic()
             while process.poll() is None:
                 _check(cancelled); heartbeat()
-                if monotonic()-start>extractor.TIMEOUT_SECONDS:
-                    return 'timeout','',h.hexdigest(),f'Tekstekstraksjon overskred {extractor.TIMEOUT_SECONDS:g} sekunder'
+                timeout = limits.timeout if limits else extractor.TIMEOUT_SECONDS
+                if monotonic()-start>timeout:
+                    return 'timeout','',h.hexdigest(),f'Tekstekstraksjon overskred {timeout:g} sekunder'
                 if child is not None:
                     try:
-                        if child.memory_info().rss>extractor.MAX_WORKER_RSS:
+                        if child.memory_info().rss>(limits.worker_rss if limits else extractor.MAX_WORKER_RSS):
                             return 'error','',h.hexdigest(),'Tekstprosess overskred minnegrensen'
                     except psutil.NoSuchProcess:
                         pass
@@ -405,7 +422,7 @@ def _copy_extract(ctx,entry,cancelled,heartbeat):
                 return 'error','',h.hexdigest(),'Tekstprosess feilet eller ble avsluttet'
             value=json.loads(result.read_text(encoding='utf-8'))
             state,text,detail=value.get('status'),value.get('text'),value.get('detail')
-            if (state not in RESULT_STATES or not isinstance(text,str) or len(text)>extractor.MAX_TEXT
+            if (state not in RESULT_STATES or not isinstance(text,str) or len(text)>(limits.text_chars if limits else extractor.MAX_TEXT)
                     or not isinstance(detail,str) or len(detail)>1200 or bool(text.strip())!=(state in TEXT_STATES)):
                 return 'error','',h.hexdigest(),'Ugyldig resultat fra tekstprosess'
             if access._signature(access._file(root,entry.relative))!=entry.signature:
@@ -428,7 +445,7 @@ def run(plan, *, cancelled=None, progress=None, extract=None):
     _check(cancelled); _assert_plan(plan)
     # Do not turn a missing parser dependency into thousands of file errors.
     import importlib.util
-    suffixes={Path(e.relative).suffix.casefold() for e in plan.entries if _initial(e)[0]=='pending'}
+    suffixes={Path(e.relative).suffix.casefold() for e in plan.entries if _initial(e,plan.limits)[0]=='pending'}
     required={'psutil'} if suffixes else set()
     if '.pdf' in suffixes: required.add('pypdf')
     if '.docx' in suffixes: required.add('lxml')
@@ -443,10 +460,11 @@ def run(plan, *, cancelled=None, progress=None, extract=None):
                       'chars':None,'index_bytes':None,'seconds':None,'current':'','message':message,
                       'relative':plan.relative})
     preparing('Kontrollerer dokumentinventaret før fortsettelse…')
-    if make_plan(plan.context,cancelled=cancelled,progress=preparing).binding!=plan.binding:
+    if make_plan(plan.context,limits=plan.limits,cancelled=cancelled,progress=preparing).binding!=plan.binding:
         raise IndexError('Dokumentinventaret er endret; åpne dokumentindeksering på nytt')
-    path=_path(plan,create=True); _check_space(path.parent)
-    extract=extract or _copy_extract
+    path=_path(plan,create=True); _check_space(path.parent,plan.limits)
+    if extract is None:
+        extract = _copy_extract if plan.limits is None else (lambda ctx,e,c,h: _copy_extract(ctx,e,c,h,limits=plan.limits))
     with _lock(path.parent):
         if not path.exists():
             preparing('Oppretter kontrollpunkt og fulltekstindeks…')
@@ -497,14 +515,14 @@ def run(plan, *, cancelled=None, progress=None, extract=None):
                     _check(cancelled); _assert_plan(plan)
                     row=conn.execute("SELECT id FROM files WHERE status='pending' ORDER BY id LIMIT 1").fetchone()
                     if row is None: break
-                    ident=row[0]; entry=plan.entries[ident-1]; _check_space(path.parent)
+                    ident=row[0]; entry=plan.entries[ident-1]; _check_space(path.parent,plan.limits)
                     with conn:
                         _set(conn,current=entry.relative,updated_at=_utc(),elapsed=elapsed())
                     emit(entry.relative,force=True)
                     file_start=monotonic()
                     state,text,digest,detail=extract(plan.context,entry,cancelled,lambda:emit(entry.relative))
                     _check(cancelled); _assert_plan(plan)
-                    if (state not in TERMINAL or not isinstance(text,str) or len(text)>extractor.MAX_TEXT
+                    if (state not in TERMINAL or not isinstance(text,str) or len(text)>(plan.limits.text_chars if plan.limits else extractor.MAX_TEXT)
                             or not access._hash(digest) or bool(text.strip())!=(state in TEXT_STATES)):
                         raise IndexError('Ugyldig tekstresultat')
                     # Final per-file signature check even for timeout/error.
@@ -520,7 +538,7 @@ def run(plan, *, cancelled=None, progress=None, extract=None):
                 _check(cancelled)
                 # Detect new/removed/changed files before claiming all visited.
                 emit(force=True,message='Kontrollerer avsluttende dokumentinventar…')
-                if make_plan(plan.context,cancelled=cancelled,progress=lambda msg:emit(force=True,message=msg)).binding!=plan.binding:
+                if make_plan(plan.context,limits=plan.limits,cancelled=cancelled,progress=lambda msg:emit(force=True,message=msg)).binding!=plan.binding:
                     raise IndexError('Dokumentinventaret ble endret; gammel revisjon beholdes, åpne på nytt')
                 with conn:
                     _set(conn,state='finished',current='',updated_at=_utc(),elapsed=elapsed(),message='Alle oppføringer behandlet; se dekning og utelatelser')

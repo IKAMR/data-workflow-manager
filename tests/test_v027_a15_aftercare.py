@@ -15,6 +15,7 @@ from app.aftercare_v027_a15 import (
 )
 from app.application_api import DwmApiError
 from noark5_workflow.core.job import Job, JobStatus
+from app.workflow_dependencies_v022_a7 import OPTIONAL_INDEX_IDS, validate_dependencies
 
 HISTORIC = (
     'metadata_inventory', 'validate_xml_schema', 'analyse_arkivstruktur',
@@ -33,7 +34,7 @@ DOWNSTREAM = (
 
 class FakeApi:
     def __init__(self, work: Path):
-        self.job = Job(job_id='JOB-001', name='1525_004',
+        self.job = Job(job_id='JOB-001', name='Syntetisk uttrekk',
                        workflow_ids=list(HISTORIC),
                        status=JobStatus.OK, progress=1.0,
                        next_operation_index=len(HISTORIC))
@@ -137,6 +138,75 @@ class A15AftercareTests(unittest.TestCase):
         self.assertEqual(plan.downstream, DOWNSTREAM)
         self.assertEqual(plan.not_configured, ())
         self.assertEqual(plan.deferred, ())
+
+    def test_optional_indices_do_not_extend_completed_evidence_repair(self):
+        # Explicitly selected in a new workflow, and already completed.
+        job = self.api.job
+        job.workflow_ids.extend(OPTIONAL_INDEX_IDS)
+        job.next_operation_index = len(job.workflow_ids)
+        workflow = tuple(job.workflow_ids)
+        plan = aftercare_plan(job, SIEGFRIED)
+        self.assertEqual(plan.downstream, DOWNSTREAM)
+        self.assertEqual((plan.not_configured, plan.deferred), ((), ()))
+        self.assertTrue(execute_aftercare(self.api, 'JOB-001', SIEGFRIED))
+        self.assertFalse(set(self.api.calls) & set(OPTIONAL_INDEX_IDS))
+        state = read_aftercare(job)
+        self.assertEqual(state['status'], 'current')
+        self.assertEqual(state['done'], list(DOWNSTREAM))
+        self.assertEqual(tuple(job.workflow_ids), workflow)
+        self.assertEqual((job.status, job.progress, job.next_operation_index),
+                         (JobStatus.OK, 1.0, len(workflow)))
+
+    def test_unexecuted_optional_indices_are_not_deferred_evidence(self):
+        job = self.api.job
+        for selected in (OPTIONAL_INDEX_IDS[:1], OPTIONAL_INDEX_IDS[1:], OPTIONAL_INDEX_IDS):
+            with self.subTest(selected=selected):
+                job.workflow_ids = [*HISTORIC, *selected]
+                job.next_operation_index = len(HISTORIC)
+                plan = aftercare_plan(job, SIEGFRIED)
+                self.assertEqual(plan.downstream, DOWNSTREAM)
+                self.assertEqual((plan.not_configured, plan.deferred), ((), ()))
+                self.assertEqual(tuple(job.workflow_ids), (*HISTORIC, *selected))
+        # Mandatory repair work must still be reported as missing.
+        job.workflow_ids = list(HISTORIC[:-1])
+        job.next_operation_index = len(job.workflow_ids)
+        plan = aftercare_plan(job, SIEGFRIED)
+        self.assertEqual(plan.not_configured, (DOWNSTREAM[-1],))
+        self.assertEqual(plan.downstream, DOWNSTREAM[:-1])
+
+    def test_index_dependencies_remain_in_normal_workflow(self):
+        a270, a280 = OPTIONAL_INDEX_IDS
+        for selected in ((a270,), (a280,), (a270, a280)):
+            with self.subTest(selected=selected):
+                self.assertFalse(validate_dependencies((*HISTORIC, *selected)))
+        self.assertTrue(validate_dependencies((*HISTORIC[:-1], a270)))
+        self.assertTrue(validate_dependencies((*HISTORIC[:-1], a280)))
+        self.assertTrue(validate_dependencies((*HISTORIC, a280, a270)))
+        self.assertEqual(affected_operations(a270), ())
+
+    def test_resume_prefix_a54_separates_optional_index_work(self):
+        # Simulate a pre-fix a54 checkpoint with a completed A250, failed A260,
+        # a configured optional index pending, and the other not configured.
+        a270, a280 = OPTIONAL_INDEX_IDS
+        self.api.job.workflow_ids.append(a270)
+        self.api.job.next_operation_index = len(self.api.job.workflow_ids)
+        self.api.fail_operation = DOWNSTREAM[-1]
+        self.assertFalse(execute_aftercare(self.api, 'JOB-001', SIEGFRIED))
+        old = read_aftercare(self.api.job)
+        old['pending'].append(a270)
+        old['not_configured'].append(a280)
+        self.api.job.set_operation_params(STATE_KEY, old)
+        self.api.fail_operation = None
+        self.api.calls.clear()
+        self.assertTrue(execute_aftercare(self.api, 'JOB-001', SIEGFRIED, resume=True))
+        self.assertEqual(self.a14_calls, [SIEGFRIED])
+        self.assertFalse(set(self.api.calls) & set(OPTIONAL_INDEX_IDS))
+        self.assertEqual([x for x in self.api.calls if x in DOWNSTREAM], [DOWNSTREAM[-1]])
+        state = read_aftercare(self.api.job)
+        self.assertEqual(state['status'], 'current')
+        self.assertEqual(state['pending'], [])
+        self.assertEqual(state['not_configured'], [])
+        self.assertEqual(state['done'], list(DOWNSTREAM))
 
     def test_unexecuted_downstream_is_not_falsely_marked_completed(self):
         self.api.job.next_operation_index = 7

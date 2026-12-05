@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import re
 from typing import Mapping, Iterable
 
-from app.workflow_dependencies_v022_a7 import ensure_a7_processing, validate_dependencies
+from app.workflow_dependencies_v022_a7 import OPTIONAL_INDEX_IDS, ensure_a7_processing, validate_dependencies
 
 DEFAULT_PROFILE_ID = 'dwm_standard'
 ARKADE_NOARK = 'arkade5_noark5_test'
@@ -101,7 +101,7 @@ def _validate_custom(item: object) -> RunProfile:
     operations = tuple(ids)
     if len(set(operations)) != len(operations):
         raise ValueError('Dupliserte deljobber.')
-    allowed = set(BASE_IDS + ADVANCED_IDS + ARKADE_IDS +
+    allowed = set(BASE_IDS + ADVANCED_IDS + ARKADE_IDS + OPTIONAL_INDEX_IDS +
                   ('import_arkade5_reports', 'build_noark5_canonical_evidence',
                    'analyze_noark5_external_evidence', 'audit_noark5_evidence',
                    'compose_noark5_views', 'build_noark5_depot_report',
@@ -114,7 +114,7 @@ def _validate_custom(item: object) -> RunProfile:
     # Newly saved Noark-5 profiles containing a XPath master must always
     # contain the full postprocessing chain.
     if 'run_noark5_xpath_tests_2026' in operations and _compose(
-            [op for op in operations if op in BASE_IDS + ADVANCED_IDS + ARKADE_IDS]
+            [op for op in operations if op in BASE_IDS + ADVANCED_IDS + ARKADE_IDS + OPTIONAL_INDEX_IDS]
             ) != operations:
         raise ValueError('Profilen mangler eller feilplasserer obligatorisk etterbehandling.')
     return RunProfile(profile_id, name.strip(), operations,

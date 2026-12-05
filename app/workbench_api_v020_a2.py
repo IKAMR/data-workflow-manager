@@ -83,12 +83,19 @@ class DwmWorkbenchAPI(_PreviousWorkbenchAPI):
         """
         from app.run_profiles_v022_a9 import staged_profile_settings_valid
 
+        from app.index_policy_v027_a54 import KEY, DEFAULT, from_settings
+        index_policy = {}
+        if KEY in changes:
+            try:
+                index_policy[KEY] = (from_settings({KEY:changes[KEY]}) or DEFAULT).as_dict()
+            except ValueError as exc:
+                raise DwmApiError(str(exc)) from exc
         profile_keys = {'noark5_default_run_profile', 'noark5_custom_run_profiles'}
         profiles = {key: value for key, value in changes.items()
                     if key in profile_keys}
         ui_changes = {key: value for key, value in changes.items()
                       if key in UI_SETUP_KEYS}
-        if not ui_changes and not profiles:
+        if not ui_changes and not profiles and not index_policy:
             return super().save_setup(changes)
         try:
             validated_ui = validate_ui_preferences(ui_changes) if ui_changes else {}
@@ -97,10 +104,10 @@ class DwmWorkbenchAPI(_PreviousWorkbenchAPI):
         except ValueError as exc:
             raise DwmApiError(str(exc)) from exc
         ordinary = {key: value for key, value in changes.items()
-                    if key not in UI_SETUP_KEYS and key not in profile_keys}
+                    if key not in UI_SETUP_KEYS and key not in profile_keys and key != KEY}
         if ordinary:
             super().save_setup(ordinary)
-        update = {**validated_ui, **profiles}
+        update = {**validated_ui, **profiles, **index_policy}
         with self._guard:
             self._assert_idle()
             saved = save_config(update)

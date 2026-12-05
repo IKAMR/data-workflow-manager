@@ -131,7 +131,7 @@ def extract(path):
     if suffix not in SUPPORTED:
         return 'unsupported', '', 'Filtype ikke støttet av denne tekstindeksen'
     if path.stat().st_size > MAX_FILE_BYTES:
-        return 'too_large', '', 'Fil overskrider 128 MiB'
+        return 'too_large', '', 'Fil overskrider valgt filstørrelsesgrense'
     out = TextLimit()
     if suffix == '.pdf':
         return _pdf(path, out)
@@ -142,11 +142,27 @@ def extract(path):
     return out.result()
 
 
+def _worker_policy(raw):
+    global MAX_FILE_BYTES, MAX_TEXT, MAX_PDF_PAGES, MAX_XML_BYTES
+    policy = json.loads(raw)
+    bounds = {'file_bytes': (1024*1024,128*1024*1024), 'text_chars': (1000,2_000_000),
+              'pdf_pages': (1,2000), 'xml_bytes': (1024*1024,48*1024*1024),
+              'timeout': (1,600), 'worker_rss': (128*1024*1024,768*1024*1024),
+              'entries': (100,500_000), 'depth': (1,64), 'reserve': (64*1024*1024,16384*1024*1024)}
+    if not isinstance(policy,dict) or set(policy)!=set(bounds) or any(
+            type(policy[k]) is not int or not low<=policy[k]<=high for k,(low,high) in bounds.items()):
+        raise ValueError('Ugyldig tekstprosess-policy')
+    MAX_FILE_BYTES=policy['file_bytes']; MAX_TEXT=policy['text_chars']
+    MAX_PDF_PAGES=policy['pdf_pages']; MAX_XML_BYTES=policy['xml_bytes']
+
+
 def main():
     # Only parent-generated copy/output names are supplied by the supervisor.
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3,4):
         return 2
     try:
+        if len(sys.argv)==4:
+            _worker_policy(sys.argv[3])
         try:
             status, text, detail = extract(Path(sys.argv[1]))
         except Exception as exc:

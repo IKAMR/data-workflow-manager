@@ -10,7 +10,10 @@ class OperationCategoryTests(unittest.TestCase):
         self.assertEqual(registry.get("analyse_arkivstruktur").definition.category, "Metadata")
         self.assertEqual(registry.get("dias_package").definition.category, "SIP/AIC-Pakking")
         metadata_ids = {op.definition.operation_id for op in registry.by_category("Metadata")}
-        self.assertEqual(metadata_ids, {"metadata_inventory", "analyse_arkivstruktur"})
+        self.assertEqual(metadata_ids, {
+            "metadata_inventory", "analyse_arkivstruktur",
+            "prepare_noark5_metadata_index", "prepare_noark5_document_index",
+        })
         packing_ids = {op.definition.operation_id for op in registry.by_category("SIP/AIC-Pakking")}
         self.assertEqual(packing_ids, {"dias_package"})
 

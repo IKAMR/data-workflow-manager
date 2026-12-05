@@ -303,3 +303,59 @@ GUI-konsolidering flyttes til a54, foreløpig release-kandidat til a55.
 Utviklingsplanen utvides med felles søk, ressursforhåndskontroll og
 kjøreprofilintegrasjon som beskrevet over; del opp ved behov fremfor å
 lukke uprøvde krav.
+
+## A54: implementasjon av felles søk og valgfri arbeidsflyt
+
+`app/insight_search_v027_a54.py` bruker eksisterende A37/A52/A53-grunnlag
+uten fysisk sammenslåing av databaser. Treff grupperes per kilde og enhet
+(objekt, XML-felt, fysisk fil). Dokumenttreff kobles via eksakt lagret relativ
+referanse til verifisert dokumentrot og faktiske forfedre, aldri ved lik tittel.
+Flere referanser vises separat; originalfilåpning går via eksisterende
+bytekontroll og verifisert midlertidig kopi. Ingen fulltekst i bevart lesemodus.
+Rot-XML-treff får ikke konstruert arkivdel-/saks-/journalidentitet.
+
+`app/index_preflight_v027_a54.py` kartlegger XML-filer, dokumentinventar,
+filendelser, størrelser, gjeldende kontrollpunkt, Work- og tempplass. Anslag
+uten tidligere måling er brede, deklarerte planleggingsantakelser, ikke
+kapasitetsgarantier. Ved tilstrekkelig grunnlag i samme indeksrevisjon brukes
+faktisk tid og indeksstørrelse med et bredt intervall for gjenstående arbeid.
+Ekstra Work-plass inkluderer anslag for transaksjonsbehov; største dokument
+og resultatbuffer inngår i tempanslaget. Ledig plass og reserve kontrolleres,
+og godkjent inventar kontrolleres igjen før flerjobbstart. Ingen OCR eller
+lesing av dokumenttekst i forhåndskontroll. Målinger mellom ulike uttrekk er
+ikke automatisk kalibrert. Bevar lokale målinger utenfor repoet.
+
+`app/index_batch_v027_a54.py` klargjør valgte jobber sekvensielt med separate
+metadata-/dokumentvalg. Dokumentkontrollpunktet beholdes ved stopp. Ny
+klargjøring gjenbruker tidligere ferdig arbeid der grunnlaget samsvarer;
+rot-XML-indeksen publiseres bare komplett, ikke som filvis kontrollpunkt.
+Historisk kontrollstatus og jobblister endres ikke av dette etterarbeidet.
+
+A270 `prepare_noark5_metadata_index` og A280
+`prepare_noark5_document_index` er registrert i Noark 5-profilen og
+operasjonskatalogen. Begge er valgfrie etter A250/A260; A280 krever ikke
+A270. Egendefinerte profiler har separate valg. Innebygde profiler beholdes
+uendret. Operasjonene binder eksakt A250-rapport via A260s utkast og
+SHA-bundne eksportmanifest, og avviser fremmed Work-/Source-identitet.
+Standard executor-kontrakt for resultat, status og PREMIS benyttes i koden;
+full kjøring via den faktiske runneren og begge modi er en åpen akseptanseport.
+
+**Avgrensning av evidensetterbehandling (a54-fix1):** A270/A280 inngår i den
+ordinære arbeidsflytens avhengighetsrekkefølge, men ikke i den automatiske
+A210–A260-reparasjonskjeden etter en separat teknisk kontroll. Dette gjelder
+også når indeksoperasjonene inngikk i en tidligere fullført arbeidsflyt.
+Ikke valgte indekser er ikke manglende obligatorisk etterbehandling. Et nytt
+rapportgrunnlag må fortsatt samsvare med den kilde- og rapportbundne
+indeksrevisjonen; tidligere indekser gjenbrukes ikke som gjeldende uten
+samsvar. Ny indeksklargjøring krever eksplisitt start. Ved eksplisitt
+fortsettelse av et eldre a54-etterbehandlingskontrollpunkt fjernes valgfrie
+indeksoperasjoner fra ventende/utsatt/ikke-konfigurert reparasjonsliste;
+fullførte deljobber og tidligere historikk beholdes. Ingen automatisk
+migrering ved åpning av jobblisten.
+
+`app/index_policy_v027_a54.py` validerer fil-/side-/tekst-/XML-/tids-/RAM-
+grenser, inventar, dybde og diskreserve. Setup kan justere innenfor angitte
+sikkerhetsgrenser; parserens maksimale fil-, XML- og tekstgrenser økes ikke.
+Uendret default beholder a53-indeksidentitet; annen policy skaper ny indeks
+og lar tidligere revisjon ligge. Ingen automatisk gjenforsøk av terminale
+utelatelser. Se GUI-029–034 og konsolidert backlog for praktisk akseptanse.

@@ -497,3 +497,26 @@ med neste NAV-ID eller som et konkret GUI-ToDo-punkt som viser tilbake
 hit. Hovedmålet er sikker, kontekstriktig neddrilling med minst mulig
 unødvendig navigasjon, ikke et krav om å gjøre alle GUI-elementer
 dobbeltklikkbare.
+
+## A54: gjennomgang av dokumenterte NAV-krav
+
+Alle de 54 eksisterende kravradene beholdes. Gjennomgangen nedenfor gjelder
+kravgrunnlaget og endringene i a54, ikke verifisering av alle aktive Qt-signaler
+eller praktisk akseptanse. Ingen NAV-krav lukkes på denne bakgrunnen.
+
+| NAV-gruppe | Endring / fortsatt arbeid |
+| --- | --- |
+| 01–08 | Felles indeksstatus-/etterarbeidsdialog, valgfrie profiloperasjoner. Full runner-, logg-, Kjøredetaljer- og hovedstatusparitet gjenstår. |
+| 09–18 | Eksisterende jobboppdagelse, filvisning, analyse og nivåinnganger beholdt. Retest og øvrig detaljparitet gjenstår. |
+| 19–21 | Felles søkefane og egen Arkivstruktur-fane, eksakt hierarkinavigasjon, XML-kildefil/linje. Sikkert koblet rot-XML-kontekst og felles omfangsfiltre er åpne. |
+| 22–24 | Eksakte dokumentreferanser og verifisert åpning fra treff, valg ved flere referanser. Full PUID-/avstemmingsparitet må testes. |
+| 25–29 | Historikk, samlingsvurderinger, DAKM og sammenligning beholdes; ingen ny implementasjon av disse NAV-kravene. |
+| 30–40 | Klassiske Resultatvisninger og kontroll-/evidensdetaljer beholdes. Full integrasjonsgjennomgang åpen. |
+| 41–49 | KS, rapportering og bevaring beholdes. Ingen ny godkjennings- eller distribusjonsfunksjon; full praktisk gjennomgang åpen. |
+| 50–54 | Ressursgrenser i Setup, valgfrie A270/A280 i profil og Kilde og integritet i Innsyn. Øvrige verktøy-/lagrings-/logg- og geometriinnganger må verifiseres. |
+
+Praktisk a54-test skal inkludere Enter i søk, flere kilder, manglende og
+stoppet indeks, valg av treffgruppe, flertydig dokumentreferanse, direkte
+åpning, tilbake til tidligere søketreff, splitterlagring og kontroll av at
+Source og historiske Work-resultater ikke blir endret. Oppdater status per
+NAV-ID først etter faktisk verifisering av aktiv GUI-rute.

@@ -45,6 +45,8 @@ class JobSelection:
     job_id: str = ''
     job_uid: str = ''
     name: str = ''
+    report_relative: str = ''
+    report_sha256: str = ''
 
 
 @dataclass(frozen=True)
@@ -97,7 +99,14 @@ def snapshot_for_job(selection, cancelled=None):
     aliases = job.get('job_list_aliases') or []
     if (not job_id or (job_id != saved_id and (not isinstance(aliases, list) or job_id not in aliases))):
         raise access.AccessError('Valgt JOB-ID er ikke registrert for denne Work-jobben')
-    report = find_report(work, job_id, uid)
+    # Optional exact binding from a registered runner operation. Ordinary
+    # interactive Analyse keeps its existing current-report selection policy.
+    if selection.report_relative:
+        if not access.REPORT_PATTERN.fullmatch(selection.report_relative):
+            raise access.AccessError('Ugyldig eksplisitt depotrapportreferanse')
+        report = access._file(work, selection.report_relative)
+    else:
+        report = find_report(work, job_id, uid)
     if report is None:
         raise access.AccessError('Ingen ferdig depotrapport for valgt jobb. Kjør ordinær Noark-kontroll med etterarbeid først.')
     rel = access.relative_selection(work, Path(report).absolute())
@@ -105,6 +114,8 @@ def snapshot_for_job(selection, cancelled=None):
         raise access.AccessError('Ugyldig depotrapportsti')
     model, report_stamp = access._read_json(work, rel, 32_000_000, cancelled)
     artifact, artifact_stamp = access._read_json(work, str(Path(rel).with_name('artifact_manifest.json').as_posix()), 128_000, cancelled)
+    if selection.report_sha256 and report_stamp.digest != selection.report_sha256:
+        raise access.AccessError('Eksakt valgt depotrapport har endret bytes')
     if model.get('report_type') != 'noark5_depot_validation' or artifact.get('job_uid') != uid or artifact.get('job_id') != job_id:
         raise access.AccessError('Depotrapporten tilhører ikke valgt jobb')
     stamp.checked(work); report_stamp.checked(work); artifact_stamp.checked(work)

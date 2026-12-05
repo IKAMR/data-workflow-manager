@@ -35,10 +35,10 @@ py tools\delta_preflight.py --base HEAD
 Dette:
 
 - finner endrede og nye filer i working tree
-- finner berørte eksisterende tester
-- blokkerer foreldede forventninger om aktiv runtime
-- blokkerer kjente eksakte strengkontrakter som ikke lenger finnes i endret fil
-- kjører berørte tester
+- finner berørte eksisterende tester og inkluderer nye og endrede testfiler
+- identifiserer aktiv historisk GUI-runtime og blokkerer påviselig manglende runtime-kontrakter
+- blokkerer kjente eksakte strengkontrakter som ikke lenger finnes i den konkrete endrede kildefilen testen leser
+- kjører berørte tester med samme moduloppsett som vanlig test-discovery
 
 For full kontroll:
 
@@ -51,6 +51,10 @@ Kun statisk skann:
 ```text
 py tools\delta_preflight.py --base HEAD --scan-only
 ```
+
+Statisk skann skal ikke rapporteres som gjennomførte tester. `--full` kjører
+full testsuite etter berørte tester; `test.bat` er fortsatt hovedinngangen for
+brukerens Windows-regresjonstest.
 
 ## Leveransekrav for AI
 
@@ -74,8 +78,13 @@ Ved overgang fra for eksempel `persistent_app_a33` til `persistent_app_a34` er d
 ikke nok å legge til en ny test som forventer `a34`. Alle eldre tester som inneholder
 forventninger til aktiv `run_gui` må gjennomgås samtidig.
 
-Historiske runtime-importer med alias kan beholdes for kjedekontrakt. Det er den
-u-aliasede aktive `run_gui`-forventningen som må samsvare med `main.py`.
+Historiske runtime-importer med eller uten alias kan være tilsiktede kompatibilitets-
+kontrakter. Det er den siste reelle top-level-importen som binder `run_gui` uten
+annet alias, som identifiseres som aktiv i den historiske `main.py`-kjeden. En test
+som bare krever at en eldre importstreng fortsatt finnes i filen, krever ikke at
+importen er den aktive. Fjernes en slik påkrevd streng, skal det fortsatt være
+blokkerende. Tester som verifiserer rekkefølge eller faktisk aktiv runtime må
+kontrolleres ved testkjøring; disse skal ikke omtolkes eller slettes.
 
 ## Særlig GUI-kode
 
@@ -85,5 +94,12 @@ streng, skal enten:
 
 - koden bevare den kompatible formen når det ikke koster noe, eller
 - testen endres til en semantisk kontrakt i samme delta.
+
+Den statiske analysen følger påviselige filsti- og tekstbindinger per testmetode,
+inkludert direkte `read_text()` og enkle tekstlesinger via `open()`. En forventet
+GUI-streng skal ikke sammenlignes med `version.py` bare fordi samme testmodul
+leser begge filer. Dynamiske filvalg, transformert tekst og betingede kontrakter
+kan ikke alltid avgjøres statisk; de må kontrolleres gjennom berørte tester og
+full regresjonstest. En usikker statisk kobling er ikke i seg selv en `[BLOCK]`.
 
 Brukeren skal ikke måtte oppdage samme type testbrudd etter hver leveranse.
