@@ -86,9 +86,14 @@ def open_job(parent, selection):
         approved=approve_one(parent,selection,metadata=True)
         if approved is None: return
         selection=approved.selection
-        result=_run(parent,'Klargjør innsyn som etterarbeid',lambda c,p: prep.prepare_job(selection,build=True,metadata=True,cancelled=c,progress=p))
+        from app.index_execution_v027_a55 import A270,run_afterwork
+        from settings import load_config
+        outcome=_run(parent,'Klargjør innsyn som etterarbeid',lambda c,p:run_afterwork(approved,A270,settings=load_config(),cancelled=c,progress=p))
+        if outcome is None: return
+        if not outcome.ok: QMessageBox.warning(parent,'Metadataindekser',outcome.message); return
+        result=_run(parent,'Åpne klargjort innsyn',lambda c,p:prep.prepare_job(selection,cancelled=c,progress=p))
         if result is None or result.context is None: return
-        QMessageBox.information(parent,'Metadataindekser',_metric_text(result.object_metrics,result.metadata_metrics))
+        QMessageBox.information(parent,'Metadataindekser',_metric_text(outcome.data.get('object_metrics'),outcome.data.get('metadata_metrics')))
     elif result.context.source is None:
         QMessageBox.information(parent,'Lagret innsyn',result.message+'\nViser lagret indeks uten dokumenttilgang.')
     AccessDialog(result.context,parent,live_selection=selection).exec()
@@ -334,7 +339,20 @@ def build_metadata_search(parent,ctx,live_selection):
     approved=approve_one(parent,live_selection,metadata=True)
     if approved is None: return
     live_selection=approved.selection
-    result=_run(parent,'Klargjør rot-XML-indeks',lambda c,p:prep.prepare_current_metadata(live_selection,ctx,cancelled=c,progress=p))
+    if (live_selection.report_relative!=ctx.report.relative or live_selection.report_sha256!=ctx.report.digest
+            or live_selection.job_uid!=ctx.job_uid or ctx.source is None):
+        QMessageBox.warning(parent,'Metadataindekser','Gjeldende rapport eller Source er endret. Åpne Innsyn på nytt.'); return
+    def prepare_logged(c,p):
+        from app.index_execution_v027_a55 import A270,run_afterwork
+        from settings import load_config
+        attached,notice=prep.bind_registered_source(ctx,cancelled=c,progress=p)
+        if notice or attached.source_root!=ctx.source_root:
+            raise access.AccessError('Klargjør bare fra jobbens registrerte Source')
+        result=run_afterwork(approved,A270,settings=load_config(),cancelled=c,progress=p)
+        if not result.ok: raise access.AccessError(result.message)
+        metrics=result.data['metadata_metrics']
+        return prep.open_metadata(attached,metrics['relative'][:-7]+'.json',c),metrics
+    result=_run(parent,'Klargjør rot-XML-indeks',prepare_logged)
     if result is None: return
     index,metrics=result
     QMessageBox.information(parent,'Klargjort metadataindeks',_metric_text(None,metrics))

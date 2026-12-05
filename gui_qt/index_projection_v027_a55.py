@@ -1,0 +1,73 @@
+"""Last checked index status on existing Basic and Advanced job surfaces.
+
+No filesystem access on refresh/timer; cached observations are scoped to the
+persistent job UID and Work path and are never claims of live coverage.
+"""
+from app.index_status_v027_a55 import identity
+from app.index_execution_v027_a55 import A270,A280
+
+
+def remember(window,view,operation,observation):
+    if not hasattr(window,'_a55_index_cache'): window._a55_index_cache={}
+    key=identity(view)
+    if all(key): window._a55_index_cache[key,operation]=observation
+    refresh(window)
+
+
+def refresh(window):
+    if not getattr(window,'_a55_index_installed',False): return
+    from PySide6.QtCore import Qt
+    from .navigation_v027_a45 import selected
+    try: views={v.job_id:v for v in window.api.workspace().jobs}
+    except (AttributeError,RuntimeError,ValueError): return
+    cache=window._a55_index_cache
+    keys={identity(v) for v in views.values()}
+    for key in tuple(cache):
+        if key[0] not in keys: del cache[key]
+    def text(view,op):
+        if not view: return 'Ikke undersøkt',''
+        if str(getattr(view,'status','')).startswith('Frakoblet') or view.job_id in getattr(window.api,'_unavailable_work_ids',()): return 'Work frakoblet',''
+        obs=cache.get((identity(view),op))
+        if not obs: return 'Ikke undersøkt','Åpne Indeksstatus og klargjøring for kontroll.'
+        return obs.label,'Sist kontrollert: '+obs.checked_at+'\n'+obs.detail
+    tree=getattr(window,'jobs_tree',None)
+    if tree is not None:
+        for i in range(tree.topLevelItemCount()):
+            item=tree.topLevelItem(i); view=views.get(item.data(0,Qt.ItemDataRole.UserRole))
+            for col,op in zip(window._a55_columns,(A270,A280)):
+                label,tip=text(view,op)
+                if item.text(col)!=label: item.setText(col,label)
+                if item.toolTip(col)!=tip: item.setToolTip(col,tip)
+    label=getattr(window,'_a55_basic_label',None)
+    if label is not None:
+        view=views.get(selected(window))
+        label.setVisible(view is not None)
+        if view:
+            m,mt=text(view,A270); d,dt=text(view,A280)
+            content='Indekser – sist undersøkt: A270 '+m+' | A280 '+d
+            if label.text()!=content: label.setText(content)
+            label.setToolTip(mt+'\n'+dt)
+
+
+def install(window):
+    if getattr(window,'_a55_index_installed',False): return
+    tree=getattr(window,'jobs_tree',None)
+    if tree is None: return
+    from PySide6.QtWidgets import QLabel,QPushButton,QHBoxLayout,QHeaderView
+    from PySide6.QtCore import Qt
+    from .insight_preparation_v027_a52 import open_prepare
+    window._a55_index_cache={}
+    first=tree.columnCount(); tree.setColumnCount(first+2)
+    window._a55_columns=(first,first+1)
+    for col,title in zip(window._a55_columns,('A270 sist kontrollert','A280 sist kontrollert')):
+        tree.headerItem().setText(col,title)
+        tree.header().setSectionResizeMode(col,QHeaderView.ResizeMode.Interactive)
+        tree.setColumnWidth(col,175)
+    page=getattr(window,'_a2_overview_page',None)
+    if page is not None and page.layout() is not None:
+        row=QHBoxLayout(); label=QLabel(page); label.setWordWrap(True); label.setTextFormat(Qt.TextFormat.PlainText)
+        button=QPushButton('Indeksstatus og klargjøring…',page); button.clicked.connect(lambda:open_prepare(window))
+        row.addWidget(label,1); row.addWidget(button); page.layout().insertLayout(1,row)
+        window._a55_basic_label=label
+    window._a55_index_installed=True
+    refresh(window)

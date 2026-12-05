@@ -65,11 +65,20 @@ def status_text(s):
 
 class IndexWorker(QThread):
     advanced=Signal(object)
-    def __init__(self,plan,parent):
+    def __init__(self,plan,parent,approved=None,runtime=None):
         super().__init__(parent); self.plan=plan; self.value=None; self.error=''
+        self.approved=approved; self.runtime=runtime
     def run(self):
         try:
-            self.value=data.run(self.plan,cancelled=self.isInterruptionRequested,progress=self.advanced.emit)
+            if self.approved is None:
+                # Legacy low-level dialog constructor (no registered Work selection).
+                self.value=data.run(self.plan,cancelled=self.isInterruptionRequested,progress=self.advanced.emit)
+            else:
+                from app.index_execution_v027_a55 import A280,run_afterwork
+                result=run_afterwork(self.approved,A280,settings=self.runtime,cancelled=self.isInterruptionRequested,
+                    document_progress=self.advanced.emit)
+                if not result.ok and not self.isInterruptionRequested(): raise ValueError(result.message)
+                self.value=data.status(self.plan,deep=True)
         except data.Paused:
             # Cancellation during initial inventory preparation can precede the
             # first checkpoint. The GUI rereads actual durable status.
@@ -79,8 +88,8 @@ class IndexWorker(QThread):
 
 
 class DocumentIndexDialog(QDialog):
-    def __init__(self,plan,status,parent=None):
-        super().__init__(parent); self.plan=plan; self.state=status; self.worker=None; self.close_after=False
+    def __init__(self,plan,status,parent=None,live_selection=None):
+        super().__init__(parent); self.live_selection=live_selection; self.plan=plan; self.state=status; self.worker=None; self.close_after=False
         self.setWindowTitle('Dokumentindeksering – '+plan.context.job_id+' – '+plan.context.job_name)
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True); self.setSizeGripEnabled(True)
         self.resize(1000,690); self.setMinimumSize(630,420)
@@ -174,8 +183,19 @@ class DocumentIndexDialog(QDialog):
             'Indeksen er for internt autorisert innsyn og kan inneholde skjermede opplysninger.',
             QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)
         if answer!=QMessageBox.StandardButton.Yes: return
+        approved=None; runtime=None
+        if self.live_selection is not None:
+            from app.index_preflight_v027_a54 import inspect
+            from settings import load_config
+            approved=_run(self,'Kontroller godkjent dokumentinventar',lambda c,p:inspect(self.live_selection,
+                metadata=False,documents=True,limits=self.plan.limits,cancelled=c,progress=p))
+            if approved is None: return
+            if (approved.blocked or approved.entries!=self.plan.entries
+                    or (approved.document_status or {}).get('relative')!=self.plan.relative):
+                QMessageBox.warning(self,'Dokumentindeksering','Inventar eller kapasitet endret. Åpne på nytt. '+ ' / '.join(approved.blocked)); return
+            runtime=load_config()
         self._invalidate()
-        self.worker=IndexWorker(self.plan,self); self.worker.advanced.connect(self._advanced)
+        self.worker=IndexWorker(self.plan,self,approved,runtime); self.worker.advanced.connect(self._advanced)
         self.worker.finished.connect(self._finished); self._buttons()
         self.summary.setText('Klargjør / verifiserer lagret kontrollpunkt…'); self.worker.start()
 
@@ -333,7 +353,10 @@ def open_context(parent,ctx,live_selection):
         plan=data.make_plan(attached,limits=current(),cancelled=c,progress=p)
         return plan,data.status(plan,cancelled=c,deep=True)
     result=_run(parent,'Kartlegg dokumentinventar og kontrollpunkt',load)
-    if result is not None: DocumentIndexDialog(*result,parent=parent).exec()
+    if result is not None:
+        selection=prep.JobSelection(attached.work,attached.job_id,attached.job_uid,attached.job_name,
+                                    attached.report.relative,attached.report.digest)
+        DocumentIndexDialog(*result,parent=parent,live_selection=selection).exec()
 
 
 def open_selection(parent,selection):

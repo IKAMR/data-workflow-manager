@@ -1,5 +1,6 @@
 """Sequential opt-in index afterwork. No job plan, controls or status mutation."""
 from dataclasses import dataclass
+import sqlite3
 from app import index_preflight_v027_a54 as resources
 from app import insight_preparation_v027_a52 as prep
 from app import document_index_v027_a53 as docs
@@ -70,9 +71,43 @@ def run_batch(approved, *, cancelled=None, progress=None, on_status=None):
             if progress: progress(jid+' · indeksklargjøring')
             message=execute(request,p,cancelled=cancelled,progress=progress,
                             on_status=(lambda s:on_status(jid,s)) if on_status else None)
-        except (OSError,ValueError,RuntimeError) as exc:
+        except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
             message='Stoppet / sperret: '+str(exc)
         result.append((jid,message))
         if on_status: on_status(jid,message)
         if cancelled and cancelled(): break
     return tuple(result)
+
+
+def run_logged_batch(approved, *, settings=None, cancelled=None, progress=None, on_status=None):
+    """Explicit afterwork through ordinary executor, separate A270/A280 records.
+
+    Do not invoke a subsequent scope for a job after its selected scope fails;
+    other selected jobs remain independent. Cancellation stops the queue.
+    """
+    from app.index_execution_v027_a55 import A270,A280,run_afterwork
+    from app.index_status_v027_a55 import Observation,now,describe
+    from types import SimpleNamespace
+    results=[]
+    for request,p in approved:
+        if cancelled and cancelled(): break
+        jid=p.selection.job_id
+        for operation,selected in ((A270,request.metadata),(A280,request.documents)):
+            if not selected: continue
+            if cancelled and cancelled(): break
+            def notify(label,detail=''):
+                if on_status: on_status(jid,operation,Observation(label,detail,now()))
+            notify('Pågår')
+            try:
+                result=run_afterwork(p,operation,settings=settings,cancelled=cancelled,
+                    progress=(lambda message:progress(jid+' · '+message)) if progress else None)
+                if result.ok and operation==A280:
+                    label=describe(SimpleNamespace(document_status=result.data),A280)
+                elif result.ok: label='Klargjort' + (' · gjenbrukt' if result.data.get('reused') else '')
+                else: label='Stoppet / ikke fullført'
+                notify(label,result.message)
+                results.append((jid,operation,result.ok))
+                if not result.ok: break
+            except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
+                notify('Stoppet / sperret',str(exc)); results.append((jid,operation,False)); break
+    return tuple(results)

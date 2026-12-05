@@ -8,6 +8,7 @@ an mtime or a coincidentally newest report in Work.
 from __future__ import annotations
 
 from pathlib import Path
+import sqlite3
 from time import monotonic
 
 from noark5_workflow.core.operation import BaseOperation, ExecutionTarget, OperationDefinition
@@ -64,10 +65,26 @@ def _selection(ctx):
 class _IndexOperation(BaseOperation):
     raw_result_record = True
     premis_record = True
-    premis_event_type = 'Derivation'
+    premis_event_type = 'Creation'
     premis_event_label = 'Søkeindeks i Work'
     # Use normal workflow cursor, not an additional mandatory checkpoint.
     allow_checkpoint = False
+
+    def __init__(self, approved=None, document_progress=None):
+        # Only the explicitly confirmed interactive Work route supplies this.
+        # Ordinary runner/registry instances always use the A260 pin.
+        self.approved = approved
+        self.document_progress = document_progress
+
+    def raw_result_identity(self, result, ctx):
+        return {'test_id': self.definition.operation_id, 'definition_version': '1'}
+
+    def premis_should_record(self, result, ctx):
+        # A reused index is a logged execution, not a new creation.
+        return bool(result.ok and not result.data.get('reused'))
+
+    def premis_detail(self, result, ctx):
+        return self.definition.name + ': avledet søkeindeks i Work; Source uendret.'
 
     def can_run(self, ctx):
         if ctx.work_operations is None:
@@ -87,10 +104,14 @@ class _IndexOperation(BaseOperation):
         from app.index_policy_v027_a54 import from_settings
         started=monotonic()
         try:
-            selection=_selection(ctx); limits=from_settings(ctx.settings)
+            from app.index_execution_v027_a55 import approved_selection, check_preflight
             want_doc=self.definition.operation_id==A280
+            selection=(_selection(ctx) if self.approved is None else approved_selection(ctx,self.approved))
+            limits=from_settings(ctx.settings) if self.approved is None else self.approved.limits
             p=preflight.inspect(selection,metadata=not want_doc,documents=want_doc,limits=limits,
                                 cancelled=ctx.cancelled,progress=lambda msg:ctx.progress(0,msg))
+            if self.approved is not None:
+                check_preflight(self.approved,p,documents=want_doc)
             # Log only inventory counts and estimates; no document text, titles
             # or per-file contents in executor/PREMIS result records.
             ctx.log(preflight.format_estimate(p))
@@ -107,27 +128,36 @@ class _IndexOperation(BaseOperation):
             if not want_doc:
                 data={'state':'finished','object_metrics':prepared.object_metrics,'metadata_metrics':prepared.metadata_metrics,
                       'report_sha256':prepared.context.report.digest,'index_scope':'metadata','automatic_approval':False,
-                      'seconds':monotonic()-started}
+                      'seconds':monotonic()-started,
+                      'reused':bool((prepared.object_metrics or {}).get('reused') and (prepared.metadata_metrics or {}).get('reused'))}
                 ctx.progress(1,'Metadataindekser klargjort')
-                return OperationResult(True,'Metadataindekser klargjort; ingen ny kontroll',data=data)
+                return self._result(ctx,selection,OperationResult(True,'Metadataindekser klargjort; ingen ny kontroll',data=data))
             plan=docs.make_plan(prepared.context,limits=limits,cancelled=ctx.cancelled)
-            if plan.entries!=p.entries:
+            if plan.entries!=p.entries or (p.document_status is not None and p.document_status.get('relative')!=plan.relative):
                 raise ValueError('Dokumentinventar endret etter ressurskontroll')
             def report(s):
+                if self.document_progress: self.document_progress(s)
                 n=s.get('done'); total=s.get('total')
                 ctx.progress((n/total) if n is not None and total else 0,
                              f"Dokumentindeks: {n if n is not None else '–'} / {total or 0} behandlet; {s.get('indexed') or 0} med tekst")
+            previous=docs.status(plan,cancelled=ctx.cancelled)
             s=docs.run(plan,cancelled=ctx.cancelled,progress=report)
             clean={k:v for k,v in s.items() if k not in ('current','message')}
-            clean.update(report_sha256=prepared.context.report.digest,index_scope='documents',automatic_approval=False)
+            clean.update(report_sha256=prepared.context.report.digest,index_scope='documents',automatic_approval=False,
+                         reused=previous.get('state')=='finished')
             ok=s['state']=='finished'
             warnings=[]
             if ok and s.get('indexed',0)<s['total']:
                 warnings.append('Ikke alle oppføringer har søkbar tekst; se indeksdekning og utelatelser')
-            return OperationResult(ok,'Dokumentindeks behandlet' if ok else 'Dokumentindeks stoppet; kontrollpunkt beholdt',data=clean,warnings=warnings)
-        except (OSError,ValueError,RuntimeError) as exc:
+            return self._result(ctx,selection,OperationResult(ok,'Dokumentindeks behandlet' if ok else 'Dokumentindeks stoppet; kontrollpunkt beholdt',data=clean,warnings=warnings))
+        except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
             return OperationResult(False,'Indeksoperasjon avbrutt' if ctx.cancelled() else 'Indeksoperasjon ikke fullført: '+str(exc),
                                    data={'state':'paused' if ctx.cancelled() else 'failed','automatic_approval':False})
+
+    def _result(self,ctx,selection,result):
+        from app.index_execution_v027_a55 import attach_receipt
+        attach_receipt(ctx,selection,self.definition.operation_id,result)
+        return result
 
 
 class PrepareMetadataIndexOperation(_IndexOperation):

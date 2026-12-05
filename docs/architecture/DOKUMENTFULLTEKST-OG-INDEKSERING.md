@@ -359,3 +359,36 @@ sikkerhetsgrenser; parserens maksimale fil-, XML- og tekstgrenser økes ikke.
 Uendret default beholder a53-indeksidentitet; annen policy skaper ny indeks
 og lar tidligere revisjon ligge. Ingen automatisk gjenforsøk av terminale
 utelatelser. Se GUI-029–034 og konsolidert backlog for praktisk akseptanse.
+
+
+### A55 – separat indeksstatus og ordinær kjøreproveniens
+
+A270 og A280 vises separat i den eksisterende jobblisten og i Enkel-modus.
+Visningen er et tidsstemplet øyeblikksbilde fra eksplisitt kontroll, ikke en
+kontinuerlig disk- eller nettverksmåling. Åpning, jobbskifte og GUI-timer
+starter ikke indeksering. `Oppdater status alle` kontrollerer også jobber som
+ikke er krysset av for kjøring. Frakoblet eller manglende grunnlag må ikke
+presenteres som null treff. A280 ferdig betyr behandlet inventar, ikke at alle
+filer inneholder søkbar tekst. En indeksrevisjon med utelatelser merkes som slik.
+
+Etterarbeid bruker eksplisitt valgt og verifisert Work/rapport, autoritativ
+jobb-UUID og registrert Source. Forhåndskontroll, valgt scope og dokumentpolicy
+må stemme ved start; en endret indeksbinding krever ny godkjenning. Flerjobb
+kjører A270 og A280 som separate operasjoner gjennom eksisterende LocalExecutor
+med vanlige subjob-runlogger, råresultater og operasjonshistorikk. En feil stopper
+neste indeksoperasjon for samme jobb, ikke øvrige uavhengige jobber; avbrudd
+stopper køen. Individuelle ordinære Innsyn-start benytter samme utførelsesvei.
+Den ordinære runnerens workflow-operasjoner bruker fortsatt A260s rapportpin.
+
+En liten, append-only kvittering under `noark5_evidence/insight_index_runs/`
+knytter run-ID, operasjon, rapporthash, indeksrevisjon, policy og aggregerte
+resultater sammen. Kvitteringen er en Work-resultatlenke, ikke dokumenttekst,
+ny godkjenning eller selvstendig bevaringsvedtak. Eksisterende PREMIS-sink
+bruker DIAS-eventtype Creation ved vellykket ny indeks, ikke ved ren gjenbruk.
+Avbrudd og feil forblir synlige i teknisk kjøre-/operasjonshistorikk. Avbrutt
+A280 beholder dokumentkontrollpunktet. Hovedjobben og tidligere kontrollresultater
+omskrives ikke. Historiske indekser uten ordinær kjøreproveniens får ikke
+oppdiktet historikk. Eldre rapport- og indeksrevisjoner beholdes.
+
+Native Qt, ordinær runner med faktisk A250/A260 og full Windows-regresjon må
+fortsatt aksepteres; de syntetiske integrasjonstestene er ikke et reelt uttrekk.

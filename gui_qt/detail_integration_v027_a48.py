@@ -150,6 +150,20 @@ def extend_main(base):
     """Only the operation result action is replaced; exact log route stays."""
     if not callable(getattr(base,'_a11_open_operation_results',None)): return base
     class MainWithDetail(base):
+        def _refresh(self,*args,**kwargs):
+            result=super()._refresh(*args,**kwargs)
+            if getattr(self,'_a55_index_installed',False):
+                from .index_projection_v027_a55 import refresh
+                refresh(self)
+            return result
+
+        def _a39_refresh(self):
+            result=super()._a39_refresh()
+            if getattr(self,'_a55_index_installed',False):
+                from .index_projection_v027_a55 import refresh
+                refresh(self)
+            return result
+
         def _a12_open_ks_workshop(self, _checked=False):
             # Preserve the deliberate lazy native-Qt startup contract.
             from .navigation_v027_a45 import busy, selected
@@ -350,3 +364,5 @@ def install(window):
     install_run_navigation()
     from .portable_insight_v027_a52 import install as install_portable_insight
     install_portable_insight(window)
+    from .index_projection_v027_a55 import install as install_index_projection
+    install_index_projection(window)

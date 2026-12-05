@@ -7,6 +7,12 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.2.7-a55
+
+- Separat A270/A280-indeksstatus i eksisterende jobbliste og Enkel-oversikt, med eksplisitt statuskontroll av alle uttrekk, tidsstempel for siste undersøkelse, dekningsinformasjon og siste registrerte indekskjøringer. Ikke undersøkt, manglende, frakoblet og ferdig med utelatelser holdes adskilt.
+- Valgfri flerjobbklargjøring og ordinære individuelle Innsyn-start bruker eksisterende LocalExecutor, kjørelogg, råresultat og operasjonshistorikk. Små indekskvitteringer binder kjøring til valgt rapport og indeksrevisjon. PREMIS Creation bare ved vellykket ny indeks, ikke ved gjenbruk; ingen godkjenning eller ny Noark-kontroll.
+- Eksakt forhåndskontroll av rapport, policy, XML- og dokumentinventar og avgrenset etterarbeidskjøring. Eksisterende workflow, kontrollstatus og standardprofiler beholdes. Ordinære A270/A280-operasjoner beholder A260-binding. Full runner-, GUI- og Windows-regresjon er fortsatt akseptansekrav.
+
 ## v0.2.7-a54
 
 - Felles kildebevisst Innsyn-søk over eksisterende objekt-, rot-XML- og dokumentindekser, med kildeavkryssing, separate treff-enheter, dekningsstatus, arkivkontekst og verifisert dokumentåpning fra eksakte referanser. Beholder hierarkivisningen og avviser ubegrunnede koblinger.

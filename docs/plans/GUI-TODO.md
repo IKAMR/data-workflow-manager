@@ -99,3 +99,13 @@ Legg til neste ledige `GUI-035` osv. i tabellen. Bruk for eksempel:
 - Nye søke- og indeksdialoger har drabare splittere med lagring. Øvrig
   vindusgeometri, felles splittervalg, gamle knapper og NAV-paritet står
   fortsatt åpent. Ingen hele ToDo-punkter lukkes i a54.
+
+
+### a55 – indeksstatus (oppfølging av eksisterende punkter)
+
+Separate A270/A280-kolonner og felles statusinngang i Enkel-oversikten er
+implementert. Statusdialogen skiller valg for kjøring fra status/dekning og
+kan undersøke alle jobber uten avkryssing. Tidsstemplet status må ikke tolkes
+som live-kontroll. Akseptanse: små/store skjermer, modusbytte, frakoblet Work,
+valgt jobb, oppdatert rapportgrunnlag, avbrudd/fortsettelse og historievisning.
+Behold eksisterende NAV-/GUI-ID-er; ingen punkter lukkes kun på grunnlag av kode.

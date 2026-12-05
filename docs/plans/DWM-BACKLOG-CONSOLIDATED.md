@@ -241,3 +241,13 @@ A270/A280 er utviklingsfunksjoner, ikke dokumentert releaseklare. Før neste
 release-kandidat: gjennomfør praktisk integrasjon og prioriter åpne NAV-/GUI-krav.
 Dersom mer implementasjon trengs, flyttes release-kandidaten i stedet for å
 lukke krav uten evidens. Ingen reelle uttrekksdata eller målinger i repoet.
+
+
+### a55 – oppfølging av valgfri indeksering
+
+Implementert: separat statusprojeksjon for A270/A280 i Enkel og Avansert,
+eksplisitt statuskontroll av alle jobber, indekskvitteringer og eksisterende
+executor-/historikkspor ved ordinær etterarbeidskjøring. Status er sist undersøkt,
+ikke kontinuerlig verifisert. Full Windows- og native Qt-regresjon, ordinær runner
+med faktisk A250/A260, avbrudd/fortsettelse og bred NAV-/GUI-gjennomgang står åpne.
+Ingen nye obligatoriske operasjoner eller normative kontroller.

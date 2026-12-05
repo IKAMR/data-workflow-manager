@@ -114,7 +114,8 @@ def inspect(selection, *, metadata=True, documents=False, limits=None, cancelled
     xml, stamp = prep._source_stamp(snap, cancelled, progress)
     validation = snap.report.get('delivery_validation') or {}
     expected = str(validation.get('source_sha256') or '').lower() if validation.get('complete') is True else ''
-    selection = replace(selection, report_relative=rel, report_sha256=report_stamp.digest)
+    selection = replace(selection, job_id=snap.job_id, job_uid=snap.job_uid,
+                        report_relative=rel, report_sha256=report_stamp.digest)
     if xml is None or not expected or stamp.digest != expected:
         raise access.AccessError('Ingen verifisert registrert Source for valgt rapport')
     root = access._root(xml.parent)
