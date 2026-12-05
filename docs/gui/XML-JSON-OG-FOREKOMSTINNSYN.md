@@ -119,12 +119,17 @@ på eksisterende ruter. KS lastes fortsatt ved eksplisitt åpning.
 
 Regresjoner: `tests/test_v027_a48_detail_viewer.py`,
 `tests/test_v027_a48_detail_gui.py` og tidligere a46/a47-tester.
-Praktisk akseptanse: JOB-003 metadata/journalstatus per arkivdel, naviger
+Praktisk akseptanse: syntetisk eller autorisert lokal jobb, metadata/journalstatus per arkivdel, naviger
 første/siste forekomst og åpne XML-linje; åpne C19-JSON, prøv søk og struktur;
 åpne Arkade-kilde fra KS og et historisk A210-resultat; test Setup og
 orientering. Ingen ny hovedkjøring. Test begge modi før commit.
 
+Status etter a53: a49 har første M-ID-kobling, a50/a51 har observerte
+samlings-/objektvurderinger og rapportprojeksjon, a52 har dokumentåpning
+for støttede typer og rot-XML-søk, a53 har valgfri dokumentfulltekst.
 Ikke fullført: full GUI-/NAV-paritet, historisk hash for alle resultatfiler,
-full strukturell XPath/forekomstmarkering, global søkeindeks, M-ID-kobling
-(a49), samlingsvurderinger (a50), dokumentåpning (a52), geometri og
-helhetlig GUI-konsolidering (a53).
+full strukturell XPath/forekomstmarkering, samlet søk, full tverrvisnings-
+paritet, dokumentformatdekning, geometri og helhetlig GUI-konsolidering
+(a54). Se [GUI-ToDo](../plans/GUI-TODO.md) og [NAV-kartet](DETALJNAVIGASJON-OG-INNSYN.md).
+Pushet a48-fulltest er bestått; praktisk akseptanse og storfiltest må fortsatt
+verifiseres per rute.

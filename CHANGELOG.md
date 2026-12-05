@@ -5,11 +5,82 @@ Nyeste versjon først. Ordinære releaser beskriver samlede endringer siden forr
 
 Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a37), eksisterende [versjonshistorikk](docs/RELEASES.md) og a38-delta. Historiske oppføringer er sammendrag av dokumenterte commits, ikke en fullstendig revisjon av hver kodeendring. Manglende alpha-numre er ikke konstruert. Commitmeldinger med tvetydige versjonsnumre er omtalt separat nedenfor.
 
+Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
+
+## v0.2.7-a53
+
+- Valgfri dokumentfulltekst i ordinær Work: SQLite FTS5, fysisk dokumentinventar, lokal ekstraksjon av tekstbasert PDF, DOCX og støttede tekstfiler. Ingen OCR eller automatisk distribusjon av indeksen. Ressursgrenser og separate statuser for ikke støttet, ingen tekst, avgrensning, timeout og andre utelatelser.
+- Individuell start, løpende fremdrift, avbrudd og fortsettelse med atomisk kontrollpunkt per oppføring; søk i delvis ferdig indeks, treffutdrag, lesing av indeksert tekst og kildebundet dokumentkobling. Ingen ny Noark-kjøring eller endring av tidligere kontrollstatus.
+- Inkludert a52-fix2 for Enter i søk og drabar splitter i metadataetterarbeidet. Felles søk, forhåndskontroll av ressursbehov og valgfrie A270/A280 i ordinær kjøreprofil er dokumenterte oppfølgingskrav, ikke implementerte deljobber i a53.
+- Praktisk bruk bekrefter avbrudd, delvis fulltekstsøk, fortsettelse og ferdig behandling. Generelle ressurskrav, dekningsbegrensninger og gjenstående akseptanse er dokumentert i [Dokumentfulltekst og indeksering](docs/architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md).
+
+## v0.2.7-a52
+
+- Egen Innsyn-inngang fra aktiv jobb, eksisterende Work uten jobbliste og eksplisitt valgt bevart kopi. A37-basert hierarki, globalt/feltspesifikt søk, sidevis navigasjon og lokal, verifisert dokumentkopi for støttede formater. Flyttet kopi bindes til rapport-, XML- og indeksbytes; bevart Work åpnes skrivebeskyttet.
+- a52-fix1: valgfri klargjøring av metadataindekser for ett/flere uttrekk med gjenbruk av A37 og egen rot-XML-indeks for arkivstruktur, løpende journal, offentlig journal og endringslogg. Søk i gjentatte/nøstede felt og attributter, tids- og plassmåling. Ingen ny teknisk kontroll.
+- Praktisk metadataindeksering verifisert på tre eksisterende jobber. Enter-feil i objektsøk ble identifisert; fix2 er inkludert i a53 fordi filendringene ikke var med i pushet a52.
+
+## v0.2.7-a51
+
+- Integrert A50s kildebundne metadata-, samlings- og objektvurderinger i Qt-basert faglig status og eksisterende KS-/depotrapportkjede, med verifisert medlemskap, historikk og eksplisitt rapportvalg. Ingen automatisk statusarv eller godkjenning.
+- Tydelig mottakervalg og rapportforhåndsvisning, lokale delingsoversikter med SHA-256 for KS og depot. Ikke ferdig ekstern utlevering eller endelig AIP-bevaringsutvalg.
+- a51-fix1: rettet stialiasfeil mellom Windows kort 8.3-sti og langt Work-navn ved A32-rapportkobling. Beholdt Work- og rapporttilhørighetskontroll. Presisert obligatorisk commit-tekstgrense til 72 tegn i `AGENTS.md`.
+
+## v0.2.7-a50
+
+- Faglige vurderinger av observerte metadata, verdigrupper, eiere uten felt og enkeltobjekter i eksisterende vurderingsregister; kildeverifisert samlingsomfang, direkte og relaterte indikatorer, historikk og begrunnelse. Ingen automatisk arv av vurdering til gruppemedlemmer eller tekniske funn.
+- Gjenbruk av DAKM-standardtekster med proveniens og dokumentert M-ID/versjon. Synlig KS-arbeidsfase, direkte vurdert/ikke vurdert og krever avklaring.
+
+## v0.2.7-a49
+
+- Versjonsspesifikk Noark 5-metadatakatalog for 3.1, 4.0 og 5.0. M-ID-kolonne og søk, eksakt eier-/namespace-/feltstikobling mot XSD; ukjente og flertydige felt får ikke konstruert ID.
+- Separate XSD-begrensninger, standardverdier, avleveringsbetingelser og krav-/kontrollreferanser. Generell metadatareferansemodell for senere andre formater; ingen påstand om full normativ dekning eller nye valideringsregler.
+
+## v0.2.7-a48
+
+- Felles intern skrivebeskyttet XML-/JSON-/JSONL-/tekstviser med sidevis originaltekst, struktur, linjesøk, forekomstnavigasjon og integritetsgrunnlag; valgfri ekstern editor via lokal kopi.
+- Kompakte grupperte Analyse-innganger, automatiske radvalg, skjulte overflødige sideknapper, Setup-standard for panelorientering. Kjøredetaljer viser sammendrag før filvalg og direkte detalj ved én kjøring.
+
+## v0.2.7-a47
+
+- Generiske metadata- og verdifordelinger for åtte XML-objektnivåer, hele uttrekket og entydig arkivdel; kildeverifisert forekomstinnsyn, gjentatte/nøstede felt og attributter. Egen SQLite-projeksjon, ikke ny valideringsmotor.
+- Valgfri panelorientering og lagret splitterforhold i analyseflatene. a47-fix1 stabiliserer native Qt-sortering og arbeidstrådlivssyklus ved metadataindeks/visning.
+
+## v0.2.7-a46
+
+- Individuelle Noark 5-analyser på nivå 1–9, kartlagt U1/U2 og kildebundet avstemming med lagret testgrunnlag og tydelig utilgjengelig/dekningsstatus. Ingen rekonstruksjon av manglende målefelt eller påstand om full XPath-paritet.
+- a46-fix1: korrigert Windows-stialias ved Work-/rapportbinding uten å svekke tilhørighetskontrollen.
+
 ## v0.2.7-a45
 
 - Statusavhengig inngang i Enkel modus; ferdig jobb viser Oversikt, ikke ny kjøring.
 - Fire felles innganger i Enkel og Avansert modus, inkludert videreført klassisk Resultatvisninger og Funnvurdering.
 - Detaljer for valgt jobb, planlagt deljobb og faktisk kjøring. Logg og resultat knyttes til valgt run-ID og deljobb; beholdt eksisterende kjøre- og vurderingsregistre.
+
+## v0.2.7-a44
+
+- Statusavhengig startknapp i Enkel modus, åpning av kontrollresultater etter fullføring og vern mot utilsiktet omkjøring (`ae2c2c4004`).
+- Varig dokumentasjon av faglig vurdering, DAKM, rapportering, detaljnavigasjon, portabelt innsyn og GUI-ToDo (`23b7c8c784`).
+
+## v0.2.7-a43
+
+- Forbedret Oversikt med tydelig skille mellom historiske og uløste feil, statusfarger og rettelse av sporadisk Windows-feil i Siegfried-inventarkontroll (`9c6f7784dc`).
+
+## v0.2.7-a42
+
+- Stabiliserte knappelayout, synliggjorde splittere, skilte historiske fra uløste feil og innførte tre testnivåer (`e2d12f832b`).
+
+## v0.2.7-a41
+
+- Rettet blinkende flerjobbknapp og stabiliserte knappelayout i Enkel modus (`b6970d6360`).
+
+## v0.2.7-a40
+
+- Rettet blinkende knapper i Enkel modus; tydeliggjorde FEIL og AVVIK med tematilpassede statusfarger i Enkel, Avansert og Kjøredetaljer (`1ffc075176`).
+
+## v0.2.7-a39
+
+- Tydeliggjorde FEIL og AVVIK i Oversikt, nummererte navigasjon og samordnet Fortsett-knapper (`845114bb85`).
 
 ## v0.2.7-a38
 

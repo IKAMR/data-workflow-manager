@@ -136,31 +136,137 @@ SQLite-størrelse. Aktiv tid omfatter behandlingsfasen, ikke ventetiden mens
 oppgaven er stoppet. Ved brå prosessavslutning kan tidsmålingen siden siste
 kontrollpunkt gå tapt. Ingen falsk ETA fra metadataindeksering.
 
-Praktisk a52-fix1-måling på brukerens tre 1525-uttrekk (2026-12-04):
+### Målegrunnlag og syntetiske regneeksempler
 
-| Jobb | A37-objekter | Rot-XML-felt | A37 MiB | Rot-XML MiB | Klargjøring s |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| JOB-001 | 2368 | 65793 | 3,54 | 6,39 | 0,93 |
-| JOB-002 | 2895 | 74618 | 4,47 | 7,21 | 0,71 |
-| JOB-003 | 11694 | 297951 | 18,42 | 28,17 | 1,66 |
-| Sum | 16957 | 438362 | 26,43 | 41,77 | 3,30 |
+Praktisk metadataetterarbeid i a52-fix1 har klargjort flere valgte uttrekk
+med gjenbruk av objektindeks der mulig. Dokumentfulltekst i a53 har vist
+løpende status, avbrudd, søk i delvis indeks, fortsettelse og fullføring.
+De faktiske uttrekksmålingene, filidentitetene og søkeordene er lokale
+arbeidsdata og skal ikke publiseres i repoet. Full a53-test er verifisert i
+[testrapporten](../test-results/v0.2.7-a53.md): 5585 kjørt, 5535 bestått,
+50 hoppet over og ingen feil. Praktisk omstart før fortsettelse, dokumentåpning,
+søk etter fullføring og større dokumenttilfang gjenstår.
 
-JOB-003 gjenbrukte A37; tiden er derfor ikke ny fullbygging for alle tre.
-Tallene gjelder metadata, ikke dokumentfulltekst. Mål reell dokumentindeks på
-JOB-001 først; forskjell i tekstlag, format og filstørrelser gjør ekstrapolering
-fra XML eller dokumentantall alene misvisende. Én overvåket prosess per fil
-gir avbrudd og begrensning, men har oppstarts-/transaksjonsoverhead. Mål faktisk
-Windows-/disk-/nettverksytelse før flerprosessoptimalisering, OCR eller store
-uttrekk. Originalfiler leses i lokale, avgrensede midlertidige kopier; normal
-avslutning rydder kopien. Hard prosesskrasj kan etterlate midlertidige filer.
-Tekstindeksen og lokale kopier kan inneholde skjermede opplysninger og må
-beskyttes som kilden; prosessovervåking er ikke en sikkerhetssandbox. Ingen
-automatisk deling eller kopiering til bevaring/AIP. Se også
-[portabelt innsyn og bevaring](PORTABELT-INNSYN-OG-BEVARING.md).
+**Syntetisk måling (kun lokal rot-XML-test):** 125 001 metadatafelt fra
+5 599 660 XML-bytes, SQLite 11 452 416 bytes, 0,823 sekunder for bygg og
+verifisering. Delstrengssøk 0,039 sekunder ved 25 000 treff. Dette gjelder
+ikke A37-bygg, nettverksdisk eller dokumentfulltekst og er ingen
+kapasitetsgaranti.
+
+**Konstruert regneeksempel, ikke en faktisk måling eller et uttrekk:**
+Anta en testfixture med 1000 dokumentoppføringer, 2 GiB dokumentfiler,
+300 sekunder aktiv tid og 12 MiB ferdig fulltekstindeks. Anta dessuten
+at 950 oppføringer har tekst, 40 ikke har tekst og 10 har ustøttet format.
+Da er alle 1000 behandlet, men 95 prosent søkbare. Eksempelet sier ikke at
+filer uten tekst nødvendigvis er skannet. Det er ikke en prognose for
+produksjonsuttrekk. Med samme rent hypotetiske gjennomsnitt blir 5000
+oppføringer ca. 1500 sekunder (25 minutter) og 60 MiB sluttindeks.
+Ved en stopp etter 400 ferdige oppføringer er 600 ventende; ved uendret
+hastighet er resttiden ca. 180 sekunder. Måling av sluttindeks er ikke
+måling av toppforbruk, andre revisjoner, metadataindeks, journal eller
+lokale kopier. Ingen fast ratio eller dette eksempelets rater skal brukes
+som hardkodet standard for appen.
+
+Mål faktisk Windows-/disk-/nettverksytelse før flerprosessoptimalisering,
+OCR og bruk på store uttrekk. Én overvåket prosess per fil gir avbrudd og
+ressursbegrensning, men også oppstarts-/transaksjonsoverhead. Originalfiler
+leses i avgrensede midlertidige kopier; normal avslutning rydder kopien.
+Hard prosesskrasj kan etterlate midlertidige filer. Tekstindeks og kopier
+kan inneholde skjermede opplysninger og må beskyttes som kilden;
+prosessovervåking er ikke en sikkerhetssandbox. Ingen automatisk deling eller
+kopiering til bevaring/AIP. Se [portabelt innsyn og bevaring](PORTABELT-INNSYN-OG-BEVARING.md).
+
+### a54 – ressursforhåndskontroll og felles indeksvalg (krav, ikke implementert)
+
+Indeksering er en separat arbeidsoppgave. Før brukeren velger start eller
+fortsettelse skal DWM kartlegge hva som faktisk skal leses og skrives, uten
+ny Noark-kontroll eller fulltekstekstraksjon bare for å lage et estimat.
+
+1. Per valgt jobb: vis de fire rot-XML-filenes faktiske tilstedeværelse og
+   størrelser, total XML-bytes, komplett/manglende/utdatert indeks per familie,
+   antall A37-objekter og XML-felt der grunnlaget finnes. Manglende fil eller
+   uavklart grunnlag vises som slikt, ikke som 0 bytes/0 treff.
+2. Dokumentinventar: gjenbruk riktig verifisert A140-inventar når det finnes;
+   ellers eksplisitt, avbrytbar inventering av eksakt DOKUMENT/DOKUMENTER med
+   undermapper. Ikke gå gjennom lenker/junctions eller hele uttrekket.
+   Vis faktisk filantall og bytes, støttede/ikke støttede typer og størrelses-
+   fordeling, over gjeldende ressursgrense, kjente tekst-/OCR-begrensninger.
+   Filendelse/PUID sier ikke hvor mye tekst en fil faktisk inneholder.
+3. Egen avkryssing per jobb for A270 metadata og A280 dokumentfulltekst.
+   Vis gjenbruk, ferdige og ventende oppføringer, nybygging/ny indeksrevisjon,
+   forventet tillegg til eksisterende indeksplass. Ikke omskriv eldre
+   indekser eller ferdige hovedjobber automatisk. Vis valgte operasjoner,
+   avhengigheter og hvilke kilder som mangler før bekreftelse.
+4. Estimat per indeks: bruk sammenlignbare observerte målinger av tid,
+   filantall, XML-/dokumentbytes, ekstraherte tegn, format/type, ekstraksjons-
+   policy/versjon, lokal eller nettverks-I/O og faktisk indeksbytes. Skill
+   inventering, kald nybygging, validering av gjenbruk og restarbeid. Ved
+   manglende eller svakt grunnlag vis «ukjent» eller et tydelig grovt intervall
+   med målegrunnlag, ikke eksakt ETA. Ny prøveekstraksjon krever eget valg.
+5. Disk: kontroller ledig plass på Work og lokal midlertidig disk/cache; vis
+   estimert sluttstørrelse, ekstra diskreserve for journal, midlertidige
+   dokumentkopier og toppforbruk, og begrensninger ved store filer eller
+   flere valgte jobber. Ikke bland sluttindeksens størrelse med nødvendig
+   ledig plass. Utilstrekkelig reserve skal gi tydelig sperre eller stans
+   ved sikkert kontrollpunkt etter eksisterende sikkerhetsregler.
+6. Fortsettelse viser dokumenter som gjenstår, verifisert kontrollpunkt,
+   forventet resttid/-plass og akkumulert aktiv tid. Oppdater estimatet
+   fortløpende fra faktiske behandlingsmålinger; vis ukjent når I/O eller
+   uavklart grunnlag gjør estimatet upålitelig. Lagre relevante aggregerte
+   målinger per jobb/indeksrevisjon i Work, uten sensitiv dokumenttekst i
+   generell kapasitetsstatistikk. Bruk dem ved senere forhåndskontroll.
+
+### a54 – én felles søkearbeidsflate i Innsyn (krav, ikke implementert)
+
+Brukeren har i a53 måttet åpne særskilt Dokumentindeksering for fulltekstsøk.
+Dette skal erstattes av en felles søkeinngang (fra aktiv jobbliste eller
+ordinær Work), uten å fjerne eksisterende objekt-, XML- og FTS5-lesekjerner.
+Behold også særskilt lesemodus for bevart kopi. Indeksstyring hører primært
+hjemme i etterarbeid/Kjøredetaljer; Innsyn kan vise status og gi en tydelig
+vei til klargjøring, uten å starte en indeks ved vanlig søk eller ved Enter.
+
+- Ett søkefelt og synlige avkryssinger: arkivstruktur/metadata, løpende
+  journal, offentlig journal, endringslogg, dokumentinnhold. Samlet valg av
+  metadata kan styre de fire XML-kildene. Vis tilgjengelighet og faktisk
+  dekning ved hvert valg, også mangler, stoppet/delvis, ikke støttet, tom,
+  opptatt eller sperret. Ikke la valgt utilgjengelig kilde fremstå som null
+  treff. Tilgjengelig delvis indeks skal kunne søkes uten å fullføre først.
+- Skill tekst-/delstreng-/eksakt feltverdisøk i XML og struktur fra dokument-
+  ordsøk/eksakt ordfrase. Vis aktuell semantikk og omfang, inkludert nivå- og
+  arkivdelfiltre bare der kildekobling er dokumentert. Ikke anta at
+  journalfunn, uavklart dokumentfil eller flertydig referanse er i valgt
+  arkivdel. Forklar om en kilde ikke kan avgrenses som ønsket.
+- Felles treffoversikt med kilde og antall per treff-enhet (objekter,
+  metadataforekomster, dokumenter). Skill A37 og rot-XML-projeksjonens
+  overlapp; ingen dobbelttelling eller summering som unike dokumenter.
+  Vis dokumenttittel, saksnummer/mappeID, journalpost/registreringsID,
+  arkivdel, filreferanse og utdrag der eksakt kildekobling finnes.
+  Flere referanser og manglende kobling må kunne undersøkes eksplisitt.
+- Dobbeltklikk/Enter på treff skal ha forutsigbar detaljhandling; eksplisitt
+  Vis dokument/Vis XML-linje/Vis i arkivstruktur, les indeksert tekst,
+  vurderingshistorikk og tilbake til samme søk/filter/side/rad. Dokument-
+  åpning beholder A52/A53s integritetskontroll og midlertidige kopi; ingen
+  automatisk åpning av utrygg fil, kjøring eller endring av Source.
+- Kilde og integritet samler tekniske stier, revisjoner og SHA; vis lesbar
+  arkividentitet og tilgjengelighet først. Drabar splitter, felles lagret
+  panelorientering og skjermtilpasning. Status-/ressursdetaljer kan åpnes
+  uten å fortrenge søkeresultater. Bevar søkeord ved oppdatering av indeks,
+  men merk/ugyldiggjør gamle treff og gi tydelig nytt søk. A53 viser tom
+  treffliste etter Start/Fortsett/fullføring; ikke registrert som bekreftet
+  søkefeil. Ved manglende dokumentindeks er deaktivert felt korrekt, men
+  årsaken må være synlig. A53 sperrer også søk under kjørende tekstjobb og
+  uavklart journal; eventuell samtidig lesing krever egen sikkerhets-/låstest.
+
+Felles søk er ikke en ny valideringsmotor eller automatisk tilgangsfiltrering.
+Portabel fulltekst, OCR, mottakerfiltrering, full samlingshistorikk og komplett
+bevaringsmanifest er fortsatt egne arbeidspakker. Se GUI-028–034,
+[NAV-kravene](../gui/DETALJNAVIGASJON-OG-INNSYN.md) og
+[portabelt innsyn](PORTABELT-INNSYN-OG-BEVARING.md); tidligere mål og
+sikkerhetskontrakter i disse dokumentene gjelder fortsatt.
 
 ## Akseptanse og videre arbeid
 
-1. Åpne JOB-001 fra aktiv jobbliste; kontrollér at dokumentoppgaven står som
+1. Åpne en syntetisk eller autorisert lokal jobb fra aktiv jobbliste; kontrollér at dokumentoppgaven står som
    ikke startet før eksplisitt valg. Ingen ny Noark-kjøring.
 2. Start, se løpende teller og aktuell fil, avbryt mens det fortsatt er
    ventende oppføringer. Les lagret tekst, søk i delvis indeks.
@@ -170,13 +276,30 @@ automatisk deling eller kopiering til bevaring/AIP. Se også
    prosent søkbar tekst. Test faktisk dokumentkobling og åpning av støttet fil.
 5. Test ved større dokumentinventar, avbrutt langsom fil og krasj, endret
    inventar, reell diskplass, Windows-path aliases og nettverkslagring.
-6. Integrer senere eksplisitte A270/A280 i normal kjøreprofil og samlet
-   Kjøredetaljer etter kontrollert test av runner-/logg-/checkpointkontrakt.
-   Deretter vurder større formatdekning, OCR, konfigurerbare grenser,
-   eventuell retry av terminale feil og separat bevaringsmanifest.
+6. Prioriter samlet søk, forhåndskontroll og integrasjon av eksplisitte
+   A270/A280 i normal kjøreprofil og Kjøredetaljer etter kontrollert test av
+   runner-/logg-/checkpointkontrakt. Metadataindeksering og dokumentfulltekst
+   velges individuelt per jobb; ferdige kontrollresultater, historisk status
+   og opprinnelig jobbliste skal beholdes. Stopp/fortsettelse av A280 må ikke
+   gjenta A100–A260. Test ny kjøreprofil, eksisterende jobb, flere jobber,
+   stopp under behandling, omstart, gjenstående jobb og separat logg/PREMIS.
+7. Retest felles søk med metadata alene, dokumenter alene og kombinasjon,
+   alle fire XML-familier, delvis/manglende indeks, null treff og uavklart
+   avgrensning, Enter/Søk, eksakt ordfrase, flere referanser, korrekt
+   treffkontekst, dokumentåpning, tilbakeflyt og uendret kildehash.
+8. a54: avklar og test validerte ressursgrenser i Setup (GUI-034),
+   blant annet filstørrelse, sideantall, tekst-/DOCX-XML-størrelse, tids-/
+   minnegrense, inventar og diskreserve. Vis aktiv policy før start og
+   fortsettelse; endret policy gir dokumentert ny revisjon eller eksplisitt
+   kompatibilitetskontroll, ikke stille gjenbruk. Vurder eksplisitt retry av
+   terminale feil, større formatdekning, OCR og separat bevaringsmanifest. Ikke
+   utvid distribuert innsyn før egne tilgangs- og sikkerhetsporter er oppfylt.
 
 Kode: `app/document_text_v027_a53.py`, `app/document_index_v027_a53.py`,
 `gui_qt/document_index_v027_a53.py` og A52s eksisterende Innsyn-/etterarbeids-
 ruter. Tester: `test_v027_a53_document_index.py`,
 `test_v027_a53_document_gui.py`. Ny milepæl er a53; tidligere planlagt
-GUI-konsolidering flyttes til a54, release-kandidat til a55.
+GUI-konsolidering flyttes til a54, foreløpig release-kandidat til a55.
+Utviklingsplanen utvides med felles søk, ressursforhåndskontroll og
+kjøreprofilintegrasjon som beskrevet over; del opp ved behov fremfor å
+lukke uprøvde krav.

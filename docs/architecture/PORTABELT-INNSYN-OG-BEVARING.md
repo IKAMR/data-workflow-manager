@@ -1,8 +1,32 @@
 # DWM – portabelt arkivinnsyn og bevaring av innsynsgrunnlag
 
-**Status:** Styrende behov og foreslått implementasjonsplan, ikke ferdig funksjonalitet.  
+**Status:** Styrende krav og historisk a44-kodekartlegging, med implementasjonsstatus etter a53 nedenfor. Full portabilitet og mottakeravgrensning er fortsatt ikke ferdig.  
 **Dato:** 2026-12-04.  
 **Kodegrunnlag:** DWM v0.2.7-a44, `dev-0.2.7-alpha`, commit `ec9b16567226a36bccea5e452c77584c8dd09350` (dokumentasjonscommit over a44-koden `ae2c2c40043925026a2ee4d80e690974372988bb`).
+
+## Oppdatert status etter a53 (2026-12-05)
+
+Gjeldende baseline er pushet a53 (`a8c85ab59a5475eeeff65983b12bd2be0a083691`).
+Punkt 2 og kodekartet i punkt 11 beskriver historisk a44-grunnlag; de øvrige
+kontraktene er fortsatt mål og sikkerhetskrav der ikke annet er angitt.
+
+| Arbeidspakke | Implementert | Gjenstår |
+| --- | --- | --- |
+| INNSYN-01/02 | A37-hierarki og søk, a48 felles detaljviser, a52 objektleser og rot-XML-innsyn | Felles søk og relasjons-/historikkparitet, full navigasjonsaksept |
+| INNSYN-03 | a52: avgrenset skrivebeskyttet portabel pilot, eksplisitt rapport/indeks/XML-binding på bytes, lokal dokumentkopi for støttede formater | Praktisk flytting/offline, frakoblet/manglende kilde, komplett manifest og sikkerhetsgjennomgang |
+| INNSYN-04 | a51: lokale mottakerdelingsoversikter for rapportpakke | Komplett kuratert innsynssnapshot, bevaringsmanifest og AIP-kontrakt |
+| INNSYN-05 | Ingen komplett mottakerfiltrert innsynseksport | Egen autorisasjons-/depotfaglig beslutnings- og testport |
+| INNSYN-06 | a53: valgfri lokal fulltekst i ordinær Work, kontrollpunkt, avbrudd og fortsettelse; a52-fix1: metadataetterarbeid for flere valgte jobber | Samlet søk, ressursforhåndskontroll, valgfrie A270/A280, fulltekst i portabel kopi, OCR og senere fleruttrekkssøk |
+
+Innsyn åpnes fra aktiv jobb i jobbliste, eksisterende arbeidsjobb fra Work
+uten aktiv jobbliste eller eksplisitt bevart kopi. For ordinær jobb kan
+brukeren velge manglende indeksklargjøring separat; bevart kopi har ingen
+skrivehandling. Ingen ny Noark-kontroll bare for å søke. A270/A280 er
+foreslåtte operasjons-ID-er, ikke registrerte deljobber i a53.
+Praktisk lokal metadataindeksering, åpning av ordinært Innsyn og avbrutt/
+fortsatt dokumentindeksering er observert; ikke full portabel akseptanse.
+Se [Dokumentfulltekst og indeksering](DOKUMENTFULLTEKST-OG-INDEKSERING.md)
+for implementert omfang, ressurskrav, syntetiske eksempler og a54-plan.
 
 ## 1. Mål: bruk samme verktøy til kontroll og senere innsyn
 
@@ -104,13 +128,12 @@ lagringsroller. Arkivets XML, dokumentfiler og relevante skjemaer ligger
 normalt i Source, ikke i Work. En PUID-/inventaroppføring er ikke en kopi
 av dokumentfilen.
 
-Kontroll av ZIP-medlemslisten i de tilgjengelige historiske a13/a13c-Work-
-kopiene for 1525_004, 1525_005 og 1525_006 viser i hver ZIP en `job.json` og
-resultat-/rapportfiler, men ingen `arkivstruktur.xml`, ingen filer under
-DOKUMENT/DOKUMENTER og ingen SQLite-indeks. Dette er kun inspeksjon av
-arkivmedlemslisten, ikke gjennomgang av sensitivt innhold og ikke en
-påstand om innholdet i nyere a44-Work. Eksempelet underbygger skillet:
-**en outputmappe alene er ikke nødvendigvis et selvstendig arkivuttrekk**.
+Inspeksjon av eldre Work-kopier har vist at resultat- og rapportfiler
+samt `job.json` kan finnes uten arkivets XML, dokumentfiler eller SQLite-
+indekser. Det er en generell observasjon om arbeidsresultatenes omfang,
+ikke en garanti om innhold i nyere Work. Sjekk faktisk manifest og filer
+før innsyn. **En outputmappe alene er ikke nødvendigvis et selvstendig
+arkivuttrekk.** Reelle pakkeidentiteter og inspeksjonsdata beholdes lokalt.
 
 ### 3.1 Eksakte bindinger som må løses
 
@@ -334,6 +357,8 @@ og som direkte inngang fra en skrivebeskyttet innsynsøkt.
 | Dokumenter | Dokumenttype/status, hoveddokument/vedlegg, variant, versjon, format, filreferanse og faktisk filtilgang; PUID fra lagret inventar når tilgjengelig. |
 | Treff og navigasjon | Sidevis resultater, sorterbare relevante kolonner, eksakt treffantall når beregnet, tydelig «søker»/«avbrutt»/«grunnlag mangler», bevar filtre, side og valgt treff ved tilbake. |
 | Faglig historikk | Relevant eksisterende vurdering, tekst og kildereferanse ved objektet, hvis autorisert i kopien. Boble som inngang til lesbar historikk; ikke bland vurdering med teknisk validitet eller automatisk tilgangstillatelse. |
+| Felles kildevalg (a54-krav) | Ett søkefelt med avkryssing av arkivstruktur/metadata, løpende journal, offentlig journal, endringslogg og dokumentinnhold; flere samtidig. Vis indeksstatus og reell dekning ved hvert valg. Dokumentfulltekst er bare tilgjengelig der en autorisert indeks faktisk kan leses. |
+| Treffkontekst (a54-krav) | Vis tittel, arkivdel, saksnummer/mappeID, journalpost/registreringsID, dokumenttittel, filreferanse og utdrag der entydig koblet. Skill objekt, metadataforekomst og dokument, unngå dobbelttelling og vis uavklart/ikke anvendbart filtergrunnlag. Gjenbruk sikker Vis dokument, XML og hierarkinavigasjon. |
 
 Metadata- og filinnsyn må fungere også når PUID-/formatgrunnlag eller
 kontrollresultater mangler. Hvis en kilde er tilgjengelig men ikke
@@ -349,9 +374,11 @@ egen sikkerhetsgjennomgang. Filformatidentifikasjon er ikke en garanti for
 trygt innhold; ikke kjør programmer, skript, makroer eller automatisk aktive
 lenker. Ekstern dokumentviser kan lage egne midlertidige filer og må
 underlegges samme tilgangs-/lagringspolicy. Vis manglende dokument med
-metadata og årsak, ikke en oppdiktet fil. Dokumentfulltekstsøk er et senere,
-separat indekseringsvalg med formatstøtte, sikkerhets- og personvernkrav;
-ikke nødvendig for første portabel innsynsleveranse.
+metadata og årsak, ikke en oppdiktet fil. Dokumentfulltekstsøk er fra a53
+et separat indekseringsvalg i ordinær Work med avgrenset formatstøtte og
+ressursgrenser. Portabel fulltekst og mottakeravgrenset tekstindeks er
+fortsatt egne akseptanseporter og ikke nødvendig for første portabel
+innsynsleveranse.
 
 ## 7. Dataarkitektur og skalering
 
@@ -469,9 +496,9 @@ gjelder data/tilgang/portabilitet, NAV-dokumentet gjelder forutsigbar GUI.
 
 ## 10. Praktiske akseptansetester
 
-Bruk først de tre eksisterende 1525-testuttrekkene og gjeldende a44-Work,
-uten å starte ny validering bare for innsyn. Test med autoriserte lokale
-kopier, ikke sensitive testdata i repoet. Syntetiske uttrekk i 3.1/4.0/5.0
+Bruk syntetiske testpakker og autoriserte lokale kopier med eksisterende Work,
+uten å starte ny validering bare for innsyn. Reelle uttrekksdetaljer og
+måleresultater skal ikke inn i repoet. Syntetiske uttrekk i 3.1/4.0/5.0
 skal brukes til regresjonstester av struktur og ulike metadata.
 
 | ID | Test | Forventet resultat |
@@ -501,6 +528,20 @@ utvides uten å svekke eksisterende identitets-/integritetskontrakter.
 Full `test.bat` på Windows og praktisk bruk må bestå før ny releasefunksjon
 er ferdig. Testnavnene i punkt 11 er eksisterende testkode, ikke rapport
 om ny testkjøring i denne dokumentasjonsleveransen.
+
+### 10.1 Supplerende a54-akseptanse (ikke gjennomført)
+
+Behold alle INNSYN-T01–T17. I tillegg må felles søk prøves mot hver av de
+fire XML-kildene og dokumentfulltekst alene og kombinert, med delvis,
+fullført, manglende, opptatt og sperret indeks. Kontroller at treff-enheter,
+metadata-/ordsøksemantikk og omfang er tydelige; at usikre koblinger ikke
+skjules eller gis konstruert arkivkontekst; at Enter ikke åpner Source-
+filvelger; at Vis dokument bruker riktig verifisert fil; og at tilbakeflyt
+bevarer søk/filter/side/rad. Ved endret indeks skal treffenes revisjon
+forklares og nytt søk være tilgjengelig. Ordinær indeksklargjøring skal ha
+forhåndsvisning av kildeinventar, tids-/plassanslag, avbrudd og fortsettelse,
+uten å skrive i bevart kopi eller endre tidligere kontrollutfall.
+Se GUI-028–034, NAV-19–24 og den konsoliderte a54-planen.
 
 ## 11. Kodekart og kilder
 
@@ -539,3 +580,9 @@ utført ny kjøring av GUI, full integritetstest av en bevaringspakke eller
 praktisk flyttbar/offline innsynstest. Foreslåtte manifestfelt, lesemodus,
 innsynskopier, milepæler og mottakerregler er designkrav som må avtales og
 implementeres, ikke eksisterende egenskaper.
+
+Aktive tillegg fra a52/a53 er `app/portable_insight_v027_a52.py`,
+`app/insight_preparation_v027_a52.py`, `app/document_index_v027_a53.py`,
+`app/document_text_v027_a53.py` og tilsvarende Qt-ruter. Se
+[Dokumentfulltekst og indeksering](DOKUMENTFULLTEKST-OG-INDEKSERING.md) for
+konkret implementasjonsavgrensning og akseptanse.

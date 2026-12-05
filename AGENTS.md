@@ -79,6 +79,31 @@
    releasenotater finnes. Full `test.bat` må bestå på både siste alpha og
    ferdig release. Release-ZIP skal aldri kreve etterfølgende patchscript.
 
+## Publiserbar dokumentasjon og syntetiske eksempler
+
+- Repoet dokumenterer varige funksjonskrav, arkitektur, beslutninger, kjente
+  begrensninger, versjonshistorikk og akseptansekriterier. Brukerens faktiske
+  depot-/arbeidsdata er ikke eksempelmateriale for et offentlig repository.
+- Ikke legg inn reelle uttrekks-ID-er, arkivskaper-/arkivdelnavn, saks- eller
+  dokumentidentiteter, dokumentinnhold, personopplysninger, lokale filstier,
+  konkrete uttrekkstall, måleresultater fra reelle uttrekk eller kopier av
+  deres logger/rapporter/skjermbilder i repoets dokumentasjon eller fixtures.
+  Oppbevar slike opplysninger i autorisert lokal arbeidsdokumentasjon utenfor
+  repoet. En generisk observasjon om funksjonalitet eller feil kan beholdes
+  når den ikke røper det konkrete grunnlaget.
+- Bruk konstruerte datasett og klart merkede syntetiske/illustrative tall i
+  dokumentasjon og eksempler. Skill syntetisk måling fra regneeksempel og
+  faktisk produksjonsmåling. Oppdiktede tall er ikke verifiserte testresultater.
+- Behold automatiserte testoppsummeringer, kode-/kildeproveniens og
+  test-fixture-resultater etter gjeldende testkontrakt. Sjekk at testrapporter,
+  vedlegg og logger ikke inneholder reelle uttrekksopplysninger før commit;
+  ikke endre historiske automatiserte testutfall for å pynte på status.
+- Ved dokumentasjonsdelta: les faktisk pushet versjon, bevar tidligere krav
+  og historikk, generaliser konkrete uttrekkseksempler i berørte dokumenter
+  og kontroller diff før levering. Ikke omskriv historiske Git-commits eller
+  påstå at gamle data er fjernet fra Git-historikken. Eventuell opprydding i
+  tidligere publisert historikk krever egen eksplisitt beslutning.
+
 ## Obligatorisk format for foreslått Git commit-tekst
 
 - Foreslå alltid **én kort, konkret og innholdsrik beskrivende setning på norsk**.

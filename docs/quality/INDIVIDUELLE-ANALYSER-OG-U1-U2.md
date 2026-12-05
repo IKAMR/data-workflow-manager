@@ -108,21 +108,22 @@ senere inkrementer. Ikke merk utviklingspunktet ferdigtestet før akseptanse.
 
 ## Praktiske observasjoner etter a46-fix1 (2026-12-04)
 
-Prøve på eksisterende JOB-003 i Enkel modus, hele uttrekket, uten ny
-hovedkjøring. Individuelle analyser åpnes fra Analyse. Skjermbildene viser:
+Prøve på en autorisert lokal arbeidsjobb i Enkel modus, hele uttrekket,
+uten ny hovedkjøring. Individuelle analyser åpnes fra Analyse. Praktisk
+bruk har vist:
 
-- 188 målefelt, 180 tilgjengelige; 42 tilgjengelige kartlagte U1/U2-punkter,
-  ingen delvise/gap/utenfor kartlagt omfang i denne visningen.
-- Separat lagret dokumentindeks: 3696 filer, 19 PUID-grupper.
-- C19 finnes i Individuelle analyser ved søk `c19`. Lagret
-  `registration_without_document_description` er 0, tilgjengelig, teknisk
-  status `ok`. C19 har ingen egen avstemming eller deklarert arkivdelmåling.
+- Tilgjengelige og utilgjengelige målefelt, separat U1/U2-dekningsstatus
+  og lagret dokumentinventar/PUID-grupper. Faktiske uttrekkstall beholdes
+  i lokal arbeidsdokumentasjon, ikke i repoet.
+- C19 finnes i Individuelle analyser ved søk `c19` og viser lagret
+  `registration_without_document_description` med tilgjengelighet og
+  teknisk status. C19 har ingen egen avstemming eller deklarert arkivdelmåling.
   Ikke tolk fravær i Avstemming som manglende C19-test.
-- De viste avstemmingsradene har Samsvar; dette bekrefter ikke alle rader,
-  all U1/U2-uttrykksparitet eller normativ kravdekning.
+- Samsvar i viste avstemmingsrader bekrefter ikke alle rader, all
+  U1/U2-uttrykksparitet eller normativ kravdekning.
 
-Full Windows-test etter fix1, øvrige jobber og omfang er ikke dokumentert
-bestått i denne dialogen. Før fix1 ga fulltesten 3 failures og 7 errors
+Pushet full Windows-test etter fix1 er bestått; øvrige jobber og omfang
+gjenstår som praktisk akseptanse. Før fix1 ga fulltesten 3 failures og 7 errors
 fra samme kort-/langstiavvik i Windows Temp. Fix1 normaliserer Work-roten
 og depotrapportens Work-prefiks før sammenligning, samtidig som kontroll
 mot lenker/junctions og filer utenfor valgt Work beholdes. Fire nye
@@ -242,24 +243,23 @@ ikke bekreftet; full Windows-testlogg etter fix1 er ikke gjennomgått her.
 
 ### Praktisk a47-verifikasjon (2026-12-04)
 
-Observerte resultater i brukerens skjermbilder fra Enkel modus, Metadata og
-verdier, nivå 6 Registrering/journalpost:
+Praktisk visning av metadata og verdier på registreringsnivå, både hele
+uttrekket og avgrenset arkivdel, er gjennomført. Bytte av panelorientering
+er observert. Dette er ikke uavhengig reberegning fra XML eller full
+normativ dekning. Full forekomstneddrilling, omstart og storfiltest gjenstår.
 
-| Jobb / omfang | Egenskap | Observerte tall |
+**Syntetisk regneeksempel (konstruerte tall, ikke observerte uttrekksdata):**
+
+| Omfang | Egenskap | Illustrativ avstemming |
 | --- | --- | --- |
-| JOB-003 / hele uttrekket | Metadataoversikt | 11 694 objekter i indeksen, 2 077 registreringer, 64 egenskaper |
-| JOB-003 / hele uttrekket | Journalstatus | 2 077 forekomster hos 2 077 eiere, ingen eiere uten felt. Fire grupper: 2 028 + 35 + 9 + 5 = 2 077. |
-| JOB-003 / STHA3 | Journalstatus | 671 forekomster hos 671 eiere, alle i gruppen Arkivert |
-| JOB-003 / STHA3 | Avskrivningsmåte | 146 forekomster hos 144 eiere; 527 av 671 eiere uten felt. Fem grupper: 134 + 6 + 3 + 2 + 1 = 146. |
-| JOB-002 / Strandafjellet KF 3 | Journalstatus | 150 forekomster hos 150 eiere, alle i gruppen Arkivert. 2 895 objekter i hele indeksen. |
+| Eksempeluttrekk | Journalstatus | 1000 registreringer, 1000 eiere med felt, 1000 forekomster, 0 uten; grupper 900 + 80 + 15 + 5 = 1000 |
+| Eksempelarkivdel A | Journalstatus | 200 registreringer, 200 forekomster hos 200 eiere, alle i gruppen Arkivert |
+| Eksempelarkivdel A | Avskrivningsmåte | 48 forekomster hos 45 eiere; 155 av 200 eiere uten felt; grupper 30 + 10 + 5 + 2 + 1 = 48 |
 
-Avskrivning viser hvorfor forekomst og eier må holdes adskilt. Eiere uten
-felt er ikke automatisk et avvik. Bytte mellom Detaljer under og Detaljer
-til høyre er praktisk vist. Testingen er avsluttet av bruker. Disse
-observasjonene dokumenterer viste verdier og omfang, ikke uavhengig
-reberegning fra original XML eller full normativ dekning. JOB-001, full
-forekomstneddrilling, vedvarende orientering etter omstart og storfiltest
-er ikke dokumentert med konkrete skjermbilder i denne gjennomgangen.
+Dette illustrerer hvorfor forekomst, unik eier og eier uten felt må holdes
+adskilt. Flere forekomster kan tilhøre samme eier. Eiere uten felt er ikke
+automatisk avvik. Syntetiske eksempler erstatter ikke faktiske lokale
+målinger eller en XSD-/kravkontroll.
 
 ### Videre faglig presentasjon og navigasjon
 
@@ -343,10 +343,10 @@ og historiske uttrykkene endres ikke. Full krav- og metadatakatalogrevisjon,
 alle kontrollkoblinger, XSD-validering av faktisk uttrekk og faglige
 beslutninger er fortsatt separate oppgaver.
 
-Praktisk test: JOB-003, nivå 6, søk M053, og kontroller at tidligere
+Praktisk test: syntetisk eller autorisert lokal jobb, nivå 6, søk M053, og kontroller at tidligere
 verdifordeling og arkivdelomfang er uendret. Velg katalogoppslag og se 5.0,
 3.1 og 4.0 som adskilte referanser. Ved M619 må eier-/forekomsttall og
-feltnavn fortsatt være uendret. Test av GUI og hele Windows-suiten gjenstår.
+feltnavn fortsatt være uendret. Pushet a49-fulltest er bestått; praktisk GUI-akseptanse gjenstår.
 
 ## Faglige registreringer på observerte metadata og objekter
 

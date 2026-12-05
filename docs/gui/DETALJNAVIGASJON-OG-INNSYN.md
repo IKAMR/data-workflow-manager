@@ -14,6 +14,39 @@ beholdes som komplementære perspektiver. Dette er en navigasjonskontrakt for
 den aktive Qt-applikasjonen, ikke en bestilling om å avvikle eldre visninger
 eller introdusere en ny resultatmotor.
 
+## Status etter a53 og prioritering i a54 (2026-12-05)
+
+NAV-01–54 nedenfor beholdes som historisk a44-inventar og bindende
+akseptansekart. Baseline for videre arbeid er pushet a53
+`a8c85ab59a5475eeeff65983b12bd2be0a083691`. Ikke merk alle NAV-punktene
+ferdige ut fra en implementert komponent eller bestått samlet test.bat.
+A45/a48 har første felles jobb-/deljobb-/kjøringsdetaljer og detaljviser;
+a46–a51 har utvidet metadata, forekomster, M-ID, vurdering og rapportvalg;
+a52/a53 har første Innsyn og separate objekt-, rot-XML- og dokumentsøk.
+Full paritet og praktisk akseptanse gjenstår. Følg GUI-ToDo og faktisk
+aktive Qt-ruter, ikke bare historiske signalkoblinger.
+
+### Innsyn og indeksering – konkretisering av eksisterende NAV-punkter
+
+| NAV-gruppe | Videre krav i a54 |
+| --- | --- |
+| NAV-01–08 | Synlig indeksstatus i begge modi og per planlagt/faktisk deljobb. Start/Fortsett/Avbryt er eksplisitte handlinger; detaljer viser kilde, omfang, dekning, målt tid/plass og estimert restarbeid. Ingen endring av ferdig kontrollstatus. |
+| NAV-19–21 | Felles søkefelt og kildeavkryssing for arkivstruktur/metadata, løpende/offentlig journal, endringslogg og dokumentinnhold. Vis hvilken indeks og revisjon hvert treff kommer fra. Gå til faktisk objekt/forekomst/XML-linje når entydig. |
+| NAV-22–24 | Dokumenttreff viser dokumenttittel, arkivdel, saksnummer, journalpost og utdrag der kjent; filreferanse og integritet i detaljer. Direkte Vis dokument, Les indeksert tekst og Vis i arkivstruktur. Flere eksakte dokumentreferanser krever valg; manglende kobling vises. |
+| NAV-50–54 | Forhåndskontroll av inventar, tids- og lagringsbehov samt validerte ressursgrenser i Setup; vis årsak til sperret eller deaktivert søk, Kilde og integritet, logg og diagnostikk uten å fortrenge hovedinnhold. |
+
+Ett søk er en lesing, ikke en indeksjobb. Skill metadata-/delstrengssøk
+fra dokumentordsøk/eksakt frase, og objekt-, forekomst- og dokumentantall.
+Filter brukes bare når avgrensningsgrunnlag kan verifiseres. Ved manglende
+eller delvis indeks vis faktisk dekning, ikke falskt nulltreff. Ved aktiv
+eller uavklart indeksoppdatering vis hvorfor søk eventuelt er sperret;
+bevar søkeord, marker utdaterte treff og gi tydelig nytt søk. Enter i
+søkefelt utløser bare søk, aldri Source-filvelger eller Start/Fortsett.
+Tilbakeflyt bevarer jobb, kildevalg, filter, søk, sortering, side og rad.
+Bruk samme verifiserte dokument-/XML-kopiruter og felles detaljviser.
+Kravene konkretiserer NAV-01–54, ikke 54 nye eller parallelle dialoger.
+Se [GUI-028–034](../plans/GUI-TODO.md) og [Dokumentfulltekst og indeksering](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md).
+
 ## 1. Hovedprinsipp
 
 Et element som representerer underliggende informasjon skal ha en
@@ -311,7 +344,7 @@ og radnummer. Følgende er konseptuelle felt, ikke nye avtalte JSON-felt.
 Felles regler:
 
 - Detaljvinduets tittel viser type + jobb og relevant omfang, f.eks.
-  «Kjøringsdetaljer – JOB-002 – A170», «Metadata – Journalstatus – Arkivdel 2»,
+  «Kjøringsdetaljer – EKSEMPEL-JOBB – A170», «Metadata – Journalstatus – Arkivdel 2»,
   eller «Dokumentfil – fmt/18». Vis eksakt identitet i detaljfelt, og ikke
   gjett Noark-versjon, PUID eller arkivdel når ukjent.
 - Valgt kontekst skal følge åpningen fra oversikt til detalj og videre
@@ -453,6 +486,11 @@ Relaterte kontrakter og dokumenter:
 - [Resultatvisning og depotprosess – kodekart](../quality/RESULTATVISNING-AVVIK-OG-DEPOTPROSESS-KODEKART.md)
 - [Noark-kildepolicy](../NOARK-SOURCE-LIBRARY.md)
 - [Faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md)
+
+Ved a54-gjennomgang registreres per NAV-ID: aktiv rute i gjeldende kode,
+implementert/delvis/åpent, relevant automatisert test, praktisk verifikasjon
+og resterende begrensning. Bruk syntetiske fixtures og generiske beskrivelser
+av praktiske funn; reelle uttrekksidentiteter og måledata beholdes lokalt.
 
 Oppdater NAV-status etter faktisk implementasjon og test. Nye funn føres
 med neste NAV-ID eller som et konkret GUI-ToDo-punkt som viser tilbake
