@@ -21,11 +21,12 @@ class PortableGuiTests(unittest.TestCase):
 def native():
     sys.path.insert(0,str(ROOT))
     try:
-        from PySide6.QtWidgets import QApplication, QMessageBox
+        from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QPushButton
     except ModuleNotFoundError as exc:
         if exc.name=='PySide6': return 77
         raise
-    from PySide6.QtCore import QSettings
+    from PySide6.QtCore import QSettings, Qt
+    from PySide6.QtTest import QTest
     from app import portable_insight_v027_a52 as access
     from app import insight_preparation_v027_a52 as prep
     from gui_qt.insight_preparation_v027_a52 import MetadataDialog
@@ -57,7 +58,20 @@ def native():
                 until(lambda:d.result_data is not None)
                 assert d.result_data['total']==len(f.rows)
                 d.query.setText('ÅLESUND'); assert d._pending and not d.table.isEnabled()
-                d._apply(); assert d.result_data['total']==2 and d.current['id']==f.folder_a
+                # Exercise actual Return/Enter key events, not merely the slot.
+                # No default button may open the Source picker or another action.
+                assert all(not b.autoDefault() and not b.isDefault() for b in d.findChildren(QPushButton))
+                with patch.object(QFileDialog,'getOpenFileName',return_value=('', '')) as picker, \
+                     patch.object(access,'search_page',wraps=access.search_page) as searches:
+                    d.query.setFocus()
+                    QTest.keyClick(d.query,Qt.Key.Key_Return)
+                    app.processEvents()
+                    assert searches.call_count==1 and d.result_data['total']==2
+                    assert d.current['id']==f.folder_a and d.isVisible()
+                    QTest.keyClick(d.query,Qt.Key.Key_Enter,Qt.KeyboardModifier.KeypadModifier)
+                    app.processEvents()
+                    assert searches.call_count==2 and d.result_data['total']==2
+                    assert not picker.called, 'Return/Enter opened Source chooser'
                 d.table.selectRow(1); d.table.setCurrentCell(1,0)
                 assert d.current['id']==f.folder_b
                 d._drill(); assert d.spec.scope=='children' and d.result_data['total']==1
@@ -72,8 +86,19 @@ def native():
                 d.reject()
             metadata=MetadataDialog(meta_index); metadata.show()
             try:
-                metadata.text.setText('ÅLESUND'); metadata._search()
-                assert metadata.table.rowCount()==1 and metadata.rows[0]['file']=='loependejournal.xml'
+                assert all(not b.autoDefault() and not b.isDefault() for b in metadata.findChildren(QPushButton))
+                with patch.object(QFileDialog,'getOpenFileName',return_value=('', '')) as picker, \
+                     patch.object(prep,'search_metadata',wraps=prep.search_metadata) as searches:
+                    metadata.text.setText('ÅLESUND'); metadata.text.setFocus()
+                    QTest.keyClick(metadata.text,Qt.Key.Key_Return)
+                    app.processEvents()
+                    assert searches.call_count==1
+                    assert metadata.table.rowCount()==1 and metadata.rows[0]['file']=='loependejournal.xml'
+                    metadata.field.setFocus()
+                    QTest.keyClick(metadata.field,Qt.Key.Key_Enter,Qt.KeyboardModifier.KeypadModifier)
+                    app.processEvents()
+                    assert searches.call_count==2 and metadata.table.rowCount()==1
+                    assert metadata.isVisible() and not picker.called
                 assert metadata.xml.isEnabled()
                 metadata.text.setText('NO_SUCH_VALUE')
                 assert not metadata.xml.isEnabled() and metadata.table.rowCount()==0

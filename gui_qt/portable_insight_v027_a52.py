@@ -24,6 +24,10 @@ SCOPES = (('Hele uttrekket', 'all'), ('Direkte barn av nivå', 'children'), ('He
 
 def _button(parent, row, text, callback):
     button = QPushButton(text, parent)
+    # A search field handles Return itself. Never let QDialog promote
+    # an unrelated action (Source selection, index build, close) to default.
+    button.setAutoDefault(False)
+    button.setDefault(False)
     button.clicked.connect(callback)
     row.addWidget(button)
     return button
@@ -267,6 +271,8 @@ class AccessDialog(QDialog):
         self.detach = _button(self, source_row, 'Koble fra Source', self._detach)
         _button(self, source_row, 'Lagret depotrapport…', self._report)
         _button(self, source_row, 'Søk i XML-metadata…', self._metadata_search)
+        if self.live_selection is not None:
+            _button(self, source_row, 'Dokumentfulltekst…', self._document_text_search)
         outer.addLayout(source_row)
         filters = QHBoxLayout()
         self.field = QComboBox(self)
@@ -322,7 +328,7 @@ class AccessDialog(QDialog):
         self.history = _button(self, actions, 'Vurderingshistorikk…', self._history)
         actions.addStretch(1); _button(self, actions, 'Lukk', self.reject); outer.addLayout(actions)
         outer.addWidget(plain('Objektsøk gjelder A37s første direkte skalarfelt. Bruk «Søk i XML-metadata» for gjentatte/nøstede felt og journal/endringslogg. '
-                              'Dokumentfulltekst er ikke indeksert. Sortering gjelder hele treffutvalget.', self))
+                              'Dokumentfulltekst er et separat, valgfritt oppslag i ordinær Work. Sortering gjelder hele treffutvalget.', self))
         self.query.returnPressed.connect(self._apply)
         self.query.textChanged.connect(self._changed)
         self.exact.toggled.connect(self._changed)
@@ -369,6 +375,11 @@ class AccessDialog(QDialog):
     def _report(self):
         try: open_ref(self, self.ctx.report_ref(), context='Eksakt bevart depotrapport; ingen ny kontroll eller godkjenning.')
         except (OSError, ValueError, RuntimeError) as exc: QMessageBox.warning(self, 'Depotrapport', str(exc))
+
+    def _document_text_search(self):
+        if self.live_selection is not None:
+            from .document_index_v027_a53 import open_context
+            open_context(self, self.ctx, self.live_selection)
 
     def _metadata_search(self):
         from .insight_preparation_v027_a52 import open_metadata_search

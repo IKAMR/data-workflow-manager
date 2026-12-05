@@ -5,19 +5,23 @@ The portable reader still has no mutable operational job or build action.
 from __future__ import annotations
 
 from pathlib import Path
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QByteArray, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
     QFileDialog, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMessageBox,
-    QPlainTextEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
+    QPlainTextEdit, QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from app import insight_preparation_v027_a52 as prep
 from app import portable_insight_v027_a52 as access
-from .detail_viewer_v027_a48 import plain
+from .detail_viewer_v027_a48 import plain, settings
 
 
 def _button(parent, layout, title, callback):
     button = QPushButton(title, parent)
+    # A search field handles Return itself. Never let QDialog promote
+    # an unrelated action (Source selection, index build, close) to default.
+    button.setAutoDefault(False)
+    button.setDefault(False)
     button.clicked.connect(callback)
     layout.addWidget(button)
     return button
@@ -127,6 +131,9 @@ def open_selector(window):
     button=_button(dialog,outer,'Åpne innsyn i valgt uttrekk',lambda: choose('job'))
     button.setEnabled(bool(combo.currentData())); combo.currentIndexChanged.connect(lambda *_: button.setEnabled(bool(combo.currentData())))
     _button(dialog,outer,'Klargjør metadataindekser som etterarbeid…',lambda: choose('prepare')).setEnabled(bool(views))
+    doc_button=_button(dialog,outer,'Dokumentindeksering / fulltekstsøk…',lambda: choose('documents'))
+    doc_button.setEnabled(bool(combo.currentData()))
+    combo.currentIndexChanged.connect(lambda *_: doc_button.setEnabled(bool(combo.currentData())))
     outer.addWidget(plain('Uten å åpne en jobbliste:',dialog))
     _button(dialog,outer,'Åpne eksisterende arbeidsjobb fra Work…',lambda: choose('work'))
     _button(dialog,outer,'Åpne bevart innsynskopi (portabelt, kun lesing)…',lambda: choose('preserved'))
@@ -135,6 +142,9 @@ def open_selector(window):
     try:
         if route['kind']=='job': open_job(window,_selection(window,route['job']))
         elif route['kind']=='prepare': open_prepare(window,selected_ids=(route['job'],) if route['job'] else ())
+        elif route['kind']=='documents':
+            from .document_index_v027_a53 import open_selection
+            open_selection(window,_selection(window,route['job']))
         elif route['kind']=='work': open_registered_work(window)
         elif route['kind']=='preserved': open_preserved(window)
     except (OSError,ValueError,RuntimeError,AttributeError) as exc:
@@ -150,8 +160,7 @@ class PreparationDialog(QDialog):
         outer.addWidget(plain('Velg uttrekk. Klargjøringen gjenbruker A37 når mulig og indekserer metadata i arkivstruktur.xml, '
             'loependeJournal.xml, offentligJournal.xml og endringslogg.xml når de finnes. '
             'Ingen ny kontroll, ingen endring av hovedjobb eller originalfiler.',self))
-        outer.addWidget(plain('Dokumentfulltekst er en separat, ikke implementert indekseringsjobb i denne piloten. '
-            'Den kan kreve langt mer tid og diskplass; dokumenter leses ikke her.',self))
+        outer.addWidget(plain('Dokumentfulltekst er en separat, valgfri jobb via Innsyn. Dokumenter leses ikke ved denne metadataindekseringen.',self))
         self.jobs=tuple(window.api.workspace().jobs)
         self.table=QTableWidget(len(self.jobs),3,self)
         self.table.setHorizontalHeaderLabels(('Velg','Uttrekk','Work'))
@@ -164,12 +173,22 @@ class PreparationDialog(QDialog):
             self.table.setItem(i,0,item)
             self.table.setItem(i,1,QTableWidgetItem(f'{view.job_id} · {view.name or view.job_id}'))
             self.table.setItem(i,2,QTableWidgetItem(str(view.effective_work_operations or 'Work mangler')))
-        outer.addWidget(self.table,2)
+        self.split=QSplitter(Qt.Orientation.Vertical,self); self.split.setChildrenCollapsible(False)
+        upper=QWidget(self.split); top=QVBoxLayout(upper); top.setContentsMargins(0,0,0,0)
+        top.addWidget(self.table,1)
         row=QHBoxLayout()
         _button(self,row,'Velg alle',lambda: self._mark(True)); _button(self,row,'Fjern alle',lambda: self._mark(False))
-        row.addStretch(1); self.go=_button(self,row,'Klargjør valgte metadataindekser',self._start); outer.addLayout(row)
-        self.result=QPlainTextEdit(self); self.result.setReadOnly(True); self.result.setPlaceholderText('Faktisk tidsbruk, indekserte felt og diskplass vises her etter klargjøring.'); outer.addWidget(self.result,1)
+        row.addStretch(1); self.go=_button(self,row,'Klargjør valgte metadataindekser',self._start); top.addLayout(row)
+        self.split.addWidget(upper)
+        self.result=QPlainTextEdit(self.split); self.result.setReadOnly(True); self.result.setPlaceholderText('Faktisk tidsbruk, indekserte felt og diskplass vises her etter klargjøring.'); self.split.addWidget(self.result)
+        self.split.setStretchFactor(0,2); self.split.setStretchFactor(1,1); outer.addWidget(self.split,1)
+        previous=settings().value('insight_preparation/a53/splitter')
+        if isinstance(previous,QByteArray): self.split.restoreState(previous)
         _button(self,outer,'Lukk',self.reject)
+
+    def done(self,result):
+        settings().setValue('insight_preparation/a53/splitter',self.split.saveState())
+        super().done(result)
 
     def _mark(self,value):
         for i in range(len(self.jobs)):
@@ -336,6 +355,17 @@ def install_afterwork(window):
                     open_prepare(self.window,ids,self)
                 button.clicked.connect(launch)
                 self.layout().insertWidget(max(0,self.layout().count()-1),button)
+                from .document_index_v027_a53 import open_for_jobs
+                doc=QPushButton('Dokumentindeksering / fortsett…',self)
+                doc.setObjectName('v027_a53_afterwork_document_text')
+                doc.setAutoDefault(False); doc.setDefault(False)
+                def launch_documents():
+                    ids=tuple(jid for i,jid in enumerate(self._job_ids) if self.table.item(i,0).checkState()==Qt.CheckState.Checked)
+                    if not ids:
+                        QMessageBox.information(self,'Dokumentindeksering','Velg minst ett uttrekk.'); return
+                    open_for_jobs(self.window,ids,self)
+                doc.clicked.connect(launch_documents)
+                self.layout().insertWidget(max(0,self.layout().count()-1),doc)
         module.AdditionalSubjobsDialog=WithInsightPreparation
     action=QAction('Klargjør metadataindekser til innsyn…',window)
     action.triggered.connect(lambda:open_prepare(window))
@@ -344,4 +374,12 @@ def install_afterwork(window):
         if menu is not None and menu.title().replace('&','').strip()=='Kjør':
             menu.addAction(action); break
     window.a52_afterwork_action=action
+    from .document_index_v027_a53 import open_for_jobs
+    doc_action=QAction('Dokumentindeksering / fortsett…',window)
+    doc_action.triggered.connect(lambda:open_for_jobs(window))
+    for top in window.menuBar().actions():
+        menu=top.menu()
+        if menu is not None and menu.title().replace('&','').strip()=='Kjør':
+            menu.addAction(doc_action); break
+    window.a53_document_index_action=doc_action
     window._a52_afterwork_installed=True

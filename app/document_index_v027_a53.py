@@ -1,0 +1,606 @@
+"""Opt-in, checkpointed document full-text index for an ordinary Work job.
+
+A separate derived SQLite/FTS5 cache, not a control, result or approval. The
+identity includes the exact A52 report/XML/object projection and a bounded
+physical-document inventory. Completed file transactions survive interruption.
+No writes to Source. No document OCR, execution or network services.
+"""
+from __future__ import annotations
+
+from collections import Counter
+from contextlib import closing, contextmanager
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+import math
+import os
+from pathlib import Path
+import re
+import sqlite3
+import subprocess
+import sys
+import tempfile
+from time import monotonic, sleep
+
+from app import portable_insight_v027_a52 as access
+from app import insight_preparation_v027_a52 as prep
+from app import document_text_v027_a53 as extractor
+from app.document_scope_v027_a29 import document_root, linked, reference_key
+
+MODEL = 'dwm.noark5.document-text.v027-a53.v1'
+INDEX_DIR = 'noark5_evidence/insight_document_text_v027_a53'
+MAX_ENTRIES = 500_000
+MAX_DEPTH = 64
+PAGE = 50
+MIN_FREE = 64 * 1024 * 1024
+TERMINAL = frozenset(('indexed','limited','empty','unsupported','protected','too_large','error','timeout','blocked'))
+TEXT_STATES = frozenset(('indexed','limited'))
+RESULT_STATES = TERMINAL - {'blocked','timeout'}
+
+
+class IndexError(ValueError):
+    pass
+
+
+class Paused(IndexError):
+    pass
+
+
+def _check(cancelled=None):
+    if cancelled and cancelled():
+        raise Paused('Indeksering avbrutt; fullførte dokumenter er beholdt')
+
+
+def _utc():
+    return datetime.now(timezone.utc).isoformat(timespec='seconds')
+
+
+def _json(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
+
+
+@dataclass(frozen=True)
+class Entry:
+    relative: str
+    signature: tuple[int, ...]
+    blocked: str = ''
+
+    @property
+    def size(self):
+        return self.signature[0] if self.signature else 0
+
+
+@dataclass(frozen=True)
+class Plan:
+    context: access.AccessContext
+    entries: tuple[Entry, ...]
+    binding: str
+    key: str
+
+    @property
+    def relative(self):
+        return INDEX_DIR + '/' + self.key + '.sqlite'
+
+
+def _source(ctx):
+    ctx.checked()
+    if not ctx.source_attested or ctx.source is None or ctx.source_root is None:
+        raise IndexError('Dokumentindeksering krever registrert Source og rapportbundet arkivstruktur.xml')
+    ctx.source.checked(ctx.source_root)
+    root = access._root(ctx.source_root)
+    if root.is_relative_to(ctx.work) or ctx.work.is_relative_to(root):
+        raise IndexError('Source og Work må være separate områder')
+    return root
+
+
+def make_plan(ctx, *, cancelled=None, progress=None):
+    """Read physical file names and signatures only, under one explicit folder.
+
+    The inventory is never a PRONOM or Noark count. Blocked links/directories
+    are listed as excluded entries; their contents are not counted or read.
+    A changed inventory gets a new revision, not a reset of an older index.
+    """
+    root = _source(ctx)
+    folder = document_root(root)
+    if not access._component(folder.name):
+        raise IndexError('Utrygg dokumentmappe')
+    entries = []
+    stack = [(folder, 0)]
+    visited = 0
+    while stack:
+        _check(cancelled)
+        base, depth = stack.pop()
+        if linked(base) or not base.resolve(strict=True).is_relative_to(root):
+            raise IndexError('Dokumentmappe ble endret under inventering')
+        with os.scandir(base) as children:
+            for child in children:
+                _check(cancelled)
+                visited += 1
+                if visited > MAX_ENTRIES:
+                    raise IndexError('Dokumentinventaret overskrider pilotens grense på 500 000 oppføringer')
+                path = Path(child.path)
+                rel = path.relative_to(root).as_posix()
+                if linked(path) or len(rel) > 4096 or not access._component(child.name):
+                    entries.append(Entry(rel, (), 'Lenke/junction eller utrygg sti; ikke fulgt'))
+                elif child.is_dir(follow_symlinks=False):
+                    if depth >= MAX_DEPTH:
+                        entries.append(Entry(rel, (), 'Mappedybde overskrider pilotgrense; ikke fulgt'))
+                    else:
+                        stack.append((path, depth+1))
+                elif child.is_file(follow_symlinks=False):
+                    entries.append(Entry(rel, access._signature(path)))
+                else:
+                    entries.append(Entry(rel, (), 'Ikke ordinær fil; ikke lest'))
+                if progress and visited % 500 == 0:
+                    progress(f'Kartlegger dokumentinventar: {visited:,} oppføringer')
+    entries.sort(key=lambda e: (e.relative.casefold(), e.relative))
+    seen = set(); h = sha256()
+    for entry in entries:
+        _check(cancelled)
+        key = entry.relative.casefold() if os.name == 'nt' else entry.relative
+        if key in seen:
+            raise IndexError('Tvetydige dokumentstier i inventaret')
+        seen.add(key)
+        h.update((_json((entry.relative,entry.signature,entry.blocked))+'\n').encode('utf-8'))
+    binding = _json({'model_id':MODEL,'job_uid':ctx.job_uid,'report_sha256':ctx.report.digest,
+                     'report_relative':ctx.report.relative,'xml_sha256':ctx.source_sha256,
+                     'object_index_sha256':ctx.index.digest,'inventory_sha256':h.hexdigest(),
+                     'source_root':str(root),'document_folder':folder.name,'entries':len(entries),
+                     'policy':{'file_bytes':extractor.MAX_FILE_BYTES,'text_chars':extractor.MAX_TEXT,
+                               'pdf_pages':extractor.MAX_PDF_PAGES,'timeout':extractor.TIMEOUT_SECONDS,
+                               'worker_rss':extractor.MAX_WORKER_RSS,'suffixes':sorted(extractor.SUPPORTED)}})
+    _source(ctx)
+    return Plan(ctx, tuple(entries), binding, sha256(binding.encode('utf-8')).hexdigest())
+
+
+def _assert_plan(plan):
+    _source(plan.context)
+    if sha256(plan.binding.encode('utf-8')).hexdigest() != plan.key:
+        raise IndexError('Ugyldig indeksidentitet')
+
+
+def _path(plan, create=False):
+    _assert_plan(plan)
+    folder = prep._folder(plan.context.work, INDEX_DIR, create=create)
+    if folder is None:
+        return None
+    path = folder/(plan.key+'.sqlite')
+    if linked(path) or (path.exists() and not path.is_file()):
+        raise IndexError('Utrygg dokumentindeks')
+    return path
+
+
+@contextmanager
+def _lock(folder):
+    """One writer per Work, released by OS on crash or normal close."""
+    path = folder/'writer.lock'
+    if linked(path) or (path.exists() and not path.is_file()):
+        raise IndexError('Utrygg indekslås')
+    with path.open('a+b') as fp:
+        if fp.tell() == 0:
+            fp.write(b'\0'); fp.flush()
+        fp.seek(0)
+        try:
+            if os.name == 'nt':
+                import msvcrt
+                msvcrt.locking(fp.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(fp.fileno(), fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except OSError as exc:
+            raise IndexError('Dokumentindeksering pågår allerede i dette Work') from exc
+        try:
+            yield
+        finally:
+            fp.seek(0)
+            if os.name == 'nt':
+                msvcrt.locking(fp.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(fp.fileno(), fcntl.LOCK_UN)
+
+
+def _initial(entry):
+    if entry.blocked:
+        return 'blocked',entry.blocked
+    if Path(entry.relative).suffix.casefold() not in extractor.SUPPORTED:
+        return 'unsupported','Ikke støttet tekstformat i denne piloten'
+    if entry.size > extractor.MAX_FILE_BYTES:
+        return 'too_large','Overskrider 128 MiB'
+    return 'pending',''
+
+
+def _create(plan, path, cancelled):
+    fd, name = tempfile.mkstemp(prefix='.building-',suffix='.sqlite',dir=path.parent)
+    os.close(fd); stage=Path(name)
+    try:
+        with closing(sqlite3.connect(stage)) as conn:
+            conn.execute('PRAGMA journal_mode=DELETE')
+            conn.execute('PRAGMA synchronous=FULL')
+            conn.executescript('''CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+                CREATE TABLE files(id INTEGER PRIMARY KEY,relative TEXT NOT NULL UNIQUE,size INTEGER NOT NULL,
+                    signature TEXT NOT NULL,status TEXT NOT NULL,sha256 TEXT NOT NULL DEFAULT '',
+                    chars INTEGER NOT NULL DEFAULT 0,detail TEXT NOT NULL,seconds REAL NOT NULL DEFAULT 0);
+                CREATE INDEX files_status ON files(status,id);
+                CREATE VIRTUAL TABLE docs USING fts5(body,tokenize='unicode61 remove_diacritics 0');''')
+            conn.executemany('INSERT INTO meta VALUES (?,?)',(('binding',plan.binding),('state','paused'),
+                ('elapsed','0'),('created_at',_utc()),('updated_at',_utc()),('current',''),('message','Klargjort dokumentinventar')))
+            for start in range(0,len(plan.entries),1000):
+                _check(cancelled)
+                batch=[]
+                for ident,entry in enumerate(plan.entries[start:start+1000], start+1):
+                    state,detail=_initial(entry)
+                    batch.append((ident,entry.relative,entry.size,_json(entry.signature),state,detail))
+                conn.executemany('INSERT INTO files(id,relative,size,signature,status,detail) VALUES (?,?,?,?,?,?)',batch)
+            conn.commit()
+        _check(cancelled)
+        _assert_plan(plan)
+        if path.exists():
+            raise IndexError('Indeks ble opprettet av en annen prosess')
+        os.replace(stage,path)
+    except sqlite3.OperationalError as exc:
+        if 'fts5' in str(exc).lower():
+            raise IndexError('Denne Python/SQLite-installasjonen mangler FTS5') from exc
+        raise
+    finally:
+        stage.unlink(missing_ok=True)
+
+
+def _meta(conn):
+    return dict(conn.execute('SELECT key,value FROM meta'))
+
+
+def _set(conn, **values):
+    conn.executemany('UPDATE meta SET value=? WHERE key=?',[(str(v),k) for k,v in values.items()])
+
+
+def _validate(conn, plan, *, deep=False, cancelled=None):
+    schema=dict(conn.execute("SELECT name,sql FROM sqlite_master WHERE name IN ('meta','files','docs')"))
+    if (set(schema)!= {'meta','files','docs'} or not str(schema['meta']).upper().startswith('CREATE TABLE')
+            or not str(schema['files']).upper().startswith('CREATE TABLE')
+            or 'USING FTS5' not in str(schema['docs']).upper()):
+        raise IndexError('Ukjent dokumentindeksformat')
+    meta=_meta(conn)
+    if meta.get('binding')!=plan.binding or meta.get('state') not in ('paused','running','finished','failed'):
+        raise IndexError('Dokumentindeksen tilhører et annet inventar eller rapportgrunnlag')
+    if not math.isfinite(float(meta.get('elapsed','nan'))) or float(meta['elapsed'])<0:
+        raise IndexError('Ugyldig tidsmåling i dokumentindeks')
+    if deep:
+        _check(cancelled)
+        if conn.execute('PRAGMA quick_check(1)').fetchone()!=('ok',):
+            raise IndexError('Dokumentindeksens SQLite-integritet feilet')
+        cursor=conn.execute('SELECT id,relative,size,signature,status,sha256,chars FROM files ORDER BY id')
+        for ident,entry in enumerate(plan.entries,1):
+            _check(cancelled)
+            row=cursor.fetchone()
+            if (not row or row[:4]!=(ident,entry.relative,entry.size,_json(entry.signature))
+                    or row[4] not in TERMINAL|{'pending'} or type(row[6]) is not int or row[6]<0
+                    or (row[4] in TEXT_STATES and (not access._hash(row[5]) or not 0<row[6]<=extractor.MAX_TEXT))):
+                raise IndexError('Dokumentindeksens oppføringer samsvarer ikke med inventaret')
+        if cursor.fetchone() is not None:
+            raise IndexError('Uventede oppføringer i dokumentindeks')
+        if conn.execute("SELECT 1 FROM docs LEFT JOIN files f ON f.id=docs.rowid WHERE f.id IS NULL OR f.status NOT IN ('indexed','limited') LIMIT 1").fetchone():
+            raise IndexError('Tekstindeks uten gyldig filkobling')
+        if conn.execute("SELECT count(*) FROM docs").fetchone()[0]!=conn.execute("SELECT count(*) FROM files WHERE status IN ('indexed','limited')").fetchone()[0]:
+            raise IndexError('Tekstindeks og dokumentstatus avviker')
+        if meta['state']=='finished' and conn.execute("SELECT 1 FROM files WHERE status='pending' LIMIT 1").fetchone():
+            raise IndexError('Ufullstendig dokumentindeks markert ferdig')
+    return meta
+
+
+def _counts(conn):
+    counts=Counter(); chars=read=0
+    for state,count,nchars,nread in conn.execute("SELECT status,count(*),coalesce(sum(chars),0),coalesce(sum(CASE WHEN sha256<>'' THEN size ELSE 0 END),0) FROM files GROUP BY status"):
+        counts[state]=count; chars+=nchars; read+=nread
+    return counts,chars,read
+
+
+def _status(plan,path,meta,counts,chars,read,*,running=False,elapsed=None,current=None):
+    total=len(plan.entries); pending=counts['pending']; done=total-pending
+    state=meta.get('state','not_started')
+    # A persisted running marker is also the recovery marker after a crash.
+    # Only a live worker claims 'running'; stale markers can be resumed.
+    if state=='running' and not running:
+        state='paused'
+    return {'state':state,'total':total,'done':done,'pending':pending,'indexed':counts['indexed']+counts['limited'],
+            'counts':dict(counts),'percent':round(100*done/total,1) if total else (100.0 if state=='finished' else 0.0),
+            'source_bytes':sum(e.size for e in plan.entries),'read_bytes':read,'chars':chars,
+            'index_bytes':path.stat().st_size if path and path.exists() else 0,
+            'seconds':round(float(meta.get('elapsed',0)) if elapsed is None else elapsed,3),
+            'current':meta.get('current','') if current is None else current,'message':meta.get('message',''),
+            'updated_at':meta.get('updated_at',''),'relative':plan.relative}
+
+
+@contextmanager
+def _read(plan, cancelled=None, *, deep=False):
+    path=_path(plan)
+    if path is None or not path.is_file():
+        raise IndexError('Dokumentindeks er ikke klargjort')
+    # Normal read-only connection with OS locks, not immutable: the operational
+    # checkpoint database may be written by a different authorized DWM process.
+    access._no_sqlite_sidecars(path)
+    with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=0)) as conn:
+        conn.execute('PRAGMA query_only=ON'); conn.execute('PRAGMA trusted_schema=OFF')
+        if cancelled:
+            conn.set_progress_handler(lambda:int(bool(cancelled())),2000)
+        meta=_validate(conn,plan,deep=deep,cancelled=cancelled)
+        yield conn,path,meta
+
+
+def status(plan, *, cancelled=None, deep=False):
+    _check(cancelled)
+    path=_path(plan)
+    if path is None or not path.is_file():
+        return _status(plan,path,{},Counter({'pending':len(plan.entries)}),0,0)
+    journal=path.with_name(path.name+'-journal')
+    if journal.exists() and not linked(journal):
+        # A prior crash can leave a hot journal. Do not attempt a read-only
+        # query or invent checkpoint counts; the next explicit run recovers it.
+        return {**_status(plan,path,{'state':'recovery','message':'SQLite-journal finnes. Fortsett for sikker gjenoppretting; eventuell annen aktiv skriver sperres.'},Counter({'pending':len(plan.entries)}),0,0),
+                'done':None,'pending':None,'indexed':None,'percent':None,'counts':{},'chars':None,'read_bytes':None,'seconds':None}
+    with _read(plan,cancelled,deep=deep) as (conn,path,meta):
+        counts,chars,read=_counts(conn)
+        return _status(plan,path,meta,counts,chars,read)
+
+
+def _check_space(path):
+    import shutil
+    if shutil.disk_usage(path).free < MIN_FREE:
+        raise IndexError('For lite ledig diskplass til å fortsette dokumentindekseringen (minst 64 MiB reserve)')
+
+
+def _copy_extract(ctx,entry,cancelled,heartbeat):
+    """One bounded local copy + supervised parser process; no source edits."""
+    root=_source(ctx); path=access._file(root,entry.relative)
+    if access._signature(path)!=entry.signature:
+        raise IndexError('Dokumentinventaret er endret: '+entry.relative)
+    with tempfile.TemporaryDirectory(prefix='dwm-doc-text-',dir=access._check_temp_location(ctx)) as tmp:
+        tmp=Path(tmp); _check_space(tmp)
+        if __import__('shutil').disk_usage(tmp).free < entry.size+MIN_FREE:
+            raise IndexError('For lite midlertidig diskplass til dokumentkopi')
+        copied=tmp/('document'+path.suffix.casefold()); result=tmp/'result.json'
+        h=sha256(); total=0
+        with path.open('rb') as src,copied.open('xb') as out:
+            while True:
+                _check(cancelled)
+                chunk=src.read(access.BLOCK)
+                if not chunk: break
+                total+=len(chunk)
+                if total>entry.size or total>extractor.MAX_FILE_BYTES:
+                    raise IndexError('Dokumentstørrelse endret under lesing: '+entry.relative)
+                h.update(chunk); out.write(chunk); heartbeat()
+        if total!=entry.size or access._signature(access._file(root,entry.relative))!=entry.signature:
+            raise IndexError('Dokument ble endret under lesing: '+entry.relative)
+        _check(cancelled)
+        worker=Path(extractor.__file__).resolve(strict=True)
+        # Keep pip --user packages on Windows, but ignore PYTHONPATH and
+        # run a trusted absolute script from the app, never archive code.
+        args=[sys.executable,'-E',str(worker),str(copied),str(result)]
+        # No shell; silence parser output (may contain archival data). The child
+        # writes only a bounded result into this local temporary directory.
+        process=subprocess.Popen(args,cwd=tmp,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+                                 creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        try:
+            import psutil
+            try:
+                child=psutil.Process(process.pid) if process.poll() is None else None
+            except psutil.NoSuchProcess:
+                child=None
+            start=monotonic()
+            while process.poll() is None:
+                _check(cancelled); heartbeat()
+                if monotonic()-start>extractor.TIMEOUT_SECONDS:
+                    return 'timeout','',h.hexdigest(),f'Tekstekstraksjon overskred {extractor.TIMEOUT_SECONDS:g} sekunder'
+                if child is not None:
+                    try:
+                        if child.memory_info().rss>extractor.MAX_WORKER_RSS:
+                            return 'error','',h.hexdigest(),'Tekstprosess overskred minnegrensen'
+                    except psutil.NoSuchProcess:
+                        pass
+                if result.exists() and result.stat().st_size>extractor.MAX_RESULT_BYTES:
+                    return 'error','',h.hexdigest(),'Ekstrahert resultat overskred grense'
+                sleep(.05)
+            _check(cancelled)
+            if process.returncode or not result.is_file() or result.stat().st_size>extractor.MAX_RESULT_BYTES:
+                return 'error','',h.hexdigest(),'Tekstprosess feilet eller ble avsluttet'
+            value=json.loads(result.read_text(encoding='utf-8'))
+            state,text,detail=value.get('status'),value.get('text'),value.get('detail')
+            if (state not in RESULT_STATES or not isinstance(text,str) or len(text)>extractor.MAX_TEXT
+                    or not isinstance(detail,str) or len(detail)>1200 or bool(text.strip())!=(state in TEXT_STATES)):
+                return 'error','',h.hexdigest(),'Ugyldig resultat fra tekstprosess'
+            if access._signature(access._file(root,entry.relative))!=entry.signature:
+                raise IndexError('Dokument ble endret under ekstraksjon: '+entry.relative)
+            return state,text,h.hexdigest(),detail
+        finally:
+            if process.poll() is None:
+                process.kill()
+            process.wait()
+
+
+def run(plan, *, cancelled=None, progress=None, extract=None):
+    """Start or resume the same revision. Commit each file and checkpoint atomically.
+
+    `extract` is a private dependency injection point for regression tests.
+    No existing final index is overwritten. Abort during extraction leaves the
+    current file pending; a later run restarts just that document. Abrupt process
+    exit uses SQLite recovery and the OS-released writer lock.
+    """
+    _check(cancelled); _assert_plan(plan)
+    # Do not turn a missing parser dependency into thousands of file errors.
+    import importlib.util
+    suffixes={Path(e.relative).suffix.casefold() for e in plan.entries if _initial(e)[0]=='pending'}
+    required={'psutil'} if suffixes else set()
+    if '.pdf' in suffixes: required.add('pypdf')
+    if '.docx' in suffixes: required.add('lxml')
+    missing=sorted(name for name in required if importlib.util.find_spec(name) is None)
+    if missing: raise IndexError('Mangler tekstavhengigheter: '+', '.join(missing)+'. Kjør install.bat.')
+    # Reinventory once before writing; a different set gets a different revision.
+    # There are no new durable counts until the exact checkpoint is opened.
+    def preparing(message):
+        if progress:
+            progress({'state':'running','total':len(plan.entries),'done':None,'pending':None,
+                      'indexed':None,'counts':{},'percent':None,'source_bytes':None,'read_bytes':None,
+                      'chars':None,'index_bytes':None,'seconds':None,'current':'','message':message,
+                      'relative':plan.relative})
+    preparing('Kontrollerer dokumentinventaret før fortsettelse…')
+    if make_plan(plan.context,cancelled=cancelled,progress=preparing).binding!=plan.binding:
+        raise IndexError('Dokumentinventaret er endret; åpne dokumentindeksering på nytt')
+    path=_path(plan,create=True); _check_space(path.parent)
+    extract=extract or _copy_extract
+    with _lock(path.parent):
+        if not path.exists():
+            preparing('Oppretter kontrollpunkt og fulltekstindeks…')
+            _create(plan,path,cancelled)
+        if linked(path): raise IndexError('Utrygg dokumentindeks')
+        for suffix in ('-wal','-shm','-journal'):
+            if linked(path.with_name(path.name+suffix)):
+                raise IndexError('Utrygg SQLite-sidefil')
+        for suffix in ('-wal','-shm'):
+            if path.with_name(path.name+suffix).exists():
+                raise IndexError('Uventet WAL-sidefil; bruk avsluttet dokumentindeks')
+        with closing(sqlite3.connect(path,timeout=0)) as conn:
+            # A hot rollback journal is recovered by this writable connection.
+            conn.execute('PRAGMA journal_mode=DELETE'); conn.execute('PRAGMA synchronous=FULL'); conn.execute('PRAGMA trusted_schema=OFF')
+            preparing('Kontrollerer eksisterende SQLite-kontrollpunkt…')
+            if cancelled:
+                conn.set_progress_handler(lambda:int(bool(cancelled())),2000)
+            try:
+                meta=_validate(conn,plan,deep=True,cancelled=cancelled)
+            except sqlite3.Error:
+                _check(cancelled)
+                raise
+            finally:
+                conn.set_progress_handler(None,0)
+            counts,chars,read=_counts(conn)
+            if meta['state']=='finished':
+                return _status(plan,path,meta,counts,chars,read)
+            base=float(meta['elapsed']); start=monotonic(); last=0.0
+            source_bytes=sum(e.size for e in plan.entries)
+            def elapsed(): return base+monotonic()-start
+            def emit(current='',force=False,message='Indeksering pågår'):
+                nonlocal last
+                now=monotonic()
+                if progress and (force or now-last>=.25):
+                    last=now
+                    # Avoid recomputing inventory byte totals per heartbeat.
+                    total=len(plan.entries); done=total-counts['pending']
+                    progress({'state':'running','total':total,'done':done,'pending':counts['pending'],
+                        'indexed':counts['indexed']+counts['limited'],'counts':dict(counts),
+                        'percent':round(100*done/total,1) if total else 0,'source_bytes':source_bytes,
+                        'read_bytes':read,'chars':chars,'index_bytes':path.stat().st_size,'seconds':round(elapsed(),3),
+                        'current':current,'message':message,'relative':plan.relative})
+            with conn:
+                _set(conn,state='running',updated_at=_utc(),message='Indeksering pågår',current='')
+            try:
+                emit(force=True)
+                while True:
+                    _check(cancelled); _assert_plan(plan)
+                    row=conn.execute("SELECT id FROM files WHERE status='pending' ORDER BY id LIMIT 1").fetchone()
+                    if row is None: break
+                    ident=row[0]; entry=plan.entries[ident-1]; _check_space(path.parent)
+                    with conn:
+                        _set(conn,current=entry.relative,updated_at=_utc(),elapsed=elapsed())
+                    emit(entry.relative,force=True)
+                    file_start=monotonic()
+                    state,text,digest,detail=extract(plan.context,entry,cancelled,lambda:emit(entry.relative))
+                    _check(cancelled); _assert_plan(plan)
+                    if (state not in TERMINAL or not isinstance(text,str) or len(text)>extractor.MAX_TEXT
+                            or not access._hash(digest) or bool(text.strip())!=(state in TEXT_STATES)):
+                        raise IndexError('Ugyldig tekstresultat')
+                    # Final per-file signature check even for timeout/error.
+                    if access._signature(access._file(plan.context.source_root,entry.relative))!=entry.signature:
+                        raise IndexError('Dokument ble endret under indeksering: '+entry.relative)
+                    with conn:
+                        if state in TEXT_STATES: conn.execute('INSERT INTO docs(rowid,body) VALUES (?,?)',(ident,text))
+                        conn.execute('UPDATE files SET status=?,sha256=?,chars=?,detail=?,seconds=? WHERE id=? AND status=\'pending\'',
+                                     (state,digest,len(text),str(detail)[:1200],monotonic()-file_start,ident))
+                        _set(conn,current='',updated_at=_utc(),elapsed=elapsed())
+                    counts['pending']-=1; counts[state]+=1; chars+=len(text); read+=entry.size
+                    emit(force=True)
+                _check(cancelled)
+                # Detect new/removed/changed files before claiming all visited.
+                emit(force=True,message='Kontrollerer avsluttende dokumentinventar…')
+                if make_plan(plan.context,cancelled=cancelled,progress=lambda msg:emit(force=True,message=msg)).binding!=plan.binding:
+                    raise IndexError('Dokumentinventaret ble endret; gammel revisjon beholdes, åpne på nytt')
+                with conn:
+                    _set(conn,state='finished',current='',updated_at=_utc(),elapsed=elapsed(),message='Alle oppføringer behandlet; se dekning og utelatelser')
+            except Paused as exc:
+                with conn: _set(conn,state='paused',updated_at=_utc(),elapsed=elapsed(),message=str(exc))
+            except Exception as exc:
+                try:
+                    with conn: _set(conn,state='failed',updated_at=_utc(),elapsed=elapsed(),message=str(exc)[:1200])
+                except sqlite3.Error:
+                    # Disk full can also block the failure marker. The last
+                    # committed checkpoint and running recovery marker survive.
+                    pass
+                raise
+            return _status(plan,path,_meta(conn),counts,chars,read)
+
+
+def _match(query, phrase=False):
+    if not isinstance(query,str) or not query.strip() or len(query)>240:
+        raise IndexError('Skriv ett eller flere søkeord (maks 240 tegn)')
+    tokens=re.findall(r'[^\W_]+',query,flags=re.UNICODE)
+    if not tokens or len(tokens)>40:
+        raise IndexError('Søket mangler ord eller inneholder for mange ord')
+    # Quote user terms; MATCH operators and column selectors are not executable.
+    return '"'+' '.join(tokens)+'"' if phrase else ' AND '.join('"'+t+'"' for t in tokens)
+
+
+def search(plan, query, *, phrase=False, page=0, cancelled=None):
+    if type(page) is not int or page<0: raise IndexError('Ugyldig treffside')
+    match=_match(query,phrase)
+    with _read(plan,cancelled) as (conn,path,meta):
+        counts,chars,read=_counts(conn)
+        total=conn.execute('SELECT count(*) FROM docs WHERE docs MATCH ?',(match,)).fetchone()[0]
+        rows=conn.execute('''SELECT f.id,f.relative,f.status,f.sha256,f.chars,
+                    snippet(docs,0,'[',']',' … ',28) FROM docs JOIN files f ON f.id=docs.rowid
+                    WHERE docs MATCH ? ORDER BY bm25(docs),f.id LIMIT ? OFFSET ?''',(match,PAGE,page*PAGE)).fetchall()
+        return {'rows':[dict(zip(('id','relative','status','sha256','chars','snippet'),r)) for r in rows],
+                'total':total,'pages':(total+PAGE-1)//PAGE,'page':page,'status':_status(plan,path,meta,counts,chars,read)}
+
+
+def file_page(plan, *, state='', page=0, cancelled=None):
+    if state and state not in TERMINAL|{'pending'} or type(page) is not int or page<0:
+        raise IndexError('Ugyldig dokumentstatus eller side')
+    with _read(plan,cancelled) as (conn,_,__):
+        clause=' WHERE status=?' if state else ''; args=(state,) if state else ()
+        total=conn.execute('SELECT count(*) FROM files'+clause,args).fetchone()[0]
+        rows=conn.execute('SELECT id,relative,status,size,chars,detail,sha256 FROM files'+clause+' ORDER BY id LIMIT ? OFFSET ?',(*args,PAGE,page*PAGE)).fetchall()
+        return {'rows':[dict(zip(('id','relative','status','size','chars','detail','sha256'),r)) for r in rows],
+                'total':total,'pages':(total+PAGE-1)//PAGE,'page':page}
+
+
+def text_for_file(plan, ident, cancelled=None):
+    if type(ident) is not int or ident<1: raise IndexError('Ugyldig dokumentvalg')
+    with _read(plan,cancelled) as (conn,_,__):
+        row=conn.execute('SELECT f.relative,f.sha256,f.status,d.body FROM docs d JOIN files f ON f.id=d.rowid WHERE f.id=?',(ident,)).fetchone()
+        if not row: raise IndexError('Dokumentet har ingen lagret tekst')
+        return dict(zip(('relative','sha256','status','text'),row))
+
+
+def linked_objects(plan, ident, cancelled=None):
+    """Return exact object references, not a guess by filename or title.
+
+    Before navigation, recheck the indexed document bytes. A52 independently
+    verifies the XML checksum when the user requests actual document opening.
+    """
+    if type(ident) is not int or not 1<=ident<=len(plan.entries): raise IndexError('Ugyldig dokumentvalg')
+    entry=plan.entries[ident-1]; row=text_for_file(plan,ident,cancelled)
+    stamp=access._fingerprint(plan.context.source_root,entry.relative,cancelled)
+    if stamp.digest!=row['sha256'] or stamp.signature!=entry.signature:
+        raise IndexError('Dokumentet er endret siden indeksering')
+    key=reference_key(entry.relative)
+    with access._connection(plan.context,cancelled) as conn:
+        ids=[r[0] for r in conn.execute('SELECT object_id FROM document_refs WHERE ref_key=? ORDER BY object_id LIMIT 101',(key,))]
+    if len(ids)>100: raise IndexError('Mer enn 100 dokumentobjekter refererer til filen; bruk Arkivstruktur')
+    result=[]
+    for n in ids:
+        obj=access.object_detail(plan.context,n,cancelled=cancelled)
+        try:
+            path,relative=access._document_path(plan.context,obj)
+            if relative==entry.relative or (os.name=='nt' and relative.casefold()==entry.relative.casefold()):
+                result.append({'id':n,'native_id':obj['native_id'],'title':obj['title']})
+        except (OSError,ValueError):
+            continue
+    return result
