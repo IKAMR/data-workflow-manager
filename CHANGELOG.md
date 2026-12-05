@@ -7,6 +7,14 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.2.7-a57
+
+- Konsoliderte Analyse-innganger i et kompakt rutenett; beholdt opprinnelige handlinger, enablement og omfang. Enkel-oversikt viser ikke en ekstra resultatknapp når Analyse-inngangen allerede dekker den; Start/Fortsett og separat Funnvurdering beholdes.
+- Synlige Detaljer-handlinger i jobb, plan og kjørehistorikk. Historikkens kontekstmeny bruker eksakt jobb-/kjøringsbinding, logg og resultater; ingen kjøring eller vurderingslagring ved navigasjon.
+- Lokal geometri per Enkel/Avansert modus, normalstørrelse, skjermrelativ plassering og maksimering via eksisterende a14-kontroller og lagringsintervall. Trygg avgrensning etter tilkoblet skjerm; øvrige dialoggeometrier og native Windows/DPI-akseptanse gjenstår.
+- Kjøringsdetaljer og resultatdialog presenterer teknisk status, lokal tid, resultater og advarsler før identitetsfeltene. Enter/dobbeltklikk følger entydig, synlig rad; ingen automatisk kjøring eller vurdering.
+- Depotvurdering bruker felles panelorientering og lagrede splitterforhold uten å endre radvalg eller overstyre lagret forhold med gammel førstegangsjustering. Radaktivering åpner lesbart grunnlag; beslutning krever eksplisitt vurderingshandling. Full NAV-/GUI-akseptanse er fortsatt åpen.
+
 ## v0.2.7-a56
 
 - Individuelt NAV-/GUI-ToDo-kart med kodebelegg, regresjonsreferanser og resterende akseptanse for 54 NAV- og 34 GUI-punkter. Baseline a55 verifisert; ikke full praktisk akseptanse eller release-kandidat.

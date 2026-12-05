@@ -599,3 +599,29 @@ praktisk kontroll etter punkt 5.1 før lukking.
 | NAV-53 | K | batch_discovery_v027_a11._choose_work_folders; navigation_v027_a45.identity; a55 index_status.identity | v019_a4_storage_portability, v027_a11_batch_discovery | Frakoblet/relokalisert Work, rett identitet, konflikt, Source-rolle og trygg mottakskandidat. |
 | NAV-54 | K | active_log_v027_a18.install_active_run_log; gui_qt/__main__._boot_phase | v027_a18_gui_log, v022_a12_1_console_dpi | Diagnostikk/varsler og logg for faktisk feil; DPI/Qt-avvik og synlig fallback må testes. |
 <!-- audit-matrix-end -->
+
+## a57 – konkret navigasjonskonsolidering
+
+Utgangspunkt: pushet a56 `35b600fe4c6ba3c3c2dca35fda26591a1e2156ac`.
+Ingen nye operative handlinger eller faglige vurderingsregler innføres.
+
+- NAV-01–06: behold de fire hovedinngangene, eksisterende Start/Fortsett og
+  Funnvurdering. Detaljer-knapper i Avansert bruker samme eksisterende
+  identitetsbundne ruter som radaktivering. Historikkens nye kontekstmeny
+  kontrollerer fortsatt jobbidentitet og aktuell rad før logg/resultat.
+- NAV-03–06 / NAV-37: resultatvalg er skrivebeskyttet; Enter og dobbeltklikk
+  følger valgt, synlig rad. En historisk kjøring knyttes til konkret run-ID
+  og deljobb. Sammendrag av teknisk utfall kommer før identitetsfeltene;
+  teknisk fullføring betyr ikke faglig godkjenning.
+- NAV-11 / NAV-14–18 / NAV-28–29: eksisterende Analyse-innganger grupperes
+  i et kompakt rutenett, med beholdte handlinger, tilgjengelighet og omfang.
+- NAV-38: dobbeltklikk/Enter åpner lesbart vurderingsgrunnlag, ikke
+  beslutningsdialogen. Eksplisitt vurderingshandling og a56s filter- og
+  identitetsvern beholdes. Panelorientering kan endres uten å bygge nye rader.
+- NAV-54: separat lokal modusgeometri og avgrenset gjenoppretting av
+  hovedvinduet; eksisterende popup-policy beholdes.
+
+Full paritet for kontekstmenyer, alle arbeidsflater, native flerskjerm/DPI,
+undervinduer og praktisk ende-til-ende-navigasjon står fortsatt åpen. Bruk
+NAV-matrisen over og GUI-ToDo for akseptanse; ingen hele punkter lukkes her.
+

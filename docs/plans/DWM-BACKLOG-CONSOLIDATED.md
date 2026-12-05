@@ -275,3 +275,22 @@ høyprioriterte NAV-ruter; bevar funksjoner og alle relevante registre.
 Særskilt praktisk akseptanse for GUI-019/008, A270/A280, null treff,
 kildevalg, historikk og avbrudd/fortsettelse. Større ombygging eller
 nye faglige analyser avgrenses fra GUI-konsolidering.
+
+### a57 – konsolidering og overgang til praktisk akseptanse
+
+Implementert: kompakt Analyse-rutenett og fjernet duplikat av resultatknapp
+ved gyldig Analyse-rute; Start/Fortsett, Funnvurdering, eksisterende menyvalg
+og omfang beholdes. Detaljer for jobb/plan/historikk, kontekstmeny i historikk,
+Enter/dobbeltklikk med radvern i resultatdialog og skrivebeskyttet
+Depotvurdering. Teknisk kjøringsstatus presenteres før identitetsfeltene.
+Lokal geometri per Enkel/Avansert modus gjenbruker a14s lagringstimer;
+Depotvurdering bruker felles panelorientering og eget splitterforhold.
+
+Baseline a56: 5627 tester, 5576 bestått, 51 hoppet over, ingen feil.
+A57 er et avgrenset konsolideringsincrement, ikke en ferdig release-kandidat.
+Særlig åpne krav er full navigasjonsparitet, resterende dialoggeometri,
+Windows/DPI/auto-tilpasning, felles orientering i alle relevante flater,
+øvrige faglige sammendrag og full A270/A280-akseptanse. Bruk de eksisterende
+54 NAV- og 34 GUI-ID-ene og registrer konkret praktisk resultat. Ved nye
+blokkerende funn leveres små rettedeltaer; release-porten flyttes om nødvendig.
+

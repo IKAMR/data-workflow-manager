@@ -167,3 +167,25 @@ omkjøre ferdige kontroller bare for GUI-verifisering.
 | GUI-033 | D | insight_search_v027_a54.SearchPanel.invalidate/load/select | NAV-19–24 | Manglende/delvis/opptatt, dekningsforklaring, behold søkeord og nytt søk ved invalidert grunnlag. |
 | GUI-034 | D | index_policy_v027_a54; detail_integration_v027_a48.install_setup; a55 preflight | NAV-50, 51 | Policyvalg, validering, separat revisjon og omstart; full Windows/Setup akseptanse. |
 <!-- audit-matrix-end -->
+
+## a57 – konsolidering av eksisterende arbeidsflater
+
+Baseline: a56, `35b600fe4c6ba3c3c2dca35fda26591a1e2156ac`.
+Følgende er konkrete endringer, ikke lukking av hele krav. Ingen ny faglig
+analyse, omkjøring av historiske kontroller eller endring av Source/Work.
+
+| GUI-ID | Implementert i a57 | Praktisk akseptanse som gjenstår |
+| --- | --- | --- |
+| GUI-002 | Fjern duplikat av Analyse i Enkel-oversikt bare når Analyse-inngangen finnes og A44-handlingen er resultatvisning. Start/Fortsett og separat Funnvurdering beholdes. | Begge modi, alle jobbtilstander, tilgjengelig inngang ved endret/ugyldig valg. |
+| GUI-013 / GUI-025 | Kompakt rutenett i Analyse, kortere navn, forklarende verktøytips; eksisterende knapper, menyhandlinger og omfangsvalg gjenbrukes. | Faktisk plass på laptop og stor skjerm, øvrige Resultatvisninger og KS; videre faglig gruppering ved behov. |
+| GUI-015 | Synlig Detaljer for jobb, deljobbplan og kjøringshistorikk; historikkens kontekstmeny, Enter/dobbeltklikk i resultatdialog og Depotvurdering. Skjult eller ikke valgt rad er ikke handlingsmål. | Full NAV-paritet, øvrige kontekstmenyer og frakoblede visninger, tilbakeflyt i native Qt. |
+| GUI-017 | Separat lokal normalgeometri, skjermrelativ plassering og maksimering per modus. Gjenbruk a14-kontroller og eksisterende lagringstimer. | Windows ved blandet DPI, omstart, avbrutt modusbytte, auto-tilpasning, frakoblet skjerm og plassering/lagring av underordnede dialoger. |
+| GUI-018 | Kjøringsdetaljer og resultatdialog viser teknisk status, lokal tid, registrerte resultatfiler og advarsler før teknisk identitet. Ingen slutning om faglig godkjenning. | Øvrige Analyse-/Resultatvisninger, faglige sammendrag og alle tidligere faner. |
+| GUI-022 | Depotvurdering bruker eksisterende felles panelorientering, egen lokal preferansenøkkel og splitterforhold. Førstegangsjusteringen overstyrer ikke valgt forhold. | Begge orienteringer, rad/filterbevaring, omstart og øvrige delrammer. |
+
+Modusgeometri bruker eksisterende lokale innstillinger; den tar ikke over
+andre vinduers geometri eller eksplisitt auto-tilpasning. Når vinduets faktiske
+minstestørrelse ikke får plass på valgt skjerm, gjøres ikke en ny umulig
+størrelsesforespørsel. Native geometri/DPI og eventuelt videre behov for
+reserveplassering må testes. Eksisterende NAV-/GUI-matriser beholdes.
+

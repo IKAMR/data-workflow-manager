@@ -254,7 +254,11 @@ class DepotReviewPanel(QWidget):
             self.tree.header().setSectionResizeMode(column, QHeaderView.ResizeMode.Interactive)
             self.tree.setColumnWidth(column, width)
         self.tree.itemSelectionChanged.connect(self._selection_changed)
-        self.tree.itemDoubleClicked.connect(lambda *_: self._review_selected())
+        # Row activation is read-only. Decisions remain behind the explicit
+        # review button, with the existing confirmation and identity guards.
+        self.tree.itemDoubleClicked.connect(lambda *_: self._open_large_details())
+        from .navigation_v027_a45 import enter_shortcut
+        enter_shortcut(self.tree, self._open_large_details)
         splitter.addWidget(self.tree)
         self.detail = QPlainTextEdit(splitter)
         self.detail.setMinimumHeight(130)
@@ -265,6 +269,23 @@ class DepotReviewPanel(QWidget):
         splitter.setStretchFactor(1, 4)
         splitter.setSizes([630, 370])
         layout.addWidget(splitter, 1)
+        # Use the same local per-view/per-orientation settings as other detail
+        # views; never rebuild rows or change the review target on a switch.
+        from .panel_orientation_v027_a47 import PanelOrientation
+        orientation_row = QHBoxLayout()
+        orientation_row.addWidget(QLabel("Paneler:"))
+        orientation = QComboBox(self)
+        orientation.addItem("Detaljer under", "below")
+        orientation.addItem("Detaljer til høyre", "right")
+        orientation_row.addWidget(orientation)
+        reset_orientation = QPushButton("Standardoppsett", self)
+        orientation_row.addWidget(reset_orientation)
+        orientation_row.addStretch(1)
+        layout.insertLayout(layout.indexOf(splitter), orientation_row)
+        self._a57_orientation = PanelOrientation(splitter, orientation, reset_orientation,
+                                                 'depot_review/a57/panel')
+        # The old one-time layout timer must not replace a stored splitter ratio.
+        self._initial_split_applied = True
         # Compact buttons with natural width, not full-width grid columns.
         self.detail_button = QPushButton("Vis grunnlag i stort vindu...")
         self.detail_button.clicked.connect(self._open_large_details)

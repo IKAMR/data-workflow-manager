@@ -147,14 +147,46 @@ def local_time(value):
 
 
 def extend_main(base):
-    """Only the operation result action is replaced; exact log route stays."""
+    """Preserve exact result/log routes and reuse the native mode transitions."""
     if not callable(getattr(base,'_a11_open_operation_results',None)): return base
     class MainWithDetail(base):
+        def _enter_basic(self):
+            controller=getattr(self,'_a57_mode_geometry',None)
+            previous=controller.before_switch() if controller else None
+            try:
+                return super()._enter_basic()
+            finally:
+                if controller: controller.after_switch(previous)
+
+        def _leave_basic(self):
+            controller=getattr(self,'_a57_mode_geometry',None)
+            previous=controller.before_switch() if controller else None
+            try:
+                return super()._leave_basic()
+            finally:
+                if controller: controller.after_switch(previous)
+
+        def closeEvent(self,event):
+            controller=getattr(self,'_a57_mode_geometry',None)
+            if controller: controller.save()
+            return super().closeEvent(event)
+
+        def _a44_action(self):
+            result=super()._a44_action()
+            self._a57_primary_kind=result[1]
+            return result
+
+        def _a57_refresh_ui(self):
+            if getattr(self,'_a57_ui_installed',False):
+                from .ui_consolidation_v027_a57 import refresh
+                refresh(self)
+
         def _refresh(self,*args,**kwargs):
             result=super()._refresh(*args,**kwargs)
             if getattr(self,'_a55_index_installed',False):
                 from .index_projection_v027_a55 import refresh
                 refresh(self)
+            self._a57_refresh_ui()
             return result
 
         def _a39_refresh(self):
@@ -162,6 +194,7 @@ def extend_main(base):
             if getattr(self,'_a55_index_installed',False):
                 from .index_projection_v027_a55 import refresh
                 refresh(self)
+            self._a57_refresh_ui()
             return result
 
         def _a12_open_ks_workshop(self, _checked=False):
@@ -174,7 +207,8 @@ def extend_main(base):
             return super()._a12_open_ks_workshop(_checked)
 
         def _a11_open_operation_results(self,operation_id,*,run_id=None):
-            from .navigation_v027_a45 import selected,busy,identity,same_job
+            from .navigation_v027_a45 import selected,busy,identity,same_job,enter_shortcut
+            from .ui_consolidation_v027_a57 import selected_key,run_summary
             from app.navigation_v027_a45 import exact_history
             from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QTreeWidget,QTreeWidgetItem,QPushButton,QMessageBox,QHBoxLayout
             from PySide6.QtCore import Qt
@@ -195,9 +229,10 @@ def extend_main(base):
             if parent is None or not parent.isVisible(): parent=self
             dialog=QDialog(parent); dialog.setWindowTitle('Resultater for deljobb'); dialog.resize(880,520)
             layout=QVBoxLayout(dialog)
-            layout.addWidget(plain(jid+' · '+(str(event.operation_name) if event else operation_id),dialog))
             if event:
-                layout.addWidget(plain('Kjøring: '+local_time(event.recorded_at)+'\n'+str(event.message),dialog))
+                layout.addWidget(plain(run_summary(event,jid,local_time(event.recorded_at)),dialog))
+            else:
+                layout.addWidget(plain(jid+' · '+operation_id,dialog))
             layout.addWidget(plain(f'{len(links)} registrerte resultatfiler/-mapper. '
                  'En historisk filsti er ikke i seg selv SHA-attest for opprinnelige bytes.',dialog))
             tree=QTreeWidget(dialog); tree.setRootIsDecorated(False); tree.setHeaderLabels(('Resultat','Type')); layout.addWidget(tree,1)
@@ -208,9 +243,9 @@ def extend_main(base):
             if links: tree.setCurrentItem(tree.topLevelItem(0))
             def show(*_):
                 if not same_job(self,ident): QMessageBox.warning(dialog,'Resultater','Jobben ble endret. Åpne på nytt.'); return
-                item=tree.currentItem()
-                if not item: return
-                link=links[item.data(0,Qt.ItemDataRole.UserRole)]
+                index=selected_key(tree)
+                if type(index) is not int or not 0<=index<len(links): return
+                link=links[index]
                 try:
                     if not link.is_directory and data.supported(link.path):
                         ref=data.absolute_work_ref(ident[2],Path(link.path))
@@ -226,27 +261,40 @@ def extend_main(base):
                             raise data.DetailError('Filtypen åpnes ikke automatisk. Bruk Work-mappen ved behov.')
                         if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(p))): raise data.DetailError('Kunne ikke åpne resultat')
                 except (OSError,ValueError,RuntimeError) as exc: QMessageBox.warning(dialog,'Resultater',str(exc))
-            row=QHBoxLayout(); view=QPushButton('Vis valgt resultat',dialog); view.setEnabled(bool(links)); view.clicked.connect(show); row.addWidget(view)
+            row=QHBoxLayout(); view=QPushButton('Vis valgt resultat',dialog); view.clicked.connect(show); row.addWidget(view)
+            def update_view():
+                index=selected_key(tree)
+                view.setEnabled(type(index) is int and 0<=index<len(links))
+            tree.itemSelectionChanged.connect(update_view); update_view()
             tree.itemDoubleClicked.connect(show)
+            enter_shortcut(tree,show)
             if event:
                 log=QPushButton('Vis kjørelogg',dialog)
                 def show_log():
                     if same_job(self,ident): dialog.accept(); self._a11_open_history_log(str(run_id)+'|'+operation_id)
                 log.clicked.connect(show_log); row.addWidget(log)
             close=QPushButton('Lukk',dialog); close.clicked.connect(dialog.reject); row.addWidget(close); layout.addLayout(row)
+            for button in dialog.findChildren(QPushButton):
+                button.setAutoDefault(False); button.setDefault(False)
             dialog.exec()
     return MainWithDetail
 
 
 def install_analysis(window):
     """Compact groups reuse the original buttons and callbacks, no new engine."""
-    from PySide6.QtWidgets import QHBoxLayout,QMenu,QPushButton
+    from PySide6.QtWidgets import QGridLayout,QMenu,QPushButton
     if not getattr(window,'_analysis_v027_a46_installed',False) or getattr(window,'_analysis_v027_a48_installed',False): return False
     base=window._analysis_dialog_class
     class AnalysisWithDetail(base):
         def __init__(self,snapshot,parent=None):
             super().__init__(snapshot,parent)
-            layout=self.layout(); row=QHBoxLayout()
+            layout=self.layout(); row=QGridLayout(); row.setSpacing(6)
+            next_cell=0
+            def add_control(button):
+                nonlocal next_cell
+                button.setAutoDefault(False); button.setDefault(False)
+                row.addWidget(button,next_cell//3,next_cell%3)
+                next_cell+=1
             # Explicit known controls from a5/a6/a27/a33/a34/a46/a47. Preserve
             # clicked connections, enablement and existing scope calculations.
             known={b.objectName():b for b in self.findChildren(QPushButton) if b.objectName()}
@@ -262,24 +310,31 @@ def install_analysis(window):
                         child=l.itemAt(i).layout()
                         if child is not None and remove(child): return True
                     return False
-                if remove(layout): b.hide(); return b
+                if remove(layout):
+                    b.setAutoDefault(False); b.setDefault(False); b.hide(); return b
                 return None
             def menu_group(title,entries):
                 entries=[(label,take(b)) for label,b in entries if b is not None]
                 entries=[(label,b) for label,b in entries if b is not None]
                 if not entries: return
                 if len(entries)==1:
-                    label,b=entries[0]; b.setText(title); row.addWidget(b); b.show(); return
+                    label,b=entries[0]
+                    if not b.toolTip(): b.setToolTip(b.text())
+                    b.setText(title); add_control(b); b.show(); return
                 button=QPushButton(title,self); menu=QMenu(button); pairs=[]
+                button.setToolTip('Velg funksjon i '+title.lower()+'. Gjelder eksisterende valgt omfang.')
                 for label,b in entries:
-                    action=menu.addAction(label); action.triggered.connect(lambda _checked=False,target=b:target.click()); pairs.append((action,b))
+                    action=menu.addAction(label)
+                    action.setToolTip(b.toolTip() or b.text())
+                    action.triggered.connect(lambda _checked=False,target=b:target.click() if target.isEnabled() else None)
+                    pairs.append((action,b))
                 def sync():
                     for action,b in pairs: action.setEnabled(b.isEnabled())
-                menu.aboutToShow.connect(sync); button.setMenu(menu); row.addWidget(button)
+                menu.aboutToShow.connect(sync); button.setMenu(menu); add_control(button)
             menu_group('Arkivstruktur', [('Åpne arkivstruktur',getattr(self,'object_button',None))])
             menu_group('Noark 5-nivåer', [('Metadata og verdifordelinger…',getattr(self,'a47_metadata_button',None)),
                                         ('Individuelle analyser / U1/U2…',getattr(self,'a46_individual_button',None))])
-            menu_group('Dokumenter og filformater', [('Noark 5-kontroller / PUID',getattr(self,'controls_button',None))])
+            menu_group('Dokumenter / filformater', [('Noark 5-kontroller / PUID',getattr(self,'controls_button',None))])
             menu_group('Faglige vurderinger', [('Standardtekster…',standard),('Faglig status…',known.get('v027_a33_analysis_professional_status')),
                 ('Gjenbruk standardtekst på flere referanser…',next((b for b in self.findChildren(QPushButton) if b.text().startswith('Gjenbruk standardtekst på flere referanser')),None))])
             menu_group('Sammenlign uttrekk', [('Sammenlign uttrekk',known.get('v027_a34_analysis_compare'))])
@@ -320,7 +375,8 @@ def install_run_navigation():
         try:
             ident=nav.identity(w,jid); event=exact_history(w.api.operation_history(jid),key)
             if event is None: return nav.info(w,'Valgt kjøring finnes ikke entydig for denne jobben.')
-            text=f'{jid} · {event.operation_name}\nDeljobb: {event.operation_id}\nTid: {local_time(event.recorded_at)}\n\n{event.message}\n\nResultatfiler: {len(event.work_results)}\nTeknisk kjøredetalj, ikke depotgodkjenning.\nKjørings-ID: {event.run_id}'
+            from .ui_consolidation_v027_a57 import run_summary
+            text=run_summary(event,jid,local_time(event.recorded_at))
             return nav.choose_detail(w,'Kjøringsdetaljer',text,[('Vis logg',lambda:w._a11_open_history_log(key)),('Vis resultater',lambda:w._a11_open_history_results(key))],ident)
         except (AttributeError,KeyError,OSError,ValueError,RuntimeError) as exc: return nav.info(w,str(exc))
 
@@ -366,3 +422,7 @@ def install(window):
     install_portable_insight(window)
     from .index_projection_v027_a55 import install as install_index_projection
     install_index_projection(window)
+    from .mode_geometry_v027_a57 import install as install_mode_geometry
+    from .ui_consolidation_v027_a57 import install as install_consolidation
+    install_mode_geometry(window)
+    install_consolidation(window)
