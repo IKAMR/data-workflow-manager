@@ -493,3 +493,198 @@ skal ikke startes på nytt. GUI-046/047 er under praktisk akseptanse;
 GUI-001–047, NAV-01–54 og YT-01–08 beholdes. Ved videre YT-arbeid: gjenbruk
 allerede eksisterende XML/XSD-ressursstyring (RAM, lagring og arbeidere),
 med måling før utvidelse til A270/A280.
+
+### a64 – målbar fremdrift og periodisk rapportering
+
+GUI-048: felles per-deljobb-telemetri skiller mottatte livstegn fra økning
+av målbart antall/prosent. Vis aktuelle tellere uten avrundingstap, ukjent
+total når den mangler, målt økthastighet og forsiktig anslag på gjenstående
+filbehandling. Ikke tell gjenopptatte eller allerede utelatte oppføringer
+som ny økthastighet. A280 publiserer periodiske milepæler til eksisterende
+kjørelogg uten endring av SQLite-kontrollpunkt. A270 kan vise faktiske
+objekt-/feltantall med ukjent total; Siegfried kjente filantall.
+Avsluttende kontroll, feil og autoritativt lagret fullføring er separate.
+Retest alle live-flater og store syntetiske tellere, stillestående teller,
+avbrudd, fortsettelse og overgang mellom jobber. YT-01–08 beholdes åpne.
+
+GUI-049 (H): uavhengig skrivebeskyttet jobbvalg under aktiv kjøring.
+GUI-050 (M): samsvar mellom fristilt vindustittel og faktisk jobbkontekst.
+GUI-051 (H): fullstendig eller eksplisitt delvis ressursanslag før fortsettelse.
+Alle tre er åpne; ingen ombygging av jobblåser eller planlegger i a64.
+Gjeldende omfang: GUI-001–051, NAV-01–54 og YT-01–08. Ingen krav lukkes
+på grunnlag av isolert test alene.
+
+
+## Kandidat for a65 – felles filvisning, indeksstatus og utelatelser
+
+**Beslutningsstatus:** Planlagt, utsatt og ikke bestilt for implementasjon.
+Registrert i a64, 2026-12-06. Gjenopptas når repositoriets eier prioriterer
+arbeidet på nytt. a65 er et foreslått utviklingstrinn, ikke en bindende
+versjon eller leveransedato. Denne planen endrer ikke kode, kjøreprofiler,
+indekser, kontrollpunkter eller eksisterende kravstatus.
+
+### Bakgrunn og avgrensning
+
+Praktisk flerjobbregresjon har bekreftet teknisk fullføring av ordinær
+arbeidsflyt med A270 og A280, og etterfølgende eksplisitt kontroll har vist
+verifisert metadatagrunnlag og ferdigbehandlet dokumentinventar. Det er
+ikke det samme som full søkedekning, faglig godkjenning eller ferdig
+funksjonstest av Innsyn. Dokumentoppføringer uten ekstrahert tekst er
+registrert med årsak. Søk, dokumentåpning, utelatelser og faktisk ressursbruk
+må fortsatt kontrolleres. Større praktiske kjøringer med a64 kan gjennomføres
+uavhengig av denne planen; ferdige jobber skal ikke omkjøres for å rette GUI.
+
+Indeksstatus og ressursanslag er forskjellige fakta. Dagens sist undersøkte
+indeksstatus kan forsvinne ved omstart fordi den holdes i GUI-minnet.
+Dokumentstatus har per-uttrekk-filtrering etter én kategori om gangen, men
+mangler en samlet utelatelsesvisning og direkte åpning fra filradene.
+Felles filvisning skal bygge videre på eksisterende detaljviser og
+Innsyn, ikke innføre parallelle filåpningsmekanismer.
+
+### Planlagt omfang
+
+| Nr. | Prioritet | Arbeidsoppgave |
+| --- | --- | --- |
+| 1 | H | Felles filåpningsmekanisme for hele DWM, med sikker intern/ekstern visning, eksakt filbinding og manuell «Åpne med …». |
+| 2 | H | Setup – foretrukne visningsprogrammer per filtype, lokalt lagret på klienten. |
+| 3 | H | Direkte dokumentåpning fra «Dokumentindeks – dekning og utelatelser», og direkte inngang til detaljert dekning fra indeksstatus. |
+| 4 | H | Samlet filter «Uten søkbar tekst», med tydelig skille mellom terminale utelatelser, ubehandlede oppføringer og avgrenset tekst. |
+| 5 | H | Felles dekning og utelatelser for valgt uttrekk, merkede jobber eller hele jobblisten. |
+| 6 | H | Varig indeksstatus og automatisk, avgrenset statusoppdatering etter A270/A280 og ved gjenåpning av jobbliste. |
+| 7 | M | Eksport av filtrert utelatelsesliste med årsaker og sporbar jobb-/filidentitet. |
+
+### 1–3. Felles visning og åpning av filer
+
+Omfatter originaldokumenter i Innsyn, internt produsert evidens og rapporter,
+eksterne Arkade-/Siegfried-resultater, XML/XSD/JSON/JSONL/CSV, logger og
+metadata, samt standarder og referansedokumenter. Kartlegg eksisterende
+innganger og gjenbruk intern detaljviser, filbinding og sikker visningskopi.
+Gjennomfør første integrasjon på dokumentdekning og eksisterende relevante
+filruter; øvrige ruter får en eksplisitt migrerings-/retestliste. Behold
+fire hovedinnganger og separat Innsyn, i begge modi.
+
+| Handling | Kontrakt |
+| --- | --- |
+| Dobbeltklikk / Enter på entydig filrad | Åpne i foretrukket visning. På objekt-, jobb- eller historikkrad beholdes eksisterende detaljnavigasjon; ikke gjett fil. |
+| Vis i DWM | Skrivebeskyttet intern visning når formatet faktisk støttes. |
+| Åpne eksternt | Bruk konfigurert, tilgjengelig og tillatt visningsprogram eller systemstandard. |
+| Åpne med … | Eksplisitt manuelt programvalg for aktuell åpning, uten å endre standard med mindre brukeren velger det. |
+| Åpne filplassering | Vis den verifiserte filplasseringen i filbehandler, der tilgang er tillatt. |
+| Kopier filsti / Egenskaper | Vis/kopier entydig sti og lesbare egenskaper, filtype, størrelse og tilgjengelig identitet/metadata. |
+
+Synlige relevante knapper og felles kontekstmeny skal bruke samme
+handlingskontrakt. Behold nøyaktig jobbkontekst, utvalgt dokumentobjekt og
+filrevisjon. Der en fysisk fil har flere arkivobjektkoblinger, vis omfanget
+eller krev entydig valg ved objektspesifikk navigasjon. Manglende, flyttet,
+endret, sperret eller utilgjengelig fil skal gi tydelig melding; ikke åpne
+en annen fil med likt navn. Gjenbruk eksisterende tilgangs-, kilde- og
+integritetskontroller. Ikke åpne kjørbare filer eller aktivt innhold som
+kode. Ingen eksternt program skal startes bare ved markering eller visning
+av en tabell. Bruk eksplisitt, validert program og separate filargumenter,
+ikke bygg en skallkommando av sti, metadata eller dokumentinnhold.
+
+Setup skal tilby systemstandard, intern DWM-visning der støttet og
+validerte lokale programmer per formatgruppe/filtype. Eksempelgrupper:
+PDF, HTML, XML/JSON/JSONL/TXT/LOG/XSD, CSV/XLSX, bilder og DOCX/ODT.
+Vis faktiske installerte/valgte programmer og håndter manglende program
+med et eksplisitt alternativ. Eksempelvis Acrobat/Edge for PDF, Notepad++
+eller VS Code for tekst og Word/LibreOffice/Excel for kontorformater, når
+de er tilgjengelige. Preferanser, eventuell programsti og valg om å huske
+manuelt program lagres lokalt, aldri i portabel jobbliste eller Source.
+Intern PDF-/bilde-/kontorvisning er bare et langsiktig mål der støtte
+mangler; ikke lov en universell intern renderer i første increment.
+
+Ved eksterne programmer som kan endre filer, bruk en sikker, midlertidig
+visningskopi av Source og autoritativ evidens, ikke åpne originalen for
+redigering. Beskytt mot utilsiktet endring av originaler og varige
+resultater; ikke påstå at en ekstern app er skrivebeskyttet bare fordi DWM
+har en lesemodus. Verifiser filbinding, tilgang, diskplass, kopiopprydding
+og behandling av skjermede opplysninger. Ikke svekk eksisterende Source-/
+Work-grenser, autorisasjon eller integritetskrav for å muliggjøre visning.
+
+### 4–5 og 7. Dekning, utelatelser og eksport
+
+- Bruk eksisterende lagret A280-inventar og status, med valgt gyldig
+  indeksrevisjon og jobbkontekst. Ikke ekstraher tekst eller bygg indeks
+  på nytt for å vise en utelatelsesliste.
+- «Uten søkbar tekst» samler ferdigbehandlede dokumentoppføringer uten
+  lagret søkbar tekst. Vis «Venter» og «Avgrenset tekst» separat. Behold
+  detaljkategoriene Ingen tekst, Ikke støttet, Kryptert, For stor,
+  Ekstraksjonsfeil, Tidsgrense og Sperret oppføring. Skill blokkerte mapper
+  fra kjente fysiske dokumenter; ikke anta antall filer i en sperret mappe.
+- Vis eksakt jobb/uttrekk, fil, status, størrelse, teksttegn, årsak og
+  tilgjengelig arkivkontekst. Vis indeksens dekning, status og tidspunkt.
+  Samlet telling må være entydig per jobb og indeksrevisjon. Jobber uten
+  verifisert grunnlag vises som ukjente/manglende, ikke som null utelatelser.
+- Tilby enkeltuttrekk, valgte/merkede jobber og hele jobblisten. Filtervalg,
+  sortering, totaler per kategori og sidestyring skal fungere også for store
+  indekser uten å laste millioner av rader i GUI/minne. Vis valgt omfang.
+- Direkte dokumentåpning bruker felles filviser fra punkt 1–3, også når
+  dokumentet ikke har tekst. Manglende arkivkobling eller sperret fil skal
+  ikke omgå sikkerhet; vis status og årsak. Ingen automatisk OCR eller
+  nytt ekstraksjonsforsøk ved åpning av en utelatelse. OCR og eksplisitt
+  gjenbehandling forblir egne oppgaver.
+- Eksporter aktuell filtrert liste (fortrinnsvis CSV med tydelig omfang og
+  eventuelt separat faglig lesbar rapport), ikke dokumentinnhold. Inkluder
+  identitet, kategori, årsak, størrelse og relevant kontrolltidspunkt.
+  Bevar korrekt tallgrunnlag ved eksport av alle sider; håndter CSV-felter
+  og regnearkformler sikkert. Brukeren velger godkjent mål utenfor Source;
+  ingen automatisk deling eller eksport til repository.
+
+### 6. Varig og presis indeksstatus
+
+Skille planlagt deljobb, teknisk kjørt, faktisk bygget, sist verifisert,
+endret/utdatert, avbrutt/delvis, manglende og utilgjengelig indeks.
+Gjenbruk A270/A280-resultater, kvitteringer, Work-historikk og verifisert
+indeksrevisjon. En fullført arbeidsflyt er ikke alene bevis for aktuell
+søkeindeks. Status fra en eldre kontroll skal merkes som sist verifisert
+med lokal tid, og må ikke fremstilles som kontinuerlig live-verifikasjon.
+
+Bevar gyldig statusgrunnlag i Work eller avled det fra eksisterende varige
+kvitteringer; velg minst mulig nødvendig ny persistens etter gjennomgang
+av gjeldende skjemaer. Status bindes til stabil jobbidentitet, Work,
+Source-/rapportgrunnlag, indeksrevisjon og relevant policy. Flytting,
+endring, frakobling, ny kjøring og manglende/ugyldig grunnlag håndteres
+uten å tilordne en annen jobbs status. Lokal klientcache kan akselerere
+visningen, men er ikke autoritativ. Ikke opprett en ny jobblisteversjon
+bare for å lagre presentasjonsstatus.
+
+Oppdater status automatisk etter avsluttet A270/A280 og gjenopprett siste
+kjente status ved åpning/omstart; avbrutt eller feilet kjøring må også
+synliggjøres korrekt. Gjenbruk billig kontroll av eksisterende kvitteringer.
+Dyr inventar-/integritetskontroll utføres eksplisitt eller avgrenset og
+asynkront med fremdrift og avbrudd, ikke ved hver GUI-tick eller radvalg.
+Behold «Oppdater status alle» som eksplisitt verifisering, adskilt fra
+forhåndsundersøkelse av ressursbehov og faktisk indeksbygging. Vis felles
+status i Enkel, Avansert, kjøreplanlegger, indeksstatus og Innsyn.
+Ingen automatisk ny indeksering når en statuskontroll mangler eller feiler.
+
+### Akseptanse og gjenopptakelse
+
+- Verifiser kilde-/Work-integritet og at gamle resultater og kontrollpunkter
+  beholdes. Test intern visning, systemstandard, manuelt programvalg,
+  manglende program, sperret/endret fil og sikker ekstern kopi.
+- Test dokumentstatus med konstruert inventar som inneholder indeksert,
+  avgrenset, ubehandlet, tomt, ikke støttet, kryptert, for stort,
+  ekstraksjonsfeil, tidsgrense og sperret oppføring. Kontroller samlet
+  filter, kategoritelling, paginering, flerjobbscope, filåpning og eksport.
+- Retest indeksstatus etter fullført/avbrutt A270/A280, omstart, Work-flytting,
+  frakobling, endret indeksgrunnlag og flerjobbkjøring. Bekreft at kontroll
+  og åpning ikke starter noen ny analyse eller indeksering.
+- Retest norske etiketter, kontekstmeny, Enter/dobbeltklikk og tilbakeflyt i
+  begge modi, på små/store vinduer og flere klienter. Verifiser faktisk
+  metadata-/fulltekstsøk, treffkontekst og direkte dokumentåpning separat.
+- Gjennomfør full repository-preflight, `test.bat` og praktisk Windows/Qt-
+  akseptanse før krav lukkes. Bruk syntetiske data i repoet. Reelle uttrekk,
+  filstier, uttrekksstatistikk og skjermbilder beholdes i autorisert lokal
+  testdokumentasjon.
+
+Se [GUI-ToDo](GUI-TODO.md) (særlig GUI-015/016, 028–034, 049–051),
+[detaljnavigasjon og innsyn](../gui/DETALJNAVIGASJON-OG-INNSYN.md),
+[felles detaljviser](../gui/XML-JSON-OG-FOREKOMSTINNSYN.md) og
+[indeksarkitekturen](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md).
+Ved gjenopptakelse: sjekk siste branch, gjennomførte a64-kjøringer og
+stående krav; avklar eventuell oppdeling av a65 før større GUI-endring.
+Planen er registrert i den konsoliderte backloggen, uten nye GUI-/NAV-ID-er
+eller endring av eksisterende matriser. GUI-001–051, NAV-01–54 og
+YT-01–08 beholdes. Alle sju oppgavene ovenfor er åpne og utsatt.

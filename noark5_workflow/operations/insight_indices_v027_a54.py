@@ -106,10 +106,16 @@ class _IndexOperation(BaseOperation):
         try:
             from app.index_execution_v027_a55 import approved_selection, check_preflight
             want_doc=self.definition.operation_id==A280
+            from app.progress_v027_a64 import DocumentProgressReporter
+            reporter = DocumentProgressReporter(ctx.progress, ctx.log,
+                        structured=self.document_progress) if want_doc else None
+            report_preparing = reporter.preparing if reporter is not None else lambda msg:ctx.progress(0,msg)
+            if reporter is not None:
+                reporter.preparing()
             selection=(_selection(ctx) if self.approved is None else approved_selection(ctx,self.approved))
             limits=from_settings(ctx.settings) if self.approved is None else self.approved.limits
             p=preflight.inspect(selection,metadata=not want_doc,documents=want_doc,limits=limits,
-                                cancelled=ctx.cancelled,progress=lambda msg:ctx.progress(0,msg))
+                                cancelled=ctx.cancelled,progress=report_preparing)
             if self.approved is not None:
                 check_preflight(self.approved,p,documents=want_doc)
             # Log only inventory counts and estimates; no document text, titles
@@ -122,7 +128,7 @@ class _IndexOperation(BaseOperation):
             if p.notes and any('overstiger ledig' in note for note in p.notes):
                 return OperationResult(False,'Indeksoperasjon sperret av kapasitet; se ressursanslag og Work-plass')
             prepared=prep.prepare_job(selection,build=True,metadata=not want_doc,cancelled=ctx.cancelled,
-                                      progress=lambda msg:ctx.progress(0,msg))
+                                      progress=report_preparing)
             if prepared.context is None:
                 raise ValueError(prepared.message)
             if not want_doc:
@@ -132,16 +138,13 @@ class _IndexOperation(BaseOperation):
                       'reused':bool((prepared.object_metrics or {}).get('reused') and (prepared.metadata_metrics or {}).get('reused'))}
                 ctx.progress(1,'Metadataindekser klargjort')
                 return self._result(ctx,selection,OperationResult(True,'Metadataindekser klargjort; ingen ny kontroll',data=data))
-            plan=docs.make_plan(prepared.context,limits=limits,cancelled=ctx.cancelled)
+            plan=docs.make_plan(prepared.context,limits=limits,cancelled=ctx.cancelled,
+                                progress=report_preparing)
             if plan.entries!=p.entries or (p.document_status is not None and p.document_status.get('relative')!=plan.relative):
                 raise ValueError('Dokumentinventar endret etter ressurskontroll')
-            def report(s):
-                if self.document_progress: self.document_progress(s)
-                n=s.get('done'); total=s.get('total')
-                ctx.progress((n/total) if n is not None and total else 0,
-                             f"Dokumentindeks: {n if n is not None else '–'} / {total or 0} behandlet; {s.get('indexed') or 0} med tekst")
             previous=docs.status(plan,cancelled=ctx.cancelled)
-            s=docs.run(plan,cancelled=ctx.cancelled,progress=report)
+            s=docs.run(plan,cancelled=ctx.cancelled,progress=reporter.report)
+            reporter.finish(s)
             clean={k:v for k,v in s.items() if k not in ('current','message')}
             clean.update(report_sha256=prepared.context.report.digest,index_scope='documents',automatic_approval=False,
                          reused=previous.get('state')=='finished')

@@ -29,6 +29,8 @@ def estimate_batch(requests, *, limits=None, cancelled=None, progress=None):
 
 def eta(status):
     if status.get('state')=='finished': return '0 s'
+    if status.get('pending') == 0: return 'avsluttende kontroll gjenstår'
+    if 'live_eta' in status: return str(status['live_eta'])
     done=status.get('done'); seconds=status.get('seconds'); pending=status.get('pending')
     if done is None or seconds is None or pending is None or done<5 or seconds<=0: return 'ukjent (for lite målegrunnlag)'
     # Includes skipped/unsupported files; broad interval, not a promise.

@@ -7,6 +7,13 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.2.7-a64
+
+- Felles live-status: skill tid siden siste kjøremelding/livstegn fra tid siden siste målbare fremdrift; første måling er utgangspunkt. Vis aktiv deljobbtid, eksakte dokument-/filtellere og kjente A270-tellere med ukjent total. Ikke tolk stillhet eller livstegn som prosessdiagnose; 100 % filbehandling er ikke avsluttet kontroll.
+- A280: begrens publiserte live-oppdateringer til om lag fire per sekund, med umiddelbar første måling, milepæl og sluttstatus. Kjøreloggen får faktiske, innholdsfrie tellere ved første måling, adaptive intervaller (100/1 000/5 000/10 000 filer), minst etter 60 s når ny fremdrift foreligger, og ved siste avvikende teller. Ingen logg per fil.
+- Resttidsanslag for filbehandling baseres på økning fra første teller i denne økten, ikke gjenbrukte filer; vis ukjent målegrunnlag, endret omfang og avsluttende kontroll. Etterarbeid kan bruke samme øktanslag i strukturerte statusmeldinger. Ingen endring av Source, indeksrevisjon, varige kontrollpunkter, arbeidsflyt eller Noark-regler.
+- GUI-048 delvis implementert; praktisk Windows-verifikasjon gjenstår. GUI-049–051 registrerer uavhengig skrivebeskyttet jobbvisning under kjøring, korrekt vindustittel ved jobbskifte og fullstendig merket ressursanslag ved fortsettelse.
+
 ## v0.2.7-a63
 
 - Work: avgrensede nye forsøk ved Windows-feilkode 5, 32 og 33 for atomisk utskifting og lesing av JSON. Behold siste gyldige fil ved vedvarende feil; ingen sletting av gammel jobbstatus som reservehandling.

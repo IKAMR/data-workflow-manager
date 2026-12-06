@@ -14,6 +14,7 @@ import time
 
 from app.basic_run_feedback_v0111_a3 import elapsed_clock, sanitized_activity_message
 from app.workflow_dependencies_v022_a7 import dependency_number
+from app.progress_v027_a64 import ProgressMeasure, PREPARING, MILESTONE_PREFIX, parse_count
 
 
 def operation_label(operation_id: str, name: str) -> str:
@@ -64,6 +65,8 @@ class LiveSnapshot:
     last_message: str
     operation_position: int | None
     operation_failed: bool = False
+    since_progress: str = '--:--:--'
+    count_summary: str = ''
 
     @property
     def overall_title(self) -> str:
@@ -75,7 +78,9 @@ class LiveSnapshot:
     @property
     def timing_text(self) -> str:
         return (f'Start deljobb: {self.started_at}  |  Kjøretid: {self.operation_elapsed}'
-                f'  |  Tid siden siste kjøremelding: {self.since_signal}')
+                f'  |  Tid siden siste kjøremelding: {self.since_signal}'
+                f'  |  Tid siden siste målbare fremdrift: {self.since_progress}'
+                + ('\n' + self.count_summary if self.count_summary else ''))
 
     @property
     def operation_text(self) -> str:
@@ -97,6 +102,7 @@ class RunTelemetry:
                  wall_clock=lambda: datetime.now().astimezone()):
         self._monotonic = monotonic
         self._wall_clock = wall_clock
+        self.measure = ProgressMeasure()
         self.job_id = ''
         self.run_kind = ''
         self.active = False
@@ -112,6 +118,7 @@ class RunTelemetry:
         self.operation_failed = False
 
     def _start_operation(self, name, now, *, position=None, operation_id=''):
+        self.measure.reset()
         self.operation_name = str(name).strip()
         self.operation_id = str(operation_id or '')
         self.operation_position = position
@@ -131,6 +138,7 @@ class RunTelemetry:
             return
         if action == 'started':
             now = self._monotonic()
+            self.measure.reset()
             self.job_id, self.run_kind, self.active = job, namespace, True
             self.last_signal = now
             self.last_message = 'Kjøringen er startet.'
@@ -160,7 +168,12 @@ class RunTelemetry:
             return
         if action == 'progress':
             value = _fraction(getattr(event, 'progress', None))
-            if value is not None:
+            if self.operation_started is not None and self.operation_ended is None:
+                self.measure.observe(message, value, now)
+            count = self.measure.count
+            if message == PREPARING or (count is not None and count.total is None and value != 1):
+                self.operation_fraction = None
+            elif value is not None:
                 self.operation_fraction = value
             if not message:
                 return
@@ -186,7 +199,12 @@ class RunTelemetry:
                     self.operation_failed = True
                 if self.operation_started is not None and self.operation_ended is None:
                     self.operation_ended = now
-        self.last_message = (sanitized_activity_message(message, 'run.' + action)
+        # Only the exact safe milestone grammar bypasses the existing log
+        # sanitizer. It never contains document names, paths or contents.
+        milestone = (parse_count(message[len(MILESTONE_PREFIX):])
+                     if action == 'log' and message.startswith(MILESTONE_PREFIX) else None)
+        self.last_message = (milestone.message if milestone is not None else
+                             sanitized_activity_message(message, 'run.' + action)
                              or 'Kjøremelding mottatt – se kjøreloggen.')
 
     def live_for(self, job_id) -> bool:
@@ -230,10 +248,12 @@ class RunTelemetry:
         end = now if self.operation_ended is None else self.operation_ended
         return LiveSnapshot(
             self.job_id, self.run_kind, overall, cursor, total, caption,
-            None if self.operation_fraction is None else round(100 * self.operation_fraction),
+            None if self.operation_fraction is None else (100 if self.operation_fraction == 1 else min(99, round(100 * self.operation_fraction))),
             self.operation_started_at.strftime('%H:%M:%S') if self.operation_started_at else '--:--:--',
             elapsed_clock(self.operation_started, end), elapsed_clock(self.last_signal, now),
             self.last_message or 'Venter på kjøremelding.', position, self.operation_failed,
+            elapsed_clock(self.measure.last_advance, end),
+            self.measure.summary(end, ended=self.operation_ended is not None),
         )
 
 

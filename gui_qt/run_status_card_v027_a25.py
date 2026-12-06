@@ -16,7 +16,9 @@ CLOCK_HELP = (
     'Grønn: under 1 min; blå: 1–5 min; oransje: 5–30 min; '
     'lilla: fra 30 min. Rød brukes bare ved eksplisitt meldt teknisk feil '
     'under kjøringen; etter avslutning gjelder jobbens og deljobbens feilstatus. '
-    'Lang tid uten melding betyr ikke at en ekstern prosess har stoppet.'
+    'Lang tid uten melding betyr ikke at en ekstern prosess har stoppet. '
+    'Målbar fremdrift er økning i rapportert antall eller prosent. Første måling er utgangspunkt. '
+    'Anslått gjenstående filbehandling gjelder ikke hele arbeidsflyten eller sluttkontrollen.'
 )
 
 
@@ -150,10 +152,17 @@ def create_status_card(parent, name):
             self.grid.setSpacing(5)
             layout.addLayout(self.grid)
             self.tiles = (
-                Tile(self, 'Start', 'Starttid', START, large=False),
-                Tile(self, 'Elapsed', 'Medgått kjøretid', ELAPSED),
-                Tile(self, 'Signal', 'Tid siden siste kjøremelding', UNKNOWN),
+                Tile(self, 'Start', 'Start deljobb', START, large=False),
+                Tile(self, 'Elapsed', 'Medgått deljobbtid', ELAPSED),
+                Tile(self, 'Signal', 'Tid siden siste livstegn', UNKNOWN),
             )
+            self.measurement = QLabel('', self)
+            self.measurement.setObjectName(name + 'MeasuredProgress')
+            self.measurement.setWordWrap(True)
+            self.measurement.setTextFormat(Qt.TextFormat.PlainText)
+            self.measurement.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            self.measurement.setStyleSheet('font-weight: 600;')
+            layout.addWidget(self.measurement)
             self.message = QLabel('', self)
             self.message.setWordWrap(True)
             self.message.setTextFormat(Qt.TextFormat.PlainText)
@@ -203,9 +212,18 @@ def create_status_card(parent, name):
                 self.heading.setText(heading)
             self.tiles[0].set_value(snapshot.started_at)
             self.tiles[1].set_value(snapshot.operation_elapsed)
-            self.tiles[2].set_value(snapshot.since_signal)
+            self.tiles[2].set_value('< 1 s' if snapshot.since_signal == '00:00:00' else snapshot.since_signal)
             self.tiles[2].set_tone(signal_tone(snapshot.since_signal,
                 failed=bool(getattr(snapshot, 'operation_failed', False))))
+            age = getattr(snapshot, 'since_progress', '--:--:--')
+            age = '< 1 s' if age == '00:00:00' else age
+            age = 'ikke målt' if age == '--:--:--' else age
+            measured = 'Tid siden siste målbare fremdrift: ' + age
+            counts = getattr(snapshot, 'count_summary', '')
+            if counts:
+                measured += '\n' + counts
+            if self.measurement.text() != measured:
+                self.measurement.setText(measured)
             message = 'Siste melding: ' + snapshot.last_message
             if self.message.text() != message:
                 self.message.setText(message)

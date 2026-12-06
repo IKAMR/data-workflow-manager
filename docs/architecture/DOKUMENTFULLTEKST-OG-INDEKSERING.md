@@ -770,3 +770,39 @@ Sammenlign korrekthet, dekning, målt tid/plass og sikker gjenoppretting
 med referansekjøring. Test begge modi og at bruker kan kjøre uten
 frivillig benchmark. Ingen universell hastighetsgaranti. Godkjenn måling
 og adaptive anslag før SSD-/RAM-pilot; alle YT-01–08 er åpne.
+
+### A280 – fremdriftskontrakt og milepæler (a64)
+
+- Inventering/klargjøring er ikke kjent filfremdrift. Etter verifisert
+  kontrollpunkt er `done`, `total` og `indexed` antall oppføringer med
+  `0 <= indexed <= done <= total`. `done` omfatter også dokumenter uten
+  søkbar tekst og utelatelser. Tellere skal komme fra faktiske oppdaterte
+  statusdata, aldri simuleres fra tid eller prosent.
+- Vis livstegn (alder på mottatt kjøremelding) separat fra målbar fremdrift
+  (økning fra første målbare teller eller rapportert prosent). Første
+  måling gir utgangspunkt. Identisk teller, GUI-oppfriskning og historisk
+  status er ikke ny fremdrift. Gjenstående filbehandling anslås først etter
+  minst to økninger og tre sekunder målegrunnlag; etter 60 s uten målbar
+  økning vises usikkerhet. Et nytt omfang eller tilbakestilt teller gir
+  nytt målegrunnlag. Dette er ikke et anslag for hele jobben.
+- Den eksisterende indekseringsmotoren beholder kontrollpunkt per fil.
+  Felles rapportering begrenser live-meldinger til om lag fire per sekund
+  med unntak for faseendring, første teller, milepæl og sluttstatus.
+  Logg første faktiske teller, kryssede intervaller på 100 (<1 000 filer),
+  1 000 (<100 000), 5 000 (<1 million) eller 10 000 (fra 1 million) og
+  tidsbasert milepæl etter 60 s med ny fremdrift. Bruk siste faktiske
+  teller ved avslutning/avbrudd dersom den avviker fra siste milepæl.
+  Innhold, filnavn og stier skal ikke inngå i milepælsmeldingen.
+  Syntetisk eksempel: 10 000 / 2 500 000 behandlet.
+- Når alle oppføringer er behandlet, kan avsluttende inventarkontroll og
+  publisering gjenstå. 100 % filbehandling er ikke bevis for lagret
+  jobbstatus, komplett tekstdekning eller faglig godkjenning. Behold
+  eksisterende status- og integritetsregler.
+- Øktbasert anslag i live-visning og etterarbeid er flyktig presentasjon;
+  varige målinger, kontrollpunkter og indekskvitteringer er uendret.
+  Andre verktøy uten målbart antall bruker rapportert prosent eller
+  ukjent fremdrift; ytelsesprofiler og maskinkalibrering følger YT-01–08.
+
+Akseptanse: syntetiske milliontellere, langsom/stillestående deljobb med
+livstegn, nye jobber, sluttkontroll, avbrudd, gjenopptatt og gjenbrukt
+indeks, og begge modi. Fullt Qt- og Windows-grensesnitt må retestes.
