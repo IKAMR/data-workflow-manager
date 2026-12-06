@@ -11,6 +11,14 @@ Dette er dokumentasjonen for **utvikling, drift og teknisk oppbygning**. Enkle b
 - [Testing](TESTING.md) – testprosedyre
 - [Versjonshistorikk](RELEASES.md) – ferdige versjoner og releasenotater
 
+## Videre utvikling – faglig validering fra v0.3.0
+
+- [Valideringsstrategi for Noark 5](plans/NOARK5-VALIDERINGSSTRATEGI.md) – ett stabilt hovedvindu, seks faser, ni objektnivåer, innholdsdekning, kontekst, periode, godkjenning og bevaring.
+- [Depotets sjekkliste og leveransedokumentasjon](quality/DEPOT-SJEKKLISTE-OG-LEVERANSEDOKUMENTASJON.md) – gjennomgående sjekkliste, METS, arkivskapers dokumentasjon, vurderinger og rapportering.
+- [Konsolidert backlog](plans/DWM-BACKLOG-CONSOLIDATED.md) – eksisterende funksjonskrav, tidligere planer, praktisk erfaring og gjenstående akseptanse.
+
+De to nye fag-/plandokumentene beskriver den videre utviklingsretningen fra v0.3.0-a1, ikke funksjonalitet levert i v0.2.7. Ved motstrid om fremtidig valideringsflate og prioritering gjelder den nye strategien; tidligere krav, tekniske kontrakter og uferdige backlogpunkter er bevart. Dagens Enkel/Avansert kjøring beholdes. Konkret inkrement avklares før implementasjon.
+
 ## Emner
 
 | Område | Innhold |

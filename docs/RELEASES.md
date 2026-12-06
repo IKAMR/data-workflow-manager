@@ -9,6 +9,10 @@ Versjonene v0.1.0–v0.1.3 ble utgitt under navnet **Noark 5 Workflow Manager**.
 Nyeste ferdige versjon står øverst. Alpha-trinn dokumenteres ikke som egne
 permanente releaseversjoner.
 
+## v0.2.7
+
+Faglig kontroll, innsyn, valgfri indeksering og robust flerjobbkjøring siden v0.2.6: Noark 5-nivå 1–9, individuelle analyser og U1/U2-dekningskart, sidevis metadata- og objektinnsyn, PUID-/dokumentavstemming, faglige enkelt- og samlingsvurderinger, DAKM, rapportutkast og felles søk i metadata, journaler, endringslogg og støttet dokumentinnhold. Valgfrie A270/A280, ressursundersøkelse, avbrudd/fortsettelse og forbedret kjørestatus. Ingen automatisk depotgodkjenning eller dokumentert full normativ kravdekning. Kjent lukkefeil i detaljviseren og uferdig praktisk akseptanse er omtalt i [releasenotatene](RELEASE-v0.2.7.md). Den nye [valideringsstrategien](plans/NOARK5-VALIDERINGSSTRATEGI.md) og [sjekklisteplanen](quality/DEPOT-SJEKKLISTE-OG-LEVERANSEDOKUMENTASJON.md) gjelder videre utvikling fra v0.3.0-a1, ikke levert ny GUI-funksjonalitet.
+
 ## v0.2.6
 
 Stabilisert arbeidsflyt og kontroll av evidensdekning siden v0.2.5: omorganisert teknisk dokumentasjon med varige struktur- og releasekontroller, forbedret oppstart og oppsett av Filformatvurdering i Qt, og rettet A210/A230 slik at verifisert Arkade PRONOM-evidens fra en annen import i samme jobb/Work kan kobles til ved kontrollert fortsettelse. Manglende, tvetydig eller endret evidens gir fortsatt feil fremfor automatisk godkjenning. Ingen nye normative Noark 5-regler, automatisk depotgodkjenning eller endring av originale Source-filer. Se `docs/RELEASE-v0.2.6.md`.

@@ -1,0 +1,221 @@
+# DWM – faglig valideringsstrategi for Noark 5
+
+**Retning besluttet 2026-12-06.** Utgangspunkt: v0.2.7-a64, `dev-0.2.7-alpha`, commit `e538afcb5ab01fb44bef762d6c52a9b459413394`. Nytt utviklingsløp: v0.3.0 fra a1, etter v0.2.7. Dette er en målbeskrivelse og et grunnlag for å avgrense inkrementer, ikke en beskrivelse av funksjonalitet som er levert i v0.2.7. Detaljert utforming og omfang for hvert inkrement avklares før kodeendring.
+
+## 1. Retningsvalg og avgrensning
+
+DWM skal være elarkivarens verktøy fra mottatt elektronisk arkiv til systematisk innholdsvalidering, kvalitetssikring, avklaring, godkjenning og dokumentasjon for bevaring. Teknisk fullført kjøring er utgangspunktet for faglig arbeid, ikke bevis på faglig godkjenning.
+
+Arbeidsprosessen skal styres av det faktiske arkivinnholdet og depotets dokumentasjonsbehov, ikke av hvilke kontrollmotorer, råfiler, historiske rapporter eller separate GUI-dialoger som finnes. Dagens tekniske fundament er omfattende; en vesentlig del av utviklingsbehovet er å sammenstille, gjøre tilgjengelig og vurdere eksisterende resultater. Samtidig må reelle hull i kontroll- og innholdsdekningen identifiseres og lukkes. Ny presentasjon er ikke i seg selv en ny validering.
+
+- **Behold dagens Enkel modus for teknisk testing av ett og flere uttrekk.** Ikke ombygg jobbregistrering, kjøreplan, start/fortsettelse, arbeidsflyt eller eksisterende A270/A280-indeksering som del av GUI-omleggingen. Samme vern gjelder Avansert modus. Nødvendige, særskilt avtalte feilrettelser er ikke utelukket.
+- Én tydelig inngang, foreslått navn «Faglig validering…», fra ferdig behandlet jobb. Eksisterende Analyse, Resultatvisninger, Kvalitetssikring og Kjøredetaljer beholdes med sin funksjonalitet; synlig plassering og behov for egne hovedinnganger vurderes senere. Ingen sletting eller utfasingsbeslutning nå.
+- Ett stabilt, tab-basert hovedvindu med en enkel gjennomgangsrekkefølge. Ingen ny parallell valideringsmotor, vurderingsdatabase eller rapportmotor. Gjenbruk eksisterende tjenester og registre; kompletter der det er dokumenterte mangler.
+- Sjekklisten er den overordnede faglige rammen. Den følger valideringen fra leveranse til godkjenning; se [depotets sjekkliste og leveransedokumentasjon](../quality/DEPOT-SJEKKLISTE-OG-LEVERANSEDOKUMENTASJON.md).
+- De ni Noark 5-nivåene er ryggraden i innholdsvalideringen. Ta utgangspunkt i eksisterende individuelle analyser, historiske KDRS Standard/U1/U2, Noark-kataloger og faktiske arkivobjekter; ikke begrens dekningen til saksmapper og journalposter.
+- Originalt arkivmateriale er skrivebeskyttet. Faglige forklaringer, vurdert periode, eventuelt korrigert arbeids-LABEL og rapportgrunnlag lagres separat, med proveniens. Ingen omskriving av opprinnelige XML-verdier, testresultater eller mottatt dokumentasjon.
+
+Denne planen erstatter tidligere prioriterte gjennomføringsrekkefølger for faglig validering og den tidligere a65-kandidaten. [Konsolidert backlog](DWM-BACKLOG-CONSOLIDATED.md), [GUI-ToDo](GUI-TODO.md) og NAV-kravene beholdes som funksjons-, erfarings- og akseptanseregister. Tidligere uferdige oppgaver slettes eller markeres ikke som løst. [Faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md) og [depotpresentasjon](../NOARK5-DEPOT-PRESENTATION-AND-ASSESSMENT.md) beskriver etablert faglig grunnlag, eksisterende arbeidsflater og eldre mål. Ved motstrid om fremtidig arbeidsrekkefølge og hovedflate gjelder denne strategien. Gjeldende kode-, kilde-, lagrings- og sikkerhetskontrakter består til en eksplisitt endring er avtalt og verifisert.
+
+## 2. Ett hovedvindu – fast navigasjon og progressiv detaljering
+
+Forslag til felles arbeidsflate for valgt jobb og rapportrevisjon, tilgjengelig fra både Enkel og Avansert modus. Vinduet skal kunne maksimeres, ha justerbare paneler og fungere på bærbar PC så vel som stor skjerm. Ingen plikt til flere skjermer.
+
+```text
+DWM – Faglig validering | valgt uttrekk / Noark-versjon / grunnlag
+Omfang: Hele uttrekket eller valgt arkivdel | Sjekkliste… | fremdrift
+
+Leveranse | Innhold | Sammenheng | Periode | Godkjenning | Rapporter
+
+Venstre ramme:           Hovedflate for valgt tema / egenskap
+1 Arkiv                  Oversikt | Metadata | Kontroller | Vurderinger
+2 Arkivdel               Lesbare hovedtall, fordelinger, relevant evidens
+3 Klassifikasjonssystem  Valgt rad / gruppe / forekomst og faglig kontekst
+4 Klasse                 Relaterte sjekkpunkter og registrerte vurderinger
+5 Mappe                  Detaljer / kontekst / dokument ved behov
+6 Registrering
+7 Dokumentbeskrivelse
+8 Dokumentobjekt
+9 Dokumentfil
+
+Forrige | gjeldende nivå og gjennomgangspunkt | Neste
+```
+
+Skissen gjelder hovedfanen Innhold. Andre hovedfaner har tilsvarende temaliste i venstre ramme, ikke ni irrelevante objektnivåer. Endelig etikett, plassering av detaljpanel og fanebredde prøves i native Qt før større omlegging. Skissen er ikke en låst visuell spesifikasjon.
+
+Prinsipper for brukeropplevelse:
+
+- Jobbidentitet, faktisk Noark-versjon eller usikker versjon, valgt omfang og grunnlagsstatus er alltid tilgjengelige. Samme omfang beholdes ved navigasjon når det er relevant. Bytte til en annen jobb eller rapportrevisjon skal være eksplisitt; ingen sammenblanding av historikk.
+- Forrige/Neste går metodisk gjennom relevante gjennomgangspunkter og deretter mellom nivåer/faser. Vis hvilket punkt som er valgt, gjenstående omfang og hvorfor noe eventuelt er utelatt. Direkte hopp til et nivå, egenskap eller uavklart forhold er alltid mulig. Ingen tvangslåst veiviser.
+- Faglige hovedtall og lesbare verdier først; rå JSON, XPath, XML, kontrollmotor, hash og intern identitet under evidensdetaljer. Vis ikke samme informasjon som en rekke permanente dashboardkort.
+- Vis relevante sjekkpunkter og faglige registreringer der de hører hjemme. En samlet sjekkliste er tilgjengelig fra alle faser. Vurdering kan registreres fra den aktuelle raden uten at brukeren først må åpne en annen arbeidsflate.
+- Hovedvinduet beholder valgt rad, omfang, underfane, filter, scroll og faglig kontekst ved retur fra detaljvindu. Ulagrede endringer må håndteres trygt. Lagret gjennomgang kan fortsettes etter omstart.
+- Detaljvinduer for hierarki, XML, dokumenter, full rapport og andre plasskrevende undersøkelser er ønskelige. De er en del av arbeidsprosessen, ikke nye obligatoriske hovedinnganger. Felles detaljåpning/lukking, Enter/dobbeltklikk, X/Escape, geometri og arbeidstråder må fungere robust.
+
+## 3. Seks hovedfaser
+
+| Fane | Faglig formål og forventet resultat |
+| --- | --- |
+| 1. Leveranse | Forstå mottatt arkivpakke, identitet/METS, arkivskaper, avtale, proveniens, produksjon, dokumentasjon og deklarert omfang. Registrer mangler og foreløpige spørsmål. Ingen tidlig tvang til å godkjenne perioden. |
+| 2. Innhold | Metodisk gjennomgang av alle ni hovednivåer, hele uttrekket og per arkivdel. Observerte verdier, relevante kontroller, forekomster, kontekst og faglige vurderinger. |
+| 3. Sammenheng | Samlet avstemming av journaler, endringslogg, referanser, integritet, skjerming, kassasjon, beskrivelse og krav-/kontrolldekning. Tverrgående forhold som ikke kan forstås isolert på ett nivå. |
+| 4. Periode | Sammenhold deklarert periode, opprettelses-/avslutningsdatoer, faktisk aktivitet, arkivdelhistorikk og arkivskapers dokumentasjon. Vurder arkivdelene og hele uttrekket, med begrunnet oppdatering av arbeidsmetadata ved behov. |
+| 5. Godkjenning | Samlet sjekkliste, dokumentert gjennomgang, faglige funn, spørsmål, restavvik, arkivskapers svar og eventuelle forbehold. Innstilling og eksplisitt depotbeslutning i korrekt omfang. |
+| 6. Rapporter | Velg mottaker og faktisk rapportinnhold. Full forhåndsvisning, innholdsvedlegg, teknisk evidens, sjekkliste, periode, KS, godkjenningsgrunnlag og dokumentasjon til bevaringsløpet. |
+
+Fasene er en anbefalt rekkefølge; vurderinger oppdateres underveis. Rapporter og sjekkliste skal kunne åpnes også før alle faser er gjennomgått, med tydelig utkaststatus og dokumenterte mangler. Arkivskapers svar kan medføre ny gjennomgang eller ny leveranse. Fasen Godkjenning er ikke en knapp som godkjenner alt.
+
+## 4. Innhold – ni hovednivåer
+
+Hvert nivå har samme grunnmønster. Tabellen er en faglig navigasjonskatalog, ikke et uttømmende metadataregister eller en normativ kardinalitetsbeskrivelse. Eksakte Noark-versjoner, typer, relasjoner og felttilhørighet verifiseres mot kildebiblioteket før nye regler eller dekning hevdes.
+
+| Nivå | Hovedområder for gjennomgang |
+| --- | --- |
+| 1 Arkiv | Identitet, arkivskapere, tittel/beskrivelse, arkivstatus, dokumentmedium, datoer, system- og provenienskontekst, deklarert og observert innhold; referanse til `arkivuttrekk.xml`. |
+| 2 Arkivdel | Identitet, status, dokumentmedium, opprettet/avsluttet og deklarert periode, objektantall, klassifikasjon, struktur, relasjoner, skjerming og bevaring/kassasjon. Sammenlignbare oversikter for samtlige arkivdeler. |
+| 3 Klassifikasjonssystem | Individuelle systemer med navn/tittel, type/prinsipp, kode der relevant, beskrivelse, klasser, hierarki, innhold og tilknytninger. Ikke bare antall per arkivdel. |
+| 4 Klasse | Klasse-ID, hierarki og underklasser, mapper/registreringer, tomme klasser, kombinasjoner av underklasser og innhold, relasjoner og relevante tilgangs-/bevaringsmetadata. |
+| 5 Mappe | Alle relevante mapper og spesialiseringer, herunder sak/møte/generisk. Typer, saksstatus, datoer og årsfordelinger, tomme mapper, parter, merknader, presedens, kryssreferanser, skjerming, gradering, kassasjon og virksomhetsspesifikke metadata. |
+| 6 Registrering | Alle relevante registreringstyper, herunder journalpost og møteregistrering. Typer, statuser, datoer, dokumenttilknytning, korrespondanseparter, avskrivninger, dokumentflyt, parter, merknader, referanser, presedens, skjerming, gradering, kassasjon og virksomhetsspesifikke metadata. |
+| 7 Dokumentbeskrivelse | Dokumenttype, status, medium, tilknytning, dokumentnummer, datoer, relevante parter, merknader, skjerming/gradering, kassasjon/sletting og dokumentbeskrivelser uten dokumentobjekt, med faglig kontekst. Ikke kall alle relasjoner utover hoveddokument for vedlegg. |
+| 8 Dokumentobjekt | Versjon, variant, oppgitt format og formatdetaljer, filreferanser, oppgitt størrelse, sjekksum/algoritme, konverteringsopplysninger og avstemming mot fysisk fil. Behold gyldige versjonsavhengige relasjoner, også når de ikke følger en lineær dokumentkjede. |
+| 9 Dokumentfil | Unike fysiske filer, filformat/PUID, kategori, MIME, policy, størrelse, identifikasjonsstatus, filreferanser, integritet, lesbarhet, kryptering, fulltekstdekning, utelatelser og dokumentinnsyn. Skill dokumentfiler fra støttefiler og andre pakkeelementer. |
+
+Underobjekter som arkivskaper, part, korrespondansepart, avskrivning, skjerming, gradering, kassasjon, konvertering, merknad og virksomhetsspesifikke metadata håndteres under relevant faktisk eierobjekt. De er ikke nye obligatoriske navigasjonsnivåer. Hierarki og relasjoner skal være versjonsriktige; ingen kunstige foreldre eller koblinger.
+
+### 4.1 Faste underfaner og gjennomgangspunkter
+
+| Underfane | Innhold og handling |
+| --- | --- |
+| Oversikt | Hovedtall, typer, fordelinger, avstemming, relevante diagrammer, normalinnhold, fravær og forhold som bør undersøkes. Klikk på et konkret målefelt eller en gruppe for å gå videre. |
+| Metadata | Alle relevante felter/understrukturer, M-ID der dokumentert, observerte verdier, antall, forventede verdier, betingelser, normativt grunnlag, forekomster og vurderingsstatus. |
+| Kontroller | Relevante individuelle DWM-/KDRS-, Arkade-, Siegfried- og øvrige resultater; faktisk observasjon før rådata. Vis kontrollens omfang, kilde, utførelsesstatus, kontrollutfall og faglig forklaring. |
+| Vurderinger | Direkte og relaterte faglige registreringer, vurderte/ikke vurderte grupper, avklaringer, sjekkpunkter og historikk. Samme lagring som øvrige arbeidsflater. |
+
+Dette er de foreslåtte faste underfanene, ikke fire obligatoriske klikk for hver egenskap. Aktuell egenskap er valgt i hovedflaten, og relevant kontekst, kontroll og vurderingshandling er direkte tilgjengelig i samme arbeidssteg. Neste kan lede til neste egenskap, ikke bare neste tabulator. Endelig informasjonsarkitektur og hvor egenskapslisten plasseres, avgjøres ved GUI-prototype og praktisk prøve.
+
+### 4.2 Fra samlet telling til konkret forekomst og kontekst
+
+Ved valg av en verdigruppe, et målefelt eller et funn:
+
+1. Vis alle observerte verdier, tellere og entydig måleenhet, total og avgrensning; skill kilde mangler, felt mangler, tom verdi, faktisk null, ikke relevant, ikke kjørt og ikke materialisert.
+2. Vis aktuelle forekomster sidevis, sorterbart og filtrerbart, med arkivdel, faktisk objektidentitet, tittel/nummer der relevant og kontroll-/vurderingsstatus. Unngå full innlasting av store uttrekk i GUI.
+3. Åpne en felles kontekstviser med forfedre, barn og faktiske relasjoner. Eksempel: mappe, registrering, dokumentbeskrivelse, dokumentobjekt, fysisk fil, metadata og underobjekter i samme lesbare kontekst. Vis både relevante faglige felt og fullstendige tilgjengelige metadata, ikke bare et XML-utdrag.
+4. Tillat eksplisitt visning av dokument og metadata samtidig, lokal skrivebeskyttet visning eller kontrollert ekstern kopi. Dokumenter avgrensninger, kryptering, manglende støtte og ukjente koblinger. Bruk identitetsverifisert kildeinnsyn; ingen åpningsforsøk ved bare radmarkering.
+5. Lagre faglig vurdering på enkeltobjekt, verifisert verdigruppe, konkret kontrollforekomst eller eksplisitt delutvalg. Vis medlemskap og avgrensning før lagring. Ved stikkprøve registreres faktisk undersøkt utvalg; ikke kall dette full kontroll.
+6. Gå tilbake til nøyaktig kontekst og neste relevante punkt. En lagret vurdering blir synlig i andre relevante flater og rapporter uten ny registrering.
+
+## 5. Datagrunnlag og faglig dekning – Standard, U1, U2 og mer
+
+Mål: minst samme faglige innholdsbredde som historiske KDRS Query Standard/U1 (hele uttrekket) og U2 (per arkivdel), samt supplerende DWM-analyser, deklarasjons-, journal- og endringsloggdata og relevante Noark-krav. U1/U2 er referanser for innhold og regresjon, ikke en normativ fasit. Historiske fastkodede kategorier eller feiluttrykk må ikke forringe faktisk observerte verdier. Avvik fra eldre uttrykk dokumenteres og vurderes mot versjonsriktig kilde før semantisk endring.
+
+| Grunnlag | Bruk i ny arbeidsflate |
+| --- | --- |
+| Individuelle XPath-/KDRS-resultater og U1/U2-kart | Innholdsmålefelter, avstemminger og synlig dekningsstatus på riktig nivå/omfang. |
+| Objekt-, metadata- og dokumentindekser, A270/A280 | Sidevis forekomstinnsyn, hierarki, søk, fil- og journalavstemming; ikke en påstand om at indeksert metadata allerede er validert. |
+| DWM, Arkade 5, Siegfried og øvrige tekniske kilder | Separate, kildebundne resultater; samordne faglige forhold med dokumentert samsvar, uten å viske ut original evidens. |
+| `arkivuttrekk.xml`, `loependeJournal.xml`, `offentligJournal.xml`, `endringslogg.xml` | Deklarert innhold, metadata, journalavstemming, skjerming og endringshistorikk; ikke automatisk full dekning fra A270 alene. |
+| Noark 5 v3.1, 4.0 og 5.0, standardverdier og kravregister | Verifiser faktisk versjon, feltstier, typer, kardinalitet, betingelser, standard-/avleveringsverdier og krav-kontrollkobling. Skill XSD-validitet og normativt/faglig innhold. |
+| Depotets sjekkliste, arkivskapers dokumentasjon og vurderinger | Proveniens, avtale, produksjon, periode, innholdsforståelse, avklaring og beslutningsgrunnlag. |
+
+Kildekontrakt: [Noark-kildebiblioteket](../NOARK-SOURCE-LIBRARY.md) og `AGENTS.md` gjelder. Bruk IKAMRs konkrete kilder med dokumentert versjon, filsti og commit; uavklarte kilder og avvik må registreres. Ingen nye normative antakelser innføres i denne planen.
+
+### 5.1 Dekning som må undersøkes videre
+
+Dypanalysen ved avslutning av v0.2.7 har identifisert følgende generelle mangler og verifiseringsbehov. Detaljer om faktiske depotuttrekk oppbevares utenfor offentlig repo.
+
+- Fullstendig samlet innholdsbeskrivelse med avstemt total og per arkivdel. Kompletter U2-projeksjoner for bl.a. individuelle klassifikasjonssystemer, registreringer uten dokumentbeskrivelse, merknader, kryssreferanser, presedens, dokumentflyt, gradering og virksomhetsspesifikke metadata. Ikke konstruer en per-arkivdel-fordeling fra totaler alene.
+- Versjonsriktig krav- og M-ID-dekning, betinget obligatoriske metadata, faktiske alternative verdier, underobjekter og semantiske sammenhenger. Eksisterende M051–M054 og standardverdikontroller er ikke full normativ dekning.
+- Journaler: kontroller metadata og offentliggjøring/skjerming, ikke bare antall og system-ID-mengder. Endringslogg: vurder endringstype, felt og historikk der data gir grunnlag; eksisterende referanse er ikke bevis på semantisk konsistens.
+- Dokumentkjede: skil mellom dokumentobjekter, unike fysiske filer, gjentatte referanser og identisk innhold. Vurder dokumentmedium og arkivkontekst ved manglende dokumentobjekt. Skill oppgitt filstørrelse/hash fra målt/verifisert grunnlag.
+- Dokumentbevaring: formatidentifikasjon er ikke formatkonformitet, visuell lesbarhet eller full innholdsvalidering. Fulltekstindeksering gir supplerende evidens, men utelatelser, kryptering og ekstraksjonsfeil må være lesbare og korrekt klassifisert. PDF/A-konformitet, visuell lesbarhet og faktisk konverteringskvalitet må avklares som egne kontrollområder.
+- Positive tilfeller for møteregistreringer, generiske objekttyper, komplekse klassifikasjoner, papirmateriale, gradering, kassasjon, migreringer og flere Noark-versjoner må inngå i testgrunnlaget. Null observasjoner alene verifiserer ikke kontrollen.
+
+Opprett ikke en ny parallell testkatalog for GUI. Kartlegg relevante eksisterende kontroller/egenskaper, deres faktiske tilgjengelighet og omfang, og oppdater kanonisk grunnlag når nye beregninger eller kravkoblinger verifiseres. Behold stabile ID-er. Én test kan vises på flere relevante steder, men skal ikke dobbeltelles som uavhengig kontroll.
+
+## 6. Tverrgående sammenheng og periodevurdering
+
+Sammenheng samler forhold som krever mer enn isolert kontroll av én metadatafordeling: deklarasjon mot innhold, journaler mot arkivstruktur, offentlig journal og skjerming, endringslogg, kryssreferanser, avskrivninger, dokumentrelasjoner, filreferanser, integritet, tegnsett, kassasjon/sletting, teknisk beskrivelse og krav-/kontrolldekning. Relevante delresultater er også tilgjengelige på objektnivå. Samme funn og vurdering gjenbrukes; ikke gjenta arbeidet som egen kontroll bare fordi det vises her.
+
+Periodevurderingen kommer forholdsvis sent, etter at innhold og sammenhenger er gjennomgått. Datoer og årsfordelinger er likevel tilgjengelige fra første relevante nivå. Gjenbruk dagens periode- og årsdiagrammer med grupperte stolper for relevante objekttyper per år (særlig mappe, registrering, dokumentbeskrivelse og dokumentobjekt der et verifisert datogrunnlag finnes). Vis hvilken dato som ligger bak hver serie, og skill manglende år fra faktisk null. Behold lesbar hovedperiode og vis uteliggere separat.
+
+- Skill deklarert periode i METS/arkivuttrekk, opprinnelig LABEL, registrert periode per arkivdel, faktisk aktivitet per datotype og faglig vurdert periode.
+- Skill `opprettetDato`/`avsluttetDato` fra arkivperiodestart/-slutt og andre datoer; ikke utled semantisk likeverd bare fra et årstall. Systemhistorikk, migreringer, papirarkiv og arkivskapers forklaring kan være avgjørende.
+- Vurder arkivdelene og sammenstill hele uttrekket. Tillat revisjon i begge retninger; totalperioden er en selvstendig faglig vurdering, ikke en ubegrunnet automatisk min/maks av alle observerte datoer.
+- Endre bare depotets arbeidsmetadata/arbeids-LABEL ved eksplisitt beslutning med begrunnelse. Behold originalverdi, kildereferanse, vurderingshistorikk og separate METS-felt, inklusive `DELIVERYSPECIFICATION`. Ingen endring av Source.
+
+## 7. Faglig fremdrift, status og kvalitetssikring
+
+Fremdrift må dekke også normale verdier, fravær og kontroller uten avvik. Det må være mulig å se hvilke faglige gjennomgangspunkter som er utført, påbegynt, ikke utført, krever avklaring eller ikke er relevante (med begrunnelse). Ikke likestill antall analyser, antall funn og antall faglig gjennomgåtte punkter.
+
+Hold fire dimensjoner adskilt:
+
+| Dimensjon | Hva den beskriver |
+| --- | --- |
+| Teknisk utførelse | Kjørt/ikke kjørt, feil under utførelse, kilde- og omfangsdekning. |
+| Kontrollresultat/observasjon | Faktisk telling, avvik, teknisk PASS/ERROR der kontrollen har slikt utfall, eller vanlig analyse uten pass/fail. |
+| Faglig behandling | Gjennomgangsstatus, merknad, vurdering, avklaring, begrunnet utvalg og historikk. |
+| Depotbeslutning | Eksplisitt innstilling og godkjenning/ikke godkjenning for bestemt leveranse eller arkivdel, separat fra de tre øvrige. |
+
+Der samme forhold fremkommer i DWM og Arkade, skal originalfunnene bevares. Samordning kan gjøres når kilde, revisjon, kontrollsemantikk, objekt, felt, verdi og omfang er verifisert. Vis medlemsfunn og tell tekniske poster, forekomster og faglige forhold separat. Ingen automatisk statusarv eller sletting av funn. Gjenbruk eksisterende kildebundne enkelt-/samlingsvurderinger, DAKM der konfigurert og sjekklisteregisteret. Ny fremdriftsmodell må avklares mot eksisterende status-/lagringskontrakter; ikke etabler ny parallell registrering.
+
+## 8. Rapporter og bevaring som produkt av gjennomgangen
+
+| Leveranse | Grunnlag |
+| --- | --- |
+| Innholdsvedlegg for hele uttrekket | Felles faktagrunnlag fra nivå 1–9, U1 og supplerende analyser. |
+| Innholdsvedlegg per arkivdel | Samme egenskaper med dokumentert arkivdeltilhørighet; avstemming mot total, eventuelt felles/ukjent omfang separat. |
+| Teknisk evidensvedlegg | Originale kontrollresultater, verifisert proveniens, versjon, omfang og avstemminger. |
+| Periodevedlegg | Deklarerte/observerte/vurderte datoer, årsprofil, begrunnelser og historikk. |
+| KS-rapport | Relevante funn, avklaringsbehov, kommentarer og spørsmål til arkivskaper, valgt for aktuell mottaker. |
+| Godkjenningsgrunnlag/-rapport | Leveranseopplysninger, proveniens, komplett relevant sjekkliste, vurderinger, eventuelle forbehold og eksplisitt beslutning. |
+| Bevaringsgrunnlag | Identifisert leveranseversjon, dokumentasjon, evidens, svar, beslutninger og rapportmanifest; videre i eksisterende DIAS/AIP-løp etter faglig godkjenning. |
+
+Gjenbruk eksisterende rapportmotor og registre. Forhåndsvisning skal vise det faktisk valgte rapportinnholdet, inklusive valgte enkelt-, samlings- og objektvurderinger, sjekkpunkter og mottakervalg, ikke bare opptelling. Store rapporter kan vises sidevis. Skill intern komplett evidenspakke fra utleverbar KS-rapport. Eksplisitte mottakervalg og skjermingskontroller er nødvendige; ikke del hele interne Work-pakken som standard. Rapportutkast, formell beslutning og AIP-finalisering er ulike handlinger.
+
+## 9. Innfasing fra v0.3.0-a1 – foreslått gjennomføringsorden
+
+Retningen er vedtatt for neste utviklingsløp; nedenstående etapper er forslag til avgrensning, ikke en bindende versjonsliste. Diskuter konkret GUI og omfang før kode skrives. Første etappe bør gi en liten, testbar vertikal arbeidsflyt i stedet for en stor samtidig ombygging.
+
+| Etappe | Innhold / akseptanse |
+| --- | --- |
+| Forberedelse | Verifiser pushet release og faktisk runtime, les relevante repo-/kilderegler. Prioriter den kjente P0-lukkefeilen (backlog 32) før ny akseptanse som bruker felles detaljviser. Bevar eksisterende testkjøring, kilder og vurderinger. |
+| Første GUI-inkrement (kandidat a1) | Avklar fast vindu, hovedfaner, ni-nivånavigasjon, omfang, Forrige/Neste og felles lesekontekst. Gjenbruk eksisterende resultater i minst én avgrenset, sammenhengende innholdsgjennomgang med tilbakeflyt og korrekt lagring/gjenlesing. Ikke presenter plassholdere som ferdig validering. Eksakt funksjonsomfang besluttes før implementasjon. |
+| Innholdsdekning | Utvid samme mønster til alle nivåer og relevante underobjekter. Fullstendig total/arkivdel-projeksjon, verdier, kontrollresultater, kontekst, samlingsvurdering og faglig fremdrift; gapkart og syntetiske regresjonsdata. |
+| Sammenheng og periode | Samle tverrgående kontroller, journaler/endringslogg og relasjoner. Gjenbruk periodevisninger og innfør begrunnet periodevurdering sent i gjennomgangen. |
+| Sjekkliste og leveranse | Integrer eksisterende sjekkliste gradvis i hovedfasene, koble dokumentasjon og evidens, bevar historikk og mottakervalg. Krav til leveransedokumentasjon og beslutningsgrunnlag er en del av designet fra start selv om full GUI-integrasjon kommer senere. |
+| Godkjenning, rapport og bevaring | Samlet restarbeid, avklaringer, faglig innstilling, faktisk rapportforhåndsvisning, innholdsvedlegg og videre bevaringsgrunnlag. Ikke automatisk godkjenning eller AIP. |
+| Akseptanse | Små og store representative uttrekk, ulike Noark-versjoner/objekttyper, native Qt/Windows og skjermstørrelser. Ingen nye omkjøringskrav for ferdige jobber. Verifiser rapporter, kildebinding, mottakerisolasjon og gjenåpning. |
+
+### 9.1 Forholdet til de 32 tidligere backlogpunktene
+
+Eksisterende punktnumre nedenfor er arbeidsdialogens numre fra praktisk a64-akseptanse, ikke nye formelle krav-ID-er. Ved implementasjon kobles de til eksisterende GUI-/NAV-/YT-krav. Denne tabellen erstatter rekkefølgen, ikke kravene eller den dokumenterte statusen i backlogen.
+
+| Tidligere punkt | Plass i ny strategi |
+| --- | --- |
+| 1–7 | Felles filinnsyn, programvalg, utelatelser, omfang, indeksstatus, eksport. Gjenbruk som detalj- og evidensfunksjoner i innhold/sammenheng; egne indeksforbedringer ved dokumentert behov. |
+| 8–12 | Uavhengig jobbinnsyn under kjøring, korrekt kjørestatus, ressursanslag og direkte indeksstart. Behold som separat arbeidsflyt-/indeksbacklog; ikke en generell omlegging av Enkel modus i valideringsinkrementet. |
+| 13, 19 | Responsiv, stabil arbeidsflate, panelbredder og native Qt/DPI; bygg inn i felles GUI-mønster. |
+| 14–17, 24 | Faglig inngang, veiledet innhold, hierarki og arkivdelsoversikt; utgjør kjernen i ny valideringsflate. |
+| 18, 20–23 | Felles merknader og faglig status, lesbar kontekst, forekomster, samordning av funn og oppdatering etter lagring; gjenbruk på tvers av fasene. |
+| 25–29 | Rapportprosess, full forhåndsvisning, lesbar rapportering, faktiske mottakervalg og rapportmappe; integreres i siste faser. |
+| 30–31 | Skill utførelse fra observasjon og faglig vurdering; åpne konkrete analyser og evidens. Grunnkontrakt for alle nivåer. |
+| 32 (P0) | Blokkerende Qt-lukkefeil: rett og retest før ny praktisk gjennomgang som avhenger av detaljviseren. Rotårsak må kodeverifiseres; ikke bare skjul unntak. |
+
+Ikke avskriv andre eldre backlog-, GUI-, NAV- og ressurskrav. OCR, flere ekstraksjonsformater, adaptiv ressursstyring, portabel fulltekst og større arkitekturarbeid har egne behov og beslutningsløp. Ingen garanti om at alle oppgaver blir del av v0.3.0.
+
+## 10. Akseptansekriterier og styring
+
+- Operatøren kan åpne en eksisterende, teknisk behandlet jobb og gå gjennom valgt nivå, metadata, kontrollresultat, forekomst, kontekst og vurdering uten å måtte kjenne interne motornavn eller omkjøre uttrekket.
+- De seks fasene har tydelig omfang og fremdrift. Bytte av arkivdel/nivå, avbrutt arbeid og gjenåpning bevarer korrekt kontekst og vurderinger. Vindu, filviser og navigasjon fungerer på native Qt, også ved avbrutt innlasting og gjentatt åpning/lukking.
+- Data-/kontrolldekning dokumenteres for hele uttrekket og per arkivdel, med manglende/usikker/ikke relevant dekning separat. Kryssjekk summer og identiteter mot faktiske kilder, inkludert felles/ukjent omfang. Ikke skjul feil eller manglende kontroller bak aggregert status.
+- Ingen regresjon i eksisterende Enkel/Avansert kjøring, jobblister, Source/Work, A270/A280, rapportmotor, kildeidentitet, vurderingshistorikk eller mottakervalg. Full `test.bat`, delta-preflight, release-gate og praktisk akseptanse etter gjeldende repo-regler; rapporter reelt utførte tester.
+- Syntetiske tester og godkjente lokale data brukes med tydelige begrensninger. Offentlig repo skal ikke inneholde reelle uttrekksidentiteter, innhold, tall, logger, personopplysninger eller intern dypanalyse.
+- Gjeldende dokumentasjon og backlog oppdateres med faktisk implementasjons- og verifiseringsstatus per inkrement. Ikke erklær full Noark-dekning, ferdig godkjenning eller bevaring før dette er dokumentert.
+
+## Relaterte fag- og utviklingsdokumenter
+
+- [Depotets sjekkliste og leveransedokumentasjon](../quality/DEPOT-SJEKKLISTE-OG-LEVERANSEDOKUMENTASJON.md)
+- [Faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md), [individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md), [depotpresentasjon og vurdering](../NOARK5-DEPOT-PRESENTATION-AND-ASSESSMENT.md)
+- [Objektnavigasjon](../quality/NOARK5-OBJEKTNAVIGASJON.md), [detaljnavigasjon](../gui/DETALJNAVIGASJON-OG-INNSYN.md), [dokumentfulltekst og indeksering](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md)
+- [Konsolidert backlog](DWM-BACKLOG-CONSOLIDATED.md), [GUI-ToDo](GUI-TODO.md), [utviklingsregler](../DEVELOPMENT.md), [delta-preflight](../DELTA-PREFLIGHT.md), [Noark-kildepolicy](../NOARK-SOURCE-LIBRARY.md)
