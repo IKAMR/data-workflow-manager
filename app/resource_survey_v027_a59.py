@@ -178,7 +178,8 @@ def verify_proof(target, proof, *, cancelled=None, progress=None):
 
 def _metadata_only(record, message='Ikke undersøkt på nytt'):
     inv=replace(record.inventory, files=0, file_bytes=0, candidates=0, candidate_bytes=0,
-                excluded=0, formats=(), documents=None, document_checked='', document_error=message)
+                excluded=0, formats=(), documents=None, document_checked='', document_error=message,
+                document_notice='')
     return replace(record,inventory=inv,document_proof=())
 
 
@@ -271,6 +272,7 @@ def survey(snapshot, targets, *, manual=False, cached=None, require_documents=Tr
             report(t,i,'Dokumenter')
             record=rows[t.job_id]
             inv=plan.inspect_documents(record.inventory, limits=snapshot.limits, cancelled=cancelled,
+                  progress=(lambda message: progress(f'Dokumenter · jobb {i}/{len(targets)} · {t.job_id} · {message}')) if progress else None,
                   observe=lambda rel,sig:proof.append((rel,sig)),
                   measure=lambda f,b,n:report(t,i,'Dokumenter',f,b,n))
             show(replace(record,inventory=inv,document_proof=tuple(proof)))

@@ -7,6 +7,12 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.2.7-a62
+
+- Rettelse i dokumentinventaret før A280: gjenbruk én kontrollert Source-sti, håndter fysisk verifiserte Windows-stialiaser og skill mellom lenke, sti utenfor Source, endret fysisk mappeidentitet og ustabil stat-signatur.
+- Tidlig inventar kontrollerer en mappe på nytt ved avvikende stat-signatur. Bare identisk barneliste og uendrede filsignaturer med verifisert mappeidentitet gir et ferskt anslag; endrede/ukjente grunnlag sperres. Slike ustabile observasjoner kan ikke gjenbrukes som manuell dokumentundersøkelse.
+- Behold eksplisitt dokumentomfang, avbrudd, oppføringsgrenser, A270-resultat og rapportbundet kontroll før faktisk A280. Ingen endring av filfingeravtrykk, indeksmodell, lagrede kjøreplaner eller Source. Native Windows og det konkrete volumet må retestes.
+
 ## v0.2.7-a61
 
 - Avansert modus: synlig Lagre som i eksisterende verktøylinje, uavhengig jobbmerking for flerjobbredigering og direkte inngang til felles kjøreplanlegger. Merk viste og Fjern merking endrer ikke aktiv jobb, kjøreplan eller startutvalg. Merkede, skjulte rader angis eksplisitt; ny/åpnet jobbliste og Lagre som nullstiller lokal merking.

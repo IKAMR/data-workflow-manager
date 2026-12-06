@@ -602,3 +602,30 @@ Noark-regel eller indeksrevisjon innføres av denne planleggingskontrakten.
 - Praktisk akseptanse er ikke lukket: native Qt på Windows, alle Setup-valg
   etter omstart, faktiske store uttrekk, signatur-/cachekostnad, I/O-avbrudd,
   plass per volum og ordinær flerjobbrunner. Samme 37 GUI- og 54 NAV-krav.
+
+
+### a62 – robust dokumentinventar og tydelig feildiagnostikk
+
+Praktisk flerjobbtest av a61: dokumentfasen ble sperret tidlig med en
+melding som ikke skilte endret mappe fra sti-/lenkeavvik. Metadataanslag
+var tilgjengelige. Konkret årsak på Windows-volumet er ikke bekreftet.
+
+Inventaret bruker samme kanoniske Source-anker for alle relative navn.
+Alternative oppløste stier godtas bare med entydig fysisk mappeidentitet
+for rot og tilhørende komponenter; lenker/junction og omfang utenfor
+registrert dokumentmappe avvises. En endret fysisk mappeidentitet sperrer.
+Ved tidlig inventering kontrolleres en avvikende stat-signatur ved én ny
+avbrytbar enumerering av den aktuelle mappen, avgrenset til opprinnelig
+antall oppføringer. Med identisk barneliste, uendrede filsignaturer og
+kjent, uendret fysisk mappeidentitet kan et ferskt anslag vises med
+merknad. Ustabil mappesignatur markeres som ikke gjenbrukbart grunnlag;
+manuell dokumentundersøkelse må da gjentas. Endret innhold, manglende
+identitet, utrygg sti eller avbrudd gir ikke ferdig dokumentanslag.
+Stabile mapper enumereres fortsatt bare én gang. Filfingeravtrykk,
+indeksidentitet og rapportbundet sikkerhetskontroll ved faktisk A280
+endres ikke. Ingen dokumenttekst eller Source-skriving ved inventering.
+
+Akseptanse: syntetiske mappe-/stialiasavvik, endret fil eller barneliste,
+lenker og junctions, avbrudd og oppføringsgrenser; kontroller at ferske
+anslag ikke blir gyldig manuelt gjenbruksgrunnlag ved ustabile signaturer.
+Retest på aktuelt Windows-volum og begge modi før praktisk lukking.

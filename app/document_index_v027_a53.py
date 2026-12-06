@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
@@ -96,62 +97,194 @@ def _source(ctx):
     return root
 
 
-def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=None, measure=None):
+def _directory_identity(path):
+    """Independent no-follow identity for the directory, not a file stamp."""
+    if linked(path):
+        raise IndexError('Lenke/junction i dokumentmappe: ' + str(path))
+    info = path.lstat()
+    if (not stat.S_ISDIR(info.st_mode)
+            or getattr(info, 'st_reparse_tag', 0) in (0xA0000003, 0xA000000C)):
+        raise IndexError('Dokumentmappe er ikke en ordinær mappe: ' + str(path))
+    return info.st_dev, info.st_ino
+
+
+def _same_directory(left, right):
+    """Only accept an alias with a known, matching physical identity."""
+    a, b = _directory_identity(left), _directory_identity(right)
+    return bool(a[1] and b[1] and a == b)
+
+
+def _inventory_directory(root, path):
+    """Check each component, and resolve aliases without widening Source.
+
+    Windows drive/UNC aliases can differ between two resolve() calls.
+    A different spelling alone is not a directory mutation; require the
+    resolved ancestor to be the same physical root and each suffix component
+    to denote the same directory. Never accept a link or junction as an alias.
+    """
+    if not path.is_relative_to(root):
+        raise IndexError('Dokumentmappe ligger utenfor valgt Source: ' + str(path))
+    relative = path.relative_to(root)
+    current = root
+    identity = _directory_identity(current)
+    for component in relative.parts:
+        if not access._component(component):
+            raise IndexError('Utrygg dokumentmappesti: ' + str(relative))
+        current = current / component
+        identity = _directory_identity(current)
+    resolved = path.resolve(strict=True)
+    if resolved != path:
+        ancestor = resolved
+        for _ in relative.parts:
+            ancestor = ancestor.parent
+        if not _same_directory(root, ancestor):
+            raise IndexError('Oppløst dokumentmappesti ligger utenfor valgt Source: ' + relative.as_posix())
+        # Verify each level as well as the root. Do not use a basename guess
+        # or an inode comparison against an arbitrary unrelated directory.
+        original = path
+        actual = resolved
+        for _ in relative.parts:
+            if not _same_directory(original, actual):
+                raise IndexError('Dokumentmappesti kan ikke knyttes entydig til Source: ' + relative.as_posix())
+            original, actual = original.parent, actual.parent
+    return identity
+
+
+def _inventory_child(root, base, child, depth, limits):
+    # Build from the checked parent, not DirEntry.path (which can be an
+    # alternate spelling). Never follow an unsafe name or a linked child.
+    if not child.name or child.name in ('.', '..') or '/' in child.name or (os.name == 'nt' and '\\' in child.name):
+        raise IndexError('Ugyldig navn fra dokumentinventaret')
+    path = base / child.name
+    rel = path.relative_to(root).as_posix()
+    if linked(path) or len(rel) > 4096 or not access._component(child.name):
+        return path, Entry(rel, (), 'Lenke/junction eller utrygg sti; ikke fulgt')
+    if child.is_dir(follow_symlinks=False):
+        if depth >= (limits.depth if limits else MAX_DEPTH):
+            return path, Entry(rel, (), 'Mappedybde overskrider pilotgrense; ikke fulgt')
+        return path, None
+    if child.is_file(follow_symlinks=False):
+        return path, Entry(rel, access._signature(path))
+    return path, Entry(rel, (), 'Ikke ordinær fil; ikke lest')
+
+
+def _signature_fields(before, after):
+    labels = ('størrelse', 'mtime', 'volum-ID', 'fil-ID', 'ctime')
+    return ', '.join(label for label, old, new in zip(labels, before, after) if old != new) or 'ukjent'
+
+
+def _repeat_directory(root, base, depth, limits, snapshot, identity, cancelled, progress=None):
+    """A single bounded second enumeration, only for early estimates.
+
+    The raw directory stat tuple can be unstable (e.g. on Windows volumes).
+    Do not discard actual file signatures or membership. A directory with
+    uncertain identity, added/removed child, or changed file stamp fails closed.
+    """
+    rel = base.relative_to(root).as_posix()
+    if _inventory_directory(root, base) != identity or not identity[1]:
+        raise IndexError('Dokumentmappens fysiske identitet er endret eller ukjent: ' + rel)
+    _check(cancelled)
+    remaining = dict(snapshot)
+    with os.scandir(base) as children:
+        for number, child in enumerate(children, 1):
+            _check(cancelled)
+            path, entry = _inventory_child(root, base, child, depth, limits)
+            key = path.relative_to(root).as_posix()
+            if key not in remaining or remaining.pop(key) != entry:
+                raise IndexError('Dokumentinventar endret ved ny kontroll: ' + rel)
+            if progress and number % 500 == 0:
+                progress(f'Kontrollerer mappe på nytt: {rel} · {number:,} av {len(snapshot):,} oppføringer')
+    _check(cancelled)
+    if remaining:
+        raise IndexError('Dokumentinventar endret ved ny kontroll: ' + rel)
+    if _inventory_directory(root, base) != identity:
+        raise IndexError('Dokumentmappens fysiske identitet er endret: ' + rel)
+
+
+def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=None, measure=None, notice=None):
     """Read physical file names and signatures only, under one explicit folder.
 
     The inventory is never a PRONOM or Noark count. Blocked links/directories
     are listed as excluded entries; their contents are not counted or read.
     A changed inventory gets a new revision, not a reset of an older index.
+    For an early estimate only, verify unstable directory stamps by bounded
+    re-enumeration; such observations are not eligible for manual cache reuse.
+    Actual index planning retains its independent file fingerprints.
     """
     root = access._root(root)
     folder = document_root(root)
     if not access._component(folder.name):
         raise IndexError('Utrygg dokumentmappe')
+    # document_root resolves its input independently. Keep one lexical anchor
+    # for all relative file names, including on mapped drives.
+    if folder.parent != root:
+        anchored = root / folder.name
+        if not _same_directory(root, folder.parent) or not _same_directory(anchored, folder):
+            raise IndexError('Dokumentmappen kunne ikke knyttes til valgt Source')
+        folder = anchored
     entries = []
     stack = [(folder, 0)]
     visited = files = file_bytes = 0
     last_measure = monotonic()
+    unstable = 0
+    unstable_fields = set()
     while stack:
         _check(cancelled)
         base, depth = stack.pop()
-        if linked(base) or not base.resolve(strict=True).is_relative_to(root):
-            raise IndexError('Dokumentmappe ble endret under inventering')
+        relative = base.relative_to(root).as_posix()
+        identity = _inventory_directory(root, base)
         before = access._signature(base) if observe else None
-        if observe:
-            observe(base.relative_to(root).as_posix(), before)
+        snapshot = {} if observe else None
+        # Delay proof publication until the complete directory was checked.
         with os.scandir(base) as children:
             for child in children:
                 _check(cancelled)
                 visited += 1
                 if visited > (limits.entries if limits else MAX_ENTRIES):
                     raise IndexError('Dokumentinventaret overskrider valgt oppføringsgrense')
-                path = Path(child.path)
+                path, entry = _inventory_child(root, base, child, depth, limits)
                 rel = path.relative_to(root).as_posix()
-                if linked(path) or len(rel) > 4096 or not access._component(child.name):
-                    entries.append(Entry(rel, (), 'Lenke/junction eller utrygg sti; ikke fulgt'))
-                    if observe: observe(rel, None)
-                elif child.is_dir(follow_symlinks=False):
-                    if depth >= (limits.depth if limits else MAX_DEPTH):
-                        entries.append(Entry(rel, (), 'Mappedybde overskrider pilotgrense; ikke fulgt'))
-                        if observe: observe(rel, None)
-                    else:
-                        stack.append((path, depth+1))
-                elif child.is_file(follow_symlinks=False):
-                    sig = access._signature(path)
-                    entries.append(Entry(rel, sig))
-                    files += 1
-                    file_bytes += sig[0]
-                    if observe: observe(rel, sig)
+                if snapshot is not None:
+                    if rel in snapshot:
+                        raise IndexError('Tvetydig dokumentsti i mappe: ' + relative)
+                    snapshot[rel] = entry
+                if entry is None:
+                    stack.append((path, depth+1))
                 else:
-                    entries.append(Entry(rel, (), 'Ikke ordinær fil; ikke lest'))
-                    if observe: observe(rel, None)
+                    entries.append(entry)
+                    if not entry.blocked:
+                        files += 1
+                        file_bytes += entry.size
                 if progress and visited % 500 == 0:
                     progress(f'Kartlegger dokumentinventar: {visited:,} oppføringer')
                 if measure and monotonic() - last_measure >= .20:
                     measure(files, file_bytes, visited)
                     last_measure = monotonic()
-        if observe and (linked(base) or access._signature(base) != before):
-            raise IndexError('Dokumentmappe ble endret under inventering')
+        if observe:
+            _check(cancelled)
+            if _inventory_directory(root, base) != identity:
+                raise IndexError('Dokumentmappens fysiske identitet er endret: ' + relative)
+            after = access._signature(base)
+            if after != before:
+                fields = _signature_fields(before, after)
+                if progress:
+                    progress('Kontrollerer ustabil mappesignatur på nytt: ' + relative + ' (' + fields + ')')
+                try:
+                    _repeat_directory(root, base, depth, limits, snapshot, identity, cancelled, progress=progress)
+                except (OSError, ValueError, RuntimeError) as exc:
+                    _check(cancelled)
+                    raise IndexError(str(exc) + ' (endret mappesignatur: ' + fields + ')') from exc
+                # A fresh, matching physical inventory is a valid estimate,
+                # not a reusable proof or permission to write an index.
+                unstable += 1
+                unstable_fields.update(fields.split(', '))
+                observe(relative, None)
+            else:
+                observe(relative, before)
+            for rel, entry in snapshot.items():
+                _check(cancelled)
+                if entry is not None:
+                    observe(rel, None if entry.blocked else entry.signature)
     if measure: measure(files, file_bytes, visited)
     _check(cancelled)
     entries.sort(key=lambda e: (e.relative.casefold(), e.relative))
@@ -163,6 +296,9 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=
             raise IndexError('Tvetydige dokumentstier i inventaret')
         seen.add(key)
         h.update((_json((entry.relative,entry.signature,entry.blocked))+'\n').encode('utf-8'))
+    if unstable and notice:
+        notice(f'{unstable} mappe(r) med ustabil signatur ({", ".join(sorted(unstable_fields))}), '
+               'likt filinventar ved ny kontroll. Ferskt anslag; dokumentgrunnlaget kan ikke gjenbrukes automatisk.')
     return tuple(entries), folder, h.hexdigest()
 
 

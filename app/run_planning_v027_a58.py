@@ -204,6 +204,7 @@ class Inventory:
     temp: Volume | None = None
     metadata_checked: str = ''
     document_checked: str = ''
+    document_notice: str = ''
 
 
 def _source(target):
@@ -278,8 +279,10 @@ def inspect_documents(result, *, limits=None, cancelled=None, progress=None, obs
         root, _ = _source(result.target)
         before = access._signature(root) if observe else None
         if observe: observe('.', before)
+        notices = []
         entries, _, _ = docs.scan_inventory(root, limits=limits, cancelled=cancelled,
-                                            progress=progress, observe=observe, measure=measure)
+                                            progress=progress, observe=observe, measure=measure,
+                                            notice=notices.append)
         counts = Counter(); files = file_bytes = candidates = candidate_bytes = 0
         for e in entries:
             access._check(cancelled)
@@ -295,11 +298,12 @@ def inspect_documents(result, *, limits=None, cancelled=None, progress=None, obs
         return replace(result, files=files, file_bytes=file_bytes, candidates=candidates,
                        candidate_bytes=candidate_bytes, excluded=len(entries)-candidates,
                        formats=tuple(sorted(counts.items())), documents=de, document_error='',
-                       document_checked=datetime.now().astimezone().isoformat(timespec='seconds'))
+                       document_notice=' '.join(notices), document_checked=datetime.now().astimezone().isoformat(timespec='seconds'))
     except (OSError, ValueError, RuntimeError) as exc:
         access._check(cancelled)
         return replace(result, files=0, file_bytes=0, candidates=0, candidate_bytes=0,
-                       excluded=0, formats=(), documents=None, document_error=str(exc), document_checked='')
+                       excluded=0, formats=(), documents=None, document_error=str(exc),
+                       document_checked='', document_notice='')
 
 
 def inspect(target, *, limits=None, cancelled=None, progress=None):
@@ -385,6 +389,7 @@ def format_inventory(inv):
     return '\n'.join((inv.target.job_id + ' · ' + inv.target.name,
         f'Rot-XML: {inv.xml_count} filer · {size_text(inv.xml_bytes)}' if not inv.metadata_error else 'XML: '+inv.metadata_error,
         f'Dokumenter: {inv.files:,} filer · {size_text(inv.file_bytes)}; {inv.candidates:,} kandidater · {size_text(inv.candidate_bytes)}, {inv.excluded:,} utelatelser' if not inv.document_error else 'Dokumentinventar: '+inv.document_error,
+        *(('Dokumentinventar: '+inv.document_notice,) if inv.document_notice else ()),
         'Filendelser: '+(', '.join(f'{n}: {c}' for n,c in inv.formats) or 'ingen registrert'),
         'A270 (tid / ekstra plass): '+estimate_text(inv.metadata) + (' · '+inv.metadata_checked if inv.metadata_checked else ''),
         'A280 (tid / ekstra plass, uten A37): '+estimate_text(inv.documents) + (' · '+inv.document_checked if inv.document_checked else ''),
