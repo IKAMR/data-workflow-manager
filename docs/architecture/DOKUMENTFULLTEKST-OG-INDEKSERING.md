@@ -392,3 +392,164 @@ oppdiktet historikk. Eldre rapport- og indeksrevisjoner beholdes.
 
 Native Qt, ordinær runner med faktisk A250/A260 og full Windows-regresjon må
 fortsatt aksepteres; de syntetiske integrasjonstestene er ikke et reelt uttrekk.
+
+
+## Tidlig kjøreplanlegging og kapasitet (a58)
+
+A270/A280 er separate, eksplisitte deljobbvalg etter A250/A260 og før
+pakking. `app/run_planning_v027_a58.py` bruker registrert Source og fysisk
+inventar fra A53, XML-rotfilene fra A52 og anslagsfunksjonene fra A54.
+Den tidlige kontrollen krever ingen rapport eller Work-indeks og leser ikke
+filinnhold. Den er en planleggingsobservasjon, ikke en attestasjon av Source,
+fulltekstsøkbarhet, PRONOM-format eller normativ dekning. Manglende/tvetydig
+Source, for stort inventar eller utilgjengelig volum skal ikke vises som null.
+
+A270-estimat omfatter bredt XML-/objektindeksgrunnlag; A280 viser tillegg for
+fysiske tekstkandidater. A280 alene belastes også det brede XML-anslaget fordi
+A37 kan måtte bygges. Uten målt grunnlag brukes dokumenterte intervaller fra
+A54, ikke en garanti eller målt produksjonsrate. Ved sekvensiell flerjobbkjøring
+summeres ekstra Work-plass, mens midlertidig plass er største samtidige behov
+på hvert volum; diskreserve legges til per volum. Øvrige kontrollresultater,
+rapporter og pakker kommer i tillegg. Fortsettelse fra eksisterende kontrollpunkt
+bruker ordinær rapportbundet ressurskontroll, ikke en tvungen ny fullindeks.
+A54/A55 verifiserer faktisk rapport, kilde, inventar, policy og kapasitet på nytt
+når A270/A280 skal starte; ingen tidligere godkjenning overstyrer dette.
+
+Planleggeren er felles for begge modi; avkrysset jobbomfang gjelder kun
+planendringen, ikke sletting eller automatisk kjøring. Egendefinert profil er
+mal for nye planer. Jobber med tidligere kjørestatus eller historikk må bruke
+separat etterarbeid. Den nye API-kommandoen validerer hele utvalget før
+endring av minnet; eksisterende jobbliste-/Work-lagring beholdes. Ved lagringsfeil
+kan endrede minneplaner være dirty og må lagres på nytt; ingen kjøring skal
+startes på grunnlag av en rapportert lagringsfeil. Ingen flerfiltransaksjon over
+uavhengige Work-mapper påstås. Ressursanslag i GUI er sist undersøkt i økten,
+ikke en permanent indeksstatus eller kontinuerlig diskovervåking.
+
+
+## Oppfølging av ressurspolicy og startdialog (GUI-035/036)
+
+Åpne krav GUI-035 (Setup-policy), GUI-036 (startdialog) og GUI-037
+(responsiv, fasevis undersøkelse og avbrudd), registrert 2026-12-06 etter a58. Dette beskriver ønsket kontrakt, ikke ferdig
+implementasjon.
+
+### Tidlig ressursundersøkelse: Setup og gyldighet
+
+Setup > Indeksering skal ha én validert, varig innstilling med tre valg:
+
+| Valg | Ved ordinær enkelt-/flerjobbstart |
+| --- | --- |
+| Automatisk hvis ikke allerede gyldig undersøkt manuelt (standard) | Gjenbruk komplett og gyldig manuell undersøkelse for aktuelt omfang; ellers undersøk på nytt. |
+| Ikke kjør automatisk | Ingen automatisk tidlig inventering; manuell undersøkelse er fortsatt tilgjengelig. Vis eksisterende gyldig anslag eller «Ikke undersøkt». |
+| Alltid kjør automatisk | Ny tidlig undersøkelse av aktuelle jobber før godkjenning, også etter manuell undersøkelse. |
+
+Manuell undersøkelse må ha entydig jobbliste-/jobbidentitet, eksakt eller
+fullstendig dekkende omfang, Source-/Work-tilknytning, gyldig inventargrunnlag,
+kjøreplan, relevante policyvalg, tidsstempel og kjøregenerasjon. Endring i
+jobblisten (til/fra jobb, omfang, konfigurasjon), ny jobbkjøring, også avbrutt,
+eller relevant endring i kilde, Work eller ressursgrunnlag ugyldiggjør
+undersøkelsen. Ikke gjenbruk en ufullstendig, avbrutt eller feilet undersøkelse
+som gyldig for hele omfanget. En fullført metadatafase kan fortsatt være
+komplett for A270 selv om A280-fasen ble avbrutt; se GUI-037. Dette unntaket
+gjelder bare faktisk ferdig, fortsatt gyldig delgrunnlag med entydig omfang. Ved usikker identitet, etter omstart uten verifiserbart grunnlag
+eller usikker endring i inventaret skal den betingede standarden undersøke
+på nytt. Bruk en konservativ gyldighetsmodell fremfor å stole på filnavn,
+GUI-rad eller gammel ledig-plass-verdi. Gjenbruk sparer full tidlig inventering,
+men må ikke hoppe over aktuell kontroll av ledig plass og andre sikkerhetssperrer.
+
+Dette gjelder den **tidlige planleggingsundersøkelsen** fra a58. Innstillingen
+skal ikke slå av ordinær preflight, Work-/Source-vern, krav til eksakt
+rapport-/indeksbinding, oppdatert kapasitet eller øvrige a54/a55-kontroller
+ved faktisk A270/A280. Ingen start med indeksering uten nødvendig godkjenning.
+Ukjent anslag må ikke presenteres som null eller dokumentert sikker kapasitet.
+
+### Felles startbekreftelse
+
+Bruk eksisterende kjøreplanlegger og preflight-kjede i begge modi. Vis hvilke
+jobber og ordinære deljobber som skal kjøres, per-jobb A270/A280, og om den
+tidlige undersøkelsen utføres automatisk, gjenbrukes fra manuell kontroll,
+eller ikke utføres. Vis status, tidspunkt, inventeringsarbeid, beregnet
+intervall for tilleggstid og ekstra Work-/tempplass, aggregert kapasitet per
+volum, samt ukjent grunnlag og sperrer. Behold separate plan- og indeksstatus.
+Ved nytt eller ikke undersøkt grunnlag, tilby manuell undersøkelse i dialogen.
+Inventering skal ha synlig fremdrift og avbrudd uten at jobber startes
+automatisk. GUI-037 skiller avbrudd av valgfri undersøkelse fra avbrudd av
+hele startforespørselen; etter sikkert stopp kan operatøren uttrykkelig
+godkjenne en kjøring uten utelatte indekser.
+
+- «Kjør med indeksering» godkjenner bare de A270/A280 som eksplisitt er valgt
+  for de aktuelle jobbene. Vis lagrede valg som utgangspunkt, ikke automatisk
+  avkrysning av nye indekser. Krev minst ett valgt indeksarbeid for dette valget.
+- «Kjør uten indeksering» starter de ordinære kontrollene uten A270/A280 i den
+  godkjente nye kjøreplanen; senere indeksering kan velges separat som etterarbeid.
+  Vis og bekreft eventuell nødvendig lagret planendring før kjøring. Valget
+  skal ikke endre profilmal, uvalgte jobber eller tidligere historikk. Ikke
+  endre allerede påbegynt arbeidsflyt eller nullstille kontrollpunkt for å
+  utelate indekser; fortsettelses-/etterarbeidskontrakter beholdes.
+- «Avbryt» starter ingenting. Endringer i plan som ikke er bekreftet skal
+  ikke bli lagret. Oppstart med gammel godkjenning etter endret scope avvises.
+
+Akseptanse: alle tre Setup-valg, lagring/omstart, gyldig og ugyldig manuell
+undersøkelse (inkludert ufullstendig flerjobbomfang og ny jobbkjøring), start
+med/uten indekser og avbrudd i begge modi. Kontroller eksplisitt at obligatorisk
+preflight ikke omgås. Sammenlign estimerte og faktiske lokale tids- og
+plassmålinger uten å publisere produksjonsdata i repoet. Ingen endring av
+normativ Noark-validering eller indeksrevisjoner bare fordi denne tidlige
+planleggingspolicyen endres.
+
+
+### GUI-037 – Tidlig dialog, fasevis fremdrift og avbrudd
+
+Åpen kontrakt, ikke implementert i a58. Gjelder vanlig start av én/flere
+jobber i Enkel og Avansert modus samt manuell ressursundersøkelse.
+
+- Åpne felles start-/planleggingsdialog før inventar-I/O. Utfør eventuell
+  langsom Source-inventering i avbrytbar bakgrunnsarbeider, ikke GUI-tråden.
+  Samme Setup-policy fra GUI-035 avgjør om automatisk arbeid trengs.
+  Ved gjenbruk eller deaktivert automatikk vises korrekt status uten ny
+  inventering. Ingen indeksbygging eller dokumenttekstlesing skjer her.
+- Undersøk først XML-/metadataomfang for alle aktuelle jobber, deretter
+  dokumentmapper for aktuell dokumentundersøkelse. Registrer identitet,
+  policy, kompletthet, tidspunkt og gyldighetsgrunnlag separat per jobb
+  og fase. Vis fase, aktuell jobb / samlet jobbantall, fortløpende antall
+  undersøkte filer, byte og medgått tid. Bruk ubestemt fremdrift når totalen
+  er ukjent; ikke krev en ekstra full skanning bare for å få prosent/ETA.
+  Anslag for resterende tid vises kun når grunnlaget forsvarer det.
+- Under dokumentfasen kan operatøren velge å fortsette, eller avbryte
+  dokumentundersøkelsen og kjøre ordinære kontroller med bare A270 for
+  uttrykkelig valgte, egnede jobber. Fullførte, fortsatt gyldige
+  metadataanslag beholdes i dialogen. Ufullstendig dokumentinventar merkes
+  «Avbrutt / ikke ferdig undersøkt»; ikke bruk det som komplett kapasitet,
+  gyldig manuelt A280-grunnlag, attestasjon eller ferdig indeksstatus.
+- Under begge faser kan operatøren avbryte valgfri ressursundersøkelse og
+  velge «Kjør uten indeksering», eller avbryte hele oppstarten. Det første
+  utelater begge A270/A280 i den bekreftede nye kjøreplanen. Det siste
+  starter ingenting. Også «kun A270» er et uttrykkelig startvalg, ikke et
+  automatisk valg bare fordi metadatafasen er ferdig. Vis og bekreft
+  konsekvens for utvalg og lagret kjøreplan i tråd med GUI-036. Ikke endre
+  profilmal, uvalgte jobber, historikk eller eksisterende kontrollpunkt.
+- Avbrudd er kooperativt: signaliser stopp, vis «Avbryter …» og avslutt
+  den aktuelle inventararbeideren ved sikkert kontrollpunkt. Ikke vent på
+  resten av dokumentinventaret. Under pågående OS-/nettverks-I/O kan
+  sikker avslutning ta tid; ikke lov øyeblikkelig avbrudd av blokkert I/O.
+  Etter stopp kan den bekreftede ordinære jobben starte så snart vanlig
+  preflight er godkjent. Ingen konkurrerende inventar-/kjørearbeider,
+  dobbel start, bruk av gamle svar eller stille automatisk ny inventering
+  av samme fase etter operatørens uttrykkelige utelatelse i denne
+  startforespørselen. Endret identitet/scope krever ny godkjenning.
+- Hoppet-over indeksarbeid kan senere velges som ordinært A270/A280-
+  etterarbeid. Ved faktisk indeksstart gjelder fortsatt alle rapportbundne
+  sikkerhets-, kilde-, policy- og kapasitetskontroller. Valgfri tidlig
+  undersøkelse kan ikke overstyre ordinær lagrings-/sikkerhetssperre.
+  Gjenbruk av komplette metadataanslag gjelder bare innen gyldig scope
+  og kjøregenerasjon som beskrevet i GUI-035; ny jobbkjøring ugyldiggjør
+  tidligere planleggingsgrunnlag.
+
+Akseptanse: én og flere jobber, begge modi, alle tre Setup-policyer,
+metadata ferdig for hele omfanget før dokumentfase, langsom skanning med
+ukjent total, avbrudd midt i dokumentfase med bare A270, avbrudd under
+metadata- og dokumentfase med ingen indekser, full avbryt, fortsatt full
+undersøkelse, endret scope, sen arbeiderrespons, gjentatt startklikk og
+ordinære sikkerhetssperrer. Sjekk at utelatte indekser ikke starter, at
+fullførte anslag ikke blandes med avbrutte delresultater, og at ordinær
+start uten A280 ikke avhenger av ferdig dokumentinventar. Ingen ny
+Noark-regel eller indeksrevisjon innføres av denne planleggingskontrakten.

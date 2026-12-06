@@ -27,6 +27,8 @@ backlogen beholdes som overordnet og historisk funksjonsoversikt.
 - [ ] a55: indeksintegrasjon, separat status og kjørehistorikk. Pushet `dda672ddd225a48b87ec02c5b3c73f279bec7508`; fulltest 5617/5567/50 uten feil. Praktisk indeks-, runner- og GUI-akseptanse gjenstår. Ikke release-kandidat.
 - [ ] a56: gjennomgang per NAV-01–54 og GUI-001–034, konkrete rettelser i Depotvurdering og indeksvisning. Se [NAV](../gui/DETALJNAVIGASJON-OG-INNSYN.md) og [GUI-ToDo](GUI-TODO.md). Praktisk retest gjenstår.
 - [ ] a57: konsolider aktive GUI-ruter, knapper, splitter og separat modusgeometri. Prioriter åpne høye NAV-/GUI-krav, identitetsbinding og lesbarhet. Ikke fjern eldre funksjonalitet.
+- [ ] a58: felles kjøreplanlegging, tidlig Source-inventering, samlet kapasitetsanslag og deljobb-/profilvalg for merkede nye jobber i begge modi. Praktisk akseptanse før RC.
+- [ ] Etter a58, før RC: Setup-policy for tidlig ressursundersøkelse med sikker gjenbruk/ugyldiggjøring (GUI-035), og felles informativ startdialog med eksplisitt valg med/uten indeksering (GUI-036), samt responsiv fasevis undersøkelse med delvis avbrudd og ordinær start uten utelatte indekser (GUI-037). Se indeksarkitektur for kontrakt og akseptanse; ingen ny automatisk indeksering.
 - [ ] RC: helhetlig regresjon og praktisk akseptanse, større uttrekk, flerjobb, avbrudd/fortsettelse, historikk, flyttbare kopier og rapportering. Flytt milepæl dersom kravene ikke er oppfylt.
 - [ ] v0.2.7: endelig QA, versjonsklargjøring og releasenotater.
 
@@ -294,3 +296,53 @@ Windows/DPI/auto-tilpasning, felles orientering i alle relevante flater,
 54 NAV- og 34 GUI-ID-ene og registrer konkret praktisk resultat. Ved nye
 blokkerende funn leveres små rettedeltaer; release-porten flyttes om nødvendig.
 
+
+
+### a58 – kjøreplan før praktisk nykjøring
+
+Pushet a57-baseline `e092cd8e9bc580b8fc08be5153f9d45365330546` med 5645
+tester, 5593 bestått, 52 hoppet over, ingen feil, er verifisert.
+Praktisk nyregistrering av flere jobber avdekket at indeksvalg og tidlig
+ressursbehov ikke var synlige i Enkel steg 3. a58 kobler eksisterende
+profil-/avhengighetsmodell, Source-inventar og ordinær preflight sammen.
+Støtter samlet endring for eksplisitt valgte nye jobber uten ny jobbliste,
+ny kontroll eller migrering av historiske jobber. Fullt planvalg beholdes ved
+Basic-registrering med samme fire hovedkontroller. Neste port er fulltest,
+praktisk nykjøring med/uten indeksvalg, og reell tids-/diskmåling.
+Flerjobbprofilen omfatter registrerte tekniske kontrollvalg og A270/A280;
+A210–A260 behandles fortsatt som avledet kjede. Ingen nye releasekrav lukkes.
+
+
+### Oppfølging etter a58 – ressursundersøkelse og startvalg
+
+Åpne høyprioriterte krav (2026-12-06), ikke implementert i a58:
+
+- [ ] GUI-035: tre validerte og varig lagrede Setup-valg for tidlig
+  ressursundersøkelse. Standard: automatisk bare når gyldig manuell
+  undersøkelse mangler; alternativene er aldri og alltid automatisk.
+  Gjenbruk krever komplett, uendret jobbliste-/kjøreomfang og relevant
+  grunnlag. Ny kjøring eller endring ugyldiggjør tidligere godkjenning.
+- [ ] GUI-036: samlet bekreftelse før start av én/flere jobber i begge modi.
+  Forklar ressursarbeidet og estimatene, marker ukjent/utelatt undersøkelse,
+  vis per-jobb-valg og tilby start med eller uten A270/A280, eventuelt avbrudd.
+  Ingen skjult profilendring eller omkjøring av historisk kontroll.
+- [ ] GUI-037: åpne startdialog før inventering, metadata først for hele
+  utvalget, dokumenter deretter; kontinuerlig synlig fremdrift og fasevis
+  avbrudd. Støtt start med bare uttrykkelig valgt A270 etter avbrutt
+  dokumentundersøkelse, eller uten begge indekser. Stopp inventararbeider
+  sikkert før oppstart, behold gyldige metadataresultater og ordinær
+  preflight, og merk ufullstendige anslag. Ikke krev full dokumentinventering
+  for ordinær start uten A280. Utelatte indekser forblir tilgjengelige som
+  separat etterarbeid.
+- [ ] Praktisk akseptanse: alle tre policyvalg, eksplisitt valgfri indeksering,
+  komplett/delvis manuelt omfang, endret liste/plan/lagringsvolum, omstart,
+  ny jobbkjøring og avbrudd; ordinær preflight og rapportbundet sikkerhetskontroll
+  uavhengig av tidlig policy. Mål faktisk tid/plass mot anslag (GUI-031/032),
+  og retest lagrede planer i begge modi. Test store/tregt lesbare uttrekk,
+  fasevis avbrudd, ferdig metadata før dokumentfasen, ordinær start uten
+  dokumentindeksering, full avbryt, responsivt GUI og fravær av konkurrerende
+  kjørearbeidere eller foreldede inventarsvar.
+
+Se [Dokumentfulltekst og indeksklargjøring](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md)
+og [GUI-ToDo](GUI-TODO.md). GUI-001–037 og NAV-01–54 inngår i videre
+praktisk akseptanse; eldre 34-punkts gjennomgang beholdes som historikk.

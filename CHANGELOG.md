@@ -7,6 +7,13 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.2.7-a58
+
+- Felles kjøreplanlegger i Enkel og Avansert: A270/A280 som uavhengige valg, ressurssammendrag per jobb, deljobb- og profilendring for eksplisitt merkede, ikke-kjørte jobber. Gjenbrukbar egendefinert profil kan lagres fra en valgt plan; innebygde profiler beholdes.
+- Tidlig, avbrytbar Source-inventering før ordinær enkelt-/flerjobbstart, uten A250/A260 eller dokumenttekst. Grove tids-/plassintervaller basert på XML, dokumentfilstørrelser, formatkandidater og policy; summering av ekstra Work-plass og maksimal midlertidig plass per volum. Nytt anslag ved endret lagringsvalg; ordinær rapportbundet indekskontroll beholdes.
+- Registrerte Basic-planer beholdes når de fire hovedkontrollene er uendret; indeksvalg lagres i eksisterende jobbliste og Work-modell. Alle valgte planendringer valideres før mutasjon, og historiske jobber kan ikke nullstilles via den nye planleggeren. Planlagt indeks, sist undersøkt anslag og faktisk indeksstatus skilles.
+- Praktisk akseptanse, inkludert native Windows/Qt, fullstendig Work-persistens, store inventarer, estimatkalibrering og ordinær flerjobbkjøring, gjenstår. Ingen OCR, automatiske nye indeksvalg eller nye normative kontroller.
+
 ## v0.2.7-a57
 
 - Konsoliderte Analyse-innganger i et kompakt rutenett; beholdt opprinnelige handlinger, enablement og omfang. Enkel-oversikt viser ikke en ekstra resultatknapp når Analyse-inngangen allerede dekker den; Start/Fortsett og separat Funnvurdering beholdes.

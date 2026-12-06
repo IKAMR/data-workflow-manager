@@ -70,6 +70,10 @@ bare kosmetikk: eskaler dem til den relevante faglige planen eller
 
 | GUI-034 | M | Setup: validerte ressursgrenser for dokumentindeksering (filstørrelse, PDF-sider, ekstraherte tegn, DOCX/XML-størrelse, tid, minne, inventar og diskreserve). Vis gjeldende policy i forhåndskontroll; endring må ikke blande ulike indeksrevisjoner. Behold eksplisitt valg for retry av terminale utelatelser og senere OCR. | Åpen, a53: grensene er hardkodede utviklingsvalg; ingen Setup-støtte. Prioriter etter trygg A270/A280-integrasjon og felles søk i a54. |
 
+| GUI-035 | H | Setup – Indeksering: valg for tidlig automatisk ressursundersøkelse før én/flere ordinære jobber. Standard: automatisk dersom gyldig, komplett manuell undersøkelse for aktuelt omfang mangler. Alternativer: ikke automatisk; alltid automatisk. Vis valgt policy og grunnlag/tidspunkt i startdialogen. Manuelt grunnlag gjelder bare uendret jobbliste, jobber, plan, Source/Work, ressursinnstillinger og kjørehistorikk. Ny/avbrutt kjøring eller relevant endring ugyldiggjør grunnlaget. Obligatorisk sikkerhets-/lagringskontroll og rapportbundet kontroll ved A270/A280 beholdes uansett valg. | Åpen, a58, 2026-12-06: automatisk tidlig undersøkelse kan kjøres på nytt selv etter manuell kontroll. Bruker ønsker styrbart valg i Setup. Se [indeksarkitektur](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md#oppfølging-av-ressurspolicy-og-startdialog-gui-035036). |
+| GUI-036 | H | Felles startdialog i Enkel og Avansert, for én eller flere jobber: vis eksakt utvalg, deljobber, A270/A280-valg per jobb, hva ressursundersøkelsen gjør, om den startes/gjenbrukes/utelates, siste tidspunkt, anslag for tid/ekstra Work/temp og plass per volum, usikkerhet og sperrer. Tilby «Undersøk ressursbehov», «Kjør med indeksering», «Kjør uten indeksering» og «Avbryt». Indeksvalg må være eksplisitte; med betyr kun valgte indekser, uten betyr ingen A270/A280 i den godkjente nye kjøreplanen. Vis konsekvens for lagret plan før bekreftelse; behold gjenbrukbar profil, øvrige jobber, historikk og eksisterende kontrollpunkt. Ingen ny kjøring fra dialogåpning alene. | Åpen, a58, 2026-12-06: eksisterende planlegger og ressursdialog er grunnlag, men Setup-policy og tydelig separat startvalg gjenstår. Samme semantikk ved enkelt-/flerjobbstart. |
+| GUI-037 | H | Responsiv ressursundersøkelse før start av én/flere jobber: åpne felles startdialog før I/O, undersøk metadata for hele valgt omfang først, deretter dokumentmapper. Vis fase, jobb, medgått tid, filer og byte fortløpende; vis ubestemt fremdrift når totalen ikke er kjent. Brukeren kan fortsette undersøkelsen, avbryte dokumentfasen og kjøre med eksplisitt valgt A270, avbryte hele den valgfrie undersøkelsen og kjøre uten A270/A280, eller avbryte hele oppstarten. Behold komplette, fortsatt gyldige metadataanslag; ikke presenter delvis dokumentinventar som ferdig. Ved avbrudd: stopp arbeideren sikkert, ikke vent på full skanning, behold ordinær preflight og krev uttrykkelig startvalg; utelatte indekser kan kjøres separat senere. | Åpen, a58, 2026-12-06: store uttrekk må ikke blokkere oppstart mens valgfritt ressursarbeid pågår. Gjelder begge modi og manuell/automatisk undersøkelse; se GUI-035/036 og indeksarkitekturen. |
+
 ## Avsluttede punkter
 
 Ingen hele ToDo-punkter lukkes nå. Praktisk a45-test 2026-12-04 på eksisterende lokale arbeidsjobber er avsluttet ifølge bruker. Delresultater er registrert på GUI-001/002/015; øvrige jobbtilstander og full NAV-paritet er ikke dokumentert verifisert. Ingen ny kontrollkjøring er nødvendig for disse GUI-punktene. Praktisk a47-test avsluttet 2026-12-04 ifølge bruker; delresultater og åpne forbedringer registrert i GUI-017/022/024–026. Metadata og verdier åpnes etter fix1; eksakt krasjårsak og full GUI-paritet er ikke dokumentert verifisert.
@@ -77,7 +81,7 @@ Praktiske a52/a53-delresultater og åpne forbedringspunkter er registrert i GUI-
 
 ## Nye funn
 
-Legg til neste ledige `GUI-035` osv. i tabellen. Bruk for eksempel:
+Legg til neste ledige `GUI-038` osv. i tabellen. Bruk for eksempel:
 
 `GUI-nnn | prioritet | arbeidsflate: faktisk -> ønsket | Åpen, dato, versjon`
 
@@ -189,3 +193,52 @@ minstestørrelse ikke får plass på valgt skjerm, gjøres ikke en ny umulig
 størrelsesforespørsel. Native geometri/DPI og eventuelt videre behov for
 reserveplassering må testes. Eksisterende NAV-/GUI-matriser beholdes.
 
+
+
+## a58 – kjøreplan og tidlig indeksressurskontroll
+
+GUI-029/031/032 utvides med eksplisitte A270/A280-valg i steg 3 i Enkel,
+plan- og anslagskolonner i Avansert og en felles avkryssbar jobbliste for
+profil- og deljobbvalg. Planlagt deljobb er ikke synonymt med klargjort indeks.
+Felles planlegger støtter Merk alle/Fjern alle, individuell og samlet endring
+og lagring av en valgt plan som egendefinert profil. Obligatorisk avledet
+rapportkjede kan ikke fjernes som løs deljobb. Historiske jobber forblir på
+separat etterarbeidsvei. Tidlig ressurskontroll vises før ordinær start for
+én/flere jobber; den skal kunne avbrytes uten start. Estimater i begge modi
+viser siste undersøkelse; faktisk rapportbundet preflight beholdes.
+Praktisk akseptanse: lagre/åpne igjen, bytt modus, velg bare noen jobber,
+kontroller at valgt profil og A270/A280 beholdes ved Start/Fortsett og
+Kjør alle klare; kontroller ledig plass på felles/separate volum, null indeksvalg,
+endret Work og avbrutt inventering. Ingen tidligere GUI-ID lukkes automatisk.
+
+
+### Åpne akseptansepunkter etter a58 (GUI-035/036/037)
+
+- Setup-valget skal beholdes ved omstart; standard for nye installasjoner
+  er betinget automatisk undersøkelse. Ved manglende eller usikkert manuelt
+  grunnlag skal standarden undersøke på nytt, ikke anta at alt er kontrollert.
+- Vis planlagt A270/A280, gyldighet og siste undersøkelse i steg 3, Oversikt
+  og Avansert. I startdialogen vis alle aktuelle jobber, ikke bare aktiv rad.
+  Avkryssing i eksempler er ikke ny standard: initialt vises lagret plan.
+- Test hver Setup-policy med og uten komplett manuell undersøkelse, delvis
+  undersøkt utvalg, bytte/redigering av jobbliste, ny jobbkjøring, avbrudd,
+  endret Source/Work og relevante innstillinger. Kjør uten indeksering skal
+  ikke skjule en lagrings-/sikkerhetssperre for de ordinære kontrollene.
+- GUI-031/032: mål faktisk tid og plass mot anslag; kontroller ved lagring,
+  gjenåpning og modusbytte. Behold praktisk retest av 54 NAV-punkter og
+  tidligere GUI-punkter. Ikke lukk krav på grunnlag av syntetiske tester.
+
+- GUI-037: vis dialogen før første inventar-I/O og hold GUI responsivt
+  under store dokumentinventarer. Test metadatafase først for alle valgte
+  jobber, fremdrift uten kjent total, delvis avbrutt dokumentundersøkelse,
+  start med kun A270, start uten begge indekser, full avbryt og utdatert
+  grunnlag. Komplett metadataanslag skal ikke gå tapt ved dokumentavbrudd;
+  uferdig A280-anslag skal ikke gjenbrukes som komplett. Test at kansellering
+  avslutter arbeid sikkert, at det ikke oppstår dobbel start eller sent
+  resultat for feil jobb, og at ordinære sperrer fortsatt virker. Native
+  akseptanse på store uttrekk, også når I/O er tregt; ikke krev at alle
+  dokumentmapper er ferdig undersøkt før ordinær start uten A280.
+
+GUI-035, GUI-036 og GUI-037 er nye åpne krav; a56-matrisen for GUI-001–034 er en
+historisk gjennomgang og endres ikke. Neste samlede akseptanse omfatter
+GUI-001–037 og NAV-01–54.

@@ -19,6 +19,87 @@ class DwmWorkbenchAPI(_PreviousWorkbenchAPI):
             raise DwmApiError('Ugyldige avhengigheter i arbeidsflyten: ' + ' | '.join(failures))
         return super().set_workflow(job_id, ids)
 
+    def planning_targets(self):
+        """Immutable, authoritative joblist snapshot for the shared planner."""
+        from app.run_planning_v027_a58 import Target
+        with self._guard:
+            rows = []
+            for i, job in enumerate(self._batch.jobs(), 1):
+                view = self._view(job, i)
+                rows.append(Target(str(job.job_id), str(getattr(job, 'job_uid', '') or f'draft:{id(job)}'),
+                    str(view.name or ''), str(view.source_extraction or ''),
+                    str(view.effective_work_operations or ''), str(view.status),
+                    int(view.current_operation), float(view.progress), tuple(job.workflow_ids),
+                    str(job.profile_id or '')))
+            return (str(self._path) if self._path is not None else None), tuple(rows)
+
+    def apply_planned_workflows(self, expected_path, changes):
+        """Validate ALL selected fresh jobs before changing ANY plan.
+
+        Same Job objects and normal joblist/Work persistence. Never reset
+        execution, substitute a job ID, or start a runner here.
+        """
+        from copy import deepcopy
+        from app.run_planning_v027_a58 import Target, check_fresh, _checked
+        from app.basic_start_v0111_a1 import ensure_separate_source_and_work
+        from pathlib import Path
+        changes = tuple((target, tuple(ids)) for target, ids in changes)
+        if len({target.job_id for target, _ in changes}) != len(changes):
+            raise DwmApiError('Samme jobb er valgt flere ganger.')
+        with self._guard:
+            self._assert_idle()
+            if expected_path != (str(self._path) if self._path is not None else None):
+                raise DwmApiError('Jobblisten er endret. Åpne kjøreplanlegging på nytt.')
+            available = {job.job_id:(i,job) for i,job in enumerate(self._batch.jobs(),1)}
+            catalog = self._registry_catalog()
+            prepared = []
+            for target, ids in changes:
+                if target.job_id not in available:
+                    raise DwmApiError('Valgt jobb finnes ikke lenger.')
+                i, job = available[target.job_id]
+                v = self._view(job, i)
+                current = Target(str(job.job_id),str(getattr(job,'job_uid','') or f'draft:{id(job)}'),
+                    str(v.name or ''),str(v.source_extraction or ''),str(v.effective_work_operations or ''),
+                    str(v.status),int(v.current_operation),float(v.progress),tuple(job.workflow_ids),str(job.profile_id or ''))
+                if current != target:
+                    raise DwmApiError('Jobb eller kjøreplan endret: '+target.job_id)
+                if ids == current.operations:
+                    continue
+                try:
+                    check_fresh(current)
+                    if job.job_id not in self._work_references and (Path(current.work)/'job.json').exists():
+                        raise ValueError('Work har en annen eller ikke-verifisert jobbidentitet.')
+                    if not current.source:
+                        raise ValueError('Source mangler')
+                    ensure_separate_source_and_work(Path(current.source),Path(current.work))
+                    _checked(ids)
+                    if set(ids)-set(catalog):
+                        raise ValueError('Ukjente deljobber i kjøreplan')
+                    if 'dias_package' in ids and 'dias_package' not in current.operations:
+                        raise ValueError('AIP-pakking må konfigureres separat')
+                except (OSError, ValueError, RuntimeError) as exc:
+                    raise DwmApiError(str(exc)) from exc
+                saved = deepcopy((job.workflow_ids, job.checkpoint_after, job.operation_params,
+                    job.next_operation_index, job.progress, job.status, job.message))
+                prepared.append((job, ids, saved))
+            dirty = self._dirty
+            try:
+                for job, ids, _ in prepared:
+                    job.set_workflow(ids)
+                if prepared:
+                    self._dirty = True
+            except Exception:
+                for job, _, saved in prepared:
+                    (job.workflow_ids, job.checkpoint_after, job.operation_params,
+                     job.next_operation_index, job.progress, job.status, job.message) = saved
+                self._dirty = dirty
+                raise
+        # Existing save_job_list publishes these plans to the existing Work
+        # references. No separate cache or alternate .n5jobs writer.
+        for job, _, _ in prepared:
+            self._emit('job.workflow_changed', job)
+        return tuple(job.job_id for job, _, _ in prepared)
+
     def prepare_a7_postprocessing(self, job_id: str):
         """Explicitly extend a saved job; resume AFTER completed technical tests.
 

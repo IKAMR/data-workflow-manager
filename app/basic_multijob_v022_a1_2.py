@@ -75,6 +75,11 @@ def register_basic_plan(api, plan, *, selected_job_id: str | None = None,
         # re-registers the same checked controls on Save/Start/mode switching.
         # Only a real addition/removal of controls regenerates the Basic order.
         proposed = preserved_basic_order(current_ops, plan.operation_ids)
+        if getattr(plan, 'controls', ()):
+            # A58: the registered job owns its complete profile, including
+            # index choices not represented by the four original controls.
+            from app.run_planning_v027_a58 import registered_basic_plan
+            proposed = registered_basic_plan(current_ops, plan.operation_ids)
         changed = current_ops != proposed
         if changed:
             api.set_workflow(current.job_id, proposed)

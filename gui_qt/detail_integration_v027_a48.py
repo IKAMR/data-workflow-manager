@@ -176,10 +176,41 @@ def extend_main(base):
             self._a57_primary_kind=result[1]
             return result
 
+        def _start_worker(self, jobs, *, request_id=None):
+            # Both existing ordinary single/batch routes enter here. Selective
+            # afterwork retains its separate, report-bound preflight.
+            if getattr(self, '_a58_installed', False):
+                jobs = list(jobs)
+                from .run_planning_v027_a58 import before_start
+                if jobs and not before_start(self, jobs):
+                    return None
+            try:
+                if request_id is None:
+                    return super()._start_worker(jobs)
+                return super()._start_worker(jobs, request_id=request_id)
+            finally:
+                self._a58_approved = None
+
+        def _review_preflight(self, job_ids, *, operation_id=None):
+            result=(super()._review_preflight(job_ids) if operation_id is None
+                    else super()._review_preflight(job_ids, operation_id=operation_id))
+            if result is not None and operation_id is None and getattr(self,'_a58_approved',None):
+                from .run_planning_v027_a58 import still_approved, _warning
+                try:
+                    if not still_approved(self):
+                        _warning(self,'Source, Work, jobbliste eller plan ble endret. Start på nytt for nytt ressursanslag.')
+                        return None
+                except (OSError,ValueError,RuntimeError) as exc:
+                    _warning(self,exc);return None
+            return result
+
         def _a57_refresh_ui(self):
             if getattr(self,'_a57_ui_installed',False):
                 from .ui_consolidation_v027_a57 import refresh
                 refresh(self)
+            if getattr(self,'_a58_installed',False):
+                from .run_planning_v027_a58 import refresh as refresh_planning
+                refresh_planning(self)
 
         def _refresh(self,*args,**kwargs):
             result=super()._refresh(*args,**kwargs)
@@ -426,3 +457,5 @@ def install(window):
     from .ui_consolidation_v027_a57 import install as install_consolidation
     install_mode_geometry(window)
     install_consolidation(window)
+    from .run_planning_v027_a58 import install as install_run_planning
+    install_run_planning(window)
