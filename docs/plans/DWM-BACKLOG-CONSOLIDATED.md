@@ -382,3 +382,19 @@ Praktisk port: små og store skjermer ved angitte skaleringer, synlig
 kjøre-/lagringsstatus, alle knapper og låseregler, modusbytte, manuell
 geometri og deretter ordinær nykjøring av representative uttrekk. Se
 GUI-002/012/017/025; 37 GUI- og 54 NAV-krav beholdes, ingen lukket ved kode alene.
+
+
+### a61 – Avansert jobbmerking og indeksplanlegging
+
+Pushet a60-baseline `57c172e97e5884fdb94d0f2a2b71a61d6a68d0df`: 5709 tester,
+5652 bestått, 57 hoppet over, 0 feil. Bruk eksisterende kjøreplanlegger for
+merkede jobber uavhengig av aktiv jobb; behold ordinære kjøringsknapper og
+oppfølging. Direkte plan- og ressursvisning i aktiv jobb, lokal
+kolonnesynlighet og Lagre som. Metadata- og dokumentanslag forblir estimater,
+separat fra faktisk indeksstatus; historiske jobber endres bare via de
+etablerte etterarbeidsrutene. Se GUI-003/012/031/032 og NAV-01–08/51.
+
+Praktisk port: merking/filter/planomfang, aktiv jobb, modusbytte,
+lagre/gjenåpne/lagre som, kolonnemeny etter omstart, korrekt avgrenset
+ressursundersøkelse og indeksvalg. Fortsett deretter ordinær flerjobbregresjon
+med representative uttrekk. Ingen RC før fulltest og praktisk akseptanse.

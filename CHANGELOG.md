@@ -7,6 +7,13 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.2.7-a61
+
+- Avansert modus: synlig Lagre som i eksisterende verktøylinje, uavhengig jobbmerking for flerjobbredigering og direkte inngang til felles kjøreplanlegger. Merk viste og Fjern merking endrer ikke aktiv jobb, kjøreplan eller startutvalg. Merkede, skjulte rader angis eksplisitt; ny/åpnet jobbliste og Lagre som nullstiller lokal merking.
+- Kolonnemeny med lokale visningspreferanser og standardoppsett. Eksisterende logiske kolonner, sortering/filtrering og dragbare paneler beholdes. Planlagt A270/A280 vises som standard; status- og ressurskolonnene kan vises via menyen.
+- Aktiv jobb: lagrede hovedkontroller, direkte valg av Siegfried, Arkade og A270/A280 for nye jobber gjennom felles avhengighets- og historikkvern; DWM-rapportkjeden endres via profil. Ressursanslag, siste undersøkelse, indeksstatus og direkte inngang til avbrytbar inventering og etterarbeid. Ingen skjult inventar-I/O på GUI-oppfriskning.
+- Ingen endring i ordinær enkelt-/flerjobbstart, a59s ressursdialog, sikkerhet, jobblisteformat, Source eller Work. Praktisk Windows/Qt-akseptanse gjenstår (GUI-003/012/031/032, NAV-01–08/51).
+
 ## v0.2.7-a60
 
 - Kompakt Enkel modus: redusert felles topp-/navigasjonsluft, bedre bruk av tilgjengelig bredde, tettere jobbvelger og mindre gjentatt lagringsinformasjon. Originale steg, statusmeldinger og jobblisteidentitet beholdes.

@@ -237,7 +237,9 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             bottom.addStretch(1); self.cancel_button=button(bottom,'Avbryt hele oppstarten' if self.starting else 'Lukk',self.reject)
             self.table.itemChanged.connect(self.changed)
             self.table.itemSelectionChanged.connect(self._update_view)
-            if self.targets:self.table.selectRow(0)
+            if self.targets:
+                self.table.selectRow(next((i for i,t in enumerate(self.targets)
+                                           if t.job_id in ids),0))
             self._update_view()
 
         def selected(self):
@@ -603,16 +605,36 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
     return Dialog()
 
 
-def open_planner(window):
+def open_planner(window, *, selected_ids=None, inspect=False):
+    """Open the same planner from either mode; optional exact preselection.
+
+    Advanced's marked-job entry point is independent of the active row.
+    Explicit empty/stale selections are rejected, not replaced by another job.
+    """
+    from .advanced_planning_v027_a61 import planner_ids
     try:
+        if selected_ids is None and not getattr(window,'_basic_active',False):
+            controller=getattr(window,'_a61_advanced',None)
+            if controller is not None:
+                selected_ids=controller.marked_ids() or None
         path,targets=_snapshot(window)
         snapshot=survey.scope(window.api)
         if (path,tuple(targets))!=(snapshot.path,snapshot.targets):raise ValueError('Jobblisten ble endret.')
         targets=tuple(t for t in targets if t.profile=='noark5')
         if not targets:raise ValueError('Ingen registrerte Noark 5-jobber.')
-        dialog=_dialog(window,path,targets,selected_ids=(_selected(window),),snapshot=snapshot)
+        ids=planner_ids(targets,_selected(window),selected_ids)
+        dialog=_dialog(window,path,targets,selected_ids=ids,snapshot=snapshot)
+        if inspect:
+            from PySide6.QtCore import QTimer
+            # First show the existing cancellable dialog, then start only the
+            # manual inventory. No runner or independent resource cache.
+            QTimer.singleShot(0,dialog.inspect)
         dialog.exec()
     except (ValueError,RuntimeError,OSError) as exc:_warning(window,exc)
+    finally:
+        refresh(window)
+        controller=getattr(window,'_a61_advanced',None)
+        if controller is not None:controller.refresh()
 
 
 def before_start(window, jobs):

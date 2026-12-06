@@ -267,3 +267,33 @@ og pågående/avbrutte/ferdige jobber, alle fire resultatruter, menypunktenes
 tilgjengelighet, lagring, modusbytte, og automatisk/manuell størrelse. Ikke
 fjern scroll-reserven for små vinduer eller lange meldinger. Ingen hel
 GUI-ID lukkes før praktisk verifisering; fortsatt 37 GUI- og 54 NAV-punkter.
+
+
+## a61 – planlegging og kolonner i Avansert modus (GUI-003/012/031/032)
+
+Avansert viser kjøreplan og ressursgrunnlag i Oversikt over aktiv jobb, med
+beholdte fire hovedinnganger, lagringsroller og eksisterende startknapper.
+DWM-hovedkontroll med avhengig rapportkjede endres via profil; øvrige
+hovedkontroller og A270/A280 kan velges direkte for aktiv, ikke-kjørt jobb.
+Alle planendringer bruker eksisterende felles API, avhengighetskontroll og
+vern av historiske jobber. Ressursanslag, faktisk indeksstatus og planvalg
+vises separat. Manuell undersøkelse åpner samme a59-dialog før inventar-I/O.
+
+Jobbmerking er lokal, uavhengig av aktiv rad og ordinære startutvalg. Merk
+viste markerer alle viste Noark 5-rader; tidligere merkede skjulte rader
+beholdes og telles eksplisitt. Felles planlegger forhåndsvelger nøyaktig
+merkede jobber, mens aktive enkeltjobbknapper avgrenser til aktiv jobb.
+Ny/åpnet jobbliste, Lagre som eller endret jobbidentitet avviser gamle merker.
+Kolonnemeny husker synlighet og ekstra kolonnebredder lokalt. Identitets- og
+merkekolonnene er faste; standardkolonner viser planvalg og grunnstatus, mens
+sist kontrollert indeksstatus og anslagskolonner kan velges. Lagre som
+gjenbruker eksisterende QAction. Ingen nye kjøreveier eller endret .n5jobs.
+
+Praktisk akseptanse: merk to jobber med en tredje aktiv; filtrer, oppfrisk,
+endre rekkefølge og bytt modus. Bekreft eksakt valgt omfang i planleggeren,
+lagring, gjenåpning, kolonnepreferanser og standardreset; historiske jobber
+kan ikke omplanlegges via nye valg. Kontroller aktiv ressursvisning før/etter
+undersøkelse, avbrutt dokumentfase, endret Work og ny kjøring. Test små/store
+skjermer og at ordinære Kjør valgt/Kjør alle klare/Fortsett fortsatt har
+samme omfang. Ingen hel GUI-ID lukkes uten praktisk akseptanse; 37 GUI- og
+54 NAV-krav beholdes.

@@ -625,3 +625,20 @@ Full paritet for kontekstmenyer, alle arbeidsflater, native flerskjerm/DPI,
 undervinduer og praktisk ende-til-ende-navigasjon står fortsatt åpen. Bruk
 NAV-matrisen over og GUI-ToDo for akseptanse; ingen hele punkter lukkes her.
 
+
+
+## a61 – aktiv jobb og merkede jobber i Avansert
+
+NAV-01–08 og NAV-51: aktiv jobb er fortsatt enkeltrad for detaljnavigasjon,
+arbeidsflyt og de fire hovedinngangene. Egen lokal merking styrer bare
+forhåndsvalg i felles kjøreplanlegger, aldri Start/Fortsett, detaljnavigasjon
+eller faglig vurdering. Ved filter vises antall skjulte merkede jobber;
+merkede identiteter kontrolleres på nytt før åpning. Markering i merkekolonnen
+eller Space på aktiv rad utløser ikke jobbaktivering eller kjøring.
+
+Aktiv jobb har direkte inngang til a59s ressursundersøkelse og eksisterende
+indeksetterarbeid. Plan, sist undersøkte anslag og sist kontrollert
+indeksstatus er forskjellige fakta. En avbrutt dokumentfase presenteres
+ikke som ferdig eller null ressursbehov. Den ordinære sikkerhetskontrollen
+ved indeksstart beholdes. Praktisk verifisering av merking, riktig omfang,
+alle fire resultatruter og tilbakeflyt gjenstår.

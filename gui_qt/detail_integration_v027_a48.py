@@ -229,6 +229,9 @@ def extend_main(base):
             if getattr(self,'_a58_installed',False):
                 from .run_planning_v027_a58 import refresh as refresh_planning
                 refresh_planning(self)
+            if getattr(self,'_a61_advanced',None) is not None:
+                from .advanced_planning_v027_a61 import refresh as refresh_advanced_planning
+                refresh_advanced_planning(self)
 
         def _refresh(self,*args,**kwargs):
             result=super()._refresh(*args,**kwargs)
@@ -479,3 +482,5 @@ def install(window):
     install_run_planning(window)
     from .compact_basic_v027_a60 import install as install_compact_basic
     install_compact_basic(window)
+    from .advanced_planning_v027_a61 import install as install_advanced_planning
+    install_advanced_planning(window)
