@@ -688,3 +688,176 @@ stående krav; avklar eventuell oppdeling av a65 før større GUI-endring.
 Planen er registrert i den konsoliderte backloggen, uten nye GUI-/NAV-ID-er
 eller endring av eksisterende matriser. GUI-001–051, NAV-01–54 og
 YT-01–08 beholdes. Alle sju oppgavene ovenfor er åpne og utsatt.
+
+## Praktisk akseptanse a64 – elarkivarens validerings- og kvalitetssikringsløp (2026-12-06)
+
+**Status:** Praktisk gjennomgang avsluttet etter blokkerende lukkefeil i detaljviseren. Ingen ny implementasjon eller versjonsøkning er bestilt. Den tidligere a65-planen beholdes, med utvidelser og konkrete akseptansekriterier nedenfor. Neste utviklingsretning besluttes særskilt av repositoriets eier. Ingen av de nye kravene er implementert eller lukket ved denne dokumentasjonsoppdateringen.
+
+### 1. Formål, grunnlag og beslutninger
+
+Brukerperspektivet er en elarkivar, også en som har begrenset erfaring med Noark 5 og DWM, som skal kunne gjennomgå et faktisk uttrekk i Enkel modus, registrere faglige kommentarer og vurderinger underveis og ende med et forståelig, etterprøvbart rapportgrunnlag for kvalitetssikring, depotets beslutning og bevaring. Arbeidsflyten skal omfatte alle relevante Noark 5-spesifikke elementer, ikke bare de kontrollene som gir teknisk feil. Den er ikke begrenset til å kontrollere at programmet kan kjøres.
+
+Praktisk grunnlag: en lokal, autorisert jobbliste med tre Noark 5-uttrekk, ordinær teknisk arbeidsflyt med alle fire kontrollgruppene og begge valgfrie indeksjobber (A270/A280). Skjermbilder, brukerobservasjoner, faktisk generert KS-/depotrapportpakke og rapportert Windows/Qt-feil er grunnlaget for denne oppsummeringen. Reelle uttrekksnavn, personnavn, system-ID-er, filstier, tidspunkt for enkeltregistreringer, dokument- og funnantall og fullstendige logger oppbevares utenfor repoet. Testhandlingene og deres utfall gjengis her uten identifiserende detaljer. Versjonsnummer, generelle kontroll-ID-er, statusverdier og programfeil er tekniske opplysninger, ikke identifikatorer for arkivmaterialet.
+
+- Bruk ferdige Work-resultater og indekser; ingen ny hovedkjøring bare for å prøve en GUI-rute eller vurdere et funn. Source og autoritativ evidens endres ikke.
+- Teknisk fullført, faktisk kontrollutfall, indeksdekning, faglig vurdering, innstilling og formelt vedtak er forskjellige tilstander. En kommentar er ikke automatisk en vurdering eller godkjenning.
+- Behold Analyse og klassiske Resultatvisninger som komplementære arbeidsflater. Bygg et forståelig faglig inngangsnivå over eksisterende analyser, metadata, kontrollresultater, evidens og vurderingsregistre, ikke en ny parallell valideringsmotor.
+- Etter at indeksplanen ble utvidet til tolv punkter, ble videre kodeutvikling satt på vent for å prøve den faglige arbeidsflyten steg for steg. De etterfølgende punktene er krav og observasjoner, ikke et vedtak om at alt skal leveres i a65.
+- Ytterligere praktiske større indekskjøringer på to klienter var planlagt. Resultat fra disse er ikke dokumentert i denne gjennomgangen. Ikke bruk dem som bevis for ytelse, stabilitet eller release-akseptanse.
+
+### 2. Praktisk verifisert indeksarbeid før faglig validering
+
+Den ordinære flerjobbkjøringen er teknisk fullført for alle tre uttrekk, inklusive A270 og A280. Tidligere problem med midlertidig Work-publisering ble håndtert ved fortsettelse fra gyldig kontrollpunkt; se a63-status ovenfor. Det er ikke en fullstendig stresstest av Windows-fillåser eller av alle former for avbrudd.
+
+Ved åpning av a64 og bytte mellom de ferdige jobbene viste Oversikt korrekt teknisk fullføring, men «Indekser – sist undersøkt» viste «Ikke undersøkt» for begge indekser. Dette er en forskjell mellom lagret kjøringshistorikk og den sist kontrollerte indeksstatusen i GUI, ikke i seg selv bevis for at indeksene mangler. Etter eksplisitt «Oppdater status alle» viste alle tre jobbene verifisert A270-grunnlag og ferdigbehandlet A280-inventar. Dokumentstatus for den første jobben viste at oppføringer uten tekst var registrert med egne kategorier og årsaker. Filteret «Ingen tekst» ga PDF-oppføringer med null ekstraherte teksttegn. Det er ikke fastslått at alle disse er skannede bilder; manglende ekstraherbar tekst er observasjonen. «Ikke støttet» er en egen kategori.
+
+**Konklusjon:** Teknisk ferdigbehandling av indeksjobbene og eksplisitt statusverifisering er praktisk bekreftet for utvalget. Indeksdekningen er ikke 100 prosent, og gjennomgangen har ikke etablert full funksjonell akseptanse av metadata-/fulltekstsøk, treffkontekst og sikker dokumentåpning. Ikke bygg om ferdige indekser bare for å prøve bedre statusvisning. Ingen automatisk OCR eller gjenbehandling bestilt.
+
+### 3. Foreslått faglig arbeidsprosess
+
+| Fase | Elarkivarens spørsmål | Ønsket dokumentert resultat |
+| --- | --- | --- |
+| Identitet og omfang | Hva har vi mottatt, fra hvem, fra hvilket system og med hvilken Noark-versjon? | Entydig uttrekksidentitet, uttrekkstype, datakilder og kontrollgrunnlag. |
+| Periode og arkivdeler | Samsvarer oppgitt periode, metadata om periodisering og faktisk observert aktivitet? | Sammenlignbar oversikt, kildebelegg, avklaringer per arkivdel. |
+| Arkivstruktur og metadata | Er relevante objektnivåer, relasjoner, metadata og standardverdier forstått og kontrollert? | Versjonsbundet krav-/kontrolldekning, individuelle analyser, M-ID, forekomster og kommentarer. |
+| Kontrollresultater | Hva er målt, hva er bestått/feilet/ikke relevant, og hvilke forhold trenger faglig avklaring? | Alle relevante DWM XPath-/Standard-/U1-/U2-, Arkade-, XSD- og formatkontroller, med presist omfang og evidens. |
+| Dokumenter og innsyn | Stemmer filreferanser, dokumentinventar, formater, integritet og søkedekning? | Kobling til konkrete objekter/filer, lesbare resultater og sikker dokumentvisning. |
+| Kvalitetssikring | Hvilke funn er vurdert, hvilke gjenstår, og hva må arkivskaper avklare? | Samordnede faglige vurderinger med sporbarhet, historikk, oppfølging og mottakervalg. |
+| Rapporter | Hva skal arkivskaper og depot hver for seg motta? | Lesbare, kildebundne utkast og separat komplett internt evidensgrunnlag. |
+| Depot og bevaring | Hva er akseptert, avvist eller uavklart, og hva inngår i bevaringsgrunnlaget? | Eksplisitt depotbeslutning og relevant dokumentasjon til eksisterende DIAS-/bevaringsløp. |
+
+Dette er ønsket faglig arbeidsflyt, ikke verifisering av alle faser. Brukeren må kunne gå frem og tilbake uten å miste valg eller tidligere vurderinger. Ingen automatisk godkjenning eller AIP-produksjon som følge av åpning, kommentar eller rapportutkast.
+
+### 4. Kronologisk praktisk gjennomgang og verifiserte resultater
+
+| Test | Praktisk handling og observert resultat | Status / videre arbeid |
+| --- | --- | --- |
+| P01 | Enkel modus, Oversikt: alle tre ferdige jobber kunne velges, og ordinær teknisk fullføring ble vist. Indeksstatus falt tilbake til «Ikke undersøkt» etter gjenåpning. | Teknisk fullføring bekreftet; varig og presis indeksstatus mangler (6). |
+| P02 | Indeksstatus → «Oppdater status alle», deretter Innsyn → dokumentindeksering → Dokumentstatus. Eksplisitt indekskontroll og filter på «Ingen tekst» fungerte. | Ferdigbehandling og årsakskategorier bekreftet; samlet utelatelsesfilter, flerjobbdekning, dokumentåpning og eksport gjenstår (1–7). |
+| P03 | Analyse, hele uttrekket: struktur, perioder/år, standardverdier, PUID og skjerming vises. Brukeren måtte justere paneler og kolonner manuelt. Oppgitt periode i uttrekkets label og observerte år var forskjellige. | Arbeidsflate tilgjengelig, men ikke en tilstrekkelig faglig inngang for uerfaren bruker (13–15). Periodemotsetning er vurderingspunkt, ikke automatisk avvik. |
+| P04 | Arkivstruktur: arkivobjekt og arkivdeler kunne åpnes ved dobbeltklikk. Teknisk XML-informasjon, direkte underobjekter, objektbundne DWM-funn og kommentarinngang var tilgjengelig. | Objektutforsker fungerer i prøvd rute; savner krav-/metadatakontekst og faglig oppsummering (16–17). Full nivå 1–9-gjennomgang ikke utført. |
+| P05 | Valgt aktiv arkivdel, «Kommentar til valgt objekt…», typen «Avvik / begrunnelse». Kommentar om avleveringsstatus og behov for avklaring av periodisering ble lagret og vist med bruker/tidspunkt. | Lagring og lokal visning bekreftet. Ingen kommentarindikator i objektlisten; intern typeverdi `deviation` vises (18). |
+| P06 | Analyse → Metadata og verdier → M051. Samme objektsystem-ID var dokumentert i konkret avvik. «Oppdater fra Work» og lenken til enkeltforekomst ga fortsatt ingen tidligere objektkommentar. | Manglende tverrvisningssynlighet bekreftet, ikke bevis for tapt kommentar. Ingen dobbeltregistrering (18). Dialogknappen `Cancel` er ikke oversatt. |
+| P07 | Kvalitetssikring → Veiledet KS. Vinduet kunne ikke reduseres til ønsket høyde med tilgjengelig vertikal rulling; vurderingsområdet ble delvis utilgjengelig uten maksimering. | Ergonomisk mangel (19); teknisk vurdering kunne fortsette i fullskjerm. |
+| P08 | Arkade N5.15 / M052: alle rapporterte forekomstene i den lokale testen ble åpnet enkeltvis med «Vis XML for valgt objekt». Nåværende XML viste «Under behandling» og tilhørighet til samme aktive arkivdel. | Samlet KS-vurdering «Krever avklaring» lagret med begge mottakervalg. Arkades opprinnelige XML-byteidentitet var ikke attestert; ikke påstå slik identitet. Objekt-/arkivkontekst måtte utledes fra XPath (20–21). |
+| P09 | Arkade N5.22 / M053: første, midterste og siste av de rapporterte forekomstene ble undersøkt. De prøvde forekomstene hadde «Journalført» og tilhørte aktiv arkivdel. | Samlet KS-vurdering «Krever avklaring» lagret med begge mottakervalg. Tre stikkprøver er ikke individuell inspeksjon av samtlige forekomster. Sammenheng med M051/M052 registrert; ingen automatisk aksept av øvrige forekomster. |
+| P10 | Neste veiledede funn var DWM-AVLEVERING-M053 med samme objektsystem-ID, felt/verdi og XML-linje som den første inspiserte Arkade-forekomsten. Etter «Vis XML for valgt objekt» viste DWM verifisert SHA-256 mot dokumentert XML-kilde. | Ett konkret sammenfall bekreftet. Dette attesterer ikke hele Arkade-grunnlaget eller full likhet mellom kontrollenes omfang. Ingen ny duplikatvurdering (22). |
+| P11 | Fanen «Funn og vurderinger» viste først N5.15/N5.22 som «Ikke vurdert» selv om sammendraget viste lagrede vurderinger. «Oppdater fra Work» rettet statusene. Valg av N5.22 viste korrekt lagret tekst og status. | Lagring og gjenlesing bekreftet; automatisk oppdatering mellom fanene mangler (23). |
+| P12 | «Funn og vurderinger» → `arkivdel_active_period`: samme aktive arkivdel, men tomt kommentarfelt og «Ikke vurdert» selv etter oppdatering. | Den tidligere objektmerknaden var ikke synlig som relatert merknad i KS (18). Dette er ikke nødvendigvis en manglende direkte KS-vurdering; status skal ikke arves automatisk. |
+| P13 | KS → Arkivdeler: arkivdelene og statusene ble vist. Sluttkolonnen var tom for alle i det prøvde grunnlaget. Ingen visning av kontrollfunn eller tidligere kommentarer på valgt arkivdel. | Faglig arkivdeloversikt mangler (17/24). Skill manglende `arkivperiodeSluttDato` fra `avsluttetDato`, faktisk observerte år og mulig projeksjonsmangel. Ingen sluttdato skal konstrueres. |
+| P14 | KS → Rapportutkast → Forhåndsvis utkast. Mottakerdialogen fant den lagrede objektmerknaden som egen «Depotmerknad». Begge mottakere ble krysset av; de to enkeltfunnsvurderingene ble samtidig beholdt. | Alle tre registrerte faglige tekster er tilgjengelige for mottakervalg uten dobbeltregistrering. Ikke samme som tre direkte KS-vurderinger. |
+| P15 | Forhåndsvisning av KS-rapport til arkivskaper: korrekt funnopptelling og faglig tillegg, men ingen konkrete N5.15-/N5.22-tekster. Hele forhåndsvisningen ble kontrollert. | Forhåndsvisning er en oppsummering, ikke fullstendig rapport. Lesbarhet, layout, prosess og innhold (25–28). |
+| P16 | «Generer KS-/godkjenningsrapport…» åpnet målvalg og bekreftelse; standardplassering var lite relevant Windows-rot. Bruker valgte relevant lokal rapportmappe, eksporterte og fikk intern `index.html` åpnet i nettleser. | Rapportgenerering bekreftet. Eksportmappe og norske bekreftelser må forbedres (29). Faktisk rapportpakke kontrollert separat nedenfor. |
+| P17 | KS → Alle tester: tilgjengelige tekniske test-/kildeposter for blant annet DWM XPath, Arkade, XSD og PRONOM. `kdrs.c13` – Mapper pr. status og type – var merket `ok`, mens M052-funn krevde avklaring. | `ok` på analyseutførelse betyr ikke nødvendigvis at alle observerte verdier er tillatte. Oversikten må vise resultater og kontrollsemantikk, ikke bare utførelsesstatus (30). |
+| P18 | Dobbeltklikk på `kdrs.c13` åpnet hele `master-results.json` i skrivebeskyttet Detaljer-vindu, Struktur-fanen på rotobjektet `$`. SHA-256 samsvarte med lagret attest. | Kildeåpning bekreftet, men ingen direkte navigasjon til valgt testresultat (31). |
+| P19 | Forsøk på å lukke Detaljer med «Lukk» og vinduets X ga gjentatte Qt/Python-unntak; vinduet lot seg ikke lukke normalt. Praktisk gjennomgang avbrutt. | Blokkerende feil (32). Klassiske Resultatvisninger og videre faglig validering ble ikke prøvd i denne avsluttende sekvensen. |
+
+#### Faglig sammenheng og begrensninger
+
+- **M051 – Arkivdelstatus:** En arkivdel med «Aktiv periode» inngår i avleveringen. DWM viser produksjonsverdi og et avleveringsfunn; KS har også en separat `arkivdel_active_period`-post som ber om faglig avklaring. Objektmerknaden ber arkivskaper forklare hvorfor arkivdelen ikke er avsluttet, og om uttrekket er fullstendig og avgrenset. Endelig aksept eller krav om nytt uttrekk er ikke besluttet.
+- **M052 – Saksstatus:** Arkade N5.15 og DWM-avleveringskontroll må vurderes med bevart kildeidentitet. Den prøvde gruppen med «Under behandling» ble undersøkt i nåværende XML og knyttet til aktiv arkivdel. KS-vurderingen ber om avklaring av periodisering og uavsluttede saker.
+- **M053 – Journalstatus:** Arkade N5.22 rapporterer «Journalført». Stikkprøver viste samme aktive arkivdel. KS-vurderingen ber om avklaring av registreringene i sammenheng med M051/M052. Bare dokumenterte stikkprøver og det konkret sammenfallende DWM-funnet er inspisert, ikke alle enkeltforekomster.
+- **Versjon og normativ proveniens:** Analyse viste Noark 5.0 og standardverdier fra metadatakatalogen; kildevisningen for M051 viste samtidig `not_documented` for kildemanifest. I Veiledet KS var Noark 5.0 valgt referanseversjon for Arkade-funnene, ikke automatisk verifisert av Arkade-ruten. DWM-funnet viste bekreftet XSD-versjon og dokumentert XML-SHA-256. Behold disse forskjellene. Ikke utvid eller endre normative regler uten verifisering mot autoritative kilder. DAKM var ikke konfigurert i denne testen; ingen påstand om praktisk verifisert DAKM-innsetting.
+- **Funnstatus:** KS viste flere tekniske funn totalt enn i gjeldende veiledede utvalg, mens kilde-/nivå-/vurderingsfiltre fremstod som «Alle». Den viste delmengden samsvarte numerisk med antall tekniske feil i rapporten, men årsaken til avgrensningen ble ikke kodeverifisert. «Feil først» må ikke umerkelig skjule øvrige kategorier; vis faktisk filter/sortering og gjenstående omfang. Rapporter funn, forekomster, tekniske testposter og samlings-/enkeltvurderinger som separate enheter.
+
+### 5. Rapportleveranse – faktisk pakke kontrollert
+
+Den lokalt eksporterte ZIP-pakken ble lest uten å endre eller publisere arkivmateriale. ZIP-strukturen bestod integritetskontrollen. Samtlige filer oppført under `published_files` i `evidensmanifest.json` hadde samsvarende SHA-256 og byteantall i pakken; dette verifiserer de publiserte filene mot pakkens manifest, ikke alle eksterne Source-/Work-kilder. Manifestet angir komplett rapporteksport, `UTKAST_IKKE_GODKJENT` og ingen automatisk godkjenning. Komplett betyr her komplett rapportpakke etter dens kontrakt, ikke faglig ferdig uttrekk.
+
+| Leveranse | Kontrollert resultat |
+| --- | --- |
+| `index.html` | Intern inngang til KS-/depotutkast, JSON-oppsummering, manifest og separate faglige registre. |
+| `ks-rapport-utkast.html` og `depot-rapport-utkast.html` | Forside/oppsummering, ikke de konkrete N5.15-/N5.22-kommentarene eller objektmerknadens tekst. |
+| `ks-detaljer/side-*.html`, `depot-detaljer/side-*.html` | Begge KS-enkeltfunnsvurderingene med kommentartekst finnes hos begge mottakere. |
+| `ks-funn.jsonl`, `depot-funn.jsonl` | Full funnmengde samsvarer med rapportens opptelling; N5.15/N5.22 har `requires_clarification`, lagret tekst og aktivt mottakervalg. CSV-filer er også levert; ikke full semantisk CSV-/regnearktest. |
+| `ks-faglige-vurderinger.html` og `depot-faglige-vurderinger.html` | Objektmerknaden om aktiv arkivdel finnes i begge mottakerregistrene. Separate JSONL- og CSV-filer er levert. |
+| `ks-delingsoversikt.json`, `depot-delingsoversikt.json` | Separate mottakeroversikter finnes. Hele pakkens innhold er internt; ikke send samlet pakke til arkivskaper. Full tilgangs-/skjermings- og mottakerisolasjonstest med ulike utvalg gjenstår. |
+
+**Viktig konklusjon:** De to direkte KS-vurderingene og den selvstendige arkivdelmerknaden er bevart i den prøvde eksporten. De mangler samlet presentasjon i hovedrapporten og delvis i forhåndsvisningen. Dette er ikke dokumentert tap av kommentarer. Forhåndsvisningen erklærer selv at enkeltfunnene først blir tilgjengelige ved eksport; behovet er forhåndsvisning av det faktiske valgte rapportinnholdet, ikke å behandle eksisterende oppsummering som en full rapport. Generert depotforside og faglig register er undersøkt i pakken, men depotforhåndsvisning med egne mottakervalg er ikke praktisk prøvd i GUI.
+
+### 6. Samlet utviklingsregister – punkt 1–32 fra arbeidsdialogen
+
+Nummereringen nedenfor er arbeidsdialogens løpenumre, ikke nye formelle GUI-/NAV-ID-er. Eksisterende GUI-001–051, NAV-01–54 og YT-01–08 beholdes. Ved implementasjon kobles punktene til riktig eksisterende krav, og eventuelle nye ID-er tildeles etter gjennomgang av gjeldende matriser. Alle punkter er åpne. H = høy prioritet, M = middels, P0 = blokkerende praktisk feil. Det er ikke besluttet at alle 32 punkter skal inngå i samme versjon.
+
+#### 6.1 Tidligere a65-plan – indeksarbeid (1–12)
+
+De opprinnelige sju oppgavene har fortsatt tekniske kontrakter og akseptansekriterier i «Kandidat for a65» ovenfor. Følgende er den utvidede, sist diskuterte indeksplanen før faglig validering ble prioritert.
+
+| Nr. | Pri. | Arbeid og akseptansekriterium |
+| ---: | :---: | --- |
+| 1 | H | Felles filåpningsmekanisme: gjenbruk verifisert filbinding, intern skrivebeskyttet viser og sikker ekstern kopi. Gjelder originaldokumenter, interne/eksterne evidensfiler, XML/JSON/rapporter/logger og faglige referanser. Dobbeltklikk/Enter bare på entydig filrad; «Vis i DWM», «Åpne eksternt», «Åpne med …», filplassering, kopier sti og egenskaper der relevant. |
+| 2 | H | Setup: lokalt lagrede standardprogrammer per filtype/formatgruppe, systemstandard og intern visning når støttet, eksplisitt alternativt programvalg per åpning. Håndter manglende programmer; ikke start program ved markering eller åpne originaler i redigeringsmodus. Ingen universell renderer lovet. |
+| 3 | H | Direkte dokumentåpning fra dekning/utelatelser, også PDF uten ekstrahert tekst, og direkte inngang til dekning fra indeksstatus. Behold objekt-/filidentitet, tilgang og årsak ved sperret fil. |
+| 4 | H | Samlet «Uten søkbar tekst»-filter for ferdigbehandlede utelatelser. Avgrenset tekst er søkbar når tekst finnes; ventende oppføringer er ikke terminale utelatelser. Blokkerte mapper er ikke ukjent antall faktiske dokumenter. Behold årsakskategoriene. |
+| 5 | H | Dekning og utelatelser for valgt uttrekk, merkede jobber og hele jobblisten. Per-jobb-/revisjonsidentitet, sidevisning og presis telling; manglende/usikker indeks er ikke null utelatelser. |
+| 6 | H | Varig indeksstatus fra korrekt jobb-, rapport-, indeks- og policybundet grunnlag. Oppdater etter A270/A280, avbrudd/feil og gjenåpning. Vis sist verifisert tidspunkt, frakobling/endring og skille fra planlagt/kjørt og ressursanslag. Ingen kontinuerlig kostbar scanning eller automatisk nybygg. |
+| 7 | M | Eksport av filtrert utelatelsesliste til CSV med jobb, fil, status, årsak, størrelse og relevant tidspunkt. Alle filtrerte sider; trygg CSV, eksplisitt mål utenfor Source og ingen dokumenttekst eller automatisk deling. |
+| 8 | H | GUI-049: uavhengig jobbvalg for skrivebeskyttet innsyn mens en annen jobb kjører. Vis aktiv kjøring separat; bevar kjøre-/skrivelåser og sperr utrygge operasjoner. |
+| 9 | M | GUI-050: fristilt kjøre-/statusvindu skal vise riktig faktisk jobbkontekst ved overgang mellom jobber; ingen foreldet tittel med ny jobbs data. |
+| 10 | H | GUI-051: ved «Fortsett og kjør resterende» vis også det påbegynte jobbens gjenstående arbeid. Hvis anslag bare omfatter nye jobber, oppgi dette uttrykkelig; behold frosset plan og gyldig kontrollpunkt. |
+| 11 | H | GUI-031: sammenlign anslått og faktisk tid og lagringsbehov per A270/A280 og jobb; skill nybygg, gjenbruk, avbrudd/fortsettelse og utelatelser. Vis usikkerhet og ukjent grunnlag. Ingen ny ressursbenchmark eller adaptiv RAM-/diskmotor i dette avgrensede incrementet. |
+| 12 | H | Direkte start/fortsettelse av A270/A280 uten obligatorisk manuell prekvalifisering/forhåndsundersøkelse. Gjelder enkelt-/flerjobb og begge modi, også eksisterende Work. «Start / fortsett valgte» skal kunne brukes uten separat «Forhåndskontroll valgte». Ressursanslag er valgfritt; nødvendige sikkerhets-, kapasitets-, identitets-, policy- og integritetskontroller kjøres automatisk ved start. Ved reell sperre forklares årsaken; ingen bypass av ordinær preflight, avhengigheter eller krav til gyldig rapportgrunnlag. |
+
+OCR, flere ekstraksjonsformater, portabel fulltekst, utvidet adaptiv I/O-/RAM-styring og større ombygging er fortsatt egne utviklingsområder. Praktisk søke- og dokumentåpningsakseptanse gjenstår uavhengig av disse.
+
+#### 6.2 Faglig validering, GUI og rapportering (13–31)
+
+| Nr. | Pri. | Arbeid og akseptansekriterium |
+| ---: | :---: | --- |
+| 13 | M | Automatisk kolonne-/panelbredde og fornuftig plassutnyttelse i Analyse og tilsvarende tabeller. Respekter og lagre manuelle justeringer; valg om standardoppsett, horisontal rulling og fullstendige lesbare verdier. Ikke la en enkelt lang verdi overta hele arbeidsflaten. |
+| 14 | H | Faglig inngangsoversikt for uerfaren elarkivar i Enkel modus: identitet, system, Noark-versjon, type, periode, omfang, teknisk resultat, prioriterte vurderingspunkter, faglig fremdrift og neste naturlige handling. Samme underliggende grunnlag i Avansert; Analyse beholdes som utforskende visning. |
+| 15 | H | Veiledet faglig gjennomgang fra mottatt uttrekk til rapport og depotinnstilling. Vis hele dekningsområdet, vurderte/ikke vurderte/avklaringspliktige punkter og lagrede kommentarer. Ikke tvangslås rekkefølgen, ikke hopp over relevante kontroller uten synlig grunn, ikke likestill kommentert med godkjent. Forklar den faktiske filteravgrensningen i Veiledet KS. |
+| 16 | H | Faglig beriket Arkivstruktur på alle relevante Noark 5-nivåer: lesbare objekt-/hierarkidata, kravreferanser, M-ID, obligatoriske/betingede/valgfrie felt etter verifisert versjon, kontrollfunn, relaterte kommentarer og vurderingsstatus. Behold tekniske detaljer, søk og kildeinnsyn. Skill ukjent, ikke relevant og manglende. |
+| 17 | H | Sammenlignbar arkivdeloversikt: navn, dokumentmedium, deklarert periode, opprettet/avsluttet, observert tidsspenn, objektantall, relevante kontrollfunn og faglige merknader. Manglende verdier må ikke konstrueres. Koble til objektutforsker og års-/periodeanalyse. |
+| 18 | H | Felles synlighet av objekt-, metadata-, funn-, samlings- og KS-kommentarer på tvers av Analyse, Arkivstruktur, Resultatvisninger, KS og rapportering. Behold direkte/relaterte/arvede/underordnede merknader som forskjellige relasjoner med eksakt tilhørighet, avgrensning og proveniens. Vis boble/antall i relevante tabeller; norsk `Avvik / begrunnelse` fremfor `deviation`. Retest M051 fra objekt til konkret metadataforekomst og KS. Ikke kopier kommentarer eller overfør faglig status automatisk; ingen ny parallell database. |
+| 19 | H | Responsiv KS-arbeidsflate med reduserbar høyde, vertikal rulling ved behov, drabare paneler og lagrede størrelser, slik at felt og lagringsknapper alltid er tilgjengelige. Retest laptop, stor skjerm og Windows-DPI. Håndter geometri separat fra programkrasj (32). |
+| 20 | H | Lesbar kontekst i Veiledet KS: arkivdelnavn, relevant sak-/journalpost-ID og tittel, datoer, felt/verdi og tilknyttede kommentarer. Bruk identitetsverifisert hierarki; ukjent/flertydig kontekst skal vises slik. XPath, linje, system-ID, SHA og kontrollmotor under evidensdetaljer, ikke som eneste faglige forklaring. |
+| 21 | H | Samlet inspeksjon av alle eller eksplisitt valgte forekomster i ett funn, med fremdrift, avbrudd, kildeverifisering, sidevisning og status per forekomst. Gjenbruk verifisert indeks når riktig grunnlag. Stikkprøve er ikke full kontroll; historiske linjeankre uten attest merkes. |
+| 22 | H | Samordne sammenfallende DWM-/Arkade-funn og øvrige relevante motorer. Eksakt jobb/kilde/revisjon, kontrollsemantikk, objekt, felt, verdi og omfang må være dokumentert før gruppering; ulikt grunnlag markeres. Gi én eksplisitt faglig samlingsvurdering med synlige medlemsfunn, ikke automatisk statusarv eller sammenblanding av testmotorenes evidens. Behold de opprinnelige funnene, tell overlapp korrekt og unngå gjentatt faglig rapporttekst. |
+| 23 | H | Oppdater KS-status, kommentarer, sammendrag og relevante filtre automatisk etter lagring og fanebytte. Den praktiske testen bekreftet gjenlesing via «Oppdater fra Work», så dette er en oppdateringsmangel, ikke påvist tap av data. Behold ikke-lagrede brukerendringer og valgt funn trygt. |
+| 24 | H | KS → Arkivdeler skal fungere som samlet faglig arkivdelarbeidsflate, ikke bare liste og ny manuell observasjon. Vis 17/18, relevante KS-funn, vurdert/gjenstående, M051/M052/M053 og lenker til faktiske forekomster. Ingen dobbeltregistrering. |
+| 25 | H | Rapportarbeidsflate som forståelig trinnvis prosess: mottaker, innhold, status/mangler, eventuell faglig innstilling, full forhåndsvisning, eksport. Skill rapportutkast og komplett intern evidenspakke; vis hvilke vurderinger som følger hver mottaker. |
+| 26 | M | Full rapportforhåndsvisning i eget justerbart/maksimerbart vindu med rulling, lesbart side-/zoomoppsett og mulighet til å vende tilbake med valgene beholdt. Eksisterende forhåndsvisningsfelt har begrenset plass. |
+| 27 | H | Lesbar faglig rapportering: arkivdelnavn, relevante titler/M-ID, norsk status og forståelig omfang før interne nøkler. Oversett `active`, `error` og tilsvarende på visningsnivå. Tekniske identifikatorer, interne stier og SHA-256 plasseres i relevant evidensvedlegg med sporbar kobling; ikke fjern originalbelegg. Mottakerens rapport skal ikke unødvendig eksponere interne stier eller data. |
+| 28 | H | Forhåndsvis det faktiske valgte faglige rapportinnholdet, inklusive N5.15-/N5.22-lignende enkeltfunnsvurderinger og øvrige valgte merknader. Nåværende opptellingsvisning utelater enkeltfunn; faktiske eksporttekster var bevart i separate registre. For store rapporter: sidevis fullstendig innsyn i samme innhold og mottaker, tydelig avgrensning, ingen skjult avkorting. Samordne hovedrapport/vedlegg og kontroller innhold mot faktisk eksport. |
+| 29 | M | Forslag til `Reports` i nærheten av jobblisten, ikke irrelevant Windows-rot. Bruk valgt jobblistes mappe eller relevant felles prosjektmappe (f.eks. søster til `Jobblister`), ellers egnet Work-nær mappe; synlig og endringsbart forslag, husk sist godkjent plassering lokalt. Ikke skriv til Source eller anta at en urelatert mappe er korrekt. Norske Ja/Nei/Avbryt i bekreftelsesdialoger. |
+| 30 | H | Alle tester: skill utført/ikke utført/feilet utførelse, kontrollens faktiske observasjon eller avviksresultat, kilde-/omfangsdekning og faglig vurdering. Vis faktiske tellinger, relevante referanser, ikke relevant/ukjent og avvik der kontrollen dokumenterer dette. `kdrs.c13` kan ha vellykket analyse selv om uavsluttede saker er observert. Samme gjelder andre analyser som ikke selv er pass/fail-regler. |
+| 31 | H | Fra hver konkret kontroll til dens faktiske analyseresultat, lesbare målefelt, tellinger per omfang, faglig forklaring og relevante vurderinger. Direkte lenke til underliggende evidens som sekundær handling; dobbeltklikk på `kdrs.c13` skal ikke bare åpne rotobjektet til hele `master-results.json`. Retest DWM XPath/Standard/U1/U2, Arkade og andre støttede kilder. |
+
+#### 6.3 Blokkerende lukkefeil (32) – praktisk gjennomgang stoppet
+
+**Punkt 32 (P0): Detaljer-dialogen kan ikke lukkes.** Reproduksjon i v0.2.7-a64, Enkel modus, på Windows:
+
+1. Åpne en ferdig kontrollert jobb → Kvalitetssikring → Alle tester.
+2. Dobbeltklikk `kdrs.c13` («Mapper pr. status og type»). Detaljer – `master-results.json` åpnes, Struktur-fanen på rotobjektet, med verifisert Work-fil.
+3. Klikk «Lukk» nederst til høyre. Gjenta eventuelt med vinduets X. Brukeren rapporterte at begge feiler og at arbeidsflyten låser seg/krasjer. Gjentatte unntak ble skrevet til konsollen. Det er ikke dokumentert om hele prosessen avsluttet eller bare dialogen ble sittende fast; sistnevnte blokkerer uansett videre test.
+
+Relevant deduplisert utdrag fra brukerens traceback (lokale installasjonsstier utelatt; linjenumre gjelder observert versjon):
+
+```text
+File "gui_qt/detail_viewer_v027_a48.py", line 310, in reject
+    self._dispose(); super().reject()
+TypeError: Error calling Python override of QDialog::done(): 'NoneType' object is not callable
+
+File "gui_qt/detail_viewer_v027_a48.py", line 314, in closeEvent
+    else: self._dispose(); super().closeEvent(event)
+File "gui_qt/detail_viewer_v027_a48.py", line 310, in reject
+    self._dispose(); super().reject()
+TypeError: Error calling Python override of QDialog::reject(): Error calling Python override of QDialog::done(): 'NoneType' object is not callable
+```
+
+**Undersøkelse før retting:** Traceback peker på dialogens `reject()`-/`closeEvent()`-livsløp, `self._dispose()` og Qt sitt kall til `done()`. Kontroller om en instansvariabel, signal-/callbackreferanse eller annen overskriving skygger for `QDialog.done`, og om oppryddingen kan kalles flere ganger eller mens en arbeider fortsatt er aktiv. Dette er en hypotese basert på traceback, ikke en kodeverifisert rotårsak. Ikke fang og ignorer unntaket som eneste løsning.
+
+Separat ble det rapportert `QWindowsWindow::setGeometry: Unable to set geometry` for `extend_ks_status.<locals>.KsWorkshopDialogV33ClassWindow` på Windows. Geometri-/minimumsstørrelsesvarselet hører til punkt 19/eksisterende geometri- og DPI-krav. Det er ikke vist at geometri er årsak til lukkefeilen.
+
+**Akseptanse:** native Qt-regresjon for Lukk, X, Escape og programmessig `reject()`/`done()` fra alle relevante filvisninger; både etter fullført innlasting og under avbrytbar innlasting, gjentatt åpning/lukking, lukking av forelder og ryddig worker-/signalopprydding. Ingen heng, traceback, uventet sletting, endring av Source/Work eller tap av vurderinger. Retest praktisk Windows/DPI, Kvalitetssikring → Alle tester, og øvrige ruter som bruker felles a48-detaljviser. Rett før ny praktisk gjennomgang som avhenger av denne viseren. Ingen rettelse er implementert i denne dokumentasjonsoppdateringen.
+
+### 7. Status ved avslutning og gjenopptakelse
+
+**Bekreftet i prøvd arbeidsløp:** ordinær teknisk flerjobbfullføring; eksplisitt indekskontroll; dokumentstatusfilter; bytte mellom ferdige jobber; arkivstruktur og objektmerknad; inspeksjon av M051/M052/M053-relaterte kilder med ovennevnte begrensninger; to KS-enkeltfunnsvurderinger med status «Krever avklaring»; gjenlesing etter manuell Work-oppdatering; mottakervalg og faktisk rapporteksport med begge enkeltfunnsvurderinger og objektmerknad i separate registre. Ingen formell innstilling eller depotgodkjenning ble registrert.
+
+**Ikke ferdig:** fullstendig faglig validering av første uttrekk og øvrige to uttrekk; komplett Noark 5-nivå 1–9-, krav-, metadata-, XPath-/Standard-/U1-/U2-, journal-, endringslogg-, dokument-, skjermings- og bevaringsgjennomgang; systematisk vurdering av alle resterende KS-funn; sammenfallende funn på tvers av kontrollmotorer; fullt metadata-/fulltekstsøk og dokumentåpning; klassiske Resultatvisninger i denne testsekvensen; separate depotforhåndsvisninger og mottaker-/delingsakseptanse; endelig depotinnstilling, beslutning og AIP. Det er heller ikke gjennomført ny full Windows `test.bat` eller en release-gate som del av denne dokumentasjonsoppdateringen.
+
+Når arbeidet gjenopptas: verifiser siste branch og faktisk Work-/vurderingsgrunnlag, rett og retest punkt 32, åpne eksisterende jobbliste uten å omkjøre de ferdige jobbene og kontroller at de lagrede vurderingene fortsatt kan leses. Fortsett deretter med Resultatvisninger og individuell faglig kontroll av Noark 5-nivåer og kontrollresultater, før videre vurderinger og rapportarbeid. Prioriter elarkivarens helhetlige arbeidsprosess fremfor å behandle hver teknisk kildepost eller dupliserte forekomst isolert. Den fremtidige utviklingsrekkefølgen og versjonsfordelingen besluttes separat.
+
+Relaterte dokumenter: [Noark 5 – faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md), [Individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md), [GUI-ToDo](GUI-TODO.md), [Detaljnavigasjon og innsyn](../gui/DETALJNAVIGASJON-OG-INNSYN.md), [Felles detaljviser](../gui/XML-JSON-OG-FOREKOMSTINNSYN.md), [Dokumentfulltekst og indeksering](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md). Ved senere implementasjon oppdateres de relevante kanoniske kravmatrisene og arkitekturdokumentene. Denne delen bevarer det samlede praktiske erfaringsgrunnlaget uten å opprette nye konkurrerende kravregistre.
