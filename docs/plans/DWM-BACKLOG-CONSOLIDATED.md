@@ -29,6 +29,7 @@ backlogen beholdes som overordnet og historisk funksjonsoversikt.
 - [ ] a57: konsolider aktive GUI-ruter, knapper, splitter og separat modusgeometri. Prioriter åpne høye NAV-/GUI-krav, identitetsbinding og lesbarhet. Ikke fjern eldre funksjonalitet.
 - [ ] a58: felles kjøreplanlegging, tidlig Source-inventering, samlet kapasitetsanslag og deljobb-/profilvalg for merkede nye jobber i begge modi. Praktisk akseptanse før RC.
 - [ ] Etter a58, før RC: Setup-policy for tidlig ressursundersøkelse med sikker gjenbruk/ugyldiggjøring (GUI-035), og felles informativ startdialog med eksplisitt valg med/uten indeksering (GUI-036), samt responsiv fasevis undersøkelse med delvis avbrudd og ordinær start uten utelatte indekser (GUI-037). Se indeksarkitektur for kontrakt og akseptanse; ingen ny automatisk indeksering.
+- [ ] Etter a61: ergonomisk kompaktering av Avansert modus på én skjerm (GUI-038–040); prioriter aktiv jobb, merkingsrad og fleksibel plassdeling med bevaring av eksisterende funksjoner. Ikke utsett ordinær praktisk flerjobbregresjon for kosmetikk.
 - [ ] RC: helhetlig regresjon og praktisk akseptanse, større uttrekk, flerjobb, avbrudd/fortsettelse, historikk, flyttbare kopier og rapportering. Flytt milepæl dersom kravene ikke er oppfylt.
 - [ ] v0.2.7: endelig QA, versjonsklargjøring og releasenotater.
 
@@ -398,3 +399,97 @@ Praktisk port: merking/filter/planomfang, aktiv jobb, modusbytte,
 lagre/gjenåpne/lagre som, kolonnemeny etter omstart, korrekt avgrenset
 ressursundersøkelse og indeksvalg. Fortsett deretter ordinær flerjobbregresjon
 med representative uttrekk. Ingen RC før fulltest og praktisk akseptanse.
+
+
+### Etter a61 – ergonomi i Avansert modus på én skjerm
+
+Praktisk observasjon 2026-12-06: ny aktiv jobb-oversikt og jobbmerking er
+synlige; mer plass i øvre høyre panel gir mindre plass til Aktivitet og
+Systemlogg. Det er en avveining på én skjerm, ikke dokumentert tap av
+funksjonalitet. Åpne forbedringer i [GUI-ToDo](GUI-TODO.md):
+
+- GUI-038 (M): kompakter kontroll-/indeksvalg og ressursbehov, side om side
+  ved tilstrekkelig bredde, behold status, fulle detaljer, advarsler og
+  de fire faste hovedinngangene. Ingen endring av indeks-/kjørelogikk.
+- GUI-039 (M): kompakt responsiv merkingsrad med kolonnevalg, antall og
+  planleggerinngang; behold eksakt merket omfang, også ved filter.
+- GUI-040 (M): retest og forbedre fleksibel paneldeling, egen aktivitetsvisning
+  og gjenoppretting på én skjerm, med respekt for manuell plassering. Se også
+  GUI-003/004/012/017/022. Ingen garanti om at alle paneler kan vise hele
+  innholdet samtidig; scrolling er fortsatt gyldig reserve.
+
+Fortsett praktisk flerjobbregresjon med a61 nå. De tre punktene er ikke i seg
+selv blokkere for denne testen og fastsetter ikke neste versjonsnummer.
+Ved senere implementasjon gjelder samme funksjons- og sikkerhetskontrakter;
+registrer native akseptanse på små/store skjermer og ulike skaleringer.
+Gjeldende samlet omfang er GUI-001–040 og NAV-01–54. Tidligere historiske
+matriser og delresultater beholdes; ingen nye punkter er lukket.
+
+
+### Etter a62 – startdialog, lesbarhet og målt ressursbruk
+
+Pushet a62-baseline `45100fc2798718dfff73c9ad5b9a5bc1d28c530d`. Praktisk
+automatisk ressursundersøkelse i Enkel modus fullførte begge fasene for
+valgte jobber uten sperrer. Dette dokumenterer tidlig inventar, ikke
+fullført A270/A280, full tekstdekning eller ordinær flerjobbkjøring.
+
+- GUI-041 (L): norske bekreftelsesknapper ved enkelt-/flerjobbstart;
+  behold alle eksisterende bekreftelser og avbruddsregler.
+- GUI-042 (M): A-ID og norsk navn fra operasjonsregisteret i planvisning,
+  interne navn i tekniske detaljer, uendret rekkefølge og deljobb-ID.
+- GUI-043 (M): lesbare ressurskolonner med justerbare bredder og fullstendige
+  verdier i detaljvisning; behold ukjent status, sperrer og synlige handlinger.
+- GUI-031 (H, eksisterende): sammenlign anslått og målt tid og plass separat
+  for A270/A280 og per jobb, med klart skille mellom nybygg, gjenbruk,
+  avbrudd/fortsettelse og utelatelser. Vurder forbedring av intervallene
+  først etter flere sammenlignbare målinger. Se indeksarkitekturen.
+
+Fortsett praktisk flerjobbregresjon i a62. GUI-038–043 blokkerer ikke
+denne kjøringen; sikkerhets- og integritetsfeil vurderes separat. Gjeldende
+omfang er GUI-001–043 og NAV-01–54. Ingen nye punkter er lukket.
+
+
+### Videre utviklingsområde: adaptiv ressurs- og ytelsesstyring
+
+Status a62: kapasitet beregnes per volum; tidlige anslag bruker generelle
+intervaller. A270: 0,5–30 MiB/s. A280: 0,1–2 s per kandidat og 2–50 MiB/s.
+Resttid for A280 kan bygge på faktisk kontrollpunkt i samme indeksrevisjon.
+Ingen dokumentert automatisk klassifisering av disk/transport, benchmark,
+maskinkalibrering eller RAM-profil. Systemets tempområde brukes til
+midlertidig dokumentkopi; varig SQLite-indeks ligger i Work.
+
+| ID | Prioritet | Arbeid / akseptanse |
+| --- | --- | --- |
+| YT-01 | H | Ressursinventering: Source, Work og temp separat, volumidentitet, kapasitet, kjent medium/transport, CPU, tilgjengelig RAM og ukjent klassifisering. |
+| YT-02 | H | Frivillig, avbrytbar og avgrenset måling av faktisk lese-/skriveytelse, småfil- og transaksjonskostnad. Syntetiske skriveprøver bare i godkjent scratch; aldri skrive til Source. |
+| YT-03 | H | Adaptive A270/A280-intervaller per jobb og volum med målt I/O, filantall, XML-/dokumentbytes, format, parserkostnad og CPU; tydelig generelt reserveanslag. |
+| YT-04 | H | Lokal målehistorikk, sammenlign forhåndsanslag med faktisk tid og plass; forbedre resttid under kjøring. Skill nybygg, gjenbruk og avbrudd/fortsettelse. |
+| YT-05 | M | Setup – Ytelsesprofil (GUI-044/045): Automatisk, Treg disk/USB/nettverk, SSD/NVMe, Høy ytelse/RAM og Egendefinert. Lokale preferanser og synlig begrunnelse for effektiv profil. |
+| YT-06 | M | Valgfri lokal SSD til scratch, dokumentkopier, parserresultat og staging; verifiser sikker overføring og varig checkpoint i Work. |
+| YT-07 | M | Budsjettert RAM-cache, XML-buffer og SQLite-cache/mmap; vurder minnebasert staging som opt-in. Avgrens samlet ressursbruk og behold varige kontrollpunkter. |
+| YT-08 | M | Felles ressursmodell for Siegfried, XML-analyse og andre deljobber; mål flaskehals før parallellisering og respekter eksisterende runner, avhengigheter og resultatintegritet. |
+
+Anbefalt rekkefølge: YT-01–04 (måling og adaptive anslag), deretter
+YT-05/06 (Setup og SSD), YT-07 (RAM-pilot) og YT-08 (øvrige deljobber).
+Se [indeksarkitekturen](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md)
+for teknisk kontrakt og akseptanse. Ingen versjonsnumre er fastsatt for
+oppgavene. Alle er åpne. Praktisk a62-regresjon fortsetter; GUI-001–045
+og NAV-01–54 beholdes.
+
+
+### a63 – robust Work-publisering og gjenopptakelse
+
+Praktisk flerjobbkjøring i a62: en analyse fullførte teknisk OK, men atomisk
+utskifting av jobbdefinisjonen feilet med Windows tilgangsfeil 5. Årsak til
+låsen er ikke fastslått. Ikke nullstill eller hopp over en deljobb bare fordi
+kjøringshistorikken viser teknisk OK. a63 beholder atomisk filutskifting,
+prøver på nytt ved kjente Windows-tilgangs-/delingsfeil og unngår unødvendige
+omskrivinger. Ved vedvarende feil brukes bare kontrollpunkt med verifisert
+identitet, konfigurasjon og gyldig kjøremarkør; usikker status krever ny
+verifisering. To separate JSON-filer utgjør ikke en samlet transaksjon.
+Retest midlertidig og permanent lås, omstart, feil etter teknisk OK, korrekt
+låsing/frigjøring av GUI og «Fortsett og kjør resterende». Ferdige jobber
+skal ikke startes på nytt. GUI-046/047 er under praktisk akseptanse;
+GUI-001–047, NAV-01–54 og YT-01–08 beholdes. Ved videre YT-arbeid: gjenbruk
+allerede eksisterende XML/XSD-ressursstyring (RAM, lagring og arbeidere),
+med måling før utvidelse til A270/A280.

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 import os
+import math
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -30,13 +32,17 @@ class WorkJobStoreError(ValueError):
     """Missing, inconsistent or conflicting job ownership in Work."""
 
 
+class WorkCheckpointUncertainError(OSError):
+    """Definition was changed, but publishing its state did not succeed."""
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def _load_object(path: Path) -> dict:
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
+        raw = json.loads(_retry_sharing(lambda: path.read_text(encoding="utf-8")))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise WorkJobStoreError(f"Kunne ikke lese {path.name}: {exc}") from exc
     if not isinstance(raw, dict):
@@ -52,6 +58,24 @@ def _uid(value: str) -> str:
     return str(parsed)
 
 
+# Windows sharing/access violations can be temporary (scanner, GUI reader,
+# USB filesystem). Retry only known Windows errors, for at most 3.15 s of
+# scheduled waiting. Never remove the previous committed target to retry.
+_REPLACE_DELAYS = (0.05, 0.10, 0.20, 0.40, 0.80, 1.60)
+_RETRY_WINERRORS = frozenset({5, 32, 33})
+
+
+def _retry_sharing(action):
+    for attempt in range(len(_REPLACE_DELAYS) + 1):
+        try:
+            return action()
+        except OSError as exc:
+            if (getattr(exc, 'winerror', None) not in _RETRY_WINERRORS
+                    or attempt == len(_REPLACE_DELAYS)):
+                raise
+            time.sleep(_REPLACE_DELAYS[attempt])
+
+
 def _atomic_json(path: Path, payload: dict) -> None:
     """Publish completed JSON, never truncate an existing good snapshot."""
     tmp = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
@@ -61,10 +85,14 @@ def _atomic_json(path: Path, payload: dict) -> None:
             handle.write("\n")
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(tmp, path)
+        _retry_sharing(lambda: os.replace(tmp, path))
     finally:
-        if tmp.exists():
-            tmp.unlink()
+        # An inaccessible temporary file must not mask the original error.
+        # Only this attempt's own unique temporary file may be removed.
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def _read_previous_state(events_file: Path, uid: str) -> dict | None:
@@ -192,8 +220,20 @@ class WorkJobStore:
             "last_run_id": last_run_id,
             "state": state,
         }
-        _atomic_json(self.definition_path, definition)
-        _atomic_json(self.state_path, current_state)
+        # Execution state has its own authoritative timestamp. Do not replace
+        # an unchanged definition merely because a checkpoint was reached.
+        stable = lambda item: {k: v for k, v in item.items() if k != 'updated_at'}
+        definition_changed = previous is None or stable(previous) != stable(definition)
+        if definition_changed:
+            _atomic_json(self.definition_path, definition)
+        try:
+            _atomic_json(self.state_path, current_state)
+        except OSError as exc:
+            if definition_changed:
+                # Two files are not one transaction. Do not infer a usable
+                # checkpoint when the definition changed without its state.
+                raise WorkCheckpointUncertainError(str(exc)) from exc
+            raise
         if event_kind:
             event = {
                 "event_id": str(uuid4()),
@@ -211,6 +251,40 @@ class WorkJobStore:
                 handle.flush()
                 os.fsync(handle.fileno())
         return self.definition_path
+
+    def verified_checkpoint(self, job) -> tuple[int, float, dict]:
+        """Strict current Work checkpoint, not a reconstructed history guess.
+
+        A storage failure is not evidence that an operation was committed.
+        Do not accept a foreign, malformed or different-plan checkpoint.
+        """
+        from .job_store import _job_to_dict
+        definition = self._definition()
+        uid = _uid(getattr(job, 'job_uid', ''))
+        expected = _job_to_dict(job)
+        for field in (*STATE_FIELDS, 'operation_params'):
+            expected.pop(field, None)
+        saved = dict(definition['job'])
+        params = saved.pop('operation_params', None)
+        if (definition['job_uid'] != uid or saved != expected
+                or not isinstance(params, dict)):
+            raise WorkJobStoreError('Work-jobbens identitet eller konfigurasjon er endret.')
+        doc = _load_object(self.state_path)
+        state = doc.get('state')
+        if (doc.get('file_type') != WORK_STATE_FILE_TYPE
+                or doc.get('format_version') != WORK_FORMAT_VERSION
+                or doc.get('job_uid') != uid or not isinstance(state, dict)):
+            raise WorkJobStoreError('Siste autoritative kontrollpunkt kan ikke verifiseres.')
+        cursor, progress = state.get('next_operation_index'), state.get('progress')
+        from .job import JobStatus
+        total = len(job.workflow_ids)
+        if (type(cursor) is not int or not 0 <= cursor <= total
+                or type(progress) not in (int, float) or not math.isfinite(progress)
+                or not 0 <= progress <= 1
+                or state.get('status') not in {status.value for status in JobStatus}
+                or (total and not math.isclose(progress, cursor / total, abs_tol=1e-6))):
+            raise WorkJobStoreError('Ugyldig lagret fremdrift i Work.')
+        return cursor, float(progress), params
 
     def load(self):
         """Rebuild the complete Job without any .n5jobs or Source file."""

@@ -7,6 +7,14 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.2.7-a63
+
+- Work: avgrensede nye forsøk ved Windows-feilkode 5, 32 og 33 for atomisk utskifting og lesing av JSON. Behold siste gyldige fil ved vedvarende feil; ingen sletting av gammel jobbstatus som reservehandling.
+- Uendret jobbdefinisjon skrives ikke om ved hvert kontrollpunkt. Publisering av jobblisteindeksen etter en deljobb skriver ikke om andre jobbers Work-status.
+- Ved permanent lagringsfeil stoppes kjøringen; behold siste verifiserte autoritative kjøremarkør og skill teknisk deljobbresultat fra lagret fullføring. Sperr automatisk fortsettelse ved usikkert kontrollpunkt. Ved oppstart beholdes eksisterende Work-/resume-kontrakt.
+- Enkel modus: oppdater uttrekksvelger og lagringsknapper når kjøringslåsen endres, også etter feil/avbrudd. Kjøringsdetaljer viser gjeldende jobbstatus separat fra historisk teknisk utfall.
+- Praktisk Windows-test med midlertidig fillås og gjenopptakelse gjenstår. Ingen endring av indeksmodell, Noark-regler eller Source.
+
 ## v0.2.7-a62
 
 - Rettelse i dokumentinventaret før A280: gjenbruk én kontrollert Source-sti, håndter fysisk verifiserte Windows-stialiaser og skill mellom lenke, sti utenfor Source, endret fysisk mappeidentitet og ustabil stat-signatur.

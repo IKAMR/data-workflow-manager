@@ -11,9 +11,9 @@ from uuid import UUID, uuid4
 
 from app.application_api import DwmApiError
 from app.work_output_layout import effective_work_operations
-from noark5_workflow.core.job import Job
+from noark5_workflow.core.job import Job, JobStatus
 from noark5_workflow.core.job_store import save_job_list
-from noark5_workflow.core.work_job_store import WorkJobStore, WorkJobStoreError
+from noark5_workflow.core.work_job_store import WorkJobStore, WorkJobStoreError, WorkCheckpointUncertainError
 from version import VERSION
 
 
@@ -177,16 +177,61 @@ class WorkPersistenceMixin:
             app_version=VERSION, work_references=self._work_references,
         )
 
+    def _a63_restore_failed_checkpoint(self, job, exc):
+        """Keep the authoritative cursor, not the in-flight runner cursor.
+
+        An ordinary runner may attempt to persist a failure again after the
+        first exception. Keep that attempt from overwriting the checkpoint.
+        The latch is scoped to the exact job object and active workflow run.
+        """
+        from copy import deepcopy
+        token = (id(job), str(getattr(job, '_active_run_id', '') or ''))
+        failure = getattr(self, '_a63_checkpoint_failure', None)
+        if failure is None or failure[0] != token:
+            message = str(exc)
+            try:
+                if isinstance(getattr(exc, '__cause__', None), WorkCheckpointUncertainError):
+                    raise WorkJobStoreError('Jobbdefinisjon og jobbstatus ble ikke publisert samlet.')
+                cursor, progress, params = self._work_store_for(job).verified_checkpoint(job)
+                message += f' | Siste verifiserte lagrede kontrollpunkt: {cursor}/{len(job.workflow_ids)}.'
+            except (OSError, ValueError, DwmApiError) as verify_exc:
+                # No trusted cursor: disable continuation until explicit
+                # reconnect/reopen verifies Work. Never invent completion.
+                self._unavailable_work_ids = frozenset(self._unavailable_work_ids) | {job.job_id}
+                cursor, progress, params = 0, 0.0, deepcopy(job.operation_params)
+                message += ' | Work-status kunne ikke verifiseres; koble til eller åpne jobblisten på nytt: ' + str(verify_exc)
+            failure = (token, cursor, progress, deepcopy(params), message)
+            self._a63_checkpoint_failure = failure
+        _, cursor, progress, params, message = failure
+        job.status = JobStatus.FAILED
+        job.next_operation_index = cursor
+        job.progress = progress
+        job.operation_params = deepcopy(params)
+        job.message = message
+        return DwmApiError(message)
+
+    def _a63_has_checkpoint_failure(self, job):
+        failure = getattr(self, '_a63_checkpoint_failure', None)
+        return failure is not None and failure[0] == (id(job), str(getattr(job, '_active_run_id', '') or ''))
+
     def _persist_updated_job(self, job: Job, active_job_id: str) -> None:
         """Never let a completed run depend on saving the .n5jobs file."""
         if job.job_id not in self._work_references:
             raise DwmApiError("Kjøringen mangler autoritativ Work-jobb. Klargjør først.")
-        self._persist_work_event(job, "run.state", job.message)
+        if self._a63_has_checkpoint_failure(job):
+            raise self._a63_restore_failed_checkpoint(job, job.message)
+        try:
+            self._persist_work_event(job, "run.state", job.message)
+        except (OSError, DwmApiError) as exc:
+            raise self._a63_restore_failed_checkpoint(job, exc) from exc
         if self._path is not None:
             try:
-                self._write_job_list_file(self._path, active_job_id)
+                # Only the active Work job changed. Publishing the disposable
+                # index must not rewrite unrelated jobs' authoritative state.
+                save_job_list(self._path, self._batch, active_job_id=active_job_id,
+                              app_version=VERSION, work_references=self._work_references)
                 self._work_index_warning = ""
-            except OSError as exc:
+            except (OSError, ValueError) as exc:
                 # The job-list is only an index. An offline job-list drive
                 # must never turn an otherwise successful analysis into a
                 # failed job after the authoritative Work state was committed.
@@ -198,9 +243,29 @@ class WorkPersistenceMixin:
                               message=self._work_index_warning)
 
     def _emit(self, kind, job=None, *, message="", progress=None):
+        if kind == 'run.started':
+            self._a63_checkpoint_failure = None
+        if job is not None and kind in {'run.error', 'run.finished'}:
+            if self._a63_has_checkpoint_failure(job):
+                failure = self._a63_restore_failed_checkpoint(job, message)
+                if kind == 'run.finished':
+                    raise failure
+                # Preserve the failing run's UI event and original log. Do
+                # not republish the checkpoint while unwinding the failure.
+                self._a63_checkpoint_failure = None
+                return super()._emit(kind, job, message=str(failure), progress=job.progress)
+            try:
+                self._persist_work_event(job, kind, str(message or ""))
+            except (OSError, DwmApiError) as exc:
+                failure = self._a63_restore_failed_checkpoint(job, exc)
+                if kind == 'run.finished':
+                    raise failure from exc
+                self._a63_checkpoint_failure = None
+                return super()._emit(kind, job, message=str(failure), progress=job.progress)
+            return super()._emit(kind, job, message=message, progress=progress)
         if job is not None and kind in {
             "job.storage_changed", "job.workflow_changed", "job.checkpoint_changed",
-            "job.renamed", "run.finished", "run.error",
+            "job.renamed",
             "subjob.started", "subjob.finished", "subjob.error",
         }:
             self._persist_work_event(job, kind, str(message or ""))

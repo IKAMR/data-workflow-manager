@@ -222,6 +222,29 @@ def extend_main(base):
                     _warning(self,exc);return None
             return result
 
+        def _v022_refresh_selector(self, *, force=False):
+            # The selector signature used to omit the worker/API lock state.
+            # A final refresh with unchanged jobs could leave it disabled.
+            busy = bool(getattr(self, '_worker', None) is not None
+                        or getattr(getattr(self, 'api', None), 'running', False)
+                        or getattr(self, '_job_controls_running', False))
+            changed = getattr(self, '_a63_selector_busy', None) != busy
+            self._a63_selector_busy = busy
+            result = super()._v022_refresh_selector(force=force or changed)
+            if busy:
+                for name in ('v022_job_selector', 'v022_new_job_button',
+                             'v022_save_job_button', 'v022_save_list_button'):
+                    widget = getattr(self, name, None)
+                    if widget is not None:
+                        widget.setEnabled(False)
+            return result
+
+        def _set_running_ui(self, running):
+            result = super()._set_running_ui(running)
+            if hasattr(self, 'v022_job_selector'):
+                self._v022_refresh_selector(force=True)
+            return result
+
         def _a57_refresh_ui(self):
             if getattr(self,'_a57_ui_installed',False):
                 from .ui_consolidation_v027_a57 import refresh
@@ -429,6 +452,8 @@ def install_run_navigation():
             if event is None: return nav.info(w,'Valgt kjøring finnes ikke entydig for denne jobben.')
             from .ui_consolidation_v027_a57 import run_summary
             text=run_summary(event,jid,local_time(event.recorded_at))
+            from .ui_consolidation_v027_a57 import checkpoint_context
+            text += checkpoint_context(w.api.job_details(jid),event)
             return nav.choose_detail(w,'Kjøringsdetaljer',text,[('Vis logg',lambda:w._a11_open_history_log(key)),('Vis resultater',lambda:w._a11_open_history_results(key))],ident)
         except (AttributeError,KeyError,OSError,ValueError,RuntimeError) as exc: return nav.info(w,str(exc))
 

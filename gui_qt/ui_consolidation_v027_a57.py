@@ -28,6 +28,23 @@ def run_summary(event, job_id, timestamp):
                        'Deljobb: '+str(event.operation_id), 'Kjørings-ID: '+str(event.run_id))))
 
 
+def checkpoint_context(details, event):
+    """Current workflow state, explicitly separate from a historical event."""
+    job = details.job
+    matches = [op for op in details.operations if op.operation_id == event.operation_id]
+    if len(matches) != 1:
+        return ''
+    op = matches[0]
+    state = ('Fullført' if op.completed else 'Ikke fullført')
+    lines = ['\n\nGjeldende jobbstatus (ikke historisk kjøringsresultat):',
+             'Deljobb i lagret arbeidsflyt: ' + state]
+    message = str(getattr(details, 'message', '') or '')
+    if 'Kunne ikke lagre autoritativ jobbstatus i Work' in message:
+        lines.append('Lagringsfeil i arbeidsflyten: ' + message)
+        lines.append('Teknisk OK i historikken betyr ikke at deljobben er lagret som fullført.')
+    return '\n'.join(lines)
+
+
 def refresh(window):
     """Only inspect widget/selection state; no new Work probe or timer."""
     from . import navigation_v027_a45 as nav

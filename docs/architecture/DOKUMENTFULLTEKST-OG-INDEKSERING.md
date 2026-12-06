@@ -629,3 +629,144 @@ Akseptanse: syntetiske mappe-/stialiasavvik, endret fil eller barneliste,
 lenker og junctions, avbrudd og oppføringsgrenser; kontroller at ferske
 anslag ikke blir gyldig manuelt gjenbruksgrunnlag ved ustabile signaturer.
 Retest på aktuelt Windows-volum og begge modi før praktisk lukking.
+
+
+### Praktisk oppfølging etter a62 – anslag mot faktisk bruk
+
+Automatisk tidlig inventar for en flerjobbstart er praktisk observert
+fullført uten sperrer etter a62. Årsaken til den tidligere Windows-feilen
+er ikke endelig isolert. Ikke forveksle dette med verifisert indeksbygging
+eller tekstdekning. GUI-041–043 gjelder lesbarhet; GUI-031 omfatter fortsatt
+ressursmåling og kalibrering.
+
+For praktisk akseptanse, behold sammenligningsgrunnlaget fra den godkjente
+startdialogen (omfang, indeksvalg, policy, tidspunkt, intervaller og
+volumfordeling). Sammenhold med faktisk A270- og A280-kjøretid og ekstra
+Work-plass for samme jobb og indeksrevisjon. Bruk eksisterende logger,
+indeksstatus og kvitteringer når de dekker målet; marker ellers ukjent og
+registrer manglende målegrunnlag som åpent krav. Skill mellom:
+
+- tidlig inventartid, ordinær kontrolltid og faktisk indeksarbeidstid;
+- nybygg, gjenbruk og avbrutt/fortsatt indeksarbeid (aktiv tid og ventetid);
+- permanent indeksstørrelse, netto ekstra Work-plass og midlertidig
+  plassbehov per volum; toppbehov måles bare dersom grunnlaget finnes;
+- inventerte fysiske filer, kandidater, behandlede dokumenter, faktisk
+  søkbar tekst og utelatelser; fullført er ikke lik full tekstdekning.
+
+Vis intervaller som estimater, ikke garantier. Vurder avvik fra intervallet
+og kalibrering med flere sammenlignbare målinger og dokumenter begrensningene.
+Reelle uttrekksmålinger beholdes i autorisert lokal arbeidsdokumentasjon
+utside repository. I repoet beholdes krav, metode og syntetiske tester.
+Ingen endring i sikkerhetssperrer, ressursgrenser, indeksbinding eller
+kjørelogikk følger av denne dokumentasjonsoppfølgingen.
+
+
+## Videre arkitekturkrav: adaptiv ressurs- og ytelsesstyring (YT-01–08)
+
+Planlagt funksjonalitet, ikke implementert i a62. Tidlige intervaller i
+`index_preflight_v027_a54.py` er 0,5–30 MiB/s for A270 og 0,1–2 s/fil
+samt 2–50 MiB/s for A280. Restarbeid kan estimeres fra samme indeksrevisjons
+faktiske kontrollpunkt. `run_planning_v027_a58.py` kontrollerer kapasitet
+per volum. Dokumentekstraksjon bruker systemets tempområde; varige
+SQLite-transaksjoner ligger i Work. Medium og målt diskytelse inngår ikke
+i det tidlige tidsanslaget.
+
+### 1. Ressursmodell og måling (YT-01/02)
+
+- Registrer Source, Work og temp separat. Identifiser volum, kapasitet,
+  medium (HDD, SSD, NVMe der kjent), transport (USB, lokal buss, nettverk),
+  CPU og tilgjengelig RAM. USB er ikke ensbetydende med HDD. Håndter
+  alias, monteringspunkt, samme volum og ukjent fysisk lagringsgrunnlag.
+  Skill detekterte, brukerangitte og faktisk målte verdier.
+- Frivillig, tids-/plassavgrenset, avbrytbar måling av lese-/skriveytelse,
+  småfilkostnad og transaksjonskostnad. Ingen skriveprøve i Source.
+  Syntetisk skrivemåling kun i eksplisitt godkjent scratch; lesetest i
+  Source krever eksplisitt valg og skal ikke gjennomlese hele uttrekket.
+  Rydd kun egne testfiler. Ingen endring av originaler eller resultater.
+- Merk metode, tidspunkt, volum-/maskinidentitet, prøvestørrelse og
+  usikkerhet, inkludert varm OS-cache kontra kald lesing. Ugyldiggjør
+  målingen ved endret relevant maskin-/volumoppsett eller utgått gyldighet.
+  Bruk konservativt reserveanslag ved ukjent, feil eller avbrutt måling.
+  Målegrunnlag holdes separat fra a59s inventargyldighet og fri diskplass.
+
+### 2. Adaptive anslag og erfaringsgrunnlag (YT-03/04)
+
+- Estimer separat XML-lesing/parsing, dokumentantall/-bytes, kandidat- og
+  formatmiks, ekstraktoroppstart, hashing/kopiering, SQLite/FTS-bygg og
+  varig transaksjonsskriving. Flaskehals kan ligge i Source, Work, temp
+  eller CPU. Samordne belastning på samme volum. Ikke estimer fra nominell
+  diskhastighet alene; PDF med tekstlag og skannet PDF er ulike tilfeller.
+- Behold intervaller og forklar grunnlag. Historikk fra sammenlignbare
+  maskiner/volumer, deljobber, policy-/ekstraktorversjoner, formatmiks og
+  arbeidsmengde kan kalibrere anslag. Små eller utdaterte datasett gir bred
+  usikkerhet. Under kjøring oppdateres resttid fra faktisk gjennomstrømning
+  og fullførte oppgaver, uten å endre godkjent kjøreplan.
+- Bevar godkjent forhåndsanslag per jobb/A-ID/revisjon. Sammenlign faktisk
+  aktiv tid og veggklokketid, dokument-/I/O-mengde, varig indeksstørrelse,
+  netto ekstra Work og toppbehov i Work/temp der målt. Skill nybygg,
+  gjenbruk, avbrudd/fortsettelse, feil og utelatelser. Ukjent er ikke null.
+  Lokal målehistorikk inneholder ikke dokumenttekst eller unødige
+  person-/arkivdata, sendes ikke ut automatisk. Repo-fixtures er syntetiske.
+
+### 3. Lokal ytelsesprofil i Setup (YT-05, GUI-044/045)
+
+| Profil | Planlagt policy |
+| --- | --- |
+| Automatisk (standard) | Velg konservativt etter kjente ressurser, målt ytelse og ledig kapasitet; vis effektivt valg. |
+| Treg disk / ekstern USB / nettverk | Begrens samtidig I/O og unødig omlesing, vurder lokal scratch. |
+| Lokal SSD / NVMe | Tilpass I/O og cache etter måling, ikke bare diskklasse. |
+| Høy ytelse – RAM | Eksplisitt opt-in til avgrenset rask mellomlagring når ledig RAM tillater det. |
+| Egendefinert | Validerte minne-, cache-, arbeider-, temp-, diskreserve- og målingsvalg. |
+
+Egne valg: bruk valgt lokal SSD til mellomlagring, juster resttid fra
+målt hastighet, frivillig ytelsesmåling. Vis effektiv profil, grunnlag,
+usikkerhet og begrensninger i kjøreplanlegger/startdialog i begge modi.
+Lagre lokalt i Setup; ikke endre .n5jobs, gjenbrukbare kjøreprofiler,
+A270/A280-opt-in eller faglige regler ved profilbytte. Kjøreprofil beskriver
+*hva* som skal kjøres; ytelsesprofil *hvordan* ressursene disponeres.
+Eksisterende GUI-035-policy for tidlig inventar holdes separat.
+
+### 4. SSD/RAM og varig kontrollpunkt (YT-06/07)
+
+- Valgfri lokal SSD/NVMe til scratch/temp utenfor Source og bevart Work.
+  Kontroller tilgang, sikkerhet, kapasitet, diskreserve og rydding.
+  Beregn kostnad ved kopiering og publisering tilbake til Work; ikke
+  flytt originaler eller eksisterende Work automatisk. Ingen dokumenttekst
+  til uautorisert mellomlager. Ved manglende plass: sikker reserve eller
+  tydelig sperre, aldri omgå lagringskontroll.
+- Start med avgrensede XML-buffere, SQLite-cache og eventuell mmap.
+  Mål gevinst og samlet prosessminne. RAM-staging/RAM-disk er en egen
+  valgfri pilot, ikke varig indeksplassering. Bruk faktisk ledig minne,
+  ikke totalminne alene; behold reserve til OS, GUI og andre prosesser.
+  Avgrens samlet cache og samtidighet mot budsjett, unngå swapping/OOM.
+  Ved minnepress: kontrollert diskbasert reserve og synlig status.
+- Behold varig SQLite-indeks og rapportbundet kontrollpunkt i riktig Work.
+  Fullførte transaksjoner må være varige før ferdigmarkering. Ikke
+  senk eksisterende `synchronous=FULL`-garanti bare for hastighet.
+  Eventuell stagingpilot må definere identitets-/hashverifisering,
+  kontrollpunkt og atomisk publisering på målvolumet; rename mellom
+  volumer er ikke en atomisk flytting. Behold tidligere gyldig revisjon.
+  Ved avbrudd, diskfull, strømbrudd eller tap av RAM kan bare ubekreftet
+  mellomarbeid gå tapt. Rydd egne scratchdata sikkert og fortsett fra
+  siste gyldige kontrollpunkt. Varig indeks, rapporter, historikk og
+  Source/Work-binding må ikke avhenge av at RAM-data finnes.
+- Rene ytelsesvalg skal ikke unødig endre indeksidentitet. Endringer i
+  ekstraksjon, dekning, faglig policy eller resultatintegritet følger
+  eksisterende versjonert binding. Behold sikkerhets-/ressursgrenser;
+  endret minne- eller arbeidergrense krever validert samlet budsjett.
+
+### 5. Felles DWM-modell og akseptanse (YT-08)
+
+Prioriter A270/A280, deretter Siegfried (A140), XML-/XPath-jobber og andre
+operasjoner. Mål flaskehals før parallellisering. Avgrens arbeidere og
+samtidig I/O mot samlet RAM, CPU og volum. Behold runner, avhengigheter,
+stopp/fortsett, resultat/proveniens og historikk. Ingen nye faglige regler.
+
+Akseptanse med samme syntetiske grunnlag på lokal SSD/NVMe, treg ekstern
+lagring og nettverk; samme/ulike Source-/Work-/tempvolumer, varm/kald
+cache, ulike XML-/dokumentmengder og formatmiks; ukjent/utdatert måling,
+omstart, lavt RAM, diskfull, avbrutt benchmark, workerstopp og stagingfeil.
+Sammenlign korrekthet, dekning, målt tid/plass og sikker gjenoppretting
+med referansekjøring. Test begge modi og at bruker kan kjøre uten
+frivillig benchmark. Ingen universell hastighetsgaranti. Godkjenn måling
+og adaptive anslag før SSD-/RAM-pilot; alle YT-01–08 er åpne.

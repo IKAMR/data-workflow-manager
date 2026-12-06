@@ -74,6 +74,17 @@ bare kosmetikk: eskaler dem til den relevante faglige planen eller
 | GUI-036 | H | Felles startdialog i Enkel og Avansert, for én eller flere jobber: vis eksakt utvalg, deljobber, A270/A280-valg per jobb, hva ressursundersøkelsen gjør, om den startes/gjenbrukes/utelates, siste tidspunkt, anslag for tid/ekstra Work/temp og plass per volum, usikkerhet og sperrer. Tilby «Undersøk ressursbehov», «Kjør med indeksering», «Kjør uten indeksering» og «Avbryt». Indeksvalg må være eksplisitte; med betyr kun valgte indekser, uten betyr ingen A270/A280 i den godkjente nye kjøreplanen. Vis konsekvens for lagret plan før bekreftelse; behold gjenbrukbar profil, øvrige jobber, historikk og eksisterende kontrollpunkt. Ingen ny kjøring fra dialogåpning alene. | Implementert a59, praktisk akseptanse åpen: felles startdialog, lagrede per-jobb-valg, eksplisitt med/kun valgt A270/uten, bekreft lagret planendring før ordinær preflight, ingen endring av påbegynt jobb. |
 | GUI-037 | H | Responsiv ressursundersøkelse før start av én/flere jobber: åpne felles startdialog før I/O, undersøk metadata for hele valgt omfang først, deretter dokumentmapper. Vis fase, jobb, medgått tid, filer og byte fortløpende; vis ubestemt fremdrift når totalen ikke er kjent. Brukeren kan fortsette undersøkelsen, avbryte dokumentfasen og kjøre med eksplisitt valgt A270, avbryte hele den valgfrie undersøkelsen og kjøre uten A270/A280, eller avbryte hele oppstarten. Behold komplette, fortsatt gyldige metadataanslag; ikke presenter delvis dokumentinventar som ferdig. Ved avbrudd: stopp arbeideren sikkert, ikke vent på full skanning, behold ordinær preflight og krev uttrykkelig startvalg; utelatte indekser kan kjøres separat senere. | Implementert a59, praktisk akseptanse åpen: metadata for alle først, dokumentfase i QThread, fil-/byte-/tidsvisning, fasevise komplette anslag og sikkert avbrudd før vanlig start. Blokkert I/O kan forsinke avbrudd. |
 
+| GUI-038 | M | Avansert – Oversikt over aktiv jobb: kompakter hovedkontroller, A270/A280, kjøreprofil og ressursbehov. Vis kontrollvalg og ressursstatus side om side når panelet har tilstrekkelig faktisk bredde; legg dem under hverandre ved smal visning. Grupper korte handlingsknapper fremfor separate fullbredderader. Lagringsroller kan vises kompakt, men hele Source/Work/AIP-stier, status, varsler og anslag må fortsatt være lesbare via eksisterende detaljer. Behold alle fire hovedinnganger, start/fortsett, indeksundersøkelse og etterarbeid, også ved liten tilgjengelig høyde. Planlagt indeks, sist undersøkt ressursanslag og faktisk indeksstatus er fortsatt ulike fakta. | Åpen, a61, 2026-12-06: den nye oversikten er synlig og brukbar, men høyden med lagringsroller, kontrollvalg og ressursanslag krever rulling eller større øvre panel. Gjenbruk a60s kompakte layoutprinsipper og a61s kontroller. Se GUI-002/012/031/032. |
+| GUI-039 | M | Avansert – Jobber: plasser Merk viste, Fjern merking, antall merkede (inkludert skjulte), Kolonner og Kjøreplan for merkede på én kompakt handlingsrad når bredden tillater det; bruk to rader på smalere paneler. Behold synlig antall og forklaring av omfang. Merk viste gjelder bare viste rader; tidligere merkede skjulte jobber skal fortsatt telles etter a61-kontrakten. Aktiv jobb og merket utvalg holdes adskilt. Ikke endre planleggerens omfang, valgkontrakt eller Start/Fortsett. | Åpen, a61, 2026-12-06: merkingsknappene og kjøreplan for merkede bruker to rader også når bedre horisontal plassutnyttelse kan være mulig. Test langt navn, flere merkede jobber, filter, kolonnemeny og smalt/bredt jobbpanel. |
+| GUI-040 | M | Avansert – én skjerm: forbedre og retest plassdeling mellom Jobber, Arbeidsflyt, Oversikt, Aktivitet og Systemlogg. Bruk eksisterende dragbare dock-/splittere og arbeidsflatevalg. Brukeren må kunne prioritere øvre oversikt eller nedre Kjøreløp/Kjørelogg, enkelt gjenopprette en balansert visning og åpne/feste eksisterende aktivitetsvisninger i eget vindu. Vurder kompakt/fokusert visning av sekundære paneler der eksisterende mekanisme ikke er tilstrekkelig. Bevar aktiv jobb, valgt historikk, merking, filter og live fremdrift ved omdisponering. Husk eksplisitte panelstørrelser og arbeidsflate lokalt; automatisk tilpasning må ikke overstyre manuell plassdeling. Scroll-reserve og tilgang til nødvendige stopp-/status-/loggfunksjoner beholdes. | Åpen, a61, 2026-12-06: større øvre høyre felt gir mindre synlig Aktivitet/Systemlogg på én skjerm. Dette er en naturlig plassavveining, ikke dokumentert feil i splitter eller lagring. Retest GUI-003/004/012/017/022 på én skjerm før ny geometriendring. |
+| GUI-041 | L | Startbekreftelser for én/flere jobber: norske Ja/Nei- og Avbryt-knapper i stedet for Yes/No, også på system med annet grensesnittspråk. Behold eksakt jobbomfang, rekkefølge, standardvalg, tastaturstøtte og eksisterende bekreftelses-/avbruddssemantikk. Avbryt eller lukk skal aldri starte kjøring. Gjelder begge modi; se GUI-009/033/036. | Åpen, a62, 2026-12-06: første bekreftelse før flerjobbstart viste Yes/No. |
+| GUI-042 | M | Kjøreplan og ressursbehov: vis A-ID og lesbart norsk deljobbnavn fra eksisterende operasjonsregister, i faktisk planlagt rekkefølge. Bruk samme navn i startdialog, planlegger og Arbeidsflyt; intern operasjons-ID tilgjengelig som teknisk detalj/verktøytips. Behold lagrede ID-er, avhengigheter og forskjellen mellom plan og gjennomført kjøring. Se GUI-018/020/036. | Åpen, a62, 2026-12-06: detaljpanelet i startdialogen viste interne operasjonsnavn. |
+| GUI-043 | M | Kjøreplan og ressursbehov: lesbare, manuelt justerbare kolonner for uttrekk, XML, dokumentantall/-størrelse og A270/A280 tid/plass; fullstendige intervaller i detaljer og verktøytips ved avkorting. Vurder automatisk førstegangsbredde, separate tid-/plasskolonner og lokal lagring av bredder; ikke overstyr manuelle valg. Behold synlig utvalg, ukjente/avbrutte anslag, sperrer, samlet plass per volum og start-/avbruddsknapper også på mindre skjermer. Samme kontrakt i manuell planlegger og felles startdialog. Se GUI-012/018/031/036. | Åpen, a62, 2026-12-06: tid-/plassintervaller og uttrekksnavn ble avkortet i tabell, men radens detaljer viste mer informasjon. |
+| GUI-044 | M | Setup – Ytelsesprofil: Automatisk (standard), Treg disk / ekstern USB / nettverk, Lokal SSD / NVMe, Høy ytelse med RAM og Egendefinert. Vis effektivt valgt oppsett, kjente Source-/Work-/tempvolumer, målegrunnlag, CPU og tilgjengelig RAM. Valg av godkjent lokal temp/cache, minnebudsjett, arbeidere, diskreserve og målingspolicy; avanserte valg kan foldes ut. Lokal ytelsesprofil er ikke en kjøreprofil. Manglende eller ugyldige målinger gir synlig, sikker reservepolicy. Se YT-01–08. | Åpen, etter a62; ikke implementert. |
+| GUI-045 | H | Kjøreplan og ressursbehov i begge modi: vis adaptivt tids-/plassanslag, valgt ytelsesprofil og målegrunnlag per jobb/volum. Skill medietype, transport, faktisk måling, antakelser og historiske erfaringstall. Vis usikkerhet, tidspunkt, ressursgrenser og ukjente verdier. Frivillig og avbrytbar ytelsesmåling, med mulighet for å kjøre uten. Oppdater gjenstående tid fra målt hastighet; sammenlign godkjent anslag med faktisk aktiv tid, veggklokketid og Work-/temp-plass etter kjøring. Se GUI-031/035–037 og YT-01–08. | Åpen, etter a62: generelle intervaller og delvis kontrollpunktbaserte anslag finnes; maskin- og volumtilpasning gjenstår. |
+| GUI-046 | H | Enkel modus: «Bytt uttrekk», «Legg til nytt uttrekk» og lagringsknapper skal frigjøres etter ferdig, feilet eller avbrutt kjøring når arbeidstråden faktisk er ferdig. Behold låsen mens API, arbeidstråd eller jobbkontroller er opptatt. | Rettet i a63 på kodenivå; praktisk retest åpen. |
+| GUI-047 | H | Kjøredetaljer: skill teknisk deljobbresultat i historikken fra gjeldende, autoritativt lagret kontrollpunkt. Lagringsfeil etter teknisk OK skal ikke tolkes som lagret fullføring eller feil i selve analysen. | a63: separat kontekst i detaljvisning; praktisk retest åpen. |
+
 ## Avsluttede punkter
 
 Ingen hele ToDo-punkter lukkes nå. Praktisk a45-test 2026-12-04 på eksisterende lokale arbeidsjobber er avsluttet ifølge bruker. Delresultater er registrert på GUI-001/002/015; øvrige jobbtilstander og full NAV-paritet er ikke dokumentert verifisert. Ingen ny kontrollkjøring er nødvendig for disse GUI-punktene. Praktisk a47-test avsluttet 2026-12-04 ifølge bruker; delresultater og åpne forbedringer registrert i GUI-017/022/024–026. Metadata og verdier åpnes etter fix1; eksakt krasjårsak og full GUI-paritet er ikke dokumentert verifisert.
@@ -81,7 +92,7 @@ Praktiske a52/a53-delresultater og åpne forbedringspunkter er registrert i GUI-
 
 ## Nye funn
 
-Legg til neste ledige `GUI-038` osv. i tabellen. Bruk for eksempel:
+Legg til neste ledige `GUI-048` osv. i tabellen. Bruk for eksempel:
 
 `GUI-nnn | prioritet | arbeidsflate: faktisk -> ønsket | Åpen, dato, versjon`
 
@@ -297,3 +308,74 @@ undersøkelse, avbrutt dokumentfase, endret Work og ny kjøring. Test små/store
 skjermer og at ordinære Kjør valgt/Kjør alle klare/Fortsett fortsatt har
 samme omfang. Ingen hel GUI-ID lukkes uten praktisk akseptanse; 37 GUI- og
 54 NAV-krav beholdes.
+
+
+## Praktisk a61-oppfølging – Avansert på én skjerm (2026-12-06)
+
+Det nye kontroll-/indekspanelet og jobbmerkingen er synlige i praktisk a61.
+Brukeren har prioritert øvre høyre oversikt; nedre aktivitet og systemlogg
+får da mindre høyde. Det er ikke et krav at alle paneler skal vise hele
+innholdet samtidig på én skjerm. Ingen feil i lagring av splitterforhold
+eller separat vindusgeometri er konstatert av denne observasjonen alene.
+
+GUI-038–040 følges som mindre ergonomiske forbedringer. Ikke bygg ny
+kjøre- eller indekslogikk, endre jobblisteformatet eller bytt ut eksisterende
+arbeidsflate-/dockmekanismer bare for å spare plass. Kjør videre praktisk
+flerjobbregresjon i a61; vurder forbedringene samlet i et senere GUI-increment.
+
+Akseptanse ved senere implementasjon:
+
+- 1920 × 1080 ved 125 % og 1366 × 768 ved 100 % på én skjerm; test normal
+  og maksimert visning, lys/mørk, større skrift og smal/bred dock. Bruk Qt
+  logisk tilgjengelig bredde/høyde, ikke en fast antakelse om oppløsning.
+- Aktiv oversikt: kontrollvalg/anslag ved siden av hverandre når de passer,
+  sikker ombryting/rulling ellers. Alle fire hovedinnganger, indeksetterarbeid,
+  ressursundersøkelse, advarsler, stopphandling og lagringsdetaljer nås uten
+  tekstklipping. Ikke reduser skriftstørrelse for å oppnå dette.
+- Jobber: kompakt merkingsrad uten at skjulte merker, aktiv jobb, filter,
+  kolonnepreferanser eller planleggerens eksakte omfang endres.
+- Aktivitet og Systemlogg: dra splittere, prioriter oversikt eller kjøreløp,
+  åpne/fest eget vindu og gjenopprett arbeidsflate. Kontroller omstart og
+  modusbytte samt synlighet under aktiv kjøring og avbrudd. Ingen ny
+  kjøring kreves bare for å undersøke inaktivt layoutoppsett.
+- Registrer faktisk native Windows/Qt-verifisering, også ved utilgjengelig
+  plass. Ikke lukk GUI-003/004/012/017/022 eller GUI-038–040 ved kode alene.
+
+Gjeldende akseptanseomfang: GUI-001–040 og NAV-01–54 (40 GUI- og 54 NAV-krav).
+Historiske gjennomgangsmatriser og tidligere milepælsantall beholdes.
+
+
+## Etter a62 – startdialog og lesbar ressursplan
+
+Praktisk observasjon 2026-12-06: automatisk ressursundersøkelse ved
+flerjobbstart i Enkel modus fullførte både metadata- og dokumentfasen uten
+sperrer etter a62. A270/A280 var valgt i alle aktuelle planer. Dette er
+verifisering av tidlig inventar på det aktuelle volumet, ikke av faktisk
+indeksbygging, alle Setup-valg eller full flerjobbkjøring.
+
+Åpne GUI-041–043 supplerer GUI-009/012/018/020/031/033/036: norske
+bekreftelsesknapper, registrerte norske deljobbnavn med A-ID, og lesbare
+ressurskolonner med tilgang til fulle verdier. Retest både manuell
+planlegger og startdialog i begge modi, ved smale og brede vinduer, med
+flere jobber, lange intervaller og ukjente eller sperrede anslag. Endre
+ikke bekreftelsessemantikk, kjøreomfang, profil, rekkefølge eller sikkerhet.
+
+Under GUI-031 beholdes også åpen praktisk kontroll av anslag mot målt
+ressursbruk per A270/A280. Se indeksarkitekturen. Ikke registrer faktiske
+depotdata, lokale stier eller konkrete måleresultater i repoet.
+
+Gjeldende akseptanseomfang: GUI-001–043 og NAV-01–54 (43 GUI- og 54 NAV-krav).
+Ingen punkter lukkes på grunnlag av vellykket forhåndsinventar alene.
+Tidligere milepæler og matriser beholdes.
+
+
+## Etter a62 – adaptiv ressurs- og ytelsesstyring
+
+GUI-044/045 supplerer GUI-031/035–037. Vis hvilken lokal ytelsesprofil og
+hvilke målinger som faktisk brukes, uten å endre kjøreprofil eller deljobbvalg.
+Brukeren skal kunne avbryte frivillig måling og fortsette ordinær kjøring.
+Ukjent ytelse er ikke null eller sikker hastighet. Test ulike Source-,
+Work- og tempvolumer, begrenset RAM, endret maskin/lagringsoppsett,
+oppdatering av resttid og begge modi. Se samlet backlog YT-01–08 og
+indeksarkitekturen. Gjeldende omfang: GUI-001–045 og NAV-01–54.
+Ingen nye krav lukkes; de blokkerer ikke pågående praktisk a62-test.
