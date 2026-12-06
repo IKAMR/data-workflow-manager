@@ -477,3 +477,5 @@ def install(window):
     install_consolidation(window)
     from .run_planning_v027_a58 import install as install_run_planning
     install_run_planning(window)
+    from .compact_basic_v027_a60 import install as install_compact_basic
+    install_compact_basic(window)

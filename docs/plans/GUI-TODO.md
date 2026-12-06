@@ -242,3 +242,28 @@ endret Work og avbrutt inventering. Ingen tidligere GUI-ID lukkes automatisk.
 GUI-035, GUI-036 og GUI-037 er implementert i a59, men praktisk akseptanse er fortsatt åpen; a56-matrisen for GUI-001–034 er en
 historisk gjennomgang og endres ikke. Neste samlede akseptanse omfatter
 GUI-001–037 og NAV-01–54.
+
+
+## a60 – kompaktering av Enkel modus (GUI-002/012/017/025)
+
+Praktisk a59 viste at steg 3 ble høyt etter at indeksvalg og ressursstatus
+ble lagt over de fire hovedkontrollene. a60 omgrupperer eksisterende
+Qt-kontroller, uten endring av kjøring eller lagrede planer. Mindre topp-/
+nav-luft, bredere tilgjengelig innhold, to samlede kontrollpaneler, kortere
+jobbvelger og ingen ekstra fullbreddeknapp for hver nye handling. Åpne og
+Lagre som ligger under Flere valg > Jobbliste; Nullstill og selektiv
+deljobbkjøring ligger under Flere valg. Menyhandlingene speiler originalenes
+tilgjengelighet og utløser samme callback. Eksisterende lagringsstatus,
+kjørebeskyttelse, etterkontroll, fremdrift og advarselstekster beholdes.
+De fire resultatinngangene i Kjøring og Oversikt går fra én rad til to eller
+én kolonne etter faktisk plassbehov. Paneler går under hverandre ved trang
+bredde. Ingen ny timer eller direkte vindusresize; eksisterende auto-fit,
+manuell geometri og scroll-reserve beholdes.
+
+Praktisk akseptanse gjenstår: 1920 × 1080 ved 125 % og 1366 × 768 ved 100 %,
+normal og maksimert, blandet DPI, lys/mørk og større skrifter. Kontroller
+ledig plass uten unødvendig rulling for nye/klare jobber, synlige advarsler
+og pågående/avbrutte/ferdige jobber, alle fire resultatruter, menypunktenes
+tilgjengelighet, lagring, modusbytte, og automatisk/manuell størrelse. Ikke
+fjern scroll-reserven for små vinduer eller lange meldinger. Ingen hel
+GUI-ID lukkes før praktisk verifisering; fortsatt 37 GUI- og 54 NAV-punkter.

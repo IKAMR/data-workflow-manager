@@ -7,6 +7,13 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.2.7-a60
+
+- Kompakt Enkel modus: redusert felles topp-/navigasjonsluft, bedre bruk av tilgjengelig bredde, tettere jobbvelger og mindre gjentatt lagringsinformasjon. Originale steg, statusmeldinger og jobblisteidentitet beholdes.
+- Steg 3 samler DWM, Siegfried, Arkade og A270/A280 i venstre panel; automatisk vindusåpning, ressursanslag, kjøreplan og indeksstatus i høyre panel. Smalere vinduer bruker vertikal panelplassering.
+- Start/Fortsett og flerjobbhandlinger bruker kompakte rader, og Analyse, Resultatvisninger, Kvalitetssikring og Kjøredetaljer deler et breddeavhengig rutenett i Kjøring og Oversikt. Åpne/Lagre som, Nullstill og selektiv deljobbkjøring flyttes til Flere valg, med originalknappenes handlings- og tilgjengelighetsregler.
+- Ingen endring av kjøreplan, ressursundersøkelse, preflight, indeksvalg, jobbsikkerhet, Source/Work eller Avansert modus. Eksisterende automatisk vindustilpasning og scroll-reserve beholdes. Praktisk Windows/DPI-akseptanse gjenstår (GUI-002/012/017).
+
 ## v0.2.7-a59
 
 - Setup > Indeksering: tre valg for tidlig ressursundersøkelse, med betinget automatikk som standard. Komplett manuelt grunnlag kan gjenbrukes i samme økt med identisk jobbliste, kjøreplan, policy og kjøregenerasjon. Verifiserer fil-/mappesignaturer og aktuell diskplass uten ny dokumentinventering; endret eller usikkert grunnlag undersøkes på nytt. Ingen endring av indeksrevisjon eller obligatorisk preflight.

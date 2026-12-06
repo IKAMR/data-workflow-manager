@@ -368,3 +368,17 @@ Neste praktiske port: gjennomfør punktene GUI-035–037 i begge modi, verifiser
 manuell gjenbruk og avbrudd ved tregt disk-I/O, dokumenter faktisk tids- og
 plassmåling. Behold alle tidligere GUI-/NAV-akseptansekrav. Ingen RC før
 ordinær fulltest og praktisk regresjon på representative uttrekk.
+
+
+### a60 – plassutnyttelse og responsiv Enkel-visning
+
+Rent GUI-increment før praktisk flerjobbregresjon. Pushet a59-baseline
+`e419392d54d0ea4fce50dec4dcd9f91e795e1733`: 5693 tester, 5638 bestått,
+55 hoppet over, 0 feil. Steg 3 omgrupperer eksisterende kontroller og
+indeksvalg, ressursinformasjon, vindusvalg, kjørehandlinger og fire faste
+resultatinnganger. Sekundære handlinger finnes i Flere valg, uten ny
+kjørevei. Ingen endring av a59s startdialog, planvalg eller sikkerhetskontroll.
+Praktisk port: små og store skjermer ved angitte skaleringer, synlig
+kjøre-/lagringsstatus, alle knapper og låseregler, modusbytte, manuell
+geometri og deretter ordinær nykjøring av representative uttrekk. Se
+GUI-002/012/017/025; 37 GUI- og 54 NAV-krav beholdes, ingen lukket ved kode alene.
