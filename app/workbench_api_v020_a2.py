@@ -10,6 +10,15 @@ from settings import save_config
 
 
 class DwmWorkbenchAPI(_PreviousWorkbenchAPI):
+    def _emit(self, kind, job=None, *, message="", progress=None):
+        # Session generation for early manual inventory. Selection and an
+        # unchanged save are not edits. Actual run attempts and mutations
+        # invalidate even if the eventual status/cursor equals the old one.
+        from app.resource_survey_v027_a59 import invalidating_event
+        if invalidating_event(kind):
+            self._a59_generation = getattr(self, '_a59_generation', 0) + 1
+        return super()._emit(kind, job, message=message, progress=progress)
+
     def set_workflow(self, job_id: str, operation_ids: Iterable[str]):
         """Validate sequence before changing cursor, Work or job-list state."""
         from app.workflow_dependencies_v022_a7 import validate_dependencies
@@ -165,7 +174,13 @@ class DwmWorkbenchAPI(_PreviousWorkbenchAPI):
         from app.run_profiles_v022_a9 import staged_profile_settings_valid
 
         from app.index_policy_v027_a54 import KEY, DEFAULT, from_settings
+        from app.resource_survey_v027_a59 import AUTO_KEY, auto_policy
         index_policy = {}
+        if AUTO_KEY in changes:
+            try:
+                index_policy[AUTO_KEY] = auto_policy({AUTO_KEY:changes[AUTO_KEY]})
+            except ValueError as exc:
+                raise DwmApiError(str(exc)) from exc
         if KEY in changes:
             try:
                 index_policy[KEY] = (from_settings({KEY:changes[KEY]}) or DEFAULT).as_dict()
@@ -185,7 +200,7 @@ class DwmWorkbenchAPI(_PreviousWorkbenchAPI):
         except ValueError as exc:
             raise DwmApiError(str(exc)) from exc
         ordinary = {key: value for key, value in changes.items()
-                    if key not in UI_SETUP_KEYS and key not in profile_keys and key != KEY}
+                    if key not in UI_SETUP_KEYS and key not in profile_keys and key not in (KEY, AUTO_KEY)}
         if ordinary:
             super().save_setup(ordinary)
         update = {**validated_ui, **profiles, **index_policy}

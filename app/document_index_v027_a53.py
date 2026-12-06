@@ -96,7 +96,7 @@ def _source(ctx):
     return root
 
 
-def scan_inventory(root, *, limits=None, cancelled=None, progress=None):
+def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=None, measure=None):
     """Read physical file names and signatures only, under one explicit folder.
 
     The inventory is never a PRONOM or Noark count. Blocked links/directories
@@ -109,12 +109,16 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None):
         raise IndexError('Utrygg dokumentmappe')
     entries = []
     stack = [(folder, 0)]
-    visited = 0
+    visited = files = file_bytes = 0
+    last_measure = monotonic()
     while stack:
         _check(cancelled)
         base, depth = stack.pop()
         if linked(base) or not base.resolve(strict=True).is_relative_to(root):
             raise IndexError('Dokumentmappe ble endret under inventering')
+        before = access._signature(base) if observe else None
+        if observe:
+            observe(base.relative_to(root).as_posix(), before)
         with os.scandir(base) as children:
             for child in children:
                 _check(cancelled)
@@ -125,17 +129,31 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None):
                 rel = path.relative_to(root).as_posix()
                 if linked(path) or len(rel) > 4096 or not access._component(child.name):
                     entries.append(Entry(rel, (), 'Lenke/junction eller utrygg sti; ikke fulgt'))
+                    if observe: observe(rel, None)
                 elif child.is_dir(follow_symlinks=False):
                     if depth >= (limits.depth if limits else MAX_DEPTH):
                         entries.append(Entry(rel, (), 'Mappedybde overskrider pilotgrense; ikke fulgt'))
+                        if observe: observe(rel, None)
                     else:
                         stack.append((path, depth+1))
                 elif child.is_file(follow_symlinks=False):
-                    entries.append(Entry(rel, access._signature(path)))
+                    sig = access._signature(path)
+                    entries.append(Entry(rel, sig))
+                    files += 1
+                    file_bytes += sig[0]
+                    if observe: observe(rel, sig)
                 else:
                     entries.append(Entry(rel, (), 'Ikke ordinær fil; ikke lest'))
+                    if observe: observe(rel, None)
                 if progress and visited % 500 == 0:
                     progress(f'Kartlegger dokumentinventar: {visited:,} oppføringer')
+                if measure and monotonic() - last_measure >= .20:
+                    measure(files, file_bytes, visited)
+                    last_measure = monotonic()
+        if observe and (linked(base) or access._signature(base) != before):
+            raise IndexError('Dokumentmappe ble endret under inventering')
+    if measure: measure(files, file_bytes, visited)
+    _check(cancelled)
     entries.sort(key=lambda e: (e.relative.casefold(), e.relative))
     seen = set(); h = sha256()
     for entry in entries:

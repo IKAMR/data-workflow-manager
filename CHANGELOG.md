@@ -7,6 +7,13 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.2.7-a59
+
+- Setup > Indeksering: tre valg for tidlig ressursundersøkelse, med betinget automatikk som standard. Komplett manuelt grunnlag kan gjenbrukes i samme økt med identisk jobbliste, kjøreplan, policy og kjøregenerasjon. Verifiserer fil-/mappesignaturer og aktuell diskplass uten ny dokumentinventering; endret eller usikkert grunnlag undersøkes på nytt. Ingen endring av indeksrevisjon eller obligatorisk preflight.
+- Samlet startdialog åpnes før inventar-I/O i Enkel og Avansert, for enkelt- og flerjobbkjøring. Metadatafase for hele omfanget før dokumentfase, bakgrunnsarbeider, løpende fil-/byte-/tidsstatus og ubestemt fremdrift når totalen er ukjent.
+- Eksplisitt start med valgte indekser, bare valgte A270 eller ingen indekser. Sikkert kooperativt avbrudd av valgfri undersøkelse, bevaring av ferdige faseanslag, ingen konkurrerende arbeider eller skjult endring av profilmal eller påbegynt jobb. Vis planendring før godkjenning; utelatte indekser kan kjøres som etterarbeid.
+- GUI-035–037 implementert på kode-/regresjonsnivå; praktisk Windows/Qt-akseptanse, stor skanning, gjenbruksytelse og faktisk tid/plass gjenstår. Eksisterende plan- og indeksstatus skilles fortsatt.
+
 ## v0.2.7-a58
 
 - Felles kjøreplanlegger i Enkel og Avansert: A270/A280 som uavhengige valg, ressurssammendrag per jobb, deljobb- og profilendring for eksplisitt merkede, ikke-kjørte jobber. Gjenbrukbar egendefinert profil kan lagres fra en valgt plan; innebygde profiler beholdes.

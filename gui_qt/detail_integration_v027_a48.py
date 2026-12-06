@@ -43,6 +43,18 @@ def install_setup():
             form.addRow(plain('Lokalt valg per vindu kan overstyre standard. Innstillingene er lokale for denne Windows-brukeren.',self))
             from app.index_policy_v027_a54 import BOUNDS, DEFAULT, from_settings, MIB
             _,resources = self._tab('Indeksering')
+            from app.resource_survey_v027_a59 import auto_policy, POLICY_CHOICES
+            self._a59_auto = QComboBox(self)
+            for key, label in POLICY_CHOICES:
+                self._a59_auto.addItem(label, key)
+            try:
+                policy_choice = auto_policy(api.settings)
+            except ValueError:
+                policy_choice = POLICY_CHOICES[0][0]
+                resources.addRow(plain('Ugyldig lagret verdi for tidlig ressursundersøkelse. Velg og lagre ny verdi.',self))
+            self._a59_auto.setCurrentIndex(self._a59_auto.findData(policy_choice))
+            resources.addRow('Tidlig ressursundersøkelse:', self._a59_auto)
+            resources.addRow(plain('Gjelder bare tidlig planlegging. Ordinær preflight og sikkerhetskontroll ved faktisk indeksstart beholdes.',self))
             resources.addRow(plain('Grenser for A280 og dokumentetterarbeid. Endret policy gir ny indeksrevisjon; gamle indekser slettes ikke. Ingen OCR.',self))
             policy=from_settings(api.settings) or DEFAULT
             self._a54_limits={}
@@ -60,6 +72,8 @@ def install_setup():
             from app.index_policy_v027_a54 import KEY, Limits
             result=super()._updates()
             result[KEY]=Limits(**{k:w.value()*scale for k,(w,scale) in self._a54_limits.items()}).as_dict()
+            from app.resource_survey_v027_a59 import AUTO_KEY
+            result[AUTO_KEY]=self._a59_auto.currentData()
             return result
         def _save(self):
             paths={key:field.text().strip() for key,field in self._a48_editors.items()}
@@ -179,17 +193,21 @@ def extend_main(base):
         def _start_worker(self, jobs, *, request_id=None):
             # Both existing ordinary single/batch routes enter here. Selective
             # afterwork retains its separate, report-bound preflight.
-            if getattr(self, '_a58_installed', False):
-                jobs = list(jobs)
-                from .run_planning_v027_a58 import before_start
-                if jobs and not before_start(self, jobs):
-                    return None
+            if getattr(self, '_a59_start_pending', False):
+                return None
+            self._a59_start_pending = True
             try:
+                if getattr(self, '_a58_installed', False):
+                    jobs = list(jobs)
+                    from .run_planning_v027_a58 import before_start
+                    if jobs and not before_start(self, jobs):
+                        return None
                 if request_id is None:
                     return super()._start_worker(jobs)
                 return super()._start_worker(jobs, request_id=request_id)
             finally:
                 self._a58_approved = None
+                self._a59_start_pending = False
 
         def _review_preflight(self, job_ids, *, operation_id=None):
             result=(super()._review_preflight(job_ids) if operation_id is None

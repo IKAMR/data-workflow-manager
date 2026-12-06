@@ -91,8 +91,8 @@ class IntegratedHomeA2Tests(unittest.TestCase):
                 if not self.idle:
                     raise FakeError('Kjøring pågår')
 
-            def _emit(self, name, message=''):
-                self.events.append((name, message))
+            def _emit(self, kind, job=None, *, message='', progress=None):
+                self.events.append((kind, job, message, progress))
 
             def save_setup(self, changes):
                 history.append(dict(changes))
@@ -122,6 +122,11 @@ class IntegratedHomeA2Tests(unittest.TestCase):
         self.assertEqual(config['ui_area_visibility'], 0)
         self.assertEqual(api.settings['ui_work_profile'], 'depot')
         self.assertEqual(history, [])  # UI-only must not call old strict validator
+        self.assertEqual(len(api.events), 1)
+        self.assertEqual(api.events[0][0:2], ('setup.changed', None))
+        self.assertTrue(api.events[0][2])
+        self.assertIsNone(api.events[0][3])
+        self.assertEqual(api._a59_generation, 1)
         api.save_setup({'ui_startup_mode': 'advanced', 'ui_visible_sections': ['control'],
                         'operation_visibility': 2})
         self.assertEqual(history, [{'operation_visibility': 2}])

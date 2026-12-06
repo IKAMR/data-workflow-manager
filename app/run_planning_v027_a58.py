@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, replace
+from datetime import datetime
 from pathlib import Path
 from typing import Iterable
 import re
@@ -201,36 +202,45 @@ class Inventory:
     volume_error: str = ''
     work: Volume | None = None
     temp: Volume | None = None
+    metadata_checked: str = ''
+    document_checked: str = ''
 
 
-def inspect(target, *, limits=None, cancelled=None, progress=None):
-    """Physical inventory only, even for a job with no job.json or A250 yet."""
+def _source(target):
     from app import portable_insight_v027_a52 as access
-    from app import insight_preparation_v027_a52 as prep
-    from app import document_index_v027_a53 as docs
-    from app import index_preflight_v027_a54 as estimate
-    policy = limits or DEFAULT
-    if target.profile != 'noark5':
-        return Inventory(target, metadata_error='Ikke Noark 5', document_error='Ikke Noark 5')
-    if not target.source or not target.work:
-        return Inventory(target, metadata_error='Source/Work mangler', document_error='Source/Work mangler')
-    access._check(cancelled)
+    if target.profile != 'noark5' or not target.source or not target.work:
+        raise ValueError('Registrert Noark 5 Source/Work mangler')
+    root = access._root(Path(target.source))
+    work = Path(target.work).resolve(strict=False)
+    if work.is_relative_to(root) or root.is_relative_to(work):
+        raise ValueError('Source og Work overlapper')
+    return root, work
+
+
+def refresh_volumes(result):
+    """Re-read free space; a prior inventory never attests available capacity."""
     try:
-        root = access._root(Path(target.source))
-        work = Path(target.work).resolve(strict=False)
-        if work.is_relative_to(root) or root.is_relative_to(work):
-            raise ValueError('Source og Work overlapper')
-    except (OSError, ValueError, RuntimeError) as exc:
-        return Inventory(target, metadata_error=str(exc), document_error=str(exc))
-    result = Inventory(target)
-    try:
+        root, work = _source(result.target)
         temp = Path(tempfile.gettempdir()).resolve(strict=True)
         if temp.is_relative_to(root) or temp.is_relative_to(work):
             raise ValueError('Midlertidig mappe ligger i Source eller Work')
-        result = replace(result, work=volume(target.work), temp=volume(str(temp)))
+        return replace(result, work=volume(result.target.work), temp=volume(str(temp)), volume_error='')
     except (OSError, ValueError, RuntimeError) as exc:
-        result = replace(result, volume_error=str(exc))
+        return replace(result, work=None, temp=None, volume_error=str(exc))
+
+
+def inspect_metadata(target, *, limits=None, cancelled=None, progress=None, observe=None, measure=None):
+    """Only stat registered root XMLs. No report or document traversal."""
+    from app import portable_insight_v027_a52 as access
+    from app import insight_preparation_v027_a52 as prep
+    from app import index_preflight_v027_a54 as estimate
+    result = Inventory(target, document_error='Ikke undersøkt')
+    access._check(cancelled)
     try:
+        root, _ = _source(target)
+        result = refresh_volumes(result)
+        before = access._signature(root) if observe else None
+        if observe: observe('.', before)
         names = {}
         for p in root.iterdir():
             access._check(cancelled)
@@ -238,29 +248,64 @@ def inspect(target, *, limits=None, cancelled=None, progress=None):
                 names.setdefault(p.name.casefold(), []).append(p.name)
         if len(names.get('arkivstruktur.xml', ())) != 1:
             raise ValueError('Mangler entydig arkivstruktur.xml for innsyn')
-        size = 0
+        size = files = 0
         for key, matches in names.items():
+            access._check(cancelled)
             if len(matches) != 1:
                 raise ValueError('Flertydig rot-XML: '+key)
-            size += access._signature(access._file(root, matches[0]))[0]
-        result = replace(result, xml_count=len(names), xml_bytes=size,
-                         metadata=estimate.metadata_estimate(size, 0))
+            sig = access._signature(access._file(root, matches[0]))
+            if observe: observe(matches[0], sig)
+            size += sig[0]; files += 1
+            if measure: measure(files, size, files)
+        if observe and access._signature(root) != before:
+            raise ValueError('Source endret under XML-inventering')
+        access._check(cancelled)
+        return replace(result, xml_count=files, xml_bytes=size,
+                       metadata=estimate.metadata_estimate(size, 0),
+                       metadata_checked=datetime.now().astimezone().isoformat(timespec='seconds'))
     except (OSError, ValueError, RuntimeError) as exc:
         access._check(cancelled)
-        result = replace(result, metadata_error=str(exc))
-    try:
-        entries, _, _ = docs.scan_inventory(root, limits=limits, cancelled=cancelled, progress=progress)
-        counts = Counter('Sperret' if e.blocked else (Path(e.relative).suffix.casefold() or '(uten endelse)') for e in entries)
-        eligible = tuple(e for e in entries if docs._initial(e, limits)[0] == 'pending')
-        result = replace(result, files=sum(not e.blocked for e in entries), file_bytes=sum(e.size for e in entries),
-                         candidates=len(eligible), candidate_bytes=sum(e.size for e in eligible),
-                         excluded=len(entries)-len(eligible), formats=tuple(sorted(counts.items())),
-                         documents=estimate.document_estimate(entries, limits=limits))
-    except (OSError, ValueError, RuntimeError) as exc:
-        access._check(cancelled)
-        result = replace(result, document_error=str(exc))
+        return replace(result, metadata_error=str(exc))
+
+
+def inspect_documents(result, *, limits=None, cancelled=None, progress=None, observe=None, measure=None):
+    """Add a complete document inventory to the already finished XML phase."""
+    from app import portable_insight_v027_a52 as access
+    from app import document_index_v027_a53 as docs
+    from app import index_preflight_v027_a54 as estimate
     access._check(cancelled)
-    return result
+    try:
+        root, _ = _source(result.target)
+        before = access._signature(root) if observe else None
+        if observe: observe('.', before)
+        entries, _, _ = docs.scan_inventory(root, limits=limits, cancelled=cancelled,
+                                            progress=progress, observe=observe, measure=measure)
+        counts = Counter(); files = file_bytes = candidates = candidate_bytes = 0
+        for e in entries:
+            access._check(cancelled)
+            counts['Sperret' if e.blocked else (Path(e.relative).suffix.casefold() or '(uten endelse)')] += 1
+            if not e.blocked: files += 1
+            file_bytes += e.size
+            if docs._initial(e, limits)[0] == 'pending':
+                candidates += 1; candidate_bytes += e.size
+        de = estimate.document_estimate(entries, limits=limits)
+        access._check(cancelled)
+        if observe and access._signature(root) != before:
+            raise ValueError('Source endret under dokumentinventering')
+        return replace(result, files=files, file_bytes=file_bytes, candidates=candidates,
+                       candidate_bytes=candidate_bytes, excluded=len(entries)-candidates,
+                       formats=tuple(sorted(counts.items())), documents=de, document_error='',
+                       document_checked=datetime.now().astimezone().isoformat(timespec='seconds'))
+    except (OSError, ValueError, RuntimeError) as exc:
+        access._check(cancelled)
+        return replace(result, files=0, file_bytes=0, candidates=0, candidate_bytes=0,
+                       excluded=0, formats=(), documents=None, document_error=str(exc), document_checked='')
+
+
+def inspect(target, *, limits=None, cancelled=None, progress=None):
+    """Compatibility: complete read-only inventory, no report required."""
+    result = inspect_metadata(target, limits=limits, cancelled=cancelled, progress=progress)
+    return inspect_documents(result, limits=limits, cancelled=cancelled, progress=progress)
 
 
 def inspect_batch(targets, *, limits=None, cancelled=None, progress=None):
@@ -341,8 +386,8 @@ def format_inventory(inv):
         f'Rot-XML: {inv.xml_count} filer · {size_text(inv.xml_bytes)}' if not inv.metadata_error else 'XML: '+inv.metadata_error,
         f'Dokumenter: {inv.files:,} filer · {size_text(inv.file_bytes)}; {inv.candidates:,} kandidater · {size_text(inv.candidate_bytes)}, {inv.excluded:,} utelatelser' if not inv.document_error else 'Dokumentinventar: '+inv.document_error,
         'Filendelser: '+(', '.join(f'{n}: {c}' for n,c in inv.formats) or 'ingen registrert'),
-        'A270 (tid / ekstra plass): '+estimate_text(inv.metadata),
-        'A280 (tid / ekstra plass, uten A37): '+estimate_text(inv.documents),
+        'A270 (tid / ekstra plass): '+estimate_text(inv.metadata) + (' · '+inv.metadata_checked if inv.metadata_checked else ''),
+        'A280 (tid / ekstra plass, uten A37): '+estimate_text(inv.documents) + (' · '+inv.document_checked if inv.document_checked else ''),
         'Work: '+(size_text(inv.work.free)+' ledig på '+inv.work.label if inv.work else inv.volume_error or 'ukjent'),
         'Temp: '+(size_text(inv.temp.free)+' ledig på '+inv.temp.label if inv.temp else 'ukjent'),
         'Grove planleggingsintervaller, ikke målt kjøretid eller full lagringsprognose. A280 uten A270 belastes også XML-anslaget for A37.'))

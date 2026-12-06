@@ -429,8 +429,7 @@ ikke en permanent indeksstatus eller kontinuerlig diskovervåking.
 ## Oppfølging av ressurspolicy og startdialog (GUI-035/036)
 
 Åpne krav GUI-035 (Setup-policy), GUI-036 (startdialog) og GUI-037
-(responsiv, fasevis undersøkelse og avbrudd), registrert 2026-12-06 etter a58. Dette beskriver ønsket kontrakt, ikke ferdig
-implementasjon.
+(responsiv, fasevis undersøkelse og avbrudd), registrert 2026-12-06 etter a58. Dette beskriver kontrakten; a59-implementasjonen og begrensninger er dokumentert nedenfor.
 
 ### Tidlig ressursundersøkelse: Setup og gyldighet
 
@@ -499,7 +498,7 @@ planleggingspolicyen endres.
 
 ### GUI-037 – Tidlig dialog, fasevis fremdrift og avbrudd
 
-Åpen kontrakt, ikke implementert i a58. Gjelder vanlig start av én/flere
+Kontrakt registrert i a58, implementert i a59 med praktisk akseptanse åpen. Gjelder vanlig start av én/flere
 jobber i Enkel og Avansert modus samt manuell ressursundersøkelse.
 
 - Åpne felles start-/planleggingsdialog før inventar-I/O. Utfør eventuell
@@ -553,3 +552,53 @@ ordinære sikkerhetssperrer. Sjekk at utelatte indekser ikke starter, at
 fullførte anslag ikke blandes med avbrutte delresultater, og at ordinær
 start uten A280 ikke avhenger av ferdig dokumentinventar. Ingen ny
 Noark-regel eller indeksrevisjon innføres av denne planleggingskontrakten.
+
+
+### Implementasjon og grenser i a59
+
+- `app/resource_survey_v027_a59.py` eier policyen (`noark5_early_inventory_policy`),
+  hel jobbliste-/kjøregenerasjon, fasevis inventar og gjenbruk. Verdiene er
+  `conditional` (default ved fravær), `never` og `always`. Ukjent verdi
+  avvises ved kjøring/lagring; Setup lar operatøren rette den. Innstillingen
+  inngår ikke i indeksens policyfingeravtrykk.
+- `inspect_metadata` leser bare registrerte rot-XML-størrelser og
+  lagringskapasitet, `inspect_documents` leser bare navn/stat fra eksplisitt
+  dokumentmappe. Første fase fullføres for alle nye aktuelle jobber før
+  dokumentfasen. Eksisterende a53-inventar får valgfrie observasjons- og
+  målecallbacks; ordinær indeksering beholder den tidligere kontrakten.
+- Manuelt grunnlag oppbevares i den kjørende GUI-økten, ikke som godkjenning
+  i `.n5jobs` eller en ny Work-fil. Eksakt liste/scope, relevante Setup-verdier,
+  kjøreplan, API-generasjon og observerte Work-historikkstier må samsvare.
+  Komplett fase registrerer tidsstempel og signaturer for rot, besøkte
+  mapper (også tomme), ordinære filer og XML. Utrygg eller usikker observasjon
+  kan ikke gjenbrukes. Ved gjenbruk stat-verifiseres kjente signaturer uten
+  ny katalogenumerering, sortering/inventarhash eller dokumenttekstlesing;
+  ny ledig diskplass hentes. Dette kan fortsatt ta tid på stort/tregt volum,
+  men er avbrytbart. Ingen løfter om deteksjon av endring som beholder alle
+  observerte signaturer; faktisk A270/A280 beholder eksakt rapport-/kildebinding.
+  Ingen gjenbruk på tvers av omstart uten nytt grunnlag. Etter avbrutt
+  dokumentfase er bare ferdige, verifiserbare metadata-/dokumentfaser
+  tilgjengelige; ikke-ferdig fase får ukjent anslag og avbrutt-status.
+- `gui_qt/run_planning_v027_a58.py` er fortsatt felles inngang for manuell
+  planlegger og ordinær start. Dialog før inventar, én QThread, måle- og
+  fasesignaler, ukjent total (ubestemt fremdrift) og løpende medgått tid.
+  Et uttrykkelig startvalg under skanning ber om kooperativt stopp;
+  tråden må være ferdig før lagring/bekreftelse og eksisterende runner.
+  Ingen automatisk ny skanning etter stopp. «Kjør kun valgt A270» bevarer
+  bare eksplisitt valgte A270; hvis ingen A270 er valgt, stopp undersøkelsen
+  og velg de ønskede jobbene før start. «Kjør uten indeksering» fjerner
+  begge fra bekreftet ny plan. Endring lagres før ordinær preflight og
+  opplyses uttrykkelig; den reverseres ikke automatisk ved avbrutt ordinær
+  preflight. Historisk/påbegynt plan kan ikke endres her; bruk fortsettelse
+  eller etterarbeid. Kun ordinære nykjøringer får nytt tidlig inventar ved
+  fortsettelse; eksisterende kontrollpunkt bruker ordinær kontrollvei.
+- Ved `never` kjøres ingen automatisk Source-verifisering. Uten manuell
+  undersøkelse i startdialogen er tidlig anslag uttrykkelig ukjent, men
+  eksplisitt startvalg er tilgjengelig; obligatoriske lagrings-/sikkerhets-
+  kontroller for ordinær kjøring og faktisk indeksstart gjelder uansett.
+  Etter en manuell, ufullstendig undersøkelse må bruker enten fullføre
+  nødvendige faser eller utelate de berørte indeksene. Ved kjent sperre
+  kan bare en plan uten den sperrede valgfrie operasjonen godkjennes her.
+- Praktisk akseptanse er ikke lukket: native Qt på Windows, alle Setup-valg
+  etter omstart, faktiske store uttrekk, signatur-/cachekostnad, I/O-avbrudd,
+  plass per volum og ordinær flerjobbrunner. Samme 37 GUI- og 54 NAV-krav.

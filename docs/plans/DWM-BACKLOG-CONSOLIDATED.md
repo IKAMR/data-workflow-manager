@@ -346,3 +346,25 @@ A210–A260 behandles fortsatt som avledet kjede. Ingen nye releasekrav lukkes.
 Se [Dokumentfulltekst og indeksklargjøring](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md)
 og [GUI-ToDo](GUI-TODO.md). GUI-001–037 og NAV-01–54 inngår i videre
 praktisk akseptanse; eldre 34-punkts gjennomgang beholdes som historikk.
+
+
+### a59 – fasevis ressursundersøkelse og eksplisitt startvalg
+
+GUI-035–037 er implementert, ikke praktisk lukket. Tre validerte Setup-valg
+styrer bare tidlig inventering. Manuelt grunnlag kan gjenbrukes innen samme
+økt og uendret hel jobbliste; stat-verifisering av kjente filer/mapper kan
+fortsatt kreve I/O, særlig på nettverksvolum. Ny jobbkjøring, endret plan eller
+usikkert grunnlag avviser gjenbruk. Startdialogen åpner før inventar-I/O,
+undersøker metadata for alle nye kjøreplaner før dokumentfasen, viser løpende
+mål og støtter sikkert avbrudd med bare ferdige faseanslag beholdt.
+Start med valgte A270/A280, bare valgte A270, uten begge, eller avbryt.
+Eksplisitt endring lagres bare for valgte, ikke-kjørte jobber; bekreftelsen
+opplyser at planendringen består også hvis senere ordinær preflight avbrytes.
+Påbegynt jobb og kontrollpunkt beholdes. Ingen bypass av ordinær preflight
+eller rapportbundet indeksstart. Ved «ikke automatisk» kan tidlig anslag være
+ukjent, og faktisk indeksstart må fortsatt oppfylle alle sikkerhetskrav.
+
+Neste praktiske port: gjennomfør punktene GUI-035–037 i begge modi, verifiser
+manuell gjenbruk og avbrudd ved tregt disk-I/O, dokumenter faktisk tids- og
+plassmåling. Behold alle tidligere GUI-/NAV-akseptansekrav. Ingen RC før
+ordinær fulltest og praktisk regresjon på representative uttrekk.

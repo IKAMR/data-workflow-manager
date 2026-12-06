@@ -50,7 +50,8 @@ class FakeBase:
     def _require_job(self,jid): return self.jobs[jid]
     def _persist_work_event(self,job,kind,detail):
         self.written.append((job.job_id,kind,detail))
-    def _emit(self,event,job): self.events.append((event,job.job_id))
+    def _emit(self, kind, job=None, *, message='', progress=None):
+        self.events.append((kind, getattr(job, 'job_id', None), message, progress))
     def job_details(self,jid): return self.jobs[jid]
     def set_workflow(self,jid,ids):
         self.set_calls.append(tuple(ids))
@@ -91,6 +92,8 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(job.workflow_ids[job.next_operation_index],'import_arkade5_reports')
         self.assertEqual(len(self.api.written),1)
         self.assertEqual(self.api.written[0][0],'JOB-002')
+        self.assertEqual(self.api.events, [('job.workflow_changed', 'JOB-002', '', None)])
+        self.assertEqual(self.api._a59_generation, 1)
         self.assertEqual(self.api.jobs['JOB-001'].status,Status.OK)
         self.assertEqual(len(self.api.jobs['JOB-001'].workflow_ids),10)
 
@@ -99,6 +102,8 @@ class ApiTests(unittest.TestCase):
         job=self.api.prepare_a7_postprocessing('JOB-002')
         self.assertEqual(job.next_operation_index,0)
         self.assertEqual(job.progress,0.0)
+        self.assertEqual(self.api.events, [('job.workflow_changed', 'JOB-002', '', None)])
+        self.assertEqual(self.api._a59_generation, 1)
 
     def test_failed_partial_job_cannot_be_advanced(self):
         self.api.jobs['JOB-002']=Job('JOB-002',Status.FAILED)
