@@ -169,6 +169,9 @@ def main() -> int:
         if getattr(window, "_analysis_v027_a46_installed", False):
             from gui_qt.detail_integration_v027_a48 import install as install_detail_viewer
             install_detail_viewer(window)
+            if getattr(window, "_a45_navigation_installed", False):
+                from gui_qt.validation_workspace_v030_a1 import install as install_validation
+                install_validation(window)
     if features.popup_filter:
         from gui_qt.combobox_popup_v020_a2 import install_dropdown_positioning
         install_dropdown_positioning(application, window)
