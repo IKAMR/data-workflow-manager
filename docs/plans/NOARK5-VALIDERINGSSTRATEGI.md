@@ -2,6 +2,8 @@
 
 **Retning besluttet 2026-12-06.** Utgangspunkt: v0.2.7-a64, `dev-0.2.7-alpha`, commit `e538afcb5ab01fb44bef762d6c52a9b459413394`. Nytt utviklingsløp: v0.3.0 fra a1, etter v0.2.7. Dette er en målbeskrivelse og et grunnlag for å avgrense inkrementer, ikke en beskrivelse av funksjonalitet som er levert i v0.2.7. Detaljert utforming og omfang for hvert inkrement avklares før kodeendring.
 
+**Presisering ved oppstart av v0.3.0 (2026-12-07):** Problemorientert førstegjennomgang, bevaring av eksisterende faglige vurderingsbegreper og metodisk Noark 5-opplæring/kildeinnsyn er del av målbildet. `main` og `dev-0.3.0-alpha` står ved gjennomgangen på releasecommit `3db7d263a0c26d94420a0e915fedfcd9d0c85ea4`. Ingen ny GUI-funksjonalitet, klassifiseringsregel eller normativ kontroll innføres av denne dokumentasjonsoppdateringen.
+
 ## 1. Retningsvalg og avgrensning
 
 DWM skal være elarkivarens verktøy fra mottatt elektronisk arkiv til systematisk innholdsvalidering, kvalitetssikring, avklaring, godkjenning og dokumentasjon for bevaring. Teknisk fullført kjøring er utgangspunktet for faglig arbeid, ikke bevis på faglig godkjenning.
@@ -13,6 +15,8 @@ Arbeidsprosessen skal styres av det faktiske arkivinnholdet og depotets dokument
 - Ett stabilt, tab-basert hovedvindu med en enkel gjennomgangsrekkefølge. Ingen ny parallell valideringsmotor, vurderingsdatabase eller rapportmotor. Gjenbruk eksisterende tjenester og registre; kompletter der det er dokumenterte mangler.
 - Sjekklisten er den overordnede faglige rammen. Den følger valideringen fra leveranse til godkjenning; se [depotets sjekkliste og leveransedokumentasjon](../quality/DEPOT-SJEKKLISTE-OG-LEVERANSEDOKUMENTASJON.md).
 - De ni Noark 5-nivåene er ryggraden i innholdsvalideringen. Ta utgangspunkt i eksisterende individuelle analyser, historiske KDRS Standard/U1/U2, Noark-kataloger og faktiske arkivobjekter; ikke begrens dekningen til saksmapper og journalposter.
+- Samme faglige arbeidsflate støtter både systematisk gjennomgang av alt relevant innhold og problemorientert gjennomgang med tidlig vurdering av om videre behandling er hensiktsmessig. Filtervalg er ikke nye normative regler eller lagrede faglige statuskoder (se punkt 7.1).
+- Metodisk opplæring og versjonsspesifikt Noark 5-oppslag skal gjenbruke de samme ni nivåene, egenskapene og kildekoblingene som valideringen. Det skal være mulig å studere standarden uten en aktiv uttrekksjobb, og å gå begge veier mellom kildene og DWM (se punkt 5.2).
 - Originalt arkivmateriale er skrivebeskyttet. Faglige forklaringer, vurdert periode, eventuelt korrigert arbeids-LABEL og rapportgrunnlag lagres separat, med proveniens. Ingen omskriving av opprinnelige XML-verdier, testresultater eller mottatt dokumentasjon.
 
 Denne planen erstatter tidligere prioriterte gjennomføringsrekkefølger for faglig validering og den tidligere a65-kandidaten. [Konsolidert backlog](DWM-BACKLOG-CONSOLIDATED.md), [GUI-ToDo](GUI-TODO.md) og NAV-kravene beholdes som funksjons-, erfarings- og akseptanseregister. Tidligere uferdige oppgaver slettes eller markeres ikke som løst. [Faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md) og [depotpresentasjon](../NOARK5-DEPOT-PRESENTATION-AND-ASSESSMENT.md) beskriver etablert faglig grunnlag, eksisterende arbeidsflater og eldre mål. Ved motstrid om fremtidig arbeidsrekkefølge og hovedflate gjelder denne strategien. Gjeldende kode-, kilde-, lagrings- og sikkerhetskontrakter består til en eksplisitt endring er avtalt og verifisert.
@@ -24,6 +28,7 @@ Forslag til felles arbeidsflate for valgt jobb og rapportrevisjon, tilgjengelig 
 ```text
 DWM – Faglig validering | valgt uttrekk / Noark-versjon / grunnlag
 Omfang: Hele uttrekket eller valgt arkivdel | Sjekkliste… | fremdrift
+Gjennomgang: Alle / Problemområder | Filtre… | Noark 5-oppslag / opplæring…
 
 Leveranse | Innhold | Sammenheng | Periode | Godkjenning | Rapporter
 
@@ -47,6 +52,7 @@ Prinsipper for brukeropplevelse:
 
 - Jobbidentitet, faktisk Noark-versjon eller usikker versjon, valgt omfang og grunnlagsstatus er alltid tilgjengelige. Samme omfang beholdes ved navigasjon når det er relevant. Bytte til en annen jobb eller rapportrevisjon skal være eksplisitt; ingen sammenblanding av historikk.
 - Forrige/Neste går metodisk gjennom relevante gjennomgangspunkter og deretter mellom nivåer/faser. Vis hvilket punkt som er valgt, gjenstående omfang og hvorfor noe eventuelt er utelatt. Direkte hopp til et nivå, egenskap eller uavklart forhold er alltid mulig. Ingen tvangslåst veiviser.
+- Tilby felles, kombinerbare filtre for problemområder og faktisk faglig behandling; vis aktivt filter, omfang og utelatte punkter. En kompakt, tverrgående problemoversikt kan åpne riktig nivå, egenskap og evidens direkte. Forrige/Neste kan følge det synlige utvalget; normal gjennomgang og ufiltrert total er alltid tilgjengelige.
 - Faglige hovedtall og lesbare verdier først; rå JSON, XPath, XML, kontrollmotor, hash og intern identitet under evidensdetaljer. Vis ikke samme informasjon som en rekke permanente dashboardkort.
 - Vis relevante sjekkpunkter og faglige registreringer der de hører hjemme. En samlet sjekkliste er tilgjengelig fra alle faser. Vurdering kan registreres fra den aktuelle raden uten at brukeren først må åpne en annen arbeidsflate.
 - Hovedvinduet beholder valgt rad, omfang, underfane, filter, scroll og faglig kontekst ved retur fra detaljvindu. Ulagrede endringer må håndteres trygt. Lagret gjennomgang kan fortsettes etter omstart.
@@ -133,6 +139,33 @@ Dypanalysen ved avslutning av v0.2.7 har identifisert følgende generelle mangle
 
 Opprett ikke en ny parallell testkatalog for GUI. Kartlegg relevante eksisterende kontroller/egenskaper, deres faktiske tilgjengelighet og omfang, og oppdater kanonisk grunnlag når nye beregninger eller kravkoblinger verifiseres. Behold stabile ID-er. Én test kan vises på flere relevante steder, men skal ikke dobbeltelles som uavhengig kontroll.
 
+### 5.2 Noark 5-opplæring og toveis kildeinnsyn
+
+**Mål:** DWM skal også kunne brukes til å lære Noark 5 metodisk, ikke bare til å teste et ferdig uttrekk. Arbeidstittel «Noark 5 – opplæring og oppslag» (eventuelt «Noark 5 Wiki» / «Noark 5 for dummies» for nybegynnerveiledningen). Endelig navn og plassering avklares ved GUI-design. Opplæringsdelen er ikke en syvende obligatorisk fase i valideringen. Bruk samme navigasjonsmønster, begreper og referansemodell, med egen lesekontekst som ikke krever en aktiv jobb. Bruk GitHub Wiki til nybegynnerveiledning og teknisk dokumentasjon i `docs/` etter gjeldende repo-regler. Unngå en parallell, håndvedlikeholdt Noark-standard i Wiki eller DWM.
+
+To likeverdige innganger:
+
+| Inngang | Retning |
+| --- | --- |
+| Fra validering | Nivå, egenskap, observert verdi, forekomst eller kontrollfunn → M-ID/krav/XSD-komponent med dokumentert kobling → eksakt kildeavsnitt, metadatakatalog, vedlegg eller skjema → tilbake til samme jobb, filter og forekomst. |
+| Fra opplæring/oppslag | Velg Noark 5 v3.1, v4.0 eller v5.0 → nivå eller tverrgående tema → begrep, egenskap, metadatakatalog, krav, XSD og eksempel → relevante DWM-analyser og kontroller med dekningsstatus → eventuelt vis faktisk resultat i eksplisitt valgt kompatibel jobb. |
+
+Opplæringsveien bør ha en enkel forklaring, mer utfyllende faglig beskrivelse, kildegrunnlag og praktiske syntetiske eksempler for hvert tema. Gå Forrige/Neste gjennom de ni hovednivåene, men inkluder også underobjekter, spesialiseringer, lovlige alternative relasjoner, uttrekksdeklarasjon, journaler, endringslogg, skjerming og bevaring/kassasjon. Dokumentfil er et faglig navigasjonsnivå, ikke nødvendigvis et selvstendig Noark-XML-objekt. Vis hva feltet betyr, hvor det kan forekomme, datatype, relevante verdier og betingelser, relasjoner, hvordan det ser ut i XML og hva depotet faktisk kan kontrollere. Skille normative kilder fra pedagogiske forklaringer, lokal praksis, DAKM, historiske KDRS-tester og DWM-observasjoner.
+
+**Versjoner/dialekter:** Velg aktiv referanseversjon eksplisitt, med valgfri sammenligningsvisning av 3.1, 4.0 og 5.0. Vis dokumenterte forskjeller i definisjon, feltstier, typer, verdilister, kardinalitet, krav og kontrollkoblinger. «Ikke kartlagt», «ukjent», «ikke relevant i denne versjonen» og «finnes ikke etter verifisert kilde» er ulike tilstander. Sammenligning må ikke endre en aktiv jobbs Noark-versjon, kjøre kontroller eller overføre resultatstatus til en annen versjon. Lokal XSD-variant og faktisk valgt referanseversjon vises særskilt når relevant.
+
+**Direkte kildeinnsyn:** Bruk [Noark-kildebiblioteket](../NOARK-SOURCE-LIBRARY.md) og `IKAMR/digital-archive-workflow/docs/kilder/noark/noark5/`. Bevar eksakt kildeversjon, repo/commit, sti, hash og tilgjengelig anker (kravnummer, M-ID, dokumentavsnitt/tabell, verifisert PDF-side eller XSD-komponent). Gjør det mulig å åpne:
+
+- Original hovedspesifikasjon og metadatakatalog/objektsortert metadatakatalog som PDF, relevante vedlegg og dokumenterte DOCX-arbeidskopier; for 3.1 også den originale XLSX-kravoversikten der relevant. DOCX-radanker er ikke automatisk PDF-sidetall; ikke konstruer side eller kapittel som ikke er verifisert.
+- Riktig versjons `arkivstruktur.xsd`, `metadatakatalog.xsd`, `loependeJournal.xsd`, `offentligJournal.xsd` og `endringslogg.xsd`, samt tilgjengelig eksempel-XML. Gå til verifisert type, element, attributt eller komponent, ikke bare filnavnet hvis presis kobling finnes. Hold eksempelfil og normativt skjema adskilt.
+- Eksisterende krav-/metadatakataloger, Standard/U1/U2-uttrykk, DWM-/Arkade-kontrollreferanser og dokumentert dekning. Et felt som forekommer i en analyse eller et kandidatoppslag er ikke bevis på at hele kravet er kontrollert. Vis manglende koblinger og utilgjengelige kilder eksplisitt.
+
+Kildeåpning skal være skrivebeskyttet og eksplisitt. Ved manglende lokalt, verifisert kildegrunnlag kan DWM tilby lenke til eksakt Git-revisjon eller dokumentert ekstern kilde. Ikke hent «nyeste» kilder i det skjulte eller overskriv lokal referanse. Intern referansesamling og standardenes normative opphav er forskjellige; ved kildeavvik følges QA-prosessen i kildepolicyen. Kildegrunnlaget for planleggingen er kildekatalogen ved commit `8d28e312e1e38af8cb93bfe05cecef11e09af34f` og eksisterende DWM-dokumentasjon; her er filenes tilgjengelighet kontrollert, ikke alle normative utsagn eller PDF-ankre revidert.
+
+**Gjenbruk og gap:** a49 har allerede XSD-basert metadatareferanse, M-ID-oppslag, separate 3.1/4.0/5.0-referanser, katalog/kravvisning og kontrollkandidater. Se [individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md#metadatareferanser-og-katalogoppslag). Tidligere kildebaserte kravregistre og krav–kontroll-kandidater er beskrevet i [kildebiblioteket](../NOARK-SOURCE-LIBRARY.md). Bruk blant annet `app/metadata_reference_v027_a49.py`, `app/noark5_source_document_reader_v021_a7.py`, eksisterende kravregister og `config/noark5/standards/noark5_xsd_metadata_reference.json` som utgangspunkt for kodekartlegging, uten å anta at alle ønskede oppslagsfunksjoner er ferdige. Systematisk, jobb-uavhengig opplæringsnavigasjon, toveis felt-/krav-/kontrollkoblinger, presis åpning av PDF/DOCX/XLSX/XSD og pedagogiske sammenligninger mellom versjoner er utviklings- og verifiseringsmål. Ikke bygg en ny parallell kravkatalog eller en ny valideringsmotor for dette.
+
+Før første større implementasjon: kartlegg eksisterende referanse-ID-er, kildeankre, faktisk GUI-tilgjengelighet og manglende koblinger. Prioriter ett faglig tema som kan følges i begge retninger med verifiserte kilder, og utvid etter praktisk akseptanse. Konsept og referanseidentitet skal være med fra start; full opplæringsflate trenger ikke være del av a1.
+
 ## 6. Tverrgående sammenheng og periodevurdering
 
 Sammenheng samler forhold som krever mer enn isolert kontroll av én metadatafordeling: deklarasjon mot innhold, journaler mot arkivstruktur, offentlig journal og skjerming, endringslogg, kryssreferanser, avskrivninger, dokumentrelasjoner, filreferanser, integritet, tegnsett, kassasjon/sletting, teknisk beskrivelse og krav-/kontrolldekning. Relevante delresultater er også tilgjengelige på objektnivå. Samme funn og vurdering gjenbrukes; ikke gjenta arbeidet som egen kontroll bare fordi det vises her.
@@ -159,6 +192,28 @@ Hold fire dimensjoner adskilt:
 
 Der samme forhold fremkommer i DWM og Arkade, skal originalfunnene bevares. Samordning kan gjøres når kilde, revisjon, kontrollsemantikk, objekt, felt, verdi og omfang er verifisert. Vis medlemsfunn og tell tekniske poster, forekomster og faglige forhold separat. Ingen automatisk statusarv eller sletting av funn. Gjenbruk eksisterende kildebundne enkelt-/samlingsvurderinger, DAKM der konfigurert og sjekklisteregisteret. Ny fremdriftsmodell må avklares mot eksisterende status-/lagringskontrakter; ikke etabler ny parallell registrering.
 
+### 7.1 Systematisk og problemorientert gjennomgang
+
+Elarkivaren må kunne velge enten full innholdsgjennomgang eller en rask problemorientert førstegjennomgang, gjerne først, og skifte mellom dem uten å miste arbeid eller endre underliggende data. Bruk samme nivåer, egenskaper, evidens, vurderinger og rapporttjeneste; ingen egen kontrollmotor eller separat fagregister for problemoversikten. Vis også problemer på tvers av nivåene, journaler, leveranse, periode og sjekkliste slik at alvorlige forhold ikke først oppdages sent i en lineær gjennomgang.
+
+**Bevar etablerte vurderingsbegreper.** Brukerens eksempler «Godkjent», «Godkjent med avviksbeskrivelse» og «Må kvalitetssikres» skal ikke fjernes eller erstattes med nye begreper ut fra denne planleggingen. De skal forstås i den konkrete eksisterende vurderingskonteksten, ikke som en maskinell observasjon eller automatisk depotbeslutning. Dokumentasjonen av faktiske statusfamilier og koder i [Faglig kontroll og rapportering, punkt 6.4](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md) gjelder. Før GUI-endringer kartlegges nøyaktig eksisterende etiketter, lagrede koder, nivå/omfang, begrunnelseskrav, livssyklus og rapportmottaker. Det er ikke verifisert at brukerens tre etiketter finnes ordrett i alle nåværende flater. Ingen ny enum, statusmigrering, automatisk oversettelse, omdøping eller endring av betydning er vedtatt. «Godkjent» for en faglig delvurdering må ikke vises som om hele leveransen er formelt godkjent. Eventuell terminologiavklaring gjøres sammen med brukeren.
+
+Skill mellom disse filtrerbare dimensjonene, med opplysninger fra eksisterende autoritative registre:
+
+| Dimensjon | Eksempel og betydning |
+| --- | --- |
+| Observerte kontrollresultater | Original `PASS`, `ERROR`, `WARNING`, `NOTE` der kilden bruker dem; faktisk verdi, telling, fravær og usikker/ikke tilgjengelig dekning. Ikke omskriv kildekodene. |
+| Problemorientert utvalg | Arbeidsfiltre som «Avvik», «Må undersøkes» og «Merknad» er foreløpige forslag, ikke nye lagrede statusverdier. Utvalget kan bygge på dokumenterte tekniske funn, manglende kontrollgrunnlag og registrerte faglige forhold. Vis hvorfor raden inngår. |
+| Faglig prioritet / mulig konsekvens | Kandidat til tidlig undersøkelse, eventuelt dokumentert alvorlighetsgrad. Opprinnelig teknisk alvorlighetsgrad og faglig betydning er forskjellige. Ukjent prioritet er ikke lav prioritet. Ingen ny fast alvorlighetsskala er vedtatt. |
+| Faglig behandling og merknader | Eksisterende faglige typer, vurderingsstatus, begrunnelse, livssyklus, fremdrift, direkte og relaterte registreringer. Eksempelvis må kvalitetssikres, dokumentert avvik, akseptert avvik og merknad der gjeldende register har slike valg. |
+| Beslutning | Eksplisitt videre behandling, avklaring, innstilling eller depotbeslutning på riktig nivå. Separat fra funnfilter og vurderingsstatus. |
+
+Filter skal kunne kombineres med jobb, arkivdel, objektnivå, egenskap, kontrollkilde og faglig status. Vis total, filtrert antall, manglende/usikkert grunnlag og gjenstående faglig gjennomgang hver for seg. Avklarte eller aksepterte avvik kan skjules i aktiv problemoversikt, men behold originalfunn og historikk, og gjør dem tilgjengelige i ufiltrert visning. Ikke presenter fravær av synlige problemer som bevis på full dekning eller godkjenning. Felles problemoversikt bør kunne navigere direkte til riktig egenskap, faktisk forekomst og kildereferanse og derfra tilbake. Forrige/Neste følger synlig utvalg når problemfilteret er aktivt; full gjennomgang skal fortsatt være tilgjengelig og ikke markeres utført ved filtrering.
+
+**Tidlig vurdering av videre behandling:** Eksempler på forhold som kan være avgjørende er feil leveranseidentitet, vesentlig manglende avtalt innhold, uleselig arkivstruktur, omfattende manglende dokumentfiler/brutte relasjoner, verifisert integritetsproblem eller manglende dokumentasjon som hindrer forsvarlig tolkning. De er undersøkelseskandidater, ikke nye normative eller automatiske avvisningsregler. Teknisk `ERROR` er ikke nødvendigvis alvorlig depotfaglig avvik; en vanlig analyse kan også avdekke et vesentlig problem. Elarkivaren skal kunne velge å fortsette, avvente avklaring eller avslutte gjennomgangen med begrunnet innstilling om nytt/korrigert uttrekk, innenfor eksisterende vurderings-/beslutningskontrakter og depotets myndighet. Bevar valgt omfang, årsak, kilder, vurderinger, ansvar og hvilke områder som ikke er gjennomgått. En tidlig stopp må ikke skjule restarbeid eller registrere det som gjennomgått, slette historikk, endre Source eller innebære automatisk destruksjon. KS- og beslutningsgrunnlag må kunne produseres på dette avgrensede grunnlaget med tydelig ufullstendighet; formell beslutning er en eksplisitt separat handling.
+
+**Før implementasjon:** Kartlegg eksisterende analyser og kontroller, faglige registreringer, dokumentasjonsmangler og dekningsstatus mot de ni nivåene og tverrgående temaene. Registrer hvilke forhold som faktisk kan fremheves tidlig, hvilket kildegrunnlag som kreves, og hvordan de kobles til eksisterende vurderinger. Etabler en testbar leseprojeksjon før eventuell ny lagring. Avklar filteretiketter og prioriteringsregler med elarkivaren; ikke erstatt de eksisterende vurderingsnivåene med løst foreslåtte kategorier.
+
 ## 8. Rapporter og bevaring som produkt av gjennomgangen
 
 | Leveranse | Grunnlag |
@@ -179,9 +234,10 @@ Retningen er vedtatt for neste utviklingsløp; nedenstående etapper er forslag 
 
 | Etappe | Innhold / akseptanse |
 | --- | --- |
-| Forberedelse | Verifiser pushet release og faktisk runtime, les relevante repo-/kilderegler. Prioriter den kjente P0-lukkefeilen (backlog 32) før ny akseptanse som bruker felles detaljviser. Bevar eksisterende testkjøring, kilder og vurderinger. |
-| Første GUI-inkrement (kandidat a1) | Avklar fast vindu, hovedfaner, ni-nivånavigasjon, omfang, Forrige/Neste og felles lesekontekst. Gjenbruk eksisterende resultater i minst én avgrenset, sammenhengende innholdsgjennomgang med tilbakeflyt og korrekt lagring/gjenlesing. Ikke presenter plassholdere som ferdig validering. Eksakt funksjonsomfang besluttes før implementasjon. |
+| Forberedelse | Verifiser pushet release og faktisk runtime, les relevante repo-/kilderegler. Prioriter den kjente P0-lukkefeilen (backlog 32) før ny akseptanse som bruker felles detaljviser. Bevar eksisterende testkjøring, kilder og vurderinger. Kartlegg faktiske statuskoder, GUI-etiketter, problemfiltre og kilde-/kontrollkoblinger. |
+| Første GUI-inkrement (kandidat a1) | Avklar fast vindu, hovedfaner, ni-nivånavigasjon, omfang, Forrige/Neste og felles lesekontekst, inkludert problemorientert inngang og versjonsspesifikt kildeoppslag. Bevar eksisterende faglige vurderingsvalg. Gjenbruk eksisterende resultater i minst én avgrenset, sammenhengende innholdsgjennomgang med tilbakeflyt og korrekt lagring/gjenlesing. Ikke presenter plassholdere som ferdig validering. Eksakt funksjonsomfang besluttes før implementasjon. |
 | Innholdsdekning | Utvid samme mønster til alle nivåer og relevante underobjekter. Fullstendig total/arkivdel-projeksjon, verdier, kontrollresultater, kontekst, samlingsvurdering og faglig fremdrift; gapkart og syntetiske regresjonsdata. |
+| Opplæring og kildeinnsyn | Gjenbruk samme navigasjon og referanser i jobb-uavhengig læringsvei og ved kildeinnsyn fra faktisk funn. Verifiser toveis koblinger og konkrete kildeankre for 3.1/4.0/5.0. Innfases gradvis, ikke krav om komplett opplæringsflate i a1. |
 | Sammenheng og periode | Samle tverrgående kontroller, journaler/endringslogg og relasjoner. Gjenbruk periodevisninger og innfør begrunnet periodevurdering sent i gjennomgangen. |
 | Sjekkliste og leveranse | Integrer eksisterende sjekkliste gradvis i hovedfasene, koble dokumentasjon og evidens, bevar historikk og mottakervalg. Krav til leveransedokumentasjon og beslutningsgrunnlag er en del av designet fra start selv om full GUI-integrasjon kommer senere. |
 | Godkjenning, rapport og bevaring | Samlet restarbeid, avklaringer, faglig innstilling, faktisk rapportforhåndsvisning, innholdsvedlegg og videre bevaringsgrunnlag. Ikke automatisk godkjenning eller AIP. |
@@ -207,6 +263,8 @@ Ikke avskriv andre eldre backlog-, GUI-, NAV- og ressurskrav. OCR, flere ekstrak
 ## 10. Akseptansekriterier og styring
 
 - Operatøren kan åpne en eksisterende, teknisk behandlet jobb og gå gjennom valgt nivå, metadata, kontrollresultat, forekomst, kontekst og vurdering uten å måtte kjenne interne motornavn eller omkjøre uttrekket.
+- Problemorientert og systematisk gjennomgang kan byttes uten tap av kontekst eller vurderinger. Dokumentert tidlig stopp gir et avgrenset beslutningsgrunnlag med synlig ikke gjennomgått omfang; ingen automatisk avvisning eller godkjenning. Eksisterende faglige etiketter, koder og historikk bevares.
+- Noark 5-opplæring kan gjennomføres uten aktiv jobb. Fra et verifisert metadata-/kontrollresultat kan brukeren gå til riktig versjon, kildefil og anker og tilbake; fra et kildeoppslag kan relevante faktisk kartlagte DWM-analyser og kontroller finnes. Manglende koblinger vises uten falske normpåstander. Referanseversjon endrer ikke jobbversjon eller resultater.
 - De seks fasene har tydelig omfang og fremdrift. Bytte av arkivdel/nivå, avbrutt arbeid og gjenåpning bevarer korrekt kontekst og vurderinger. Vindu, filviser og navigasjon fungerer på native Qt, også ved avbrutt innlasting og gjentatt åpning/lukking.
 - Data-/kontrolldekning dokumenteres for hele uttrekket og per arkivdel, med manglende/usikker/ikke relevant dekning separat. Kryssjekk summer og identiteter mot faktiske kilder, inkludert felles/ukjent omfang. Ikke skjul feil eller manglende kontroller bak aggregert status.
 - Ingen regresjon i eksisterende Enkel/Avansert kjøring, jobblister, Source/Work, A270/A280, rapportmotor, kildeidentitet, vurderingshistorikk eller mottakervalg. Full `test.bat`, delta-preflight, release-gate og praktisk akseptanse etter gjeldende repo-regler; rapporter reelt utførte tester.

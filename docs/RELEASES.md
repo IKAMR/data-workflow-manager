@@ -9,6 +9,10 @@ Versjonene v0.1.0–v0.1.3 ble utgitt under navnet **Noark 5 Workflow Manager**.
 Nyeste ferdige versjon står øverst. Alpha-trinn dokumenteres ikke som egne
 permanente releaseversjoner.
 
+## v0.2.8
+
+Feilretting i felles Qt-detaljviser siden v0.2.7: intern callback for fullført bakgrunnsarbeid overskygget `QDialog.done()` og kunne hindre lukking av detaljvinduet. Callbacken har nå egen identitet, mens Qt beholder sin lukkemekanisme. Utvidet regresjonsvern for Lukk, X, Escape, avbrutt innlasting, aktiv søking og gjenåpning. Ingen endring av kontrollmotorer, arbeidsflyt, Noark-regler, Source/Work eller faglige vurderinger. Se [releasenotater](RELEASE-v0.2.8.md) for testkrav og praktisk akseptanse.
+
 ## v0.2.7
 
 Faglig kontroll, innsyn, valgfri indeksering og robust flerjobbkjøring siden v0.2.6: Noark 5-nivå 1–9, individuelle analyser og U1/U2-dekningskart, sidevis metadata- og objektinnsyn, PUID-/dokumentavstemming, faglige enkelt- og samlingsvurderinger, DAKM, rapportutkast og felles søk i metadata, journaler, endringslogg og støttet dokumentinnhold. Valgfrie A270/A280, ressursundersøkelse, avbrudd/fortsettelse og forbedret kjørestatus. Ingen automatisk depotgodkjenning eller dokumentert full normativ kravdekning. Kjent lukkefeil i detaljviseren og uferdig praktisk akseptanse er omtalt i [releasenotatene](RELEASE-v0.2.7.md). Den nye [valideringsstrategien](plans/NOARK5-VALIDERINGSSTRATEGI.md) og [sjekklisteplanen](quality/DEPOT-SJEKKLISTE-OG-LEVERANSEDOKUMENTASJON.md) gjelder videre utvikling fra v0.3.0-a1, ikke levert ny GUI-funksjonalitet.

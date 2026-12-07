@@ -82,7 +82,8 @@ class DetailDialog(QDialog):
     def __init__(self, ref, parent=None, *, line=0, context='', summary=''):
         super().__init__(parent, Qt.WindowType.Window)
         self.ref, self.initial_line = ref, line
-        self.index = None; self.worker = None; self.done = None; self.closing = False; self.aborted = False
+        # QDialog.done() is a Qt lifecycle method, not a callback slot.
+        self.index = None; self.worker = None; self._task_done_callback = None; self.closing = False; self.aborted = False
         self.segment = 1; self.tree_parent = self.tree_no = 0; self.tree_data = None
         self.needle = ''; self.match = 0; self.match_total = 0
         self.setWindowTitle('Detaljer – ' + Path(ref.relative).name)
@@ -148,10 +149,10 @@ class DetailDialog(QDialog):
         self.tabs.setEnabled(not busy and self.index is not None)
         self.cancel.setEnabled(busy); self.external.setEnabled(not busy and self.index is not None)
 
-    def _run(self, task, done):
+    def _run(self, task, callback):
         if self.worker is not None:
             return
-        self._busy(True); self.done = done; self.aborted = False
+        self._busy(True); self._task_done_callback = callback; self.aborted = False
         worker = Task(task,self); self.worker = worker
         worker.progress.connect(self.status.setText,Qt.ConnectionType.QueuedConnection)
         worker.finished.connect(self._finished,Qt.ConnectionType.QueuedConnection); worker.start()
@@ -162,7 +163,7 @@ class DetailDialog(QDialog):
         if worker is None or self.sender() is not worker:
             return
         worker.wait(); self.worker = None
-        done, self.done = self.done, None
+        callback, self._task_done_callback = self._task_done_callback, None
         result, error = worker.result, worker.error
         worker.deleteLater()
         if self.closing:
@@ -176,7 +177,7 @@ class DetailDialog(QDialog):
         if error:
             self.status.setText(error); return
         try:
-            if done: done(result)
+            if callback: callback(result)
         except Exception as exc:
             self.status.setText('Kan ikke vise detaljene: '+str(exc)); traceback.print_exc()
         self._busy(self.worker is not None)
