@@ -2,16 +2,19 @@
 from __future__ import annotations
 
 from pathlib import Path
+from dataclasses import asdict
+from types import SimpleNamespace
 import json
 import traceback
 
 from PySide6.QtCore import Qt, QThread, Signal, Slot, QSignalBlocker
-from PySide6.QtGui import QAction
-from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget,
+from PySide6.QtGui import QAction, QColor, QBrush
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget, QScrollArea, QHeaderView,
     QMessageBox, QPlainTextEdit, QPushButton, QSplitter, QTabWidget, QVBoxLayout, QWidget,
     QTreeWidget, QTreeWidgetItem)
 
 from app import validation_workspace_v030_a1 as data
+from app import validation_presentation_v030_a2 as presentation
 
 
 class LoadTask(QThread):
@@ -58,6 +61,8 @@ class Rows(QTreeWidget):
         self.setAlternatingRowColors(True)
         self.setUniformRowHeights(True)
         self.setSortingEnabled(False)
+        self.header().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self.header().setStretchLastSection(True)
         self._values = []
 
     def fill(self, items):
@@ -67,6 +72,13 @@ class Rows(QTreeWidget):
                 item = QTreeWidgetItem([str(cell) for cell in cells])
                 item.setData(0, Qt.ItemDataRole.UserRole, len(self._values))
                 self._values.append(value)
+                for col,cell in enumerate(cells):
+                    item.setToolTip(col,str(cell))
+                category = value.category if isinstance(value,data.Row) else data.SEVERITY.get(value.get('severity'),'') if isinstance(value,dict) else ''
+                # A written status always accompanies colour. Theme text
+                # remains the default for informational and unknown rows.
+                tone = {'ok':'#359b68','error':'#dd706e','warning':'#d6a448','review':'#c7a45c'}.get(category)
+                if tone: item.setForeground(0,QBrush(QColor(tone)))
                 self.addTopLevelItem(item)
             if self.topLevelItemCount():
                 self.setCurrentItem(self.topLevelItem(0))
@@ -91,6 +103,7 @@ class ValidationDialog(QDialog):
         self._part = ''
         self._page = 0
         self._total = 0
+        self._group = None
         self.setObjectName('dwm_validation_v030_a1')
         self.setWindowTitle('DWM - Faglig validering')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
@@ -99,10 +112,12 @@ class ValidationDialog(QDialog):
         self.identity = label(f'{job_id} | {job_name}', self); outer.addWidget(self.identity)
         controls = QHBoxLayout()
         controls.addWidget(QLabel('Omfang:', self)); self.scope = QComboBox(self)
-        self.scope.addItem('Hele uttrekket', ''); controls.addWidget(self.scope, 2)
+        self.scope.addItem('Hele uttrekket', ''); self.scope.setMaximumWidth(650); controls.addWidget(self.scope, 2)
         controls.addWidget(QLabel('Vis:', self)); self.filter = QComboBox(self)
         for name, key in data.FILTERS: self.filter.addItem(name, key)
-        controls.addWidget(self.filter, 1)
+        self.filter.setMaximumWidth(245); controls.addWidget(self.filter, 1)
+        controls.addStretch(1)
+        self.info_button=button('Rapportgrunnlag ...',controls,self,self.show_report_info)
         self.reload_button = button('Oppdater grunnlag', controls, self, self.reload)
         self.cancel_button = button('Avbryt innlasting', controls, self, self.cancel_load)
         outer.addLayout(controls)
@@ -117,8 +132,12 @@ class ValidationDialog(QDialog):
             page = content if name == 'Innhold' else QWidget(self.phases)
             index = self.phases.addTab(page, name)
             if page is not content:
-                self.phases.setTabEnabled(index, False)
-                self.phases.setTabToolTip(index, 'Integreres senere. Bruk eksisterende arbeidsflater.')
+                page_layout=QVBoxLayout(page)
+                page_layout.addWidget(label(name+' – planlagt integrasjon. Denne fasen har foreløpig ingen ny valideringsmodell.',page))
+                button('Åpne eksisterende Resultatvisninger ...',page_layout,page,lambda: self.open_legacy('classic'))
+                button('Åpne eksisterende Kvalitetssikring ...',page_layout,page,lambda: self.open_legacy('ks'))
+                page_layout.addStretch(1)
+                self.phases.setTabToolTip(index, 'Planlagt fase; eksisterende arbeidsflater beholdes.')
         self.phases.setCurrentWidget(content)
         layout = QVBoxLayout(content)
         split = QSplitter(Qt.Orientation.Horizontal, content); split.setChildrenCollapsible(False)
@@ -130,21 +149,60 @@ class ValidationDialog(QDialog):
         self.tabs = QTabWidget(right); rl.addWidget(self.tabs, 1)
         measurements = QWidget(self.tabs); ml = QVBoxLayout(measurements)
         self.table = Rows(('Omr\u00e5de / kontroll', 'Egenskap', 'Verdi', 'Status'), measurements)
-        for i, width in enumerate((225,260,145,200)): self.table.setColumnWidth(i,width)
+        for i, width in enumerate((260,340,270,210)): self.table.setColumnWidth(i,width)
         self.measure_count = label('', measurements); ml.addWidget(self.measure_count)
         ml.addWidget(self.table, 1)
-        self.tabs.addTab(measurements, 'Oversikt og m\u00e5leverdier')
+        self.tabs.addTab(measurements, 'Måleverdier (alle)')
         findings = QWidget(self.tabs); fl = QVBoxLayout(findings)
-        fl.addWidget(label('KS-funn i valgt omfang. Omfatter alle kontrollkilder; niv\u00e5binding er ikke antatt.', findings))
+        fl.addWidget(label('KS-funn i valgt omfang. Alle kontrollkilder; ikke avgrenset til valgt Noark-nivå.', findings))
+        modes=QHBoxLayout(); self.find_mode=QComboBox(findings)
+        self.find_mode.addItem('Alle funnposter','rows');self.find_mode.addItem('Grupper per kilde / test / verdi','groups')
+        modes.addWidget(self.find_mode)
+        self.group_open=button('Vis valgt gruppes funn',modes,findings,self.open_group)
+        self.group_reset=button('Vis alle funn',modes,findings,self.reset_group)
+        self.group_info=label('',findings);modes.addWidget(self.group_info,1);fl.addLayout(modes)
         self.findings = Rows(('Alvorlighet', 'Kilde / test-ID', 'Melding', 'Faglig vurdering'), findings)
-        for i, width in enumerate((90,230,320,170)): self.findings.setColumnWidth(i,width)
+        for i, width in enumerate((100,275,445,230)): self.findings.setColumnWidth(i,width)
         fl.addWidget(self.findings, 1)
         paging = QHBoxLayout(); self.find_prev = button('Forrige side', paging, findings, lambda: self.load_findings(self._page-1))
         self.find_count = label('', findings); paging.addWidget(self.find_count, 1)
         self.find_next = button('Neste side', paging, findings, lambda: self.load_findings(self._page+1))
-        fl.addLayout(paging); self.tabs.addTab(findings, 'KS-funn (omfang)')
+        fl.addLayout(paging); self.tabs.addTab(findings, 'Kontroller / KS-funn (omfang)')
+        overview=QWidget(self.tabs);ol=QVBoxLayout(overview)
+        ol.addWidget(label('Konsentrert oversikt. Alle opprinnelige måleverdier ligger i Måleverdier (alle).',overview))
+        self.overview=Rows(('Område','Egenskap','Verdi','Status'),overview)
+        for i,width in enumerate((245,340,230,240)):self.overview.setColumnWidth(i,width)
+        ol.addWidget(self.overview,1)
+        self.part_table=Rows(('Arkivdel','Mapper','Registreringer','Dok.beskr.','Dok.obj.','Status fra rapport'),overview)
+        for i,width in enumerate((280,90,120,100,100,160)):self.part_table.setColumnWidth(i,width)
+        self.part_table.setMaximumHeight(210);ol.addWidget(self.part_table)
+        self.part_table.hide()
+        self.tabs.addTab(overview,'Helhetsoversikt')
+        years=QWidget(self.tabs);yl=QVBoxLayout(years)
+        self.year_note=label('Årsfordelinger fra valgt rapport og omfang. Datoegenskapene holdes adskilt.',years);yl.addWidget(self.year_note)
+        self.year_table=Rows(('År','Mapper','Registreringer','Journalposter','Dok.beskr.','Dok.obj.'),years)
+        yl.addWidget(self.year_table,1)
+        self.chart_scroll=QScrollArea(years);self.chart_scroll.setWidgetResizable(False)
+        self.chart_scroll.setMinimumHeight(150);yl.addWidget(self.chart_scroll,2);self.chart=None
+        self.tabs.addTab(years,'Årsfordelinger')
+        # Additive navigation: the full metadata editor and assessment dialogs
+        # remain available. No duplicated observation or annotation stores.
+        meta=QWidget(self.tabs);mal=QVBoxLayout(meta)
+        self.meta_note=label('',meta);mal.addWidget(self.meta_note)
+        self.meta_tab_button=button('Åpne metadata og verdier for valgt nivå ...',mal,meta,self.open_metadata)
+        self.doc_tab_button=button('Åpne eksisterende Analyse / PUID ...',mal,meta,lambda:self.open_legacy('analysis'))
+        self.prepare_doc_button=button('Klargjør lagret dokumentregister (A29) ...',mal,meta,self.prepare_documents)
+        mal.addStretch(1);self.tabs.addTab(meta,'Metadata')
+        assess=QWidget(self.tabs);asl=QVBoxLayout(assess)
+        asl.addWidget(label('Samlet faglig status for valgt omfang – ikke avgrenset til valgt objektnivå.',assess))
+        self.assess_table=Rows(('Område','Egenskap','Verdi','Status'),assess);asl.addWidget(self.assess_table,1)
+        self.assess_button=button('Åpne eksisterende faglige vurderinger ...',asl,assess,self.open_professional)
+        self.tabs.addTab(assess,'Vurderinger')
+        self.tabs.setCurrentIndex(2)
         self.detail = QPlainTextEdit(right); self.detail.setReadOnly(True); self.detail.setMinimumHeight(90)
-        v = QSplitter(Qt.Orientation.Vertical, right); rl.removeWidget(self.tabs); v.addWidget(self.tabs); v.addWidget(self.detail)
+        details=QWidget(right);dl=QVBoxLayout(details);dl.setContentsMargins(0,0,0,0)
+        self.raw_toggle=QCheckBox('Vis rå funn-/rad-JSON (original evidens åpnes separat)',details);dl.addWidget(self.raw_toggle);dl.addWidget(self.detail,1)
+        v = QSplitter(Qt.Orientation.Vertical, right); rl.removeWidget(self.tabs); v.addWidget(self.tabs); v.addWidget(details)
         v.setSizes([430,180]); rl.addWidget(v, 1)
         actions = QHBoxLayout()
         self.source_button = button('\u00c5pne evidens ...', actions, right, self.open_source)
@@ -167,12 +225,20 @@ class ValidationDialog(QDialog):
         self.tabs.currentChanged.connect(self.change_tab)
         self.table.currentItemChanged.connect(self.show_detail)
         self.findings.currentItemChanged.connect(self.show_detail)
+        self.overview.currentItemChanged.connect(self.show_detail)
+        self.assess_table.currentItemChanged.connect(self.show_detail)
+        self.raw_toggle.toggled.connect(self.show_detail)
+        self.find_mode.currentIndexChanged.connect(self.mode_changed)
+        self.phases.currentChanged.connect(lambda *_:self.update_actions())
+        self.year_table.currentItemChanged.connect(self.show_detail)
+        self.part_table.itemDoubleClicked.connect(self.choose_part)
         self.table.itemDoubleClicked.connect(lambda *_: self.open_source())
-        self.findings.itemDoubleClicked.connect(lambda *_: self.open_source())
+        self.findings.itemDoubleClicked.connect(lambda *_: self.open_group() if self.find_mode.currentData()=='groups' else self.open_source())
+        self.overview.itemDoubleClicked.connect(lambda *_: self.open_target() if self.current_target() is not None and self.current_target()!=self.level() else self.open_source())
         self.reload()
 
     def _busy(self, busy):
-        for widget in (self.scope, self.filter, self.levels, self.tabs, self.reload_button):
+        for widget in (self.scope, self.filter, self.levels, self.tabs, self.phases, self.reload_button):
             widget.setEnabled(not busy)
         self.cancel_button.setEnabled(busy)
         self.update_actions()
@@ -213,7 +279,7 @@ class ValidationDialog(QDialog):
     def reload(self, *_):
         if self.worker is not None: return
         previous = str(self.scope.currentData() or '')
-        self.session = None; self.rows = {}; self._part = ''; self.clear_findings(); self.refresh_rows()
+        self.session = None; self.rows = {}; self._part = ''; self._group=None; self.clear_findings(); self.refresh_rows()
         self.status.setText('Leser valgt jobb og lagret rapport ...')
         def operation(cancelled, progress):
             session = data.load_session(*self.args, cancelled=cancelled, progress=progress)
@@ -226,19 +292,30 @@ class ValidationDialog(QDialog):
         s = self.session
         with QSignalBlocker(self.scope):
             self.scope.clear(); self.scope.addItem('Hele uttrekket', '')
-            for ident, name in s.choices: self.scope.addItem(name + ' | ' + ident, ident)
+            # Title is the primary UI label; exact ID remains attached and
+            # visible in the tooltip, and disambiguates duplicate titles.
+            titles=[n for _,n in s.choices]
+            for ident,name in s.choices:
+                self.scope.addItem(name if titles.count(name)==1 else name+' | '+ident,ident)
+                self.scope.setItemData(self.scope.count()-1,ident,Qt.ItemDataRole.ToolTipRole)
             self.scope.setCurrentIndex(max(0, self.scope.findData(self._part)))
-        self.identity.setText(f'{self.args[1]} | {self.args[2]} | Noark {s.version or "ukjent"}\n'
-                              f'Rapport: {s.report_rel}\nSHA-256: {s.report_sha}')
+        self.identity.setText(f'{self.args[1]} | {self.args[2]} | Noark {s.version or "ukjent"}')
+        self.identity.setToolTip(f'Rapport: {s.report_rel}\nSHA-256: {s.report_sha}')
+        # Explicitly accessible, not removed from the workspace.
+        self.notice.setToolTip(self.identity.toolTip())
         self.status.setText('Lagret grunnlag lest. Ingen ny kontrollkj\u00f8ring.' +
                             (' Deler av KS/kontrolldekning er utilgjengelige; se Oversikt.' if s.qa_error or s.coverage_error else ''))
         self.refresh_rows()
         if self.tabs.currentIndex() == 1: self.load_findings(0)
 
+    def show_report_info(self):
+        if self.session:
+            QMessageBox.information(self,'Rapportgrunnlag',self.identity.toolTip())
+
     def change_scope(self, *_):
         if self.worker is not None or self.session is None: return
         part = str(self.scope.currentData() or '')
-        self._part = part; self.rows = {}; self.clear_findings(); self.refresh_rows()
+        self._part = part; self.rows = {}; self._group=None; self.clear_findings(); self.refresh_rows()
         self.status.setText('Leser valgt omfang ...')
         session = self.session
         self._run(lambda c,p: data.load_scope(session, part, cancelled=c, progress=p), self.scope_loaded)
@@ -261,44 +338,112 @@ class ValidationDialog(QDialog):
         self.table.fill([((r.group, r.label, r.value, r.status), r) for r in rows])
         self.measure_count.setText(f'{len(rows)} av {len(self.rows.get(level, ()))} visningsrader. '
                                    'M\u00e5leverdier, kontrollposter og funn telles separat.')
-        # On level change, the scope-level KS tab must not be mistaken for a
-        # level-specific view. Only level 0 exposes the scope-wide finding page.
-        with QSignalBlocker(self.tabs):
-            self.tabs.setTabEnabled(1, level == 0)
-            if level != 0: self.tabs.setCurrentIndex(0)
+        compact=presentation.overview_rows(self.rows.get(level,()),level) if selected=='all' else rows
+        self.overview.fill([((r.group,r.label,r.value,r.status),r) for r in compact])
+        self.part_table.setVisible(level==2)
+        self.refresh_parts()
+        self.refresh_years()
+        status_rows=[r for r in self.rows.get(0,()) if r.group=='Faglig status' or r.group.startswith('KS-funn (inkl.')]
+        self.assess_table.fill([((r.group,r.label,r.value,r.status),r) for r in data.filtered(status_rows,selected)])
+        self.meta_note.setText(f'{level}. {data.LEVELS[level]} – valgt omfang. Eksisterende metadataarbeidsflate åpnes med samme nivå og arkivdel.' if 1<=level<=8 else 'Metadata for XML-objektene ligger på nivå 1–8. Dokumentfil/PUID undersøkes i eksisterende Analyse.')
         self.show_detail()
 
+    def refresh_parts(self):
+        s=self.session; parts=[]
+        if s and s.snapshot is not None and self.level()==2:
+            parts=[p for p in s.snapshot.parts if not self._part or (p.get('archive_part') or {}).get('system_id')==self._part]
+        self.part_table.fill([((str((p.get('archive_part') or {}).get('title') or 'Uten tittel'),
+            *(data.text(p.get(k)) for k in ('folder_count','registration_count','document_description_count','document_object_count')),
+            data.text(p.get('status'))),p) for p in parts] if self.selected_filter()=='all' else [])
+
+    def choose_part(self,*_):
+        row=self.part_table.selected()
+        if isinstance(row,dict):
+            idx=self.scope.findData((row.get('archive_part') or {}).get('system_id'))
+            if idx>=0:self.scope.setCurrentIndex(idx)
+
+    def refresh_years(self):
+        # Lazy chart import only when the new years tab is active. This also
+        # preserves the established native startup isolation.
+        if self.tabs.currentIndex()!=3:return
+        s=self.session
+        if not s or s.snapshot is None or not self.rows or self.selected_filter()!='all':
+            self.year_table.fill([])
+            if self.chart is not None:self.chart.hide()
+            self.year_note.setText('Årsfordeling vises med Alle-filter og tilgjengelig rapportgrunnlag.');return
+        from app.analysis_workspace_v027_a3 import annual_chart_data
+        from .result_center_v018_a13 import YearBarChart
+        idx=next((i for i,p in enumerate(s.snapshot.parts) if (p.get('archive_part') or {}).get('system_id')==self._part),None) if self._part else None
+        if self._part and idx is None:
+            self.year_table.fill([])
+            if self.chart is not None:self.chart.hide()
+            self.year_note.setText('Arkivdel ikke entydig.');return
+        rows=annual_chart_data(s.snapshot,idx)
+        self.year_table.fill([((r['year'],*(data.text(r.get(k)) for k in ('folder','registration','journal','document_description','document_object'))),r) for r in rows])
+        if self.chart is None:
+            self.chart=YearBarChart();self.chart_scroll.setWidget(self.chart)
+        self.chart.set_data(SimpleNamespace(rows=rows),('folder','registration','journal','document_description','document_object'))
+        self.chart.adjustSize();self.chart.show()
+        self.year_note.setText('Lagrede årsserier for valgt omfang. Alle fem årsserier beholdes; journalår er en egen datoegenskap.')
+
     def change_filter(self, *_):
-        self.clear_findings(); self.refresh_rows()
+        self._group=None; self.clear_findings(); self.refresh_rows()
         if self.tabs.currentIndex() == 1: self.load_findings(0)
 
     def change_tab(self, index):
         if index == 1 and self.session is not None: self.load_findings(0)
+        elif index == 3:self.refresh_years();self.show_detail()
         else: self.show_detail()
+
+    def mode_changed(self,*_):
+        self._group=None
+        self.clear_findings()
+        if self.tabs.currentIndex()==1 and self.session is not None:self.load_findings(0)
+
+    def open_group(self):
+        row=self.findings.selected()
+        if self.worker is not None or not isinstance(row,dict) or '_validation_group' not in row:return
+        self._group=row['_validation_group']
+        with QSignalBlocker(self.find_mode):self.find_mode.setCurrentIndex(0)
+        self.load_findings(0)
+
+    def reset_group(self):
+        self._group=None
+        with QSignalBlocker(self.find_mode):self.find_mode.setCurrentIndex(0)
+        if self.tabs.currentIndex()==1:self.load_findings(0)
 
     def clear_findings(self):
         self._page = self._total = 0; self.findings.fill([]); self.find_count.setText('Ikke innlastet')
 
     def load_findings(self, page):
-        if page < 0 or self.worker is not None or self.session is None or self.level() != 0:
+        if page < 0 or self.worker is not None or self.session is None:
             return
         self.findings.fill([]); self.find_count.setText('Leser KS-side ...'); self.detail.clear()
         self.status.setText('Leser sidevis fra eksisterende KS-indeks ...')
         session, part, selected = self.session, self._part, self.selected_filter()
-        self._run(lambda c,p: data.finding_page(session, part, selected, page, cancelled=c), self.findings_loaded)
+        group=self._group;grouped=self.find_mode.currentData()=='groups'
+        self.group_info.setText('Valgt gruppe: '+' | '.join(x for x in group[:4] if x) if group else 'Alle grupper/funn i valgt omfang')
+        self._run(lambda c,p: data.finding_page(session, part, selected, page, cancelled=c, group=group, grouped=grouped), self.findings_loaded)
 
     def findings_loaded(self, result):
         from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES
         self._page, self._total = result['page'], result['total']
-        self.findings.fill([((r.get('severity',''), str(r.get('source','')) + ' | ' + str(r.get('test_id','')),
-            str(r.get('message',''))[:300], STATUSES.get(r.get('review_status'), r.get('review_status') or 'Ikke vurdert')), r)
-            for r in result['rows']])
-        self.find_count.setText(f'{self._page*100+1 if self._total else 0}-{min((self._page+1)*100,self._total)} av {self._total} funn')
+        if result.get('grouped'):
+            self.findings.setHeaderLabels(('Alvorlighet','Kilde / test-ID','M-ID / verdi eller melding','Funnposter'))
+            self.findings.fill([((r['_validation_group'][4], ' | '.join(r['_validation_group'][:2]),
+                ' | '.join(x for x in (*r['_validation_group'][2:4],r['_validation_group'][5]) if x),r['count']),r) for r in result['rows']])
+        else:
+            self.findings.setHeaderLabels(('Alvorlighet','Kilde / test-ID','Melding','Faglig vurdering'))
+            self.findings.fill([((r.get('severity',''), str(r.get('source','')) + ' | ' + str(r.get('test_id','')),
+                str(r.get('message',''))[:300], STATUSES.get(r.get('review_status'), r.get('review_status') or 'Ikke vurdert')), r)
+                for r in result['rows']])
+        self.find_count.setText(f'{self._page*100+1 if self._total else 0}-{min((self._page+1)*100,self._total)} av {self._total} '+('grupper ('+str(result['finding_total'])+' funnposter)' if result.get('grouped') else 'funn'))
         self.status.setText('KS-funn i valgt omfang og filter. Ikke faglig godkjenning.')
         self.show_detail()
 
     def current(self):
-        return self.findings.selected() if self.tabs.currentIndex() == 1 else self.table.selected()
+        index=self.tabs.currentIndex()
+        return {0:self.table,1:self.findings,2:self.overview,3:self.year_table,5:self.assess_table}.get(index,self.table).selected() if index!=4 else None
 
     def current_source(self):
         row = self.current()
@@ -312,6 +457,8 @@ class ValidationDialog(QDialog):
         row = self.current()
         if isinstance(row, data.Row): return row.target
         if isinstance(row, dict) and self.session:
+            target=presentation.finding_target(row,self.session.version)
+            if target is not None:return target
             # Only a uniquely mapped existing test ID; no heuristic inference
             # from text, line number, metadata value or Arkade test names.
             if str(row.get('source') or '') != 'DWM avleveringskontroll':
@@ -321,23 +468,37 @@ class ValidationDialog(QDialog):
 
     def show_detail(self, *_):
         row = self.current()
-        if isinstance(row, data.Row):
+        if row is not None and self.raw_toggle.isChecked():
+            self.detail.setPlainText(json.dumps(asdict(row) if isinstance(row,data.Row) else row,ensure_ascii=False,indent=2,default=str))
+        elif isinstance(row, data.Row):
             self.detail.setPlainText('\n'.join((row.group, row.label, row.value, row.status, row.detail,
                                                 row.source, ('SHA-256: ' + row.sha) if row.sha else '')))
         elif isinstance(row, dict):
-            self.detail.setPlainText(json.dumps(row, ensure_ascii=False, indent=2, default=str))
+            if '_validation_group' in row:
+                self.detail.setPlainText('Gruppe av kildefunn: '+' | '.join(x for x in row['_validation_group'] if x)+'\nFunnposter: '+str(row['count'])+'\nÅpne gruppen for enkeltfunn og deres eksisterende vurderinger. Ingen tverrkilde-dobbelttelling er forsøkt.')
+            elif 'finding_key' in row:
+                from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES
+                self.detail.setPlainText(presentation.finding_detail(row,STATUSES))
+            else:self.detail.setPlainText(presentation.readable(row))
         else: self.detail.clear()
         self.update_actions()
 
     def update_actions(self):
         idle = self.worker is None and not self._closing
         loaded = idle and self.session is not None and bool(self.rows)
-        self.prev.setEnabled(bool(loaded and self.navigation_target(-1) is not None))
-        self.next.setEnabled(bool(loaded and self.navigation_target(1) is not None))
+        self.prev.setEnabled(bool(loaded and self.phases.currentIndex()==1 and self.navigation_target(-1) is not None))
+        self.next.setEnabled(bool(loaded and self.phases.currentIndex()==1 and self.navigation_target(1) is not None))
         rel, digest = self.current_source()
         self.source_button.setEnabled(bool(loaded and rel and digest and Path(rel).suffix.lower() in ('.json','.jsonl','.xml','.txt','.xsd','.log')))
         target = self.current_target(); self.target_button.setEnabled(bool(loaded and target is not None and target != self.level()))
         self.meta_button.setEnabled(bool(loaded and 1 <= self.level() <= 8))
+        self.meta_tab_button.setEnabled(self.meta_button.isEnabled())
+        self.doc_tab_button.setEnabled(bool(loaded and self.legacy))
+        self.assess_button.setEnabled(bool(loaded))
+        self.info_button.setEnabled(bool(loaded))
+        self.prepare_doc_button.setEnabled(bool(loaded and self.level()==9))
+        self.find_mode.setEnabled(bool(loaded));self.group_open.setEnabled(bool(loaded and self.find_mode.currentData()=='groups' and self.findings.selected()))
+        self.group_reset.setEnabled(bool(loaded and (self._group or self.find_mode.currentData()=='groups')))
         self.status_button.setEnabled(bool(loaded)); self.catalogue_button.setEnabled(idle)
         self.ks_button.setEnabled(bool(loaded and self.legacy)); self.classic_button.setEnabled(bool(loaded and self.legacy))
         self.find_prev.setEnabled(bool(loaded and self._page > 0))
@@ -366,7 +527,25 @@ class ValidationDialog(QDialog):
 
     def open_target(self):
         target = self.current_target()
-        if target is not None: self.levels.setCurrentRow(target)
+        if target is not None:
+            self.levels.setCurrentRow(target)
+            self.tabs.setCurrentIndex(0)
+
+    def prepare_documents(self):
+        if self.worker is not None or self.session is None or self.level()!=9:return
+        if QMessageBox.question(self,'Dokumentregister',
+            'Klargjør eksisterende A29-register fra lagret Siegfried-evidens og verifisert XML. '
+            'Dette kan ta tid på store uttrekk. Ingen ny Siegfried- eller A280-kjøring. Fortsette?')!=QMessageBox.StandardButton.Yes:return
+        session=self.session;part=self._part
+        def operation(cancelled,progress):
+            from app.document_index_v027_a29 import build_document_index
+            data.check_revision(session,cancelled)
+            meta=build_document_index(session.snapshot,cancelled=cancelled,progress=lambda n:progress(f'Dokumentregister: {n:,}'))
+            data.check_revision(session,cancelled)
+            # The session is not read by the disabled UI while this worker runs.
+            session.document_meta=meta
+            return data.load_scope(session,part,cancelled=cancelled,progress=progress)
+        self._run(operation,self.scope_loaded)
 
     def open_source(self):
         if self.worker is not None or self.session is None: return

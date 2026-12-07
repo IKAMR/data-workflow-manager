@@ -14,6 +14,8 @@ from pathlib import Path
 import sqlite3
 from typing import Any
 
+from app import validation_presentation_v030_a2 as presentation
+
 LEVELS = ('Oversikt', 'Arkiv', 'Arkivdel', 'Klassifikasjonssystem', 'Klasse',
           'Mappe', 'Registrering', 'Dokumentbeskrivelse', 'Dokumentobjekt', 'Dokumentfil')
 CODES = ('arkiv', 'arkivdel', 'klassifikasjonssystem', 'klasse', 'mappe',
@@ -61,6 +63,7 @@ class Row:
     detail: str = ''
     target: int | None = None
     test_id: str = ''
+    raw_preview: Any = None
 
 
 def matches(category, selected):
@@ -149,20 +152,21 @@ def text(value):
 def metric_row(metric, label=None):
     available = metric.get('status') == 'available'
     technical = str(metric.get('technical') or 'unknown')
-    status = 'Lagret verdi' if available else str(metric.get('status') or 'Ukjent')
+    status = 'Lagret verdi' if available else presentation.display_status(str(metric.get('status') or 'Ukjent'))
     cat = 'info' if available else ('error' if technical in ('error', 'failed', 'fail') else
                                    'warning' if technical == 'warning' else 'missing')
     detail = '\n'.join((str(metric.get('test_id') or ''), str(metric.get('metric') or ''),
                        'Teknisk status: ' + technical, str(metric.get('reason') or ''),
                        'Kilde-XML: ' + str(metric.get('source_xml') or ''), '',
-                       text(metric.get('preview')),
+                       presentation.readable(metric.get('preview')),
                        'Avgrenset forh\u00e5ndsvisning; \u00e5pne originalen for hele verdien.' if metric.get('truncated') else ''))
     levels = [x for x in metric.get('levels', ()) if type(x) is int and 1 <= x <= 9]
     return Row(str(metric.get('name') or metric.get('test_id') or 'M\u00e5leverdi'),
                label or str(metric.get('metric') or ''),
-               str(metric.get('value') if available else 'Ukjent'), status, cat,
+               presentation.short_distribution(metric.get('preview'), str(metric.get('value')), metric.get('truncated')) if available else 'Ukjent', status, cat,
                str(metric.get('source') or ''), str(metric.get('sha256') or ''), detail,
-               levels[0] if len(set(levels)) == 1 else None, str(metric.get('test_id') or ''))
+               levels[0] if len(set(levels)) == 1 else None, str(metric.get('test_id') or ''),
+               raw_preview=metric.get('preview'))
 
 
 def count_rows(report, part_id, metrics, report_rel, report_sha):
@@ -264,6 +268,10 @@ class Session:
     coverage_error: str = ''
     evidence: dict = field(default_factory=dict)
     control_refs: dict = field(default_factory=dict)
+    inventory: dict = field(default_factory=dict)
+    inventory_error: str = ''
+    document_meta: dict = field(default_factory=dict)
+    canonical_sha: str = ''
 
     def scope_bucket(self, part_id):
         key = 'part:' + part_id if part_id else 'extract'
@@ -281,6 +289,8 @@ def check_revision(session, cancelled=None):
     root = Path(session.snapshot.work).resolve(strict=True)
     if a46._digest(a46.work_file(root, session.report_rel), cancelled) != session.report_sha:
         raise a46.AnalysisError('Valgt depotrapport er endret. Last grunnlaget p\u00e5 nytt.')
+    if session.canonical_sha and a46._digest(a46.work_file(root,'noark5_evidence/canonical-results.json'),cancelled)!=session.canonical_sha:
+        raise a46.AnalysisError('Kanonisk evidens er endret. Last grunnlaget på nytt.')
 
 
 def load_session(work, job_id, job_name, uid, *, cancelled=None, progress=None):
@@ -300,7 +310,9 @@ def load_session(work, job_id, job_name, uid, *, cancelled=None, progress=None):
     mapping, _, _, _ = a46.load_catalogs()
     session = Session(snapshot, ctx.report_rel, ctx.anchors[ctx.report_rel], ctx.version,
                       choices, unresolved, mapping.get('test_levels') or {})
+    session.canonical_sha=ctx.anchors.get('noark5_evidence/canonical-results.json','')
     session.control_refs['dwm_xpath'] = (ctx.master_rel, ctx.anchors[ctx.master_rel])
+    qa = None
     try:
         a46.check_cancel(cancelled)
         if progress: progress('Leser kontroll- og KS-grunnlag')
@@ -322,17 +334,36 @@ def load_session(work, job_id, job_name, uid, *, cancelled=None, progress=None):
     except (OSError, ValueError, RuntimeError, TypeError, KeyError, sqlite3.Error) as exc:
         a46.check_cancel(cancelled)
         session.qa_error = str(exc)
+    # a2: use the exact A210 canonical external source, independently of
+    # the ordinary Work bridge and unrelated PRONOM import availability.
+    if not (session.coverage.get('arkade_noark') or {}).get('available'):
+        try:
+            if progress: progress('Verifiserer Arkade-kontroller fra A210')
+            coverage, arkade_ref = presentation.arkade_coverage(ctx, cancelled=cancelled)
+            selected_arkade = (qa.get('arkade') or {}).get('source') if qa else None
+            if selected_arkade and str(selected_arkade).replace('\\','/') != arkade_ref[0]:
+                raise ValueError('Arkade-kontrollgrunnlaget gjelder en annen import enn KS')
+            session.coverage = coverage
+            session.coverage_error = ''
+            session.control_refs['arkade_noark'] = arkade_ref
+            session.evidence[arkade_ref[0]] = arkade_ref[1]
+        except (OSError, ValueError, RuntimeError, TypeError, KeyError, sqlite3.Error) as exc:
+            a46.check_cancel(cancelled)
+            session.coverage_error = str(exc)
     # Canonical QA snapshots do not always carry A18. Use the existing saved
     # Work snapshot reader for the very same report, not a new classification.
     if not session.coverage:
         try:
             a46.check_cancel(cancelled)
             if progress: progress('Avstemmer kontrollmotorer fra lagret Work')
-            saved = build_saved_work_snapshot(ctx.work, depot_report=ctx.report_rel)
+            saved = build_saved_work_snapshot(ctx.work, depot_report=ctx.report_rel,
+                arkade_evidence=(qa.get('arkade') or {}).get('source') if qa else None)
             refs = [r for r in saved.get('evidence_manifest', ()) if r.get('kind') == 'dwm_depot']
             if len(refs) != 1 or refs[0].get('sha256') != session.report_sha or refs[0].get('path') != ctx.report_rel:
                 raise ValueError('Kontrolloversikten gjelder annen rapport')
             session.coverage = saved.get('control_coverage') or {}
+            if (session.coverage.get('arkade_noark') or {}).get('available'):
+                session.coverage_error = ''
             for item in saved.get('evidence_manifest', ()):
                 if item.get('kind') == 'external' and item.get('path') and item.get('sha256'):
                     session.evidence[item['path']] = item['sha256']
@@ -351,6 +382,12 @@ def load_session(work, job_id, job_name, uid, *, cancelled=None, progress=None):
     arkade_sha = (session.coverage.get('arkade_noark') or {}).get('source_sha256')
     paths = [rel for rel, digest in session.evidence.items() if arkade_sha and digest == arkade_sha]
     if len(paths) == 1: session.control_refs['arkade_noark'] = (paths[0], arkade_sha)
+    try:
+        if progress: progress('Leser lagret Siegfried-statistikk fra A210')
+        session.inventory = presentation.saved_inventory(ctx, cancelled=cancelled)
+    except (OSError, ValueError, RuntimeError, TypeError, KeyError, sqlite3.Error) as exc:
+        a46.check_cancel(cancelled)
+        session.inventory_error = str(exc)
     check_revision(session, cancelled)
     return session
 
@@ -361,13 +398,33 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
     check_revision(session, cancelled)
     if part_id and part_id not in {i for i, _ in session.choices}:
         raise ValueError('Arkivdel er ikke entydig i valgt rapport')
+    document_meta = session.document_meta or None
+    if include_documents and not document_meta:
+        from app.noark5_document_workbench_v027_a6 import find_document_index
+        document_meta = find_document_index(session.snapshot)
     model = a46.load_individual_analysis(session.snapshot, part_id=part_id, cancelled=cancelled, include_documents=include_documents,
+        document_meta=document_meta,
         progress=(lambda i,n,t: progress(f'Individuelle analyser {i}/{n} - {t}')) if progress else None)
     if model.get('anchors', {}).get(session.report_rel) != session.report_sha or model.get('part_id') != part_id:
         raise ValueError('M\u00e5leverdier gjelder annen rapport eller omfang')
     report = session.snapshot.report
     rows = {n: [] for n in range(10)}
     totals = count_rows(report, part_id, model.get('metrics', ()), session.report_rel, session.report_sha)
+    # A29 file-level index is not required for a whole-extraction count from
+    # the exact A210 statistics. Never copy that count into a selected part.
+    inventory = session.inventory if not part_id and include_documents else {}
+    if inventory:
+        root=Path(session.snapshot.work).resolve(strict=True)
+        for rel,digest in ((inventory['source'],inventory['sha']),(inventory['manifest'],inventory['manifest_sha'])):
+            if a46._digest(a46.work_file(root,rel),cancelled)!=digest:
+                raise a46.AnalysisError('Siegfried-evidens endret. Last grunnlaget på nytt.')
+    if part_id and totals[-1].category != 'missing':
+        totals[-1] = replace(totals[-1], label='Filer med entydig arkivdelkobling',
+                             status='Lagret dokumentregister – ikke fullstendig filinventar per arkivdel')
+    if inventory and totals[-1].category == 'missing':
+        totals[-1] = Row('Hovedtall', 'Fysiske dokumentfiler', text(inventory['files']),
+                        'Lagret Siegfried-inventar (A210)', 'info', inventory['source'], inventory['sha'],
+                        'SHA-bundet lagret dokumentstatistikk. Ikke ny filkontroll. Kjøring: '+inventory['run_id'], 9)
     rows[0].extend(totals)
     for row in totals:
         if row.target is not None: rows[row.target].append(row)
@@ -377,10 +434,29 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
         rows[0].append(Row('Kontrollstatus', 'Kontrollmotorer', 'Hele uttrekket',
                           'Testutfall er ikke fordelt per arkivdel', 'info'))
     bucket = session.scope_bucket(part_id)
+    # Preserve A33's authoritative status. Add a separate read projection for
+    # explicitly named Arkade part context, using the same KS finding keys.
+    if session.qa_index and part_id:
+        try:
+            scoped = scope_finding_summary(session, part_id, cancelled=cancelled)
+            if scoped['bindings'].get('arkade_context',0) or bucket is None:
+                rows[0].extend([
+                    Row('KS-funn (inkl. kildekontekst)', 'Funnposter i utvidet omfang', text(scoped['total']), 'Direkte + eksplisitt Arkade-kontekst', 'info'),
+                    Row('KS-funn (inkl. kildekontekst)', 'Arkade – angitt system-ID', text(scoped['bindings'].get('arkade_context',0)), 'Kildekontekst, ikke XML-objektbinding', 'review'),
+                    Row('KS-funn (inkl. kildekontekst)', 'Direkte vurdert i utvidet omfang', text(scoped['reviewed']), 'Eksisterende funnnøkler', 'info'),
+                ])
+                for severity,count in scoped['severity'].items():
+                    rows[0].append(Row('KS-funn (inkl. kildekontekst)', severity, text(count), 'Funnposter', SEVERITY.get(severity,'review') if count else 'info'))
+        except (OSError, ValueError, RuntimeError, TypeError, KeyError, sqlite3.Error) as exc:
+            a46.check_cancel(cancelled)
+            rows[0].append(Row('KS-funn (inkl. kildekontekst)', 'Arkade-omfang', 'Utilgjengelig', 'Ikke verifisert', 'missing', detail=str(exc)))
     if part_id and bucket and bucket.get('technical_status'):
         rows[0].append(Row('Kontrollstatus', 'Arkivdelstatus fra rapport', str(bucket['technical_status']),
                           'Rapportert, ikke godkjent', 'info', session.report_rel, session.report_sha, target=2))
-    rows[0].extend(finding_counts(bucket, session.qa_error))
+    original_counts = finding_counts(bucket, session.qa_error)
+    if part_id:
+        original_counts = [replace(r, group='KS-funn (direkte binding)') if r.group == 'KS-funn' else r for r in original_counts]
+    rows[0].extend(original_counts)
     if session.qa_error:
         rows[0].append(Row('Faglig grunnlag', 'KS / faglig status', 'Delvis eller utilgjengelig', 'Se detaljer', 'missing', detail=session.qa_error))
     if session.coverage_error and not part_id:
@@ -396,10 +472,40 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
                            'Rapportert identitet', 'info' if ident in dict(session.choices) else 'review',
                            session.report_rel, session.report_sha, text(identity), 2))
     for metric in model.get('metrics', ()):
-        row = metric_row(metric, metric_label(str(metric.get('test_id') or ''), str(metric.get('metric') or '')))
+        tid, key = str(metric.get('test_id') or ''), str(metric.get('metric') or '')
+        row = metric_row(metric, presentation.metric_label(tid, key, metric_label(tid,key)))
+        if tid == 'kdrs.c15':
+            row = replace(row, group='Journalposter og dokumenttilknytning (C15)')
         for level in set(metric.get('levels', ())) & set(rows):
             # Keep historical tverrg\u00e5ende level 0 as real rows in addition to summary.
             rows[level].append(row)
+    if document_meta and include_documents and not part_id:
+        accepted = next((m for m in model.get('metrics',()) if m.get('test_id')=='siegfried.inventory'
+                        and m.get('metric')=='files_total' and m.get('status')=='available'
+                        and m.get('sha256')==document_meta.get('index_sha256')),None)
+        rec = document_meta.get('reconciliation') or {}
+        if accepted and rec.get('state')=='work_sha256_verified':
+            # Same A29 index SHA and selected report. Counts are distinct
+            # from file-content checksums and from the older A210 statistics.
+            for key,title in (('unique_references','Unike brukbare filreferanser'),('matched_references','Referanser med fysisk fil'),
+                ('missing_references','Referanser uten fil'),('repeated_object_references','Gjentatte dokumentobjektreferanser'),
+                ('objects_without_usable_reference','Objekter uten brukbar referanse'),('files_without_usable_reference','Filer uten brukbar referanse')):
+                n=rec.get(key)
+                category='missing' if type(n) is not int else ('ok' if n==0 else 'review') if key in ('missing_references','objects_without_usable_reference','files_without_usable_reference') else 'info'
+                r=Row('Dokumentavstemming (A29)',title,text(n),'Lagret referanseavstemming',category,detail='A29-register: '+str(document_meta.get('run_id') or '')+'\nIndeks-SHA: '+str(document_meta.get('index_sha256') or ''),target=9)
+                rows[0].append(r);rows[9].append(r)
+    if inventory:
+        # Always retain the separate A46 index rows, including unavailable
+        # state. Do not silently merge historical and current index runs.
+        rows[9].append(Row('Siegfried – A210', 'Lagret filantall', text(inventory['files']),
+                          'Dokumentomfang: '+inventory['scope'], 'info', inventory['source'], inventory['sha'],
+                          'Kjøring: '+inventory['run_id'], 9))
+        for group in inventory['groups']:
+            rows[9].append(Row('Siegfried – PUID-fordeling', ' | '.join(str(group.get(k) or '') for k in ('puid','format','version')),
+                              text(group['count']), 'Lagret formatidentifikasjon', 'info', inventory['source'], inventory['sha'],
+                              presentation.readable(group), 9))
+    elif include_documents and not part_id and session.inventory_error:
+        rows[9].append(Row('Siegfried – A210', 'Lagret statistikk', 'Utilgjengelig', 'Se detaljer', 'missing', detail=session.inventory_error))
     if not part_id:
         for item in model.get('reconciliation', ()):
             status = str(item.get('status') or 'unknown')
@@ -423,14 +529,14 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
         status = str(cov.get('status') or 'unknown')
         cat = 'info' if status in ('available', 'outside_scope') else 'missing'
         row = Row('U1/U2-dekning', str(cov.get('label') or cov.get('id')), f"{cov.get('available',0)} / {cov.get('expected',0)}",
-                  status, cat, detail=text(cov))
+                  presentation.display_status(status), cat, detail=presentation.readable(cov))
         for level in set(cov.get('levels', ())) & set(rows):
             rows[level].append(row)
     check_revision(session, cancelled)
     return rows
 
 
-def finding_page(session, part_id='', selected='all', page=0, *, cancelled=None, page_size=100):
+def finding_page(session, part_id='', selected='all', page=0, *, cancelled=None, page_size=100, group=None, grouped=False):
     """Page existing KS index; same exact archive_part_id rule as A33.
 
     No heuristic mapping from title, line or test name. Findings without a
@@ -445,9 +551,15 @@ def finding_page(session, part_id='', selected='all', page=0, *, cancelled=None,
         raise ValueError('Arkivdel er ikke entydig')
     if selected not in dict((v,k) for k,v in FILTERS) or type(page) is not int or page < 0 or type(page_size) is not int or not 1 <= page_size <= 100:
         raise ValueError('Ugyldig KS-filter eller side')
-    root, db = _open_index(session.snapshot.work, session.qa_index)
+    root, db = _open_index(session.snapshot.work, session.qa_index, digest=True)
     reviews = load_review_events(root, session.qa_index)
-    total, rows = query_finding_rows(db, part_id, selected, page, page_size=page_size, cancelled=cancelled)
+    projection = presentation.scoped_db(db, part_id, selected, set(dict(session.choices)), page=page,
+        page_size=page_size, group=group, cancelled=cancelled, reviews=reviews)
+    total, rows = projection['total'], projection['rows']
+    if grouped:
+        return {'total':projection['group_total'], 'rows':[{'_validation_group':g,'count':n} for g,n in projection['groups']],
+                'page':page,'page_size':page_size,'grouped':True,'finding_total':total}
+
     output = []
     for key, raw in rows:
         a46.check_cancel(cancelled)
@@ -455,10 +567,20 @@ def finding_page(session, part_id='', selected='all', page=0, *, cancelled=None,
         if value.get('finding_key') != key or finding_key(value) != key:
             raise ValueError('KS-funn har endret identitet')
         event = reviews.get(key) or {}
+        binding, kind = presentation.scope_binding(value, set(dict(session.choices)))
+        value['_validation_scope_kind'] = {'direct':'Direkte arkivdel-ID','arkade_context':'Arkade: eksplisitt system-ID i kildekontekst','unassigned':'Ikke entydig arkivdelkoblet'}[kind]
+        value['_validation_part_id'] = binding
         value['review_status'] = event.get('status') or ''
         value['review_comment'] = event.get('comment') or ''
         output.append(value)
     return {'total': total, 'rows': output, 'page': page, 'page_size': page_size}
+
+
+def scope_finding_summary(session, part_id, *, cancelled=None):
+    from noark5_workflow.reporting.qa_paged_review_v023_a12 import _open_index, load_review_events
+    root,db = _open_index(session.snapshot.work, session.qa_index, digest=True)
+    reviews=load_review_events(root,session.qa_index)
+    return presentation.scoped_db(db,part_id,'all',set(dict(session.choices)),page_size=1,cancelled=cancelled,reviews=reviews)
 
 
 def query_finding_rows(db, part_id, selected, page, *, page_size=100, cancelled=None):
