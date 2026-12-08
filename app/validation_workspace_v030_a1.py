@@ -476,13 +476,29 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
         row = metric_row(metric, presentation.metric_label(tid, key, metric_label(tid,key)))
         if tid == 'kdrs.c15':
             row = replace(row, group='Journalposter og dokumenttilknytning (C15)')
+        if tid == 'siegfried.inventory' and key == 'files_total':
+            row = replace(row,label='Filer i A29-register (valgt omfang)')
+        if tid == 'siegfried.inventory' and key == 'puid_preview' and metric.get('status')=='available' and (part_id or not inventory):
+            for puid,count in presentation.puid_preview_rows(metric.get('preview')):
+                rows[9].append(Row('Siegfried – PUID-fordeling (A29)',puid or '(tom PUID)',text(count),
+                    'Avgrenset lagret PUID-utdrag' if metric.get('truncated') else 'Lagret PUID-gruppe',
+                    'info',row.source,row.sha,'A29, valgt omfang. '+('Kun entydig arkivdelkobling.' if part_id else 'Ikke ny filkontroll.'),9,
+                    raw_preview={'puid':puid,'count':count}))
         for level in set(metric.get('levels', ())) & set(rows):
             # Keep historical tverrg\u00e5ende level 0 as real rows in addition to summary.
             rows[level].append(row)
+    accepted = next((m for m in model.get('metrics',()) if document_meta and m.get('test_id')=='siegfried.inventory'
+                    and m.get('metric')=='files_total' and m.get('status')=='available'
+                    and m.get('sha256') and m.get('sha256')==document_meta.get('index_sha256')),None)
+    if include_documents:
+        register=Row('Dokumentregister (A29)','Registerstatus','Tilgjengelig' if accepted else 'Ikke tilgjengelig i valgt grunnlag',
+                     'Verifisert lagret register' if accepted else 'Klargjør eller undersøk eksisterende grunnlag',
+                     'info' if accepted else 'missing', str(accepted.get('source') or '') if accepted else '',
+                     str(accepted.get('sha256') or '') if accepted else '',
+                     'Koblet til valgt rapport og omfang. Avledet register, ikke ny kontroll.' if accepted else
+                     'Ingen verifisert registermåling i valgt rapport/omfang. Eldre inventar kan fortsatt være tilgjengelig.',9)
+        rows[0].append(register);rows[9].append(register)
     if document_meta and include_documents and not part_id:
-        accepted = next((m for m in model.get('metrics',()) if m.get('test_id')=='siegfried.inventory'
-                        and m.get('metric')=='files_total' and m.get('status')=='available'
-                        and m.get('sha256')==document_meta.get('index_sha256')),None)
         rec = document_meta.get('reconciliation') or {}
         if accepted and rec.get('state')=='work_sha256_verified':
             # Same A29 index SHA and selected report. Counts are distinct

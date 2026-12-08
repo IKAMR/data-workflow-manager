@@ -2,7 +2,7 @@
 
 ## Formål og versjonsstatus
 
-Første implementasjon fra v0.3.0-a1, med v0.2.8 (`cc482aa7f95c53034763e25d041bc46885fb2479`) som baseline. [Valideringsstrategien](../plans/NOARK5-VALIDERINGSSTRATEGI.md) beskriver hele målbildet; denne filen beskriver faktisk innfasing og varige tekniske kontrakter. Tabellen nedenfor beskriver a1 som historisk utgangspunkt; avsnittet om videreføring beskriver gjeldende a2. Det opprettes ingen ny normativ regel, kontrollmotor, rapportmotor eller lagret faglig statuskode.
+Første implementasjon fra v0.3.0-a1, med v0.2.8 (`cc482aa7f95c53034763e25d041bc46885fb2479`) som baseline. [Valideringsstrategien](../plans/NOARK5-VALIDERINGSSTRATEGI.md) beskriver hele målbildet; denne filen beskriver faktisk innfasing og varige tekniske kontrakter. Tabellen nedenfor beskriver a1 som historisk utgangspunkt; avsnittene om videreføring beskriver a2 og a3. Det opprettes ingen ny normativ regel, kontrollmotor, rapportmotor eller lagret faglig statuskode.
 
 ### Tilgjengelige arbeidsområder
 
@@ -91,3 +91,83 @@ Det er ikke påvist feil i katalogens fire M-ID-koblinger. Ingen kilde-/register
 `tests/test_v030_a2_validation_presentation.py` dekker presentasjon, kildekontekst, gruppe-/omfangstelling, eksisterende funnidentitet, kildehash, C15, versjonsoppslag og native GUI. Sammen med a1-testene kjøres de i komplett repository. Lokal isolert QA dekker ikke de uendrede kildeintegrasjonene eller native Qt uten PySide6. Test spesielt hele uttrekket og en valgt arkivdel med både DWM- og Arkade-funn, alle filterskifter, gruppe og enkeltfunn, råvisning, evidens, årsdiagram, A29-klargjøring, vurderinger og samtlige hovedfaner. Ikke erklær praktisk retting av et tidligere ukjent filantall eller Arkade-utfall før valgt Work er kontrollert.
 
 Gjenstår: komplett nivåspesifikk kontroll- og metadatakobling, bekreftet tverrkilde-samsvar på objektnivå, alle norske målebetegnelser, videre format-/integritets-/A270/A280-innsyn, full faseintegrasjon, praktisk ytelses- og DPI-akseptanse, samlet ajourføring av konsolidert backlog og CHANGELOG. Eksisterende backlognumre og statusregistre beholdes. Ingen beslutning om å skjule eller fjerne historiske data.
+
+## Stabilitet, arbeidsflate og kompatibilitet (a3)
+
+Grunnlag: pushet v0.3.0-a2, `1e019855b0635ede3368dda55e6e8da7d39cbe39`.
+Praktisk a2-akseptanse har vist hovedtall, årsdiagram, lesbare eksisterende
+KS-merknader, lagret A210-filstatistikk og entydig A29-arkivdelkobling.
+Dette er delakseptanse. Arkade-kontrolldekning var fortsatt ukjent, og
+flerjobb-indeksering ga en ny dokumentert Qt-oppstartsfeil. Det er ikke
+bevist at gammel lagringsversjon var årsak til manglende Arkade-dekning.
+
+### Implementert i a3 (praktisk Windows-akseptanse gjenstår)
+
+| Område | Faktisk endring | Avgrensning |
+| --- | --- | --- |
+| P0 – flerjobb-indeks | `gui_qt/index_batch_v027_a54.py`: Qt-dialogens innebygde `finished(int)` overskygges ikke lenger; separat `on_worker_finished()` for `QThread.finished()`. Ved mislykket oppstart frigjøres ikke-startet arbeider, kontrollene gjenåpnes og feilen vises. Aktiv tråd må avsluttes sikkert. | Native test og reell start/avbrudd/fortsettelse på eldre og nyere Work må verifiseres; ingen endring av A270/A280-motorer eller hovedjobb. |
+| Indeksdialog | Valgbar rad også fra avkryssing; detaljvisning bruker faktisk valgt eller entydig aktiv rad. Behold siste forhåndskontroll i detaljene; sluttstatus viser rapportert antall fullførte indeksoperasjoner mot valgt antall, feilet/avbrutt/ufullstendig separat. | Ingen garanti om full indeksdekning uten verifisert statusoppdatering. Valg endret krever eksisterende forhåndskontroll. |
+| Felles lokale preferanser | `gui_qt/working_surface_layout_v030_a3.py`: gjenbruk A48 Setup-standardorientering (inkl. nytt automatisk valg for støttede flater), ny Setup-fane Arbeidsflate for autojustering og fontstandard. | Faglig validering er første nye konsument. Øvrige flater beholder etablerte valg; full utrulling gjenstår. |
+| Faglig validering – geometri | Bruk eksisterende A57 `ModeGeometry`/`fit_normal` for skjermbundet lokal posisjon, størrelse, maksimering og synlig skjerm etter endret skjermoppsett. Første åpning bruker et avgrenset utsnitt av tilgjengelig skjerm. | Native fler-/bredskjerm og DPI må testes. Hovedvinduets geometri endres ikke. |
+| Splittere og font | Lokal Følg Setup/Automatisk/høyre/under, Autojuster, A−/A+ med Ctrl+pluss/minus, Tilpass visning og Standardoppsett. Separate lagrede detaljer per orientering og underfane, navigasjonssplitter og selvstendig årstabell/diagram-splitter. Avgrenset automatisk rad-/kolonnetilpasning. | Manuelt justerte splittere/kolonner beholdes frem til Tilpass/Reset. Automatikk ved visnings-/størrelses-/fontendring, ikke ved hvert radvalg. Native font/DPI og ergonomi må aksepteres. |
+| Nivåbytte | Husker sist valgte underfane per nivå i samme dialog; første valg har nivåtilpasset startfane. Forrige/Neste og direkte nivåhopp går til måleverdier. | Alle faner er tilgjengelige; årsdiagrammer viser omfangsserier, ikke filår. Ikke ny nivåspesifikk KS-motor. |
+| Nivå 9 | Egen registerstatus i måleverdier/helhetsoversikt, avgrenset PUID-utdrag fra A29 som faktiske grupperader, PUID-tabell i Metadata. Beholder opprinnelig rå/komplett måleverditabell, A210-statistikk og etablerte PUID-ruter. | Ikke komplett filmetadata-/formatvurderingstabell. A29-utdrag kan være avgrenset; ikke påstå komplett PUID-dekning fra preview. Entydig koblede arkivdelfiler er ikke fullstendig fysisk inventar. |
+| A29 | Synlig fase, målt filantall og medgått tid. Total vises ved verifisert sluttresultat; ikke bruk A210 som prosentgrunnlag for en mulig annen A29-kjøring. Norsk bekreftelse; gjenbruk gyldig register; fullført først etter lesing av valgt omfang. Behold sluttmelding i dokumentfanen. | Ikke ny Siegfried-/A280-kjøring. Verifisert total/prosent underveis, fullstendig A29 kontrollpunkt-/ETA-visning og felles fremdriftskomponent er senere arbeid. Avbrudd kan skje etter publisering av en gyldig avledet indeks; kontroller status på nytt. |
+| Rapportgrunnlag | Vis konkrete lagrede lesefeil for KS, Arkade/ekstern kontrollavstemming og Siegfried; rapportformat/appversjon hvis oppgitt i rapport. | Ikke generell migrering eller lemping av hash-, jobb- eller omfangskrav. Den observerte manglende Arkade-kontrolldekningen er fortsatt åpen. |
+
+### Ny P0-reproduksjon og krav
+
+Fra den felles indeksstatus-/klargjøringsdialogen, velg A270/A280 for flere
+ferdig behandlede syntetiske eller autoriserte arbeidsjobber, gjennomfør
+forhåndskontroll og velg Start / fortsett valgte. a2 kunne feile før
+`worker.start()` med `RuntimeError: Failed to connect signal "finished()" to signal "finished(int)"`.
+Feilen kunne etterlate falsk avbruddsstatus og tomt detaljfelt. Rettelsen er
+isolert fra tidligere `QDialog.done()`-feil i v0.2.8; ingen automatisk ny
+kontroll eller endring av tidligere kjøringshistorikk.
+
+Regresjon: `tests/test_v030_a3_working_surface.py` kontrollerer statisk
+callback-navn, ren orienterings-/plassutnyttelseslogikk og PUID-projeksjon.
+Native test bruker faktiske Qt-signaler/arbeidstråd med syntetisk etterarbeid,
+mislykket start, avbrudd, dialoglukking, layout-/fontlagring, nivåbytte og
+A29-sluttmelding. Den erstatter ikke komplett Windows-fulltest eller
+praktisk testing med faktisk Work. Native test må ikke hoppes over ved
+akseptanse av P0. Reproduser også original v0.2.8-lukkeforløp.
+
+### Åpne oppgaver etter a3
+
+- P0 praktisk retest på flere klienter: flerjobb A270/A280 skal faktisk
+  starte, vise status, avslutte eller avbryte kontrollert og beholde tidligere
+  fullførte hovedkontroller. Test både eldre og nyere lagret Work.
+- Kartlegg den konkrete manglende Arkade-kontrolldekningen mot valgt A210,
+  A220, A230, A250, importmanifest, normalisert/original hash og KS-kilde.
+  Les Rapportgrunnlag; opprett versjonsbestemt leser bare når eksakt eldre
+  kontrakt er dokumentert. Aldri anta at ukjent betyr ikke kjørt, eller bruk
+  funnposter som antall kjørte tester. Ingen svekket evidensbinding i a3.
+- Verifiser a3 GUI på liten skjerm/bredskjerm, flere skjermer, DPI,
+  fontendringer, manuelle og automatiske splittere, nivå-/faneskifte,
+  alle filtre og avbrudd/oppstart. Rull felles løsninger ut gradvis i Analyse,
+  Resultatvisninger, KS, Innsyn og andre flater uten å miste funksjon.
+- Videre nivå 9: integrer etablert PUID-/filflate med kategori, MIME,
+  formatvurdering, faglig status, andel, fil-/objektinnsyn, full avstemming,
+  integritet og indeksdekning A270/A280. Tydeliggjør dekning/utelatelser og
+  ukjent/felles arkivdelbinding. Ikke bland A210 og annen indeksrevisjon.
+- Nivå 0–8: mer balanserte faglige sammendrag, virkelige verdifordelinger,
+  norske etiketter, presis nivåspesifikk KS-kobling, felles/ukjent omfang,
+  cross-kilde-avstemming med unike objekt-/forekomstidentiteter, integrert
+  Metadata/Vurderinger og eksisterende standardtekster. Ingen automatisk
+  statusarv eller ny merknadsmodell. QA C15 og alle aktuelle M-ID-oppslag
+  i praktiske visninger; a2s kildekontroll av fire felter var avgrenset.
+- Fullstendig toveis Noark 5-opplæring/kildeoppslag 3.1/4.0/5.0, U1/U2- og
+  kravdekningskart, resterende hovedfaser Leveranse/Sammenheng/Periode/
+  Godkjenning/Rapporter, eksisterende sjekkliste, standardtekst og rapport-
+  /mottakerintegrasjon. Tidlig stopp er faglig innstilling, ikke automatisk
+  avvisning. Bevaring og faktisk AIP har separat akseptanse.
+- Bakoverkompatibilitet: eget kart over app-/test-/evidens-/indeksversjoner
+  og syntetiske kontraktfixtures. Bevar alle historiske resultater, original
+  kontrollutfall, rapporthash og vurderinger; tilby kontrollert gjenbygging
+  av avledet indeks eller eksplisitt begrunnet ny delkontroll ved reelt behov.
+  Ingen påstand om støtte for alle historiske formater i a3.
+
+Fortsatt gjelder [valideringsstrategien](../plans/NOARK5-VALIDERINGSSTRATEGI.md),
+[GUI-ToDo](../plans/GUI-TODO.md) og [konsolidert backlog](../plans/DWM-BACKLOG-CONSOLIDATED.md).
+Behold åpne eldre punkter til faktisk regresjon og praktisk akseptanse er dokumentert.

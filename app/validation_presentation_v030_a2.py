@@ -281,9 +281,27 @@ def scoped_db(db, part_id, selected, known, *, page=0, page_size=100, group=None
     return dict(total=total,rows=rows,group_total=group_count,groups=[(json.loads(g),n) for g,n in groups],bindings=bindings,severity=severity,reviewed=reviewed)
 
 
+def puid_preview_rows(value):
+    # Use only actual, typed rows from the existing bounded A29 preview.
+    # Do not infer missing values, full coverage or unique-file totals.
+    if not isinstance(value,list):return ()
+    rows=[];seen=set()
+    for item in value:
+        if not isinstance(item,dict):return ()
+        puid,count=item.get('puid'),item.get('count')
+        if not isinstance(puid,str) or puid in seen or type(count) is not int or count<0:return ()
+        seen.add(puid);rows.append((puid,count))
+    return tuple(rows)
+
+
 def overview_rows(rows, level):
     """A compact summary alongside, never replacing, all measurement rows."""
     from app.validation_workspace_v030_a1 import Row
+    if level == 9:
+        groups={'Hovedtall','Dokumentregister (A29)','Siegfried – PUID-fordeling','Siegfried – PUID-fordeling (A29)',
+                'Dokumentavstemming (A29)','Siegfried – A210','U1/U2-dekning'}
+        return [r for r in rows if r.group in groups or r.category in ('error','warning','review','missing')
+                or (r.test_id=='siegfried.inventory' and r.label in ('Antall PUID-grupper','Filer i A29-register (valgt omfang)'))]
     if level != 0:
         # Prefer identity and headline counts. All metric rows stay in their
         # original tab, including duplicate independent source observations.
@@ -309,7 +327,7 @@ def overview_rows(rows, level):
                               '\n'.join(f'{r.label}: {r.value}' for r in engine_rows)))
         else:result.extend(engine_rows)
     base_groups={'Hovedtall','Kontrollstatus','Kontrollgrunnlag','Faglig grunnlag','Faglig status','KS-funn',
-                 'KS-funn (direkte binding)','KS-funn (inkl. kildekontekst)','Arkivdelgrunnlag','Dokumentavstemming (A29)'}
+                 'KS-funn (direkte binding)','KS-funn (inkl. kildekontekst)','Arkivdelgrunnlag','Dokumentavstemming (A29)','Dokumentregister (A29)'}
     result.extend(r for r in rows if r.group in base_groups)
     # Distinct report-level reconciliation comparisons only. The full A46
     # per-test reconciliation collection remains in Måleverdier.

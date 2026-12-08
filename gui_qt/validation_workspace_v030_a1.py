@@ -2,15 +2,16 @@
 from __future__ import annotations
 
 from pathlib import Path
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from types import SimpleNamespace
 import json
 import traceback
+from time import monotonic
 
-from PySide6.QtCore import Qt, QThread, Signal, Slot, QSignalBlocker
+from PySide6.QtCore import Qt, QThread, Signal, Slot, QSignalBlocker, QTimer
 from PySide6.QtGui import QAction, QColor, QBrush
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget, QScrollArea, QHeaderView,
-    QMessageBox, QPlainTextEdit, QPushButton, QSplitter, QTabWidget, QVBoxLayout, QWidget,
+    QMessageBox, QPlainTextEdit, QPushButton, QSplitter, QTabWidget, QVBoxLayout, QWidget, QProgressBar,
     QTreeWidget, QTreeWidgetItem)
 
 from app import validation_workspace_v030_a1 as data
@@ -25,6 +26,7 @@ class LoadTask(QThread):
         self.operation = operation
         self.result = None
         self.error = ''
+        self.cancelled=False
 
     def run(self):
         try:
@@ -35,6 +37,8 @@ class LoadTask(QThread):
             if not self.isInterruptionRequested():
                 self.error = str(exc) or type(exc).__name__
                 traceback.print_exc()
+        finally:
+            self.cancelled=self.isInterruptionRequested()
 
 
 def label(text, parent):
@@ -104,6 +108,9 @@ class ValidationDialog(QDialog):
         self._page = 0
         self._total = 0
         self._group = None
+        self._last_level=0;self._tabs_by_level={}
+        self._doc_started=None;self._doc_count=None;self._doc_total=None;self._doc_phase='';self._doc_terminal=''
+        self._doc_timer=QTimer(self);self._doc_timer.setInterval(1000);self._doc_timer.timeout.connect(self.document_progress)
         self.setObjectName('dwm_validation_v030_a1')
         self.setWindowTitle('DWM - Faglig validering')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
@@ -124,6 +131,7 @@ class ValidationDialog(QDialog):
         self.status = label('Leser lagrede resultater ...', self); outer.addWidget(self.status)
         self.notice = label('Teknisk OK er ikke faglig godkjenning. Filtre er visningsvalg, ikke nye vurderingsstatuser.', self)
         outer.addWidget(self.notice)
+        layout_controls=QHBoxLayout();outer.addLayout(layout_controls)
         self.phases = QTabWidget(self); outer.addWidget(self.phases, 1)
         # Explicitly staged phases: existing workspaces remain available via
         # the buttons below. Do not represent unimplemented phases as complete.
@@ -181,9 +189,10 @@ class ValidationDialog(QDialog):
         years=QWidget(self.tabs);yl=QVBoxLayout(years)
         self.year_note=label('Årsfordelinger fra valgt rapport og omfang. Datoegenskapene holdes adskilt.',years);yl.addWidget(self.year_note)
         self.year_table=Rows(('År','Mapper','Registreringer','Journalposter','Dok.beskr.','Dok.obj.'),years)
-        yl.addWidget(self.year_table,1)
+        year_split=QSplitter(Qt.Orientation.Vertical,years);year_split.setChildrenCollapsible(False)
+        year_split.addWidget(self.year_table)
         self.chart_scroll=QScrollArea(years);self.chart_scroll.setWidgetResizable(False)
-        self.chart_scroll.setMinimumHeight(150);yl.addWidget(self.chart_scroll,2);self.chart=None
+        self.chart_scroll.setMinimumHeight(150);year_split.addWidget(self.chart_scroll);year_split.setSizes([260,360]);yl.addWidget(year_split,1);self.chart=None
         self.tabs.addTab(years,'Årsfordelinger')
         # Additive navigation: the full metadata editor and assessment dialogs
         # remain available. No duplicated observation or annotation stores.
@@ -192,7 +201,11 @@ class ValidationDialog(QDialog):
         self.meta_tab_button=button('Åpne metadata og verdier for valgt nivå ...',mal,meta,self.open_metadata)
         self.doc_tab_button=button('Åpne eksisterende Analyse / PUID ...',mal,meta,lambda:self.open_legacy('analysis'))
         self.prepare_doc_button=button('Klargjør lagret dokumentregister (A29) ...',mal,meta,self.prepare_documents)
-        mal.addStretch(1);self.tabs.addTab(meta,'Metadata')
+        self.doc_status=label('Dokumentregister: ikke undersøkt',meta);mal.addWidget(self.doc_status)
+        self.doc_progress=QProgressBar(meta);self.doc_progress.setRange(0,1);self.doc_progress.setValue(0);self.doc_progress.hide();mal.addWidget(self.doc_progress)
+        self.doc_table=Rows(('PUID / identifisert format','Antall','Status'),meta)
+        mal.addWidget(self.doc_table,1);self.doc_table.hide()
+        mal.addStretch(1);self.meta_layout=mal;self.tabs.addTab(meta,'Metadata')
         assess=QWidget(self.tabs);asl=QVBoxLayout(assess)
         asl.addWidget(label('Samlet faglig status for valgt omfang – ikke avgrenset til valgt objektnivå.',assess))
         self.assess_table=Rows(('Område','Egenskap','Verdi','Status'),assess);asl.addWidget(self.assess_table,1)
@@ -219,7 +232,7 @@ class ValidationDialog(QDialog):
         self.classic_button = button('Resultatvisninger ...', bottom, self, lambda: self.open_legacy('classic'))
         bottom.addStretch(1); button('Lukk', bottom, self, self.reject); outer.addLayout(bottom)
         self.levels.setCurrentRow(0)
-        self.levels.currentRowChanged.connect(self.refresh_rows)
+        self.levels.currentRowChanged.connect(self.change_level)
         self.scope.currentIndexChanged.connect(self.change_scope)
         self.filter.currentIndexChanged.connect(self.change_filter)
         self.tabs.currentChanged.connect(self.change_tab)
@@ -231,10 +244,16 @@ class ValidationDialog(QDialog):
         self.find_mode.currentIndexChanged.connect(self.mode_changed)
         self.phases.currentChanged.connect(lambda *_:self.update_actions())
         self.year_table.currentItemChanged.connect(self.show_detail)
+        self.doc_table.currentItemChanged.connect(self.show_detail)
+        self.doc_table.itemDoubleClicked.connect(lambda *_:self.open_source())
         self.part_table.itemDoubleClicked.connect(self.choose_part)
         self.table.itemDoubleClicked.connect(lambda *_: self.open_source())
         self.findings.itemDoubleClicked.connect(lambda *_: self.open_group() if self.find_mode.currentData()=='groups' else self.open_source())
         self.overview.itemDoubleClicked.connect(lambda *_: self.open_target() if self.current_target() is not None and self.current_target()!=self.level() else self.open_source())
+        from .working_surface_layout_v030_a3 import LayoutController
+        self.surface_layout=LayoutController(self,split,v,year_split,layout_controls,{
+            'measurements':self.table,'findings':self.findings,'overview':self.overview,'parts':self.part_table,
+            'years':self.year_table,'documents':self.doc_table,'assessments':self.assess_table})
         self.reload()
 
     def _busy(self, busy):
@@ -249,9 +268,30 @@ class ValidationDialog(QDialog):
         self._result_callback = callback
         self.worker = LoadTask(operation, self)
         self._busy(True)
-        self.worker.progress.connect(self.status.setText, Qt.ConnectionType.QueuedConnection)
+        self.worker.progress.connect(self.on_progress, Qt.ConnectionType.QueuedConnection)
         self.worker.finished.connect(self._finished, Qt.ConnectionType.QueuedConnection)
-        self.worker.start()
+        try:
+            self.worker.start()
+        except (RuntimeError,TypeError) as exc:
+            worker=self.worker
+            if worker.isRunning():
+                worker.requestInterruption()
+                self.status.setText('Oppstartsfeil – avventer avslutning: '+str(exc))
+            else:
+                self.worker=None;self._result_callback=None;worker.deleteLater();self._busy(False)
+                self.status.setText('Kunne ikke starte innlasting: '+str(exc))
+                self.end_document_progress('Feilet før start: '+str(exc))
+
+    @Slot(str)
+    def on_progress(self,message):
+        self.status.setText(message)
+        if self._doc_started is not None:
+            if message.startswith('A29 filer: '):
+                try:self._doc_count=int(message.split(': ',1)[1])
+                except ValueError:pass
+                self._doc_phase='Leser filinventar / avsluttende verifisering'
+            else:self._doc_phase=message
+            self.document_progress()
 
     @Slot()
     def _finished(self):
@@ -261,19 +301,22 @@ class ValidationDialog(QDialog):
         worker.wait(); self.worker = None
         callback, self._result_callback = self._result_callback, None
         result, error = worker.result, worker.error
-        cancelled = worker.isInterruptionRequested()
+        cancelled = worker.cancelled or worker.isInterruptionRequested()
         worker.deleteLater()
         if self._closing:
+            self.end_document_progress('Avbrutt ved lukking. Kontroller registerstatus ved ny åpning.')
             super().reject(); return
         self._busy(False)
         if cancelled or result is None:
             self.status.setText('Innlasting avbrutt.' if cancelled else 'Grunnlag utilgjengelig: ' + (error or 'Ingen resultatdata'))
+            self.end_document_progress('Avbrutt – oppdater grunnlag før ny klargjøring.' if cancelled else 'Feilet: '+(error or 'Ingen resultatdata'))
         else:
             try:
                 callback(result)
             except (OSError, ValueError, RuntimeError, TypeError, KeyError) as exc:
                 self.status.setText('Kunne ikke vise grunnlag: ' + str(exc))
                 traceback.print_exc()
+                self.end_document_progress('Feilet ved visning: '+str(exc))
         self.update_actions()
 
     def reload(self, *_):
@@ -310,7 +353,16 @@ class ValidationDialog(QDialog):
 
     def show_report_info(self):
         if self.session:
-            QMessageBox.information(self,'Rapportgrunnlag',self.identity.toolTip())
+            s=self.session
+            info=self.identity.toolTip()+'\n\nOpprinnelig Noark-versjon: '+str(s.version or 'Ukjent')
+            report=getattr(s.snapshot,'report',{}) or {}
+            if isinstance(report,dict):
+                for key,title in (('app_version','Lagret appversjon'),('format_version','Lagret rapportformat')):
+                    info+='\n'+title+': '+str(report.get(key) or 'Ikke oppgitt i rapporten')
+            for title,error in (('KS-grunnlag',s.qa_error),('Ekstern kontrollavstemming',s.coverage_error),('Siegfried-statistikk',s.inventory_error)):
+                if error:info+='\n\n'+title+': '+str(error)
+            info+='\n\nEldre grunnlag beholdes. Manglende eller ikke verifiserte felt betyr ikke at kontrollen feilet eller aldri ble kjørt.'
+            QMessageBox.information(self,'Rapportgrunnlag',info)
 
     def change_scope(self, *_):
         if self.worker is not None or self.session is None: return
@@ -346,7 +398,32 @@ class ValidationDialog(QDialog):
         status_rows=[r for r in self.rows.get(0,()) if r.group=='Faglig status' or r.group.startswith('KS-funn (inkl.')]
         self.assess_table.fill([((r.group,r.label,r.value,r.status),r) for r in data.filtered(status_rows,selected)])
         self.meta_note.setText(f'{level}. {data.LEVELS[level]} – valgt omfang. Eksisterende metadataarbeidsflate åpnes med samme nivå og arkivdel.' if 1<=level<=8 else 'Metadata for XML-objektene ligger på nivå 1–8. Dokumentfil/PUID undersøkes i eksisterende Analyse.')
+        self.refresh_document_panel()
         self.show_detail()
+        if hasattr(self,'surface_layout'):self.surface_layout.schedule()
+
+    def change_level(self,*_):
+        level=self.level()
+        if self._last_level!=level:
+            self._tabs_by_level[self._last_level]=self.tabs.currentIndex()
+            self._last_level=level
+            with QSignalBlocker(self.tabs):self.tabs.setCurrentIndex(self._tabs_by_level.get(level,2 if level in (0,2,9) else 0))
+        self.refresh_rows()
+        if self.tabs.currentIndex()==1 and self.session is not None:self.load_findings(0)
+
+    def refresh_document_panel(self):
+        relevant=self.level()==9
+        self.doc_table.setVisible(relevant);self.doc_status.setVisible(relevant)
+        self.meta_layout.setStretch(self.meta_layout.count()-1,0 if relevant else 1)
+        rows=self.rows.get(9,())
+        register=next((r for r in rows if r.group=='Dokumentregister (A29)'),None)
+        self.prepare_doc_button.setText('Verifiser / oppdater dokumentregister (A29) ...' if register and register.value=='Tilgjengelig' else 'Klargjør lagret dokumentregister (A29) ...')
+        groups=[r for r in data.filtered(rows,self.selected_filter()) if r.group.startswith('Siegfried – PUID-fordeling')]
+        self.doc_table.fill([((r.label,r.value,r.status),r) for r in groups] if relevant else [])
+        if self._doc_started is None:
+            text='Dokumentregister: '+(register.value if register else 'Ikke undersøkt')
+            if self._doc_terminal:text+=' | Siste klargjøring (hele uttrekket): '+self._doc_terminal
+            self.doc_status.setText(text)
 
     def refresh_parts(self):
         s=self.session; parts=[]
@@ -384,7 +461,7 @@ class ValidationDialog(QDialog):
             self.chart=YearBarChart();self.chart_scroll.setWidget(self.chart)
         self.chart.set_data(SimpleNamespace(rows=rows),('folder','registration','journal','document_description','document_object'))
         self.chart.adjustSize();self.chart.show()
-        self.year_note.setText('Lagrede årsserier for valgt omfang. Alle fem årsserier beholdes; journalår er en egen datoegenskap.')
+        self.year_note.setText('Lagrede årsserier for valgt omfang (ikke fysisk filår). Alle fem årsserier beholdes; journalår er en egen datoegenskap.')
 
     def change_filter(self, *_):
         self._group=None; self.clear_findings(); self.refresh_rows()
@@ -394,6 +471,7 @@ class ValidationDialog(QDialog):
         if index == 1 and self.session is not None: self.load_findings(0)
         elif index == 3:self.refresh_years();self.show_detail()
         else: self.show_detail()
+        if hasattr(self,'surface_layout'):self.surface_layout.schedule()
 
     def mode_changed(self,*_):
         self._group=None
@@ -440,10 +518,11 @@ class ValidationDialog(QDialog):
         self.find_count.setText(f'{self._page*100+1 if self._total else 0}-{min((self._page+1)*100,self._total)} av {self._total} '+('grupper ('+str(result['finding_total'])+' funnposter)' if result.get('grouped') else 'funn'))
         self.status.setText('KS-funn i valgt omfang og filter. Ikke faglig godkjenning.')
         self.show_detail()
+        if hasattr(self,'surface_layout'):self.surface_layout.schedule()
 
     def current(self):
         index=self.tabs.currentIndex()
-        return {0:self.table,1:self.findings,2:self.overview,3:self.year_table,5:self.assess_table}.get(index,self.table).selected() if index!=4 else None
+        return {0:self.table,1:self.findings,2:self.overview,3:self.year_table,4:self.doc_table,5:self.assess_table}.get(index,self.table).selected() if index!=4 or self.level()==9 else None
 
     def current_source(self):
         row = self.current()
@@ -519,33 +598,76 @@ class ValidationDialog(QDialog):
         target = self.navigation_target(direction)
         if target is None: return
         level, position = target
-        self.levels.setCurrentRow(level)
-        self.tabs.setCurrentIndex(0)
+        self.select_measurement_level(level)
         count = self.table.topLevelItemCount()
         if count:
             self.table.setCurrentItem(self.table.topLevelItem(count-1 if position < 0 else position))
 
     def open_target(self):
         target = self.current_target()
-        if target is not None:
-            self.levels.setCurrentRow(target)
-            self.tabs.setCurrentIndex(0)
+        if target is not None:self.select_measurement_level(target)
+
+    def select_measurement_level(self,level):
+        self._tabs_by_level[self.level()]=self.tabs.currentIndex()
+        self._last_level=level
+        with QSignalBlocker(self.levels),QSignalBlocker(self.tabs):
+            self.levels.setCurrentRow(level);self.tabs.setCurrentIndex(0)
+        self.refresh_rows()
+
+    def document_progress(self):
+        if self._doc_started is None:return
+        seconds=int(monotonic()-self._doc_started)
+        total,count=self._doc_total,self._doc_count
+        if type(total) is int and total>0 and count is not None:
+            self.doc_progress.setRange(0,total);self.doc_progress.setValue(min(count,total))
+            self.doc_progress.setFormat('%v / %m filer (%p %)')
+        else:
+            self.doc_progress.setRange(0,0)
+        count_text=f' · {count:,} filer lest'.replace(',',' ') if count is not None else ' · antall ennå ikke målt'
+        self.doc_status.setText(f'A29 pågår: {self._doc_phase}{count_text} · {seconds} s. Fullført først etter verifisering.')
+
+    def end_document_progress(self,message):
+        if self._doc_started is None:return
+        seconds=int(monotonic()-self._doc_started)
+        self._doc_timer.stop();self._doc_started=None
+        self._doc_terminal=message+f' ({seconds} s)'
+        self.doc_progress.hide()
+        self.refresh_document_panel()
+        self.status.setText('Dokumentregister: '+self._doc_terminal)
 
     def prepare_documents(self):
         if self.worker is not None or self.session is None or self.level()!=9:return
-        if QMessageBox.question(self,'Dokumentregister',
-            'Klargjør eksisterende A29-register fra lagret Siegfried-evidens og verifisert XML. '
-            'Dette kan ta tid på store uttrekk. Ingen ny Siegfried- eller A280-kjøring. Fortsette?')!=QMessageBox.StandardButton.Yes:return
+        from .index_batch_v027_a54 import confirm
+        if not confirm(self,'Dokumentregister',
+            'Klargjør eller verifiser A29-register for hele uttrekket fra lagret Siegfried-evidens og verifisert XML. '
+            'Gyldig register gjenbrukes. Ingen ny Siegfried- eller A280-kjøring. Fortsette?'):return
         session=self.session;part=self._part
+        self._doc_terminal='';self._doc_started=monotonic();self._doc_count=None
+        # A210 inventory can describe a different historical run than A29.
+        # Do not use it as the denominator without a verified common run.
+        self._doc_total=None;self._doc_phase='Kontrollerer lagret grunnlag og XML'
+        self.doc_progress.show();self.document_progress();self._doc_timer.start()
+        self.status.setText('Klargjør dokumentregister (A29) ...')
         def operation(cancelled,progress):
             from app.document_index_v027_a29 import build_document_index
             data.check_revision(session,cancelled)
-            meta=build_document_index(session.snapshot,cancelled=cancelled,progress=lambda n:progress(f'Dokumentregister: {n:,}'))
+            progress('Verifiserer XML og lagret filinventar for hele uttrekket')
+            meta=build_document_index(session.snapshot,cancelled=cancelled,progress=lambda n:progress(f'A29 filer: {n}'))
             data.check_revision(session,cancelled)
-            # The session is not read by the disabled UI while this worker runs.
-            session.document_meta=meta
-            return data.load_scope(session,part,cancelled=cancelled,progress=progress)
-        self._run(operation,self.scope_loaded)
+            progress('Register lest / klargjort – kontrollerer valgt omfang')
+            new_session=replace(session,document_meta=meta)
+            rows=data.load_scope(new_session,part,cancelled=cancelled,progress=progress)
+            return meta,rows
+        def completed(result):
+            meta,rows=result
+            self.session.document_meta=meta
+            self.scope_loaded(rows)
+            status=next((r for r in rows.get(9,()) if r.group=='Dokumentregister (A29)'),None)
+            if status and status.value=='Tilgjengelig':
+                self.end_document_progress('Ferdig / verifisert. Hele uttrekkets register: '+str(meta.get('files_total','ukjent'))+
+                    ' filer, '+str(meta.get('linked_files','ukjent'))+' entydig arkivdelkoblet.')
+            else:self.end_document_progress('Register lest / klargjort, men valgt omfang er ikke verifisert. Se måleverdier.')
+        self._run(operation,completed)
 
     def open_source(self):
         if self.worker is not None or self.session is None: return
@@ -624,6 +746,8 @@ def install(window):
         return False
     from . import navigation_v027_a45 as nav
     from .appearance_v0110_a3 import stylesheet_for
+    from .working_surface_layout_v030_a3 import install_setup
+    install_setup()
     def launch(_checked=False):
         jid = nav.selected(window)
         if not jid or nav.busy(window):

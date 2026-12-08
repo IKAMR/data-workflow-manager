@@ -269,6 +269,87 @@ Eksisterende punktnumre nedenfor er arbeidsdialogens numre fra praktisk a64-akse
 
 Ikke avskriv andre eldre backlog-, GUI-, NAV- og ressurskrav. OCR, flere ekstraksjonsformater, adaptiv ressursstyring, portabel fulltekst og større arkitekturarbeid har egne behov og beslutningsløp. Ingen garanti om at alle oppgaver blir del av v0.3.0.
 
+
+### 9.2 Ergonomi, stabilitet og eldre resultatgrunnlag (besluttet etter praktisk a2)
+
+Praktisk a2 viste at nivå-0-hovedtall, lagret Siegfried-inventar, PUID-grupper,
+årsserier og eksplisitt A29-arkivdelkobling er nyttige. Fremdeles er flere
+arbeidsflater kun innganger til etablerte redigerere. Behold dem og alle
+opprinnelige måleverdier tilgjengelige; ikke erklær alle seks fasene ferdig.
+
+**Felles GUI-prinsipp:** Brukeren skal kunne arbeide effektivt på både liten
+skjerm og bredskjerm, uten kontinuerlig manuell flytting av splittere. Bevar
+siste vindusposisjon, størrelse, skjerm og maksimert tilstand per arbeidsflate;
+ved endret skjermoppsett plasser vinduet sikkert innenfor tilgjengelig område.
+Bruk Setup-standard for automatisk plassering, detaljer til høyre eller under,
+med lokal overstyring. Autojustering skal ta hensyn til faktisk synlig
+innhold, antall rader, kolonnebredder, skrifttype og tilgjengelig areal, ikke
+endre rammer ved hvert radvalg. Husk eksplisitte manuelle valg separat per
+orientering; Tilpass visning skal kunne beregne på nytt og Standardoppsett
+fjerne lokale overstyringer. Årslisten og søylediagrammet skal ha egen
+splitter. Fontkontroll A−/A+ og tastatursnarvei skal gjelde arbeidsflaten.
+Lagre bare lokale GUI-preferanser, ikke i jobbliste eller Work. Gjenbruk
+prinsippet gradvis i øvrige DWM-flater; ikke endre velfungerende Enkel modus
+for å innføre dette i validering. Ingen data/faner fjernes.
+
+**Navigasjon og faglig innhold:** Ved nivåbytte vis relevant oversikt eller
+sist valgt underfane for det aktuelle nivået. Omfang og visningsfilter beholdes.
+Årsfordeling er uttrykkelig dato-/objektserier for valgt omfang, ikke fysisk
+filår. Dokumentfilnivået skal vise både hovedtall, fysisk inventar, entydig
+arkivdelkoblede filer, PUID-/formatfordeling, avstemminger, integritet,
+formatvurdering, A270/A280-dekning og faglige registreringer der det finnes
+verifisert grunnlag. Oppslag fra en gruppe til faktiske filer, deres
+objekter og vurderinger; ikke bland filidentifikasjon og formatkonformitet.
+PUID-tabellmål: PUID, kategori, format, MIME, antall, andel, formatvurdering
+og faglig vurdering. Ukjente/utelatte, felles eller ikke entydig koblede
+filer skal ha egne forklaringer. Fullt inventar for hele uttrekket må ikke
+arves som arkivdeltall. Behold eksisterende dokumentregister og PUID-flate,
+ikke opprett et nytt autoritativt register. Metadata og Vurderinger skal
+utvikles til integrerte arbeidsflater; separate detaljvinduer beholdes.
+
+**Synlig fremdrift og sikkerhet:** En eksplisitt A29-, A270- eller A280-
+handling skal vise start, aktuell fase, faktisk teller og medgått tid; total
+og prosent bare når de er kjent. Skille fullført filbehandling fra ferdig
+verifisering. Avbrutt, feilet og fullført skal være egne vedvarende meldinger
+inntil ny eksplisitt handling. Ingen falsk avbrudds- eller fullføringsstatus
+etter mislykket oppstart. Qt-callbacks skal ikke overskygge innebygde signaler
+eller metoder; native regresjon må starte og avslutte faktiske arbeidstråder.
+Ikke endre eller nullstill hovedkontroller for å rette en GUI-feil.
+
+**Kompatibilitet er et eksplisitt utviklingskrav:** DWM må åpne Work som er
+produsert med eldre app-, test-, rapport- og indeksversjoner. Hold disse fire
+versjonsdimensjonene adskilt fra Noark-versjon og kildecommit. Kartlegg
+historiske kontrakter per evidenstype og lag testfixtures for hver faktisk
+støttet variant. Bruk versjonsbestemte, lesende adaptere der semantikken er
+verifisert. Bevar original rapport, kontroll-ID/definisjon, kjørings-ID,
+jobb-UID, hash, omfang og vurderingshistorikk. Ikke gi gamle måleverdier ny
+betydning eller sett manglende felt lik null. Gammelt grunnlag som ikke har
+nyere attestasjon må skilles fra dokumentert avvik, ikke kjørt, uleselig og
+motstridende grunnlag. Forklar hvilken kilde og hvilken binding som mangler;
+ingen automatisk godkjenning, omkjøring, omskriving eller kildebytte. Avledet
+register kan bygges på nytt etter uttrykkelig valg fra verifisert grunnlag;
+bevar eldre revisjoner og kontroller avbrudd. Hvis ny kontroll faktisk er
+nødvendig, vis hvilken deljobb, hvorfor og hva den vil tilføre før oppstart.
+Bakoverkompatibilitet verifiseres med representativt eldre Work og nåværende
+Work på flere klienter og med ulike Noark-versjoner. Dette er et mål, ikke
+løfte om at alle historiske rapportformater allerede støttes.
+
+**Standardtekster:** Prioriter eksisterende DAKM-/standardtekstgrunnlag for
+faglige vurderinger, avviksbeskrivelser, avklaringer til arkivskaper,
+sjekkliste, betingelser og godkjenningsdokumentasjon. Forslag skal være
+redigerbare og knyttet til valgt kontroll, M-ID, versjon og faktiske
+observasjoner der det er mulig. Skille standardtekst, konkret evidens,
+brukerens vurdering, mottaker og endelig beslutning. Ikke generer en
+godkjenning eller skriv en vurdering uten elarkivarens eksplisitte valg.
+Gjenbruk eksisterende registre og rapportmottakere; ingen parallell
+standardtekst- eller merknadsdatabase uten særskilt beslutning.
+
+A3 prioriterer stabilitet ved indeksstart, felles lokale GUI-preferanser i
+Faglig validering, nivåbytte, A29-fremdrift, lesbar PUID-presentasjon og
+bedre kilde-/kompatibilitetsdiagnostikk. Se faktisk implementasjon og
+restarbeid i [arbeidsflatedokumentet](../quality/NOARK5-VALIDERINGSARBEIDSFLATE.md),
+[GUI-ToDo](GUI-TODO.md) og [konsolidert backlog](DWM-BACKLOG-CONSOLIDATED.md).
+
 ## 10. Akseptansekriterier og styring
 
 - Operatøren kan åpne en eksisterende, teknisk behandlet jobb og gå gjennom valgt nivå, metadata, kontrollresultat, forekomst, kontekst og vurdering uten å måtte kjenne interne motornavn eller omkjøre uttrekket.
