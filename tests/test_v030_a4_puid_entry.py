@@ -1,0 +1,38 @@
+"""a4 fix3 regression guards: reuse v0.2.8 workbench, no new preview pane."""
+import ast
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class PuidA4Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.path = ROOT / 'gui_qt/puid_export_v030_a4.py'
+        cls.src = cls.path.read_text(encoding='utf-8')
+        cls.tree = ast.parse(cls.src)
+
+    def test_entry_and_existing_workbench(self):
+        main = (ROOT / 'gui_qt/__main__.py').read_text(encoding='utf-8')
+        self.assertIn('install_puid_export(window)', main)
+        self.assertIn('self.puid_export_a4.clicked.connect(self._open_controls)', self.src)
+        self.assertIn('Noark5ControlWorkspaceV46 = PuidWorkspaceA4', self.src)
+
+    def test_no_extra_puid_table_or_new_copy_engine(self):
+        self.assertNotIn('QTableWidget(', self.src)
+        self.assertNotIn('a4_cached_puid_summary', self.src)
+        self.assertNotIn('def copy_selected_files(', self.src)
+        self.assertIn('self._set_compact(False, persist=False)', self.src)
+
+    def test_output_is_job_specific(self):
+        self.assertIn("_OUTPUT_PREFIX + str(snapshot.job_id)", self.src)
+        self.assertIn('def _choose_output(self):', self.src)
+
+    def test_hide_only_step_three_open(self):
+        self.assertIn("candidate.text().strip() != 'Åpne'", self.src)
+        self.assertIn("'kontroller og kjøring'", self.src)
+
+
+if __name__ == '__main__':
+    unittest.main()
