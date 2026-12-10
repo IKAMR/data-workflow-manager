@@ -16,14 +16,18 @@ class PuidA4Tests(unittest.TestCase):
     def test_entry_and_existing_workbench(self):
         main = (ROOT / 'gui_qt/__main__.py').read_text(encoding='utf-8')
         self.assertIn('install_puid_export(window)', main)
-        self.assertIn('self.puid_export_a4.clicked.connect(self._open_controls)', self.src)
+        self.assertIn('self.puid_export_a4.clicked.connect(lambda: self._open_controls())', self.src)
         self.assertIn('Noark5ControlWorkspaceV46 = PuidWorkspaceA4', self.src)
 
     def test_no_extra_puid_table_or_new_copy_engine(self):
         self.assertNotIn('QTableWidget(', self.src)
         self.assertNotIn('a4_cached_puid_summary', self.src)
         self.assertNotIn('def copy_selected_files(', self.src)
-        self.assertIn('self._set_compact(False, persist=False)', self.src)
+        # a8: open in saved MIN/MAX preference, MIN on first use.
+        self.assertNotIn('self._set_compact(False, persist=False)', self.src)
+        self.assertNotIn('self.width() >= 1100', self.src)
+        native = (ROOT / 'gui_qt/noark5_format_overview_v027_a9.py').read_text(encoding='utf-8')
+        self.assertIn('value(_COMPACT_KEY, True)', native)
 
     def test_output_is_job_specific(self):
         self.assertIn("_OUTPUT_PREFIX + str(snapshot.job_id)", self.src)
@@ -36,3 +40,4 @@ class PuidA4Tests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+

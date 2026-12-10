@@ -52,7 +52,7 @@ class PuidOverviewTests(unittest.TestCase):
                          ('Bilde', 'image/*'))
         self.assertEqual(mime_category('__ambiguous__', 'PDF'), ('Ukjent', 'ukjent'))
         self.assertEqual(mime_category('fmt/77777', 'Completely Unknown'),
-                         ('Annet / ukjent', 'ukjent'))
+                         ('Annet / ukategorisert', 'ukategorisert'))
 
     def test_verified_part_filter_only_counts_mapped_files(self):
         part = puid_overview(self.snapshot, self.meta, part_id='part-A')
@@ -264,3 +264,4 @@ class WiringTests(unittest.TestCase):
 
 if __name__=='__main__':
     unittest.main()
+

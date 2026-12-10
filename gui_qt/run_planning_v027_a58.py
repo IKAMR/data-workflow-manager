@@ -670,13 +670,19 @@ def before_start(window, jobs):
         from PySide6.QtCore import QTimer
         if dialog.auto_pending:
             QTimer.singleShot(0,dialog.begin_automatic)
+        window._a8_waiting_for_plan = True
         try:
+            if callable(getattr(window, '_sync_basic_status', None)):
+                window._sync_basic_status()
             accepted = dialog.exec() == QDialog.DialogCode.Accepted
         finally:
+            window._a8_waiting_for_plan = False
             # No persistent modal window or delayed survey callback may survive
             # into the ordinary worker/preflight path.
             dialog.hide()
             dialog.deleteLater()
+            if callable(getattr(window, '_sync_basic_status', None)):
+                window._sync_basic_status()
         if not accepted:return False
         window.raise_()
         window.activateWindow()
@@ -729,7 +735,14 @@ def refresh(window):
     label=window._a58_label
     if label is not None:
         inv=window._a58_estimates.get(_key(selected,limits)) if selected else None
-        label.setText(('Sist undersøkt (anslag): A270 '+plan.estimate_text(inv.metadata)+' · A280 '+plan.estimate_text(inv.documents)) if inv else 'Indeksressursbehov: ikke undersøkt. '+('Automatikk av i Setup.' if snapshot.policy==survey.NEVER else 'Kontrolleres før start.'))
+        from .index_projection_v027_a55 import completed_index_operations
+        view = next((v for v in window.api.workspace().jobs if selected and v.job_id == selected.job_id), None)
+        done = completed_index_operations(window, view)
+        completed = ' · '.join(code+' fullført' for op,code in ((plan.A270,'A270'),(plan.A280,'A280')) if op in done)
+        estimate = ('Sist undersøkt (anslag): A270 '+plan.estimate_text(inv.metadata)+' · A280 '+plan.estimate_text(inv.documents)) if inv else 'Ressursanslag ikke tilgjengelig.'
+        if not done and not inv:
+            estimate += ' '+('Automatikk av i Setup.' if snapshot.policy==survey.NEVER else 'Kontrolleres før start.')
+        label.setText((completed+' (lagret deljobbstatus). ' if completed else '')+estimate)
         label.setToolTip(plan.format_inventory(inv) if inv else dict(survey.POLICY_CHOICES)[snapshot.policy])
     tree=window.jobs_tree
     for i in range(tree.topLevelItemCount()):

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QHBoxLayout, QSizePolicy
+from .table_widths_v030_a8 import TableWidths
 
 
 def _install_analysis_button(window):
@@ -19,6 +20,8 @@ def _install_analysis_button(window):
 
         def __init__(self, snapshot, parent=None):
             super().__init__(snapshot, parent)
+            self._a8_widths = TableWidths(self.table)
+            QTimer.singleShot(0, self._a8_apply_widths)
             button = getattr(self, 'puid_export_a4', None)
             section = getattr(self, 'section', None)
             if button is None or section is None:
@@ -43,6 +46,24 @@ def _install_analysis_button(window):
             inner.insertLayout(0, header)
             self.areas.currentRowChanged.connect(self._a5_update_entry)
             QTimer.singleShot(0, self._a5_update_entry)
+
+        def _a8_apply_widths(self):
+            widths = getattr(self, '_a8_widths', None)
+            row = self.areas.currentItem()
+            if widths is not None and row is not None:
+                widths.apply('analysis/' + row.text())
+
+        def _rows(self, headers, data, payloads):
+            widths = getattr(self, '_a8_widths', None)
+            if widths is not None:
+                widths.busy = True
+            try:
+                result = super()._rows(headers, data, payloads)
+            finally:
+                if widths is not None:
+                    widths.busy = False
+            self._a8_apply_widths()
+            return result
 
         def _a5_update_entry(self, *_):
             button = getattr(self, 'puid_export_a4', None)
@@ -70,6 +91,8 @@ def _install_puid_layout():
             super().__init__(snapshot, settings, parent,
                              initial_puid=initial_puid,
                              initial_part=initial_part)
+            self._a8_group_widths = TableWidths(self.group_table)
+            QTimer.singleShot(0, self._a8_fit_groups)
             splitter = getattr(self, 'splitter', None)
             if splitter is None or splitter.count() != 3:
                 return
@@ -86,6 +109,35 @@ def _install_puid_layout():
                 ])
             # The export remains explicitly gated by the original source
             # index and explicit target directory; never auto-copy.
+
+        def _a8_fit_groups(self):
+            widths = getattr(self, '_a8_group_widths', None)
+            if widths is not None:
+                widths.apply('puid/' + ('min' if self._a9_compact else 'max'))
+
+        def _show_groups(self):
+            widths = getattr(self, '_a8_group_widths', None)
+            if widths is not None:
+                widths.busy = True
+            try:
+                result = super()._show_groups()
+            finally:
+                if widths is not None:
+                    widths.busy = False
+            self._a8_fit_groups()
+            return result
+
+        def _set_compact(self, compact, *, persist=True):
+            widths = getattr(self, '_a8_group_widths', None)
+            if widths is not None:
+                widths.busy = True
+            try:
+                result = super()._set_compact(compact, persist=persist)
+            finally:
+                if widths is not None:
+                    widths.busy = False
+            self._a8_fit_groups()
+            return result
 
         def _completed(self, value):
             copying = bool(getattr(self, '_copy_mode', False))

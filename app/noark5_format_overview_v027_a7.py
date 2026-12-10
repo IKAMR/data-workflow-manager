@@ -37,8 +37,16 @@ def mime_category(puid: str, format_name: str) -> tuple[str, str]:
     format name informs a coarse bucket, with unknown kept explicitly unknown.
     """
     value = str(format_name or '').casefold()
-    if puid in PSEUDO:
+    if not puid or puid in PSEUDO:
         return 'Ukjent', 'ukjent'
+    # Known PRONOM identifiers take precedence over display-name heuristics.
+    if puid in {'fmt/96', 'fmt/97', 'fmt/98', 'fmt/99', 'fmt/100', 'fmt/471'} or (
+            'hypertext markup language' in value and 'extensible' not in value):
+        return 'Tekst', 'text/html'
+    if puid == 'fmt/101' or 'extensible markup language' in value:
+        return 'XML', 'application/xml'
+    if puid == 'fmt/102' or 'extensible hypertext markup language' in value:
+        return 'XML', 'application/xhtml+xml'
     if 'pdf' in value or 'portable document format' in value:
         return 'PDF', 'application/pdf'
     if any(x in value for x in ('jpeg', 'jpg', 'png', 'tiff', 'gif', 'bitmap',
@@ -68,7 +76,7 @@ def mime_category(puid: str, format_name: str) -> tuple[str, str]:
         return 'Database', 'application/*'
     if any(x in value for x in ('e-mail', 'email', 'mailbox', 'outlook msg')):
         return 'E-post', 'message/*'
-    return 'Annet / ukjent', 'ukjent'
+    return 'Annet / ukategorisert', 'ukategorisert'
 
 
 def _open_ro(db: Path) -> sqlite3.Connection:

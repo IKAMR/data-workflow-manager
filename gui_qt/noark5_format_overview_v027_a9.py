@@ -90,7 +90,7 @@ class Noark5ControlWorkspaceV9(Noark5ControlWorkspaceV8):
         self._a9_settings = QSettings('IKAMR', 'DWM-Qt')
         self._a9_ready = True
         self._sync_file_navigation()
-        initial = compact_preference(self._a9_settings.value(_COMPACT_KEY, False))
+        initial = compact_preference(self._a9_settings.value(_COMPACT_KEY, True))
         self._set_compact(initial, persist=False)
         if self.meta:
             self._show_groups()

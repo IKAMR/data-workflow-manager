@@ -15,6 +15,30 @@ def remember(window,view,operation,observation):
     refresh(window)
 
 
+def completed_index_operations(window, view):
+    """Saved workflow status, not verification that an index is still usable."""
+    if view is None or getattr(view, 'status', '') not in ('Ferdig', 'Venter ved kontrollpunkt', 'Feil', 'Kjører'):
+        return frozenset()
+    try:
+        details = window.api.job_details(view.job_id)
+        return frozenset(op.operation_id for op in details.operations
+                         if op.completed and op.operation_id in (A270, A280))
+    except (AttributeError, KeyError, RuntimeError, OSError, ValueError):
+        return frozenset()
+
+
+def index_display(op, completed, observation):
+    if op in completed:
+        label = 'Deljobb fullført'
+        tip = 'Lagret kjørestatus. Ikke en ny kontroll av indeksfiler.'
+        if observation:
+            return label + ' · sist kontrollert: ' + observation.label, tip + '\n' + observation.detail
+        return label, tip + ' Åpne Indeksstatus og klargjøring for verifisering.'
+    if observation:
+        return observation.label, observation.detail
+    return 'Ikke undersøkt', 'Åpne Indeksstatus og klargjøring for kontroll.'
+
+
 def refresh(window):
     if not getattr(window,'_a55_index_installed',False): return
     from PySide6.QtCore import Qt
@@ -22,6 +46,11 @@ def refresh(window):
     try: views={v.job_id:v for v in window.api.workspace().jobs}
     except (AttributeError,RuntimeError,ValueError): return
     cache=window._a55_index_cache
+    completed = {}
+    def saved(view):
+        if view.job_id not in completed:
+            completed[view.job_id] = completed_index_operations(window, view)
+        return completed[view.job_id]
     keys={identity(v) for v in views.values()}
     for key in tuple(cache):
         if key[0] not in keys: del cache[key]
@@ -29,8 +58,10 @@ def refresh(window):
         if not view: return 'Ikke undersøkt',''
         if str(getattr(view,'status','')).startswith('Frakoblet') or view.job_id in getattr(window.api,'_unavailable_work_ids',()): return 'Work frakoblet',''
         obs=cache.get((identity(view),op))
-        if not obs: return 'Ikke undersøkt','Åpne Indeksstatus og klargjøring for kontroll.'
-        return obs.label,'Sist kontrollert (lokal tid): '+format_run_timestamp(obs.checked_at)+'\nLagret: '+obs.checked_at+'\n'+obs.detail
+        label, tip = index_display(op, saved(view), obs)
+        if obs:
+            tip += '\nSist kontrollert (lokal tid): '+format_run_timestamp(obs.checked_at)+'\nLagret: '+obs.checked_at
+        return label, tip
     tree=getattr(window,'jobs_tree',None)
     if tree is not None:
         for i in range(tree.topLevelItemCount()):
@@ -45,7 +76,7 @@ def refresh(window):
         label.setVisible(view is not None)
         if view:
             m,mt=text(view,A270); d,dt=text(view,A280)
-            content='Indekser – sist undersøkt: A270 '+m+' | A280 '+d
+            content='Indeksstatus (lagret / sist kontrollert): A270 '+m+' | A280 '+d
             if label.text()!=content: label.setText(content)
             label.setToolTip(mt+'\n'+dt)
 
@@ -60,7 +91,7 @@ def install(window):
     window._a55_index_cache={}
     first=tree.columnCount(); tree.setColumnCount(first+2)
     window._a55_columns=(first,first+1)
-    for col,title in zip(window._a55_columns,('A270 sist kontrollert','A280 sist kontrollert')):
+    for col,title in zip(window._a55_columns,('A270 status','A280 status')):
         tree.headerItem().setText(col,title)
         tree.header().setSectionResizeMode(col,QHeaderView.ResizeMode.Interactive)
         tree.setColumnWidth(col,175)

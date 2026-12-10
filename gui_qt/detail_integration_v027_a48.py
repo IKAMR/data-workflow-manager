@@ -190,6 +190,27 @@ def extend_main(base):
             self._a57_primary_kind=result[1]
             return result
 
+        def _sync_basic_status(self):
+            result = super()._sync_basic_status()
+            waiting = bool(getattr(self, '_a8_waiting_for_plan', False))
+            panel = getattr(self, 'basic_pinned_panel', None)
+            if panel is not None and waiting and getattr(self, '_basic_active', False):
+                panel.show()
+                self.basic_pinned_status.setText('Venter på brukerens valg av indeksering – ingen deljobb startet.')
+                self.basic_pinned_operation.setText('Velg kjøring i ressursdialogen og bekreft.')
+                self.basic_pinned_message.setText('Ressursundersøkelsen er separat fra ordinær kjøring.')
+                for bar in (self.basic_pinned_progress, self.basic_pinned_operation_progress):
+                    bar.setRange(0, 100)
+                    bar.setValue(0)
+                    bar.hide()
+                self.basic_pinned_stop_button.setEnabled(False)
+                self._a8_waiting_ui = True
+            elif panel is not None and getattr(self, '_a8_waiting_ui', False):
+                self.basic_pinned_progress.show()
+                self.basic_pinned_operation_progress.show()
+                self._a8_waiting_ui = False
+            return result
+
         def _start_worker(self, jobs, *, request_id=None):
             # Both existing ordinary single/batch routes enter here. Selective
             # afterwork retains its separate, report-bound preflight.
@@ -409,7 +430,19 @@ def install_analysis(window):
             menu_group('Arkivstruktur', [('Åpne arkivstruktur',getattr(self,'object_button',None))])
             menu_group('Noark 5-nivåer', [('Metadata og verdifordelinger…',getattr(self,'a47_metadata_button',None)),
                                         ('Individuelle analyser / U1/U2…',getattr(self,'a46_individual_button',None))])
-            menu_group('Dokumenter / filformater', [('Noark 5-kontroller / PUID',getattr(self,'controls_button',None))])
+            # The summary button selects the existing Analysis section; the
+            # separate a4/a5 PUID button keeps the specialist workbench route.
+            take(getattr(self,'controls_button',None))
+            documents=QPushButton('Dokumenter / filformater',self)
+            documents.setObjectName('a8_document_summary')
+            documents.setToolTip('Vis dokument- og filformatstatistikk i Analyse.')
+            def select_documents():
+                for i in range(self.areas.count()):
+                    if self.areas.item(i).text().strip().casefold() == 'dokumenter og filformater':
+                        self.areas.setCurrentRow(i)
+                        return
+            documents.clicked.connect(select_documents)
+            add_control(documents)
             menu_group('Faglige vurderinger', [('Standardtekster…',standard),('Faglig status…',known.get('v027_a33_analysis_professional_status')),
                 ('Gjenbruk standardtekst på flere referanser…',next((b for b in self.findChildren(QPushButton) if b.text().startswith('Gjenbruk standardtekst på flere referanser')),None))])
             menu_group('Sammenlign uttrekk', [('Sammenlign uttrekk',known.get('v027_a34_analysis_compare'))])

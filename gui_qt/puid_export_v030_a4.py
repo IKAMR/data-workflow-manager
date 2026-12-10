@@ -62,12 +62,6 @@ def _install_specialised_workbench():
             self.output_path.setText(
                 self._output_root or 'Ikke valgt for ' + str(snapshot.job_id))
 
-            # On a roomy screen MAX is the initial working mode, just as in
-            # v0.2.8. There is no extra preview panel above the PUID tables.
-            # A user's explicit MIN choice can still be restored/toggled.
-            if self.width() >= 1100 and not getattr(self, '_a9_compact', False):
-                self._set_compact(False, persist=False)
-
         def _choose_output(self):
             selected = QFileDialog.getExistingDirectory(
                 self, 'Velg outputområde for ' + str(self.snapshot.job_id),
@@ -127,7 +121,7 @@ def install(window):
             self.puid_export_a4.setToolTip(
                 'Åpner det separate v0.2.8-baserte PUID-vinduet med MIN/MAX, '
                 'PUID-filtre, filkopiering, manifest og historikk.')
-            self.puid_export_a4.clicked.connect(self._open_controls)
+            self.puid_export_a4.clicked.connect(lambda: self._open_controls())
             layout = self.layout()
             layout.insertWidget(min(1, layout.count()), self.puid_export_a4)
 
