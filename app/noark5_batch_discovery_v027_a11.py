@@ -139,7 +139,8 @@ def info_xml_candidates(candidate: Candidate, info_root: str | Path | None = Non
             raise ValueError('Valgt info.xml-katalog finnes ikke.')
         places.extend([
             (base / candidate.package_root.name, True),
-            (base / candidate.source.name, True),
+            # Generic Source names (e.g. avleveringspakke) recur across jobs.
+            # Do not attach a shared external info.xml from such a directory.
             # If several extractions share this directory, a prefixed file
             # must match the candidate ID; an unqualified info.xml is unsafe.
             (base, base.resolve(strict=False) == candidate.package_root.resolve(strict=False)),

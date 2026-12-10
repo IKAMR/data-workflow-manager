@@ -9,10 +9,10 @@ from app.workflow_dependencies_v022_a7 import validate_dependencies
 
 
 class RunProfileA8Tests(unittest.TestCase):
-    def test_three_builtins_and_standard_without_arkade(self):
+    def test_builtin_profiles_and_standard_without_arkade(self):
         profiles = builtin_profiles()
         self.assertEqual([p.profile_id for p in profiles],
-                         ['dwm_standard', 'dwm_advanced', 'dwm_complete'])
+                         ['dwm_standard', 'dwm_advanced', 'dwm_complete', 'dwm_complete_indexed'])
         self.assertEqual(selected_default({}).profile_id, 'dwm_standard')
         self.assertEqual(profile_controls(profiles[0]), (False, False))
         self.assertEqual(profile_controls(profiles[1]), (False, False))
@@ -24,7 +24,11 @@ class RunProfileA8Tests(unittest.TestCase):
             self.assertIn('siegfried_pronom_identification', profile.operation_ids)
             self.assertIn('build_noark5_canonical_evidence', profile.operation_ids)
             self.assertIn('audit_noark5_evidence', profile.operation_ids)
-            self.assertEqual(profile.operation_ids[-1], 'build_noark5_qa_draft')
+            if profile.profile_id == 'dwm_complete_indexed':
+                self.assertEqual(profile.operation_ids[-3:], ('build_noark5_qa_draft',
+                    'prepare_noark5_metadata_index', 'prepare_noark5_document_index'))
+            else:
+                self.assertEqual(profile.operation_ids[-1], 'build_noark5_qa_draft')
 
     def test_independent_arkade_options(self):
         standard = builtin_profiles()[0]

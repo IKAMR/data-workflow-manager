@@ -25,6 +25,8 @@ from app.noark5_batch_discovery_v027_a11 import (
     work_target_state,
 )
 
+from app.batch_metadata_v030_a6 import choose_info, classify_info, import_optional_info
+
 KEY_SUFFIX = 'qt/v027_a11_batch_suffix'
 KEY_INFO = 'qt/v027_a11_info_xml_directory'
 
@@ -234,6 +236,8 @@ class BatchDiscoveryDialog(QDialog):
         self._candidates: tuple[Candidate, ...] = ()
         self._work_choices: dict[Path, str] = {}
         self._info_choices: dict[Path, Path] = {}
+        self._skip_info: set[Path] = set()
+        self._shared_info: set[Path] = set()
         self._info_matches: dict[Path, tuple[Path, ...]] = {}
         self._found_root = ''
         self._rendered_run = ''
@@ -263,6 +267,9 @@ class BatchDiscoveryDialog(QDialog):
         info_choose.clicked.connect(self._choose_info)
         info_row.addWidget(info_choose)
         form.addRow('Ekstern info.xml-katalog (valgfri):', info_row)
+        self.defer_info = QCheckBox('Utsett DIAS/info.xml-import for alle – registrer metadata senere', self)
+        self.defer_info.toggled.connect(lambda *_: self._update_preview())
+        form.addRow('Metadataimport:', self.defer_info)
         # a14: explicit modern profile, shared with Setup and Advanced mode.
         from app.run_profiles_v022_a8 import available_profiles, selected_default
         self.profile_chooser = QComboBox(self)
@@ -371,6 +378,8 @@ class BatchDiscoveryDialog(QDialog):
         self._candidates = ()
         self._work_choices.clear()
         self._info_choices.clear()
+        self._skip_info.clear()
+        self._shared_info.clear()
         self._found_root = str(root)
 
         def task():
@@ -396,26 +405,24 @@ class BatchDiscoveryDialog(QDialog):
             self.note.setText('S\u00f8k feilet: ' + payload)
             return
         self._candidates, self._rejected = payload
-        if not self._choose_work_folders():
-            self._candidates = ()
-            self._work_choices.clear()
-            self.note.setText('Valg av DWM-mappe avbrutt. Ingen jobber eller mapper er opprettet.')
-            self.add_button.setEnabled(False)
-            return
+        # First show candidates; ask about Work only for explicitly selected jobs.
         self._render_candidates()
 
-    def _choose_work_folders(self) -> bool:
+    def _choose_work_folders(self, selected) -> bool:
         configured = self._configured_folder()
         common_folder = None
-        for candidate in self._candidates:
+        choices = dict(self._work_choices)
+        for candidate in selected:
+            if candidate.source in choices:
+                continue
             if common_folder is not None:
-                self._work_choices[candidate.source] = common_folder
+                choices[candidate.source] = common_folder
                 continue
             base = candidate.package_root / 'repository_operations'
             alternatives = work_folder_alternatives(candidate.package_root, configured)
             configured_path = base / configured if configured else base
             if not configured or configured_path.exists() or not alternatives:
-                self._work_choices[candidate.source] = configured
+                choices[candidate.source] = configured
                 continue
             choice = WorkFolderChoiceDialog(
                 candidate.package_root, configured, alternatives, self.run_folder.text().strip(), self,
@@ -423,13 +430,14 @@ class BatchDiscoveryDialog(QDialog):
             if choice.exec() != QDialog.DialogCode.Accepted:
                 return False
             chosen = choice.selected_folder()
-            self._work_choices[candidate.source] = chosen
+            choices[candidate.source] = chosen
             if choice.repeat_choice.isChecked():
                 common_folder = chosen
+        self._work_choices = choices
         return True
 
     def _update_preview(self):
-        if not self._working and self._candidates and self._work_choices:
+        if not self._working and self._candidates:
             try:
                 component(self.run_folder.text())
                 info = self.info_root.text().strip()
@@ -496,6 +504,16 @@ class BatchDiscoveryDialog(QDialog):
         try:
             self.table.setRowCount(len(self._candidates))
             self._info_matches.clear()
+            counts = {}
+            for candidate in self._candidates:
+                try:
+                    matches = info_xml_candidates(candidate, info_root)
+                except (OSError, ValueError):
+                    matches = ()
+                self._info_matches[candidate.source] = matches
+                for path in matches:
+                    counts[path] = counts.get(path, 0) + 1
+            self._shared_info = {path for path, count in counts.items() if count > 1}
             for row, candidate in enumerate(self._candidates):
                 source = str(candidate.source)
                 already = source.casefold() in existing
@@ -520,25 +538,11 @@ class BatchDiscoveryDialog(QDialog):
                 identity.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                 self.table.setItem(row, 1, identity)
 
-                try:
-                    matches = info_xml_candidates(candidate, info_root)
-                except OSError as exc:
-                    matches = ()
-                    self.note.setToolTip('Kan ikke lese info.xml: ' + str(exc))
-                self._info_matches[candidate.source] = matches
-                chosen = self._info_choices.get(candidate.source)
-                if chosen and chosen.is_file():
-                    info = chosen
-                    info_caption = self._relative_caption(info, candidate.package_root)
-                elif len(matches) == 1:
-                    info = matches[0]
-                    info_caption = self._relative_caption(info, candidate.package_root)
-                elif len(matches) > 1:
-                    info = None
-                    info_caption = f'TVETYDIG ({len(matches)}) - dobbeltklikk for valg'
-                else:
-                    info = None
-                    info_caption = 'Ikke funnet - dobbeltklikk for manuelt valg'
+                choice = self._metadata_choice(candidate)
+                info = choice.path
+                info_caption = choice.caption
+                if info is not None:
+                    info_caption += ' – ' + self._relative_caption(info, candidate.package_root)
 
                 source_item = QTableWidgetItem(
                     'Source: ' + self._relative_caption(candidate.source, candidate.package_root)
@@ -546,7 +550,7 @@ class BatchDiscoveryDialog(QDialog):
                 )
                 source_item.setToolTip('Source: ' + source + '\ninfo.xml: '
                                        + (str(info) if info else info_caption)
-                                       + '\nDobbeltklikk for manuelt valg av info.xml')
+                                       + '\nDobbeltklikk for å velge, utsette eller gjenopprette automatisk metadataimport.')
                 source_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                 self.table.setItem(row, 2, source_item)
 
@@ -576,32 +580,61 @@ class BatchDiscoveryDialog(QDialog):
         if self._rejected:
             compact = '; '.join(f'{name}: {reason}' for name, reason in self._rejected[:3])
             summary += f' {len(self._rejected)} avvist: {compact}.'
-        summary += ' Ingen mapper eller jobber er opprettet.'
+        summary += ' Velg uttrekk først. Eventuelle Work-mappevalg avklares ved import. Ingen mapper eller jobber er opprettet.'
         self.note.setText(summary)
         self.note.setToolTip('\n'.join(f'{name}: {reason}' for name, reason in self._rejected))
         self._rendered_run = self.run_folder.text().strip()
         self._rendered_info = self.info_root.text().strip()
         self._update_selection_count()
 
+    def _metadata_choice(self, candidate):
+        return choose_info(self._info_matches.get(candidate.source, ()),
+                           explicit=self._info_choices.get(candidate.source),
+                           skip=self.defer_info.isChecked() or candidate.source in self._skip_info,
+                           shared=self._shared_info)
+
     def _select_info_xml(self, row: int, column: int):
         if column != 2 or row < 0 or row >= len(self._candidates):
             return
         candidate = self._candidates[row]
+        if self.defer_info.isChecked():
+            QMessageBox.information(self, 'Metadataimport',
+                                    'Fjern felles utsettelse for å velge metadata for én jobb.')
+            return
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle('Metadata for ' + extraction_id(candidate))
+        dialog.setText('Velg hvordan info.xml skal håndteres. Originalfilene endres aldri.')
+        automatic = dialog.addButton('Bruk automatisk funnet', QMessageBox.ButtonRole.ActionRole)
+        manual = dialog.addButton('Velg alternativ XML…', QMessageBox.ButtonRole.ActionRole)
+        skip = dialog.addButton('Utsett import', QMessageBox.ButtonRole.ActionRole)
+        dialog.addButton('Avbryt', QMessageBox.ButtonRole.RejectRole)
+        dialog.exec()
+        clicked = dialog.clickedButton()
+        if clicked is automatic:
+            self._info_choices.pop(candidate.source, None)
+            self._skip_info.discard(candidate.source)
+            self._render_candidates()
+            return
+        if clicked is skip:
+            self._info_choices.pop(candidate.source, None)
+            self._skip_info.add(candidate.source)
+            self._render_candidates()
+            return
+        if clicked is not manual:
+            return
         path, _ = QFileDialog.getOpenFileName(
             self, 'Velg info.xml for ' + extraction_id(candidate),
             str(candidate.package_root), 'XML (*.xml);;Alle filer (*)',
         )
         if not path:
             return
-        from app.noark5_batch_discovery_v027_a11 import _info_name_for_package
         file = Path(path)
-        if not file.is_file() or file.is_symlink() or file.stat().st_size > 8_000_000 or not (
-                file.name.casefold() == 'info.xml'
-                or _info_name_for_package(file.name, candidate.package_root.name)):
+        if classify_info(file) != 'mets':
             QMessageBox.warning(self, 'info.xml',
-                                'Velg info.xml eller en info.xml-fil med samme uttrekks-ID.')
+                                'Alternativ XML må være en lesbar METS-fil. Velg Utsett import for andre formater.')
             return
         self._info_choices[candidate.source] = file.resolve(strict=True)
+        self._skip_info.discard(candidate.source)
         self._render_candidates()
 
     def _add(self):
@@ -630,7 +663,11 @@ class BatchDiscoveryDialog(QDialog):
             )
             return
         try:
-            paths = assign_work(tuple(selected), dwm_folder=self._configured_folder(),
+            if not self._choose_work_folders(selected):
+                self.note.setText('Work-valg avbrutt. Ingen jobber eller mapper er opprettet.')
+                return
+            # Compute the same Work paths as the preview, including siblings.
+            paths = assign_work(self._candidates, dwm_folder=self._configured_folder(),
                                 run_folder=self.run_folder.text().strip(),
                                 folder_overrides=self._work_choices)
             active = {str(Path(job.source_extraction).resolve(strict=False)).casefold()
@@ -649,10 +686,6 @@ class BatchDiscoveryDialog(QDialog):
                 if work_target_state(planned) in ('occupied', 'blocked'):
                     raise ValueError('Work kan ikke overskrives: ' + str(planned)
                                      + '. Velg en annen kj\u00f8ringsundermappe.')
-                matches = self._info_matches.get(candidate.source, ())
-                if len(matches) > 1 and candidate.source not in self._info_choices:
-                    raise ValueError('info.xml er tvetydig for ' + extraction_id(candidate)
-                                     + '. Dobbeltklikk info.xml-feltet for manuelt valg.')
         except (ValueError, OSError) as exc:
             QMessageBox.warning(self, 'Kan ikke importere', str(exc))
             return
@@ -673,7 +706,8 @@ class BatchDiscoveryDialog(QDialog):
             f'Kjøreprofil: {profile.name} ({len(profile.operation_ids)} deljobber)\n\n'
             + '\n'.join(lines[:8]) + '\n\n'
             'Ingen dokumentfiler flyttes, og ingen analyse starter.\n'
-            'Tilknyttede info.xml-filer importeres som Work-evidens n\u00e5r mulig.'
+            'DIAS-metadata: ' + ('utsatt for alle.' if self.defer_info.isChecked() else
+                'METS importeres når entydig; annet XML bevares kun som kildeevidens. Manglende metadata stopper ikke jobben.')
         )
         approve = question.addButton('Legg til jobbene', QMessageBox.ButtonRole.YesRole)
         question.addButton('Avbryt', QMessageBox.ButtonRole.NoRole)
@@ -684,22 +718,18 @@ class BatchDiscoveryDialog(QDialog):
         for candidate in selected:
             try:
                 target = paths[candidate.source]
-                info = self._info_choices.get(candidate.source)
-                if info is None:
-                    matches = self._info_matches.get(candidate.source, ())
-                    info = matches[0] if len(matches) == 1 else None
-                callback = None
-                if info:
-                    from app.dias_info_v0113_a2 import persist_metadata, read_original
-                    # Parse before any Work directory or job is created.
-                    parsed_info = read_original(info)
-                    callback = lambda job, source_info=info, values=parsed_info: (
-                        persist_metadata(job, values, source_info)
-                    )
+                choice = self._metadata_choice(candidate)
+                # Register first: optional metadata must never roll back a valid job.
                 new_id = create_direct_work_job(self.api, candidate, target,
-                                                on_created=callback,
                                                 workflow_ids=profile.operation_ids)
                 created.append(new_id)
+                if choice.path is not None:
+                    job = self.api.job_details(new_id).job
+                    warning = import_optional_info(job, target, choice)
+                    if warning:
+                        errors.append(extraction_id(candidate) + ': ' + warning)
+                elif choice.kind == 'ambiguous':
+                    errors.append(extraction_id(candidate) + ': ' + choice.caption)
             except Exception as exc:
                 errors.append(str(candidate.source) + ': ' + str(exc))
         saved_path = None
