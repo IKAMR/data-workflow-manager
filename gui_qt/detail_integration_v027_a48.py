@@ -430,19 +430,10 @@ def install_analysis(window):
             menu_group('Arkivstruktur', [('Åpne arkivstruktur',getattr(self,'object_button',None))])
             menu_group('Noark 5-nivåer', [('Metadata og verdifordelinger…',getattr(self,'a47_metadata_button',None)),
                                         ('Individuelle analyser / U1/U2…',getattr(self,'a46_individual_button',None))])
-            # The summary button selects the existing Analysis section; the
-            # separate a4/a5 PUID button keeps the specialist workbench route.
+            # Document statistics already have a navigation item in the
+            # Analysis sidebar. Keep only the contextual a4/a5 PUID action;
+            # remove and hide the legacy top-level specialist control.
             take(getattr(self,'controls_button',None))
-            documents=QPushButton('Dokumenter / filformater',self)
-            documents.setObjectName('a8_document_summary')
-            documents.setToolTip('Vis dokument- og filformatstatistikk i Analyse.')
-            def select_documents():
-                for i in range(self.areas.count()):
-                    if self.areas.item(i).text().strip().casefold() == 'dokumenter og filformater':
-                        self.areas.setCurrentRow(i)
-                        return
-            documents.clicked.connect(select_documents)
-            add_control(documents)
             menu_group('Faglige vurderinger', [('Standardtekster…',standard),('Faglig status…',known.get('v027_a33_analysis_professional_status')),
                 ('Gjenbruk standardtekst på flere referanser…',next((b for b in self.findChildren(QPushButton) if b.text().startswith('Gjenbruk standardtekst på flere referanser')),None))])
             menu_group('Sammenlign uttrekk', [('Sammenlign uttrekk',known.get('v027_a34_analysis_compare'))])
@@ -542,3 +533,4 @@ def install(window):
     install_compact_basic(window)
     from .advanced_planning_v027_a61 import install as install_advanced_planning
     install_advanced_planning(window)
+

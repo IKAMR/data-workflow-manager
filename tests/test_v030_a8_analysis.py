@@ -44,10 +44,17 @@ class A8Tests(unittest.TestCase):
         self.assertEqual(completed(window,NS(job_id='j',status='Ferdig')), {'metadata'})
         self.assertEqual(completed(window,NS(job_id='j',status='Klar')), set())
 
-    def test_summary_navigation_is_not_specialist_open(self):
+    def test_document_summary_has_no_duplicate_top_button(self):
         text=(ROOT/'gui_qt/detail_integration_v027_a48.py').read_text(encoding='utf-8')
-        self.assertIn('documents.clicked.connect(select_documents)',text)
-        self.assertIn('self.areas.setCurrentRow(i)',text)
+        self.assertIn("take(getattr(self,'controls_button',None))",text)
+        self.assertNotIn("QPushButton('Dokumenter / filformater'",text)
+        self.assertNotIn('a8_document_summary',text)
+        sidebar=(ROOT/'gui_qt/analysis_workspace_v027_a2.py').read_text(encoding='utf-8')
+        self.assertIn('self.areas.addItem(label)',sidebar)
+        self.assertIn('self.areas.currentRowChanged.connect(self._refresh)',sidebar)
+        widths=(ROOT/'gui_qt/puid_layout_v030_a5.py').read_text(encoding='utf-8')
+        self.assertIn("button.setText('PUID / filutkopiering…')",widths)
+        self.assertIn("button.setVisible('dokumenter og filformater' in text)",widths)
         self.assertNotIn("menu_group('Dokumenter / filformater'",text)
         specialist=(ROOT/'gui_qt/puid_export_v030_a4.py').read_text(encoding='utf-8')
         self.assertIn('self.puid_export_a4.clicked.connect(lambda: self._open_controls())',specialist)
@@ -70,3 +77,4 @@ class A8Tests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
