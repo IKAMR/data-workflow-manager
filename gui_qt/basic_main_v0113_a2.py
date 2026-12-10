@@ -859,7 +859,7 @@ class DwmMainWindow(_StableBasicWindow):
         if self._a3_auto_details.isChecked():
             self._open_basic_run_details()
         if self._a3_auto_log.isChecked():
-            self._a8_show_job_log()
+            self._a7_open_basic_log()
 
     @staticmethod
     def _a3_neighbor_step(step, direction):
@@ -1324,6 +1324,7 @@ class DwmMainWindow(_StableBasicWindow):
                 job_id, _created = select_or_create_basic_job(self.api, plan)
             self._basic_job_id = job_id
             self._basic_last_run_signal = None
+            self._basic_step_started_at = None
             self._basic_last_run_message = ''
             self._basic_operation_fraction = None
             self._basic_operation_index = None

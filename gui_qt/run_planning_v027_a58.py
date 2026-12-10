@@ -99,7 +99,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
     from PySide6.QtCore import Qt, QThread, Signal, Slot, QTimer
     from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QTableWidget,
         QTableWidgetItem, QAbstractItemView, QPushButton, QComboBox, QPlainTextEdit,
-        QMessageBox, QInputDialog, QSplitter, QProgressBar)
+        QMessageBox, QInputDialog, QSplitter, QProgressBar, QScrollArea, QWidget)
     from .detail_viewer_v027_a48 import plain
     from app.operation_metadata import short_name
 
@@ -128,7 +128,10 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
         def __init__(self):
             super().__init__(window)
             self.setWindowTitle('Kjøreplan og ressursbehov' if run_targets is None else 'Før kjøring – indeksvalg og ressursbehov')
-            self.resize(1250, 750)
+            screen = window.screen()
+            available = screen.availableGeometry() if screen is not None else None
+            self.resize(min(1250, max(1, available.width()-48)) if available else 1250,
+                        min(750, max(1, available.height()-80)) if available else 750)
             self.setSizeGripEnabled(True)
             self.targets = tuple(targets)
             self.proposals = {t.job_id:t.operations for t in self.targets}
@@ -159,7 +162,15 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             self.confirming = False
             self.edit_widgets = []
             self.started_at = 0.
-            layout = QVBoxLayout(self)
+            # The decision buttons and content remain reachable at high DPI
+            # and on laptop displays even when the natural layout is taller.
+            outer = QVBoxLayout(self)
+            area = QScrollArea(self)
+            area.setWidgetResizable(True)
+            body = QWidget(area)
+            layout = QVBoxLayout(body)
+            area.setWidget(body)
+            outer.addWidget(area, 1)
             layout.addWidget(plain('Velg A270/A280 individuelt eller samlet. Først undersøkes rot-XML for alle aktuelle jobber, deretter dokumentmapper. Ingen dokumenttekst leses eller indekser bygges her. Ordinære kontroller, preflight og faktisk indeksstart er separate.', self))
             self.policy_label = plain('Setup: '+dict(survey.POLICY_CHOICES)[self.policy],self)
             layout.addWidget(self.policy_label)
@@ -226,7 +237,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             self.inspect_button=button(control,'Undersøk ressursbehov',self.inspect)
             self.stop_button=button(control,'Stopp undersøkelsen – behold ferdige anslag',self.stop_survey)
             control.addStretch(1)
-            bottom=QHBoxLayout(); layout.addLayout(bottom)
+            bottom=QHBoxLayout(); outer.addLayout(bottom)
             self.metadata_button=None; self.without_button=None
             if self.starting:
                 self.accept_button=button(bottom,'Kjør med indeksering',lambda:self.request_start('with'))
@@ -234,7 +245,11 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                 self.without_button=button(bottom,'Kjør uten indeksering',lambda:self.request_start('without'))
             else:
                 self.accept_button=button(bottom,'Lagre kjøreplan for valgte',self.finish)
-            bottom.addStretch(1); self.cancel_button=button(bottom,'Avbryt hele oppstarten' if self.starting else 'Lukk',self.reject)
+            bottom.addStretch(1)
+            cancel_row=bottom
+            if available is not None and available.width()<1050 and self.starting:
+                cancel_row=QHBoxLayout(); outer.addLayout(cancel_row); cancel_row.addStretch(1)
+            self.cancel_button=button(cancel_row,'Avbryt hele oppstarten' if self.starting else 'Lukk',self.reject)
             self.table.itemChanged.connect(self.changed)
             self.table.itemSelectionChanged.connect(self._update_view)
             if self.targets:
@@ -501,7 +516,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             return True
 
         def _update_view(self):
-            if self.updating:return
+            if self.updating or self.closed:return
             rows=self.selected(); missing=self.missing(); c=self.cap()
             examined=sum(t.job_id in self.inventories and self.inventories[t.job_id].metadata is not None for t in rows)
             text=f'{len(rows)} valgt · metadata undersøkt for {examined}\n'
@@ -572,8 +587,11 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                     self.validate_scope()
                     apply(window,path,rows,proposed)
                     self.proposals.update(proposed)
-                    self.closed=True;self.accept()
-                finally:self.confirming=False;self._update_view()
+                    self.closed=True
+                    self.accept()
+                finally:
+                    self.confirming=False
+                    if not self.closed:self._update_view()
             except (ValueError,RuntimeError,OSError) as exc:_warning(self,exc)
 
         def finish(self):
@@ -652,7 +670,16 @@ def before_start(window, jobs):
         from PySide6.QtCore import QTimer
         if dialog.auto_pending:
             QTimer.singleShot(0,dialog.begin_automatic)
-        if dialog.exec()!=QDialog.DialogCode.Accepted:return False
+        try:
+            accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        finally:
+            # No persistent modal window or delayed survey callback may survive
+            # into the ordinary worker/preflight path.
+            dialog.hide()
+            dialog.deleteLater()
+        if not accepted:return False
+        window.raise_()
+        window.activateWindow()
         approved=survey.scope(window.api)
         window._a58_approved=(approved.path,approved.targets,approved.limits,approved.policy)
         return True
