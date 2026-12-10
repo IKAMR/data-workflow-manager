@@ -390,8 +390,8 @@ Ingen nye krav lukkes; de blokkerer ikke pågående praktisk a62-test.
 | ID | Arbeidsflate og krav | Status |
 |---|---|---|
 | GUI-052 | Analyse/PUID: redundant inngang fjernet i a9; gjenstående navn på PUID-/filutkopieringsknapp avklares ved helhetlig finjustering. Lesbare kolonnebredder, justering og husket visning i alle tabeller; bruk tilgjengelig bredde. MIN som standard er akseptabelt; automatisk MAX på widescreen er ikke besluttet. | Kontroller / åpen finjustering |
-| GUI-053 | PUID: én modusavhengig knapp på samme handlingsrad for enkeltfiler og formatopptelling; behold utvalg og filter ved retur. | Rettet i a12 – praktisk test gjenstår |
-| GUI-054 | PUID: fremdrift øverst med fargede statusfelt, faktiske tellere og medgått tid også i MIN/MAX. A11 viste fremdrift nederst; a12 flytter den opp. Test alle faser, feil og avslutning. | Rettet i a12 – praktisk test gjenstår |
+| GUI-053 | PUID: én modusavhengig knapp på samme handlingsrad for enkeltfiler og formatopptelling; behold utvalg og filter ved retur. | Rettet i a12 – praktisk grunnflyt observert; full akseptanse gjenstår |
+| GUI-054 | PUID: fremdrift øverst med fargede statusfelt, faktiske tellere og medgått tid også i MIN/MAX. A11 viste fremdrift nederst; a12 flytter den opp. Test alle faser, feil og avslutning. | Rettet i a12 – praktisk grunnflyt observert; full akseptanse gjenstår |
 | GUI-055 | PUID: synlig avkrysset utvalg, tydelig forskjell fra markert rad; unngå utilsiktet medkopiering fra tidligere valg og vis nøyaktig antall ved bekreftelse. | Åpen |
 | GUI-056 | Oversikt: vis lagret A270/A280-status etter ferdig jobb og gjenåpning, uten å blande den med faktisk ny indekskontroll. | Rettet i a8, praktisk visning observert; regresjonstest videre |
 | GUI-057 | Helhetlig layoutgjennomgang i alle vinduer (navn, plassering av kontroller, panelstørrelse, DPI, små skjermer og widescreen). Behold funksjonalitet og brukerens mulighet til å justere. | Åpen – senere finjustering |
@@ -400,3 +400,15 @@ Se [PUID-kopiering](../quality/NOARK5-PUID-OVERSIKT-KOPIHISTORIKK.md) for
 detaljert funksjonskontrakt. Klassifiseringsregister og manuell offisiell PUID
 er fag-/datakrav, ikke bare layout; følges i konsolidert backlog og
 [formatklassifisering](../quality/NOARK5-KONTROLLNIVAER-OG-FILFORMATER.md).
+
+
+## Oppfølging v0.3.0-a13
+
+| ID | Arbeidsflate og krav | Status |
+|---|---|---|
+| GUI-058 | Supplert formatoversikt i PUID-vinduet: original, tilordnet, omklassifisert ut og supplert; søk, åpning av supplerende gruppe, retur til original, tydelig at ordinære kopivalg gjelder original. | A13 levert, praktisk MIN/MAX, omfang og gjenåpning gjenstår |
+| GUI-059 | Direkte manuell PRONOM-tilordning og eksakt masterovergang med begrunnelse/proveniens, valgt omfang, avbrudd og lesbar historikk. | A13 levert på DWM-siden; praktisk test og DAKM-publisering gjenstår |
+| GUI-060 | Kopifremdrift: behold toppstatus fra a12; vurder målt hastighet og resttid når tilstrekkelig målegrunnlag foreligger. | Senere finjustering |
+
+Ingen faktisk uttrekksdata skal registreres i repoet. Kontrollér i Windows
+at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).

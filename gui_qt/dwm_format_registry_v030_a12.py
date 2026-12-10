@@ -72,7 +72,9 @@ class ClassificationWorker(QThread):
 
     def run(self):
         try:
-            value = classify(self.snapshot, self.meta, **self.args,
+            from app.format_projection_v030_a13 import promote
+            action = promote if self.args.pop("promote", False) else classify
+            value = action(self.snapshot, self.meta, **self.args,
                              progress=self.progress.emit, cancelled=self.isInterruptionRequested)
             self.completed.emit(value)
         except Exception as exc:
@@ -82,7 +84,7 @@ class ClassificationWorker(QThread):
 class DwmFormatDialog(QDialog):
     PAGE = 200
 
-    def __init__(self, snapshot, meta, settings, parent=None, *, part='', selected=()):
+    def __init__(self, snapshot, meta, settings, parent=None, *, part='', selected=(), initial_group=None):
         super().__init__(parent)
         self.snapshot, self.meta, self.settings, self.part = snapshot, meta, settings, part
         self.catalog_warning = ''
@@ -95,6 +97,12 @@ class DwmFormatDialog(QDialog):
         if not self.common and not self.catalog_warning:
             self.catalog_warning = 'Ingen felles fil/-definisjoner i valgt DAKM-pakke. Lokale tmp/-definisjoner kan brukes.'
         self.registry = self.common + local_definitions()
+        from app.format_projection_v030_a13 import official_catalog
+        try:
+            self.official = official_catalog(snapshot, meta, self.config)
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+            self.official = official_catalog(snapshot, meta, {})
+            self.catalog_warning += '\nDAKM PRONOM: ' + str(exc)
         self.initial_selected = set(selected)
         self.worker = None
         self.offset = 0
@@ -112,6 +120,8 @@ class DwmFormatDialog(QDialog):
             warning = QLabel(self.catalog_warning, self); warning.setWordWrap(True); outer.addWidget(warning)
         line = QHBoxLayout()
         self.formats = QComboBox(self)
+        self.formats.setEditable(True)
+        self.formats.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         line.addWidget(self.formats, 1)
         self.new = QPushButton('Ny formatdefinisjon…', self)
         self.new.clicked.connect(lambda: self._edit(False))
@@ -125,12 +135,16 @@ class DwmFormatDialog(QDialog):
         self.rule = QPushButton('Kjør regler på uklassifiserte…', self)
         self.rule.clicked.connect(self._run_rules)
         line.addWidget(self.rule)
+        self.promote = QPushButton('Bruk mastergodkjenninger…', self)
+        self.promote.clicked.connect(self._promote)
+        line.addWidget(self.promote)
         outer.addLayout(line)
         self.info = QLabel(self)
         self.info.setWordWrap(True)
         self.info.setTextFormat(Qt.TextFormat.PlainText)
         outer.addWidget(self.info)
         self.formats.currentIndexChanged.connect(self._describe)
+        self.formats.editTextChanged.connect(self._describe)
         self.standard_text = QPushButton('Vis tilknyttet standardtekst…', self)
         self.standard_text.clicked.connect(self._show_standard_text)
         outer.addWidget(self.standard_text)
@@ -182,12 +196,16 @@ class DwmFormatDialog(QDialog):
         self.stop.clicked.connect(self._cancel)
         line.addWidget(self.stop)
         line.addStretch(1)
-        self.done = QPushButton('Lukk', self)
-        self.done.clicked.connect(self.reject)
-        line.addWidget(self.done)
+        self.close_button = QPushButton('Lukk', self)
+        self.close_button.clicked.connect(self.reject)
+        line.addWidget(self.close_button)
         outer.addLayout(line)
         self._load_formats()
         self._refresh()
+        if initial_group is not None:
+            position = self.groups.findData(initial_group)
+            if position >= 0:
+                self.groups.setCurrentIndex(position)
         if self.initial_selected:
             self.table.clearSelection()
             for i, row in enumerate(self.rows):
@@ -200,12 +218,16 @@ class DwmFormatDialog(QDialog):
         self.formats.clear()
         for rule in latest_definitions(self.registry):
             self.formats.addItem(rule['id'] + ' · ' + rule['name'] + ' · v' + str(rule['version']), rule['id'])
+        for ident, item in sorted(self.official.items()):
+            self.formats.addItem(ident + ' · ' + item['name'] + ' (manuell PRONOM)', ident)
         self.formats.setCurrentIndex(max(0, self.formats.findData(previous)))
         self._describe()
 
     def _definition(self):
+        if self.formats.currentIndex() < 0 or self.formats.currentText() != self.formats.itemText(self.formats.currentIndex()):
+            return None
         return next((v for v in latest_definitions(self.registry)
-                     if v['id'] == self.formats.currentData()), None)
+                     if v['id'] == self.formats.currentData()), self.official.get(self.formats.currentData()))
 
     def _describe(self, *_):
         value = self._definition()
@@ -214,7 +236,7 @@ class DwmFormatDialog(QDialog):
         self.proposal.setEnabled(local)
         self.standard_text.setEnabled(bool(value and value['standard_text_ref']))
         if value:
-            self.info.setText('MIME: ' + (value['mime'] or '–') + ' | PRONOM-referanse: '
+            self.info.setText(('Manuell PRONOM – ikke maskinevidens | ' if value['id'] in self.official else '') + 'MIME: ' + (value['mime'] or '–') + ' | PRONOM-referanse: '
                               + (value['reference_puid'] or '–') + ' | Regel: '
                               + (' + '.join(value['markers']) or 'Kun manuell')
                               + ' | Standardtekst: ' + (value['standard_text_ref'] or '–'))
@@ -293,6 +315,7 @@ class DwmFormatDialog(QDialog):
             self.groups.addItem('Alle opprinnelig uidentifiserte (' + str(sum(data['groups'].values())) + ')', '*')
             self.groups.addItem('Ikke DWM-klassifisert (' + str(data['groups'].get('', 0)) + ')', '')
             names = {group_key({'format_id': x['id'], 'registry_uid': x['registry_uid']}): x['name'] for x in latest_definitions(self.registry)}
+            names.update({k: v['name'] for k,v in self.official.items()})
             for ident, count in sorted(data['groups'].items()):
                 if ident:
                     display = ident.split('@')[0] + (' [' + ident.split('@')[1][:8] + ']' if '@' in ident else '')
@@ -309,16 +332,18 @@ class DwmFormatDialog(QDialog):
         for index, row in enumerate(self.rows):
             for col, value in enumerate((row['rel'], row.get('format_id', '–'),
                     row.get('name', '–'), row.get('version', '–'),
-                    row.get('reference_puid', '–'), {'manual': 'Manuell', 'rule': 'Regel'}.get(row.get('method'), '–'))):
+                    row.get('reference_puid', '–'), {'manual': 'Manuell', 'rule': 'Regel', 'manual_pronom': 'Manuell PRONOM', 'master_approved': 'Mastergodkjent'}.get(row.get('method'), '–'))):
                 item = QTableWidgetItem(str(value))
                 if row.get('note'):
                     item.setToolTip(row['note'] + '\n' + row['actor'] + ' | ' + row['recorded_utc']
-                                    + '\nSHA-256: ' + row['source_sha'] + '\nRegister: ' + row.get('registry_uid', '–'))
+                                    + '\nSHA-256: ' + row['source_sha'] + '\nRegister: ' + row.get('registry_uid', '–')
+                                    + '\nKatalogrevisjon: ' + row.get('catalog_revision', '')
+                                    + '\nMasteropphav: ' + str(row.get('master_origin') or '–'))
                 self.table.setItem(index, col, item)
         self.group_total = data['total']
         self.unknown_total = sum(data['groups'].values())
         self.all_unknown.setEnabled(bool(self.unknown_total))
-        self.copy.setEnabled(key.startswith(('tmp/', 'fil/')) and self.group_total > 0)
+        self.copy.setEnabled(key.startswith(('tmp/', 'fil/', 'fmt/', 'x-fmt/')) and self.group_total > 0)
         self.summary.setText(f'{data["total"]} filer i valgt gruppe · {sum(n for k,n in data["groups"].items() if k)} klassifisert av {sum(data["groups"].values())} opprinnelig uidentifiserte')
         self.prev.setEnabled(self.offset > 0)
         self.next.setEnabled(self.offset + len(self.rows) < data['total'])
@@ -326,7 +351,7 @@ class DwmFormatDialog(QDialog):
 
     def _export(self):
         key = self.groups.currentData()
-        if self.worker is None and key and key.startswith(('tmp/', 'fil/')) and self.group_total:
+        if self.worker is None and key and key.startswith(('tmp/', 'fil/', 'fmt/', 'x-fmt/')) and self.group_total:
             self.export_group = (key, self.group_total, self.part)
             self.accept()
 
@@ -341,6 +366,15 @@ class DwmFormatDialog(QDialog):
                                                'Tidligere klassifisering beholdes i historikken. Begrunnelse:')
         if ok and note.strip():
             self._launch(selected=selected, format_id=value['id'], note=note.strip())
+
+    def _promote(self):
+        answer = QMessageBox.question(self, 'Mastergodkjenninger',
+            'Bruk publiserte, eksakte masterkoblinger for lokale formater i valgt omfang? '
+            'Tidligere tilordninger og original PUID beholdes.',
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No)
+        if answer == QMessageBox.StandardButton.Yes:
+            self._launch(promote=True)
 
     def _run_rules(self):
         answer = QMessageBox.question(self, 'DWM-regler',
@@ -359,11 +393,11 @@ class DwmFormatDialog(QDialog):
         self.bar.show()
         self.status.setText('Kontrollerer opprinnelig filregister…')
         for widget in (self.formats, self.new, self.edit, self.rule, self.groups,
-                       self.table, self.prev, self.next, self.all, self.manual, self.from_view, self.all_unknown, self.copy, self.proposal, self.standard_text, self.done):
+                       self.promote, self.table, self.prev, self.next, self.all, self.manual, self.from_view, self.all_unknown, self.copy, self.proposal, self.standard_text, self.close_button):
             widget.setEnabled(False)
         self.stop.setEnabled(True)
         self.worker = ClassificationWorker(self.snapshot, self.meta,
-            {**args, 'registry': self.registry, 'actor': getpass.getuser(), 'part': self.part}, self)
+            {**args, 'registry': self.registry, 'config': self.config, 'actor': getpass.getuser(), 'part': self.part}, self)
         self.worker.progress.connect(self._progress)
         self.worker.completed.connect(self._completed)
         self.worker.failed.connect(self._failed)
@@ -390,7 +424,7 @@ class DwmFormatDialog(QDialog):
         self.bar.hide()
         self.stop.setEnabled(False)
         for widget in (self.formats, self.new, self.edit, self.rule, self.groups,
-                       self.table, self.all, self.from_view, self.done):
+                       self.promote, self.table, self.all, self.from_view, self.close_button):
             widget.setEnabled(True)
         self._describe()
         try:

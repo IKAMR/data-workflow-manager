@@ -20,7 +20,12 @@ class PuidA4Tests(unittest.TestCase):
         self.assertIn('Noark5ControlWorkspaceV46 = PuidWorkspaceA4', self.src)
 
     def test_no_extra_puid_table_or_new_copy_engine(self):
-        self.assertNotIn('QTableWidget(', self.src)
+        # a13 adds an explicit alternate projection inside the existing
+        # specialist window, not a duplicate statistics table in Analysis.
+        analysis = next(n for n in ast.walk(self.tree)
+                        if isinstance(n, ast.ClassDef) and n.name == 'AnalysisWithPuidExportA4')
+        self.assertNotIn('QTableWidget(', ast.get_source_segment(self.src, analysis))
+        self.assertIn('self.view_stack.addWidget(self._a13_panel)', self.src)
         self.assertNotIn('a4_cached_puid_summary', self.src)
         self.assertNotIn('def copy_selected_files(', self.src)
         # a8: open in saved MIN/MAX preference, MIN on first use.

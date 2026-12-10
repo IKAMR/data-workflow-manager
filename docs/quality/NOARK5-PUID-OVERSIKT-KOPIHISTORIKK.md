@@ -114,3 +114,15 @@ Hvis kopieringen lykkes, men journalen i Work ikke kan oppdateres, gis en synlig
   opprinnelig PUID forblir uidentifisert og tilleggsklassifisering følger
   manifestet. Se [formatklassifisering](NOARK5-KONTROLLNIVAER-OG-FILFORMATER.md)
   for fremtidig manuell tildeling av offisiell PUID og integrert opptelling.
+
+
+### Supplert formatoversikt (a13)
+
+Velg Supplert formatoversikt på handlingsraden i PUID-vinduet.
+Original og supplert opptelling kan avstemmes i samme tabell; original
+UNKNOWN forblir uendret som maskinevidens. Åpne supplerende gruppe for
+filvisning eller eksport av nettopp tilordnede filer. Ordinær kopiering
+fra originalvisningen beholder sitt tidligere omfang. Kopimanifestet
+registrerer original PUID og supplerende identitet/metode/versjon.
+Tidligere kopihistorikk omskrives ikke. Effektiv samlet gruppeeksport,
+kopihistorikk og øvrige rapporter følges opp separat.

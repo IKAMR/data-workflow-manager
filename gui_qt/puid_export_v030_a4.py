@@ -12,7 +12,7 @@ import sqlite3
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
     QAbstractButton, QHBoxLayout, QAbstractItemView, QFileDialog, QGroupBox, QLabel, QMessageBox, QPushButton,
-    QProgressBar, QVBoxLayout, QWidget,
+    QProgressBar, QVBoxLayout, QWidget, QTableWidget, QTableWidgetItem, QLineEdit,
 )
 
 from app.output_location_v030_a10 import propose_output, prepare_proposed_output
@@ -71,7 +71,7 @@ def _install_specialised_workbench():
                                      else 'Ikke valgt for ' + str(snapshot.job_id)))
 
             self._a12_formats = QPushButton('Klassifiser uidentifiserte…', self)
-            self._a12_formats.clicked.connect(self._open_dwm_formats)
+            self._a12_formats.clicked.connect(lambda: self._open_dwm_formats())
             # Reuse existing MIN/MAX toolbar; no new navigation row.
             outer = self.layout()
             for i in range(outer.count()):
@@ -84,7 +84,83 @@ def _install_specialised_workbench():
             self.to_groups.clicked.disconnect()
             self.to_groups.clicked.connect(self._a12_toggle_files)
             self.files.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+            self._a13_button = QPushButton('Supplert formatoversikt', self)
+            self._a13_button.clicked.connect(self._a13_toggle)
+            for i in range(outer.count()):
+                bar = outer.itemAt(i).layout()
+                if bar is not None and bar.indexOf(self._a12_formats) >= 0:
+                    bar.insertWidget(bar.indexOf(self._a12_formats)+1, self._a13_button)
+                    break
+            else:
+                outer.insertWidget(0, self._a13_button)
+            self._a13_panel = QWidget(self.view_stack)
+            box = QVBoxLayout(self._a13_panel)
+            self._a13_info = QLabel(self._a13_panel)
+            self._a13_info.setWordWrap(True)
+            box.addWidget(self._a13_info)
+            self._a13_search = QLineEdit(self._a13_panel)
+            self._a13_search.setPlaceholderText('Søk i supplert oversikt (ID, format, kategori, MIME)')
+            self._a13_search.textChanged.connect(self._a13_render)
+            box.addWidget(self._a13_search)
+            self._a13_table = QTableWidget(0, 7, self._a13_panel)
+            self._a13_table.setHorizontalHeaderLabels(('Format-ID', 'Filformat', 'Kategori', 'Original', 'Tilordnet', 'Omklassifisert ut', 'Supplert'))
+            self._a13_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+            self._a13_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+            self._a13_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+            self._a13_table.horizontalHeader().setStretchLastSection(True)
+            self._a13_table.setColumnWidth(1, 330)
+            box.addWidget(self._a13_table)
+            self._a13_open = QPushButton('Vis supplerende tilordninger for valgt format…', self._a13_panel)
+            self._a13_open.clicked.connect(self._a13_open_group)
+            self._a13_table.itemDoubleClicked.connect(lambda *_: self._a13_open_group())
+            box.addWidget(self._a13_open)
+            self.view_stack.addWidget(self._a13_panel)
+            self._a13_rows = []
             self._a12_navigation()
+
+        def _a13_toggle(self):
+            if self._worker_running() or not self.meta:
+                return
+            if self.view_stack.currentWidget() is self._a13_panel:
+                self._back_to_groups()
+                self._buttons()
+                return
+            try:
+                from app.format_projection_v030_a13 import supplemented_overview
+                self._a13_rows = supplemented_overview(self.snapshot, self.meta, part=self._part())
+                self._a13_render()
+                self._format_mode = 'groups'
+                self.view_stack.setCurrentWidget(self._a13_panel)
+                self._a12_navigation()
+            except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
+                QMessageBox.warning(self, 'Supplert formatoversikt', str(exc))
+
+        def _a13_render(self, *_):
+            term = self._a13_search.text().casefold()
+            self._a13_visible = [r for r in self._a13_rows if term in ' '.join(
+                str(r[k]) for k in ('id', 'name', 'category', 'mime')).casefold()]
+            self._a13_table.setRowCount(len(self._a13_visible))
+            for i, row in enumerate(self._a13_visible):
+                for j, k in enumerate(('id', 'name', 'category', 'original', 'incoming', 'outgoing', 'effective')):
+                    value = row[k]
+                    if k == 'id' and value == '__unidentified__':
+                        value = 'Uidentifisert'
+                    item = QTableWidgetItem(str(value))
+                    self._a13_table.setItem(i, j, item)
+            total = sum(r['effective'] for r in self._a13_rows)
+            incoming = sum(r['incoming'] for r in self._a13_rows)
+            self._a13_info.setText(f'Alle filer i valgt arkivomfang: {total} · Supplerende tilordninger: {incoming}. '
+                'Original er Siegfried; supplert er en separat faglig opptelling, ikke formatvalidering. '
+                'For ordinær kopiering og formatregler, gå tilbake til original. Supplerende filer kan åpnes og kopieres via valgt format.')
+
+        def _a13_open_group(self):
+            index = self._a13_table.currentRow()
+            if 0 <= index < len(self._a13_visible):
+                row = self._a13_visible[index]
+                if row['incoming']:
+                    self._open_dwm_formats(initial_group=row['id'])
+                else:
+                    QMessageBox.information(self, 'Supplert formatoversikt', 'Ingen supplerende tilordninger i denne gruppen.')
 
         def _a12_toggle_files(self):
             if self._worker_running():
@@ -107,6 +183,15 @@ def _install_specialised_workbench():
             self.to_groups.setEnabled(active and bool(self.meta) and not self._worker_running())
             self._a12_formats.setVisible(active)
             self._a12_formats.setEnabled(active and bool(self.meta) and not self._worker_running())
+            if hasattr(self, '_a13_panel'):
+                projection = self.view_stack.currentWidget() is self._a13_panel and active
+                self._a13_button.setVisible(active)
+                self._a13_button.setEnabled(active and bool(self.meta) and not self._worker_running())
+                self._a13_button.setText('Original formatoversikt' if projection else 'Supplert formatoversikt')
+                self._a13_open.setEnabled(not self._worker_running())
+                if projection:
+                    self.to_groups.setEnabled(False)
+                    self.copy_button.setEnabled(False)
 
         def _buttons(self):
             result = super()._buttons()
@@ -128,7 +213,7 @@ def _install_specialised_workbench():
             self._a12_navigation()
             return result
 
-        def _open_dwm_formats(self):
+        def _open_dwm_formats(self, *, initial_group=None):
             if self._worker_running() or not self.meta:
                 QMessageBox.information(self, 'Filformatregister', 'Åpne ferdig filregister først.')
                 return
@@ -140,8 +225,12 @@ def _install_specialised_workbench():
                                 for i in self.files.selectionModel().selectedRows()
                                 if 0 <= i.row() < len(self._rows)]
                 dialog = DwmFormatDialog(self.snapshot, self.meta, self._copy_settings, self,
-                                         part=self._part(), selected=selected)
+                                         part=self._part(), selected=selected, initial_group=initial_group)
                 dialog.exec()
+                if hasattr(self, '_a13_panel') and self.view_stack.currentWidget() is self._a13_panel:
+                    from app.format_projection_v030_a13 import supplemented_overview
+                    self._a13_rows = supplemented_overview(self.snapshot, self.meta, part=self._part())
+                    self._a13_render()
                 if dialog.export_group is not None:
                     self._copy_dwm_group(*dialog.export_group)
             except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:

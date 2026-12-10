@@ -251,3 +251,31 @@ endret kildehash, avstemming av begge visningsmodi, kopimanifest og uendret
 originalevidens. Prøv også konflikt mellom lokal regel og tidligere manuell
 identifikasjon. Integrasjon av de supplerende gruppene i ordinær Analyse,
 filtre, rapportering og faglig vurdering skal testes separat.
+
+
+### DWM-implementasjon fra a13
+
+Manuell tilordning av offisiell PUID benytter ID-er i verifisert eksisterende
+Siegfried-register og eventuelt den valgte digest-kontrollerte DAKM-katalogen.
+Uten DAKM er valget begrenset til observerte, entydige PUID-er. Ukjent ID
+avvises. Metode `manual_pronom` og katalogrevisjon registreres separat; ingen
+regel kan automatisk tilordne offisiell PUID. En relatert PUID i en tmp-/fil-
+definisjon er fortsatt bare en referanse, ikke en manuell identifikasjon.
+
+Supplert formatoversikt i PUID-vinduet viser original telling, innkommende
+tilordninger, omklassifisering ut av originalgruppen og effektiv telling.
+Summen er uendret. En manuell tilordning til allerede observert PUID øker
+den effektive gruppen, uten å endre originaltallet. Supplerende filutvalg
+åpnes i klassifiseringsdialogen; kopimanifest beholder begge identiteter.
+Ordinær filkopiering og formatregler gjelder originalvisningen. Øvrige
+Analyse-/rapportflater og samlet effektiv kopihistorikk er videre arbeid.
+
+Master kan publisere valgfrie `file_formats.approvals` i samme pakke:
+hver rad har `origin` med `registry_uid`, `id` (tmp) og `version`, samt
+`target` med `id` (fil) og `version`. Målversjonen må finnes i
+`definitions`; duplikater avvises. DWM bruker mappingen etter eksplisitt
+operatørvalg i valgt arkivomfang, kontrollerer kildehash og historiserer
+`master_approved` med opphav og pakkerevisjon. Tidligere rader beholdes;
+gjentatt bruk er idempotent. Lokale regler på nøyaktig godkjent versjon
+undertrykkes ved ny regelkjøring, mens øvrige lokale versjoner består.
+Masterens mottak, review, godkjenning og publisering er separat DAKM-arbeid.

@@ -886,3 +886,19 @@ ingen ny separat versjonsplan før inkrement er avtalt.
 [GUI-ToDo](GUI-TODO.md). Full lokal `test.bat` og praktisk verifisering av
 a12 gjenstår før commit. Teknisk ferdig kontroll er fortsatt ikke faglig
 godkjent uttrekk.
+
+
+## Oppfølging v0.3.0-a13
+
+- Direkte manuell offisiell PRONOM-ID for UNKNOWN: implementert i DWM,
+  versjonert katalog eller kildeverifiserte ID-er fra eksisterende kjøring.
+- Supplert opptelling i den ordinære PUID-arbeidsflaten: implementert med
+  separat original, tilordnet, omklassifisert ut og effektiv telling.
+  Integrasjon i øvrige Analyse-/rapportvisninger og samlet effektiv
+  kopihistorikk/formatregelvurdering er fortsatt åpen.
+- Masterovergang tmp til fil: DWM-konsumenten leser godkjente koblinger
+  fra digest-kontrollert DAKM-pakke og historiserer eksplisitt bruk.
+  Masterens import, kvalitetssikring, ID-tildeling og publisering er
+  videre DAKM-arbeid; ingen automatisk overføring av jobbdata.
+- Praktisk a12-navigasjon og kopifremdrift observert. Full Windows-test,
+  a13 GUI-akseptanse, flere omfang og masterpakke i faktisk drift gjenstår.

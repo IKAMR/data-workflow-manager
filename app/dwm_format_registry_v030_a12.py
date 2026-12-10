@@ -150,6 +150,10 @@ def _latest(conn, run):
                    'name': json.loads(r[4])['name'], 'reference_puid': json.loads(r[4])['reference_puid'],
                    'registry_uid': json.loads(r[4]).get('registry_uid', ''),
                    'standard_text_ref': json.loads(r[4]).get('standard_text_ref', ''),
+                   'category': json.loads(r[4]).get('category', ''),
+                   'mime': json.loads(r[4]).get('mime', ''),
+                   'catalog_revision': json.loads(r[4]).get('catalog_revision', ''),
+                   'master_origin': json.loads(r[4]).get('master_origin'),
                    'source_sha': r[5], 'note': r[6], 'actor': r[7], 'recorded_utc': r[8]}
             for r in conn.execute('''SELECT a.rel,a.format_id,a.version,a.method,a.definition_json,a.source_sha,a.note,a.actor,a.recorded_utc
                 FROM assignments a JOIN (
@@ -210,15 +214,23 @@ def _read_identity(run, rel, size, mtime, *, header_only=False):
 
 
 def classify(snapshot, meta, *, registry, selected=None, format_id='', note='', actor='',
-             part='', progress=None, cancelled=None):
+             part='', progress=None, cancelled=None, config=None):
     """Explicit manual or rule run. One transaction; never assign identified files."""
     defs = latest_definitions(registry)
     manual = selected is not None
+    if not manual and config:
+        from app.format_projection_v030_a13 import master_approvals
+        mappings = master_approvals(config)
+        defs = [v for v in defs if (v['registry_uid'], v['id'], v['version']) not in mappings]
     all_unknown = selected == '*'
     chosen = set() if all_unknown else set(selected or ())
     if manual and ((not chosen and not all_unknown) or not note.strip() or not format_id):
         raise ValueError('Velg filer, format og begrunnelse')
     target = next((v for v in defs if v['id'] == format_id), None)
+    official = bool(manual and KNOWN_PUID.fullmatch(format_id))
+    if official:
+        from app.format_projection_v030_a13 import official_catalog
+        target = official_catalog(snapshot, meta, config or {}).get(format_id)
     if manual and target is None:
         raise ValueError('Ukjent DWM-format')
     if not isinstance(actor, str) or not actor.strip() or len(actor) > 240:
@@ -261,12 +273,14 @@ def classify(snapshot, meta, *, registry, selected=None, format_id='', note='', 
                     else:
                         value = matches[0]
                         header, digest = _read_identity(run, rel, size, mtime)
+                        if rel in existing and digest != existing[rel]['source_sha']:
+                            raise DocumentWorkbenchError('Kildehash avviker fra tidligere klassifisering: ' + rel)
                         if not manual and not rule_matches(value, rel, header):
                             raise DocumentWorkbenchError('Regeltreff endret under lesing: ' + rel)
                         log.execute('INSERT INTO assignments VALUES (NULL,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                                     (*_key(run), rel, UNKNOWN, digest, value['id'], value['version'],
                                      json.dumps(value, ensure_ascii=False, sort_keys=True),
-                                     'manual' if manual else 'rule', note if manual else 'Alle innholdsmarkører traff',
+                                     'manual_pronom' if official else 'manual' if manual else 'rule', note if manual else 'Alle innholdsmarkører traff',
                                      actor, datetime.now(timezone.utc).isoformat(timespec='seconds')))
                         stats['assigned'] += 1
                 if progress and (done == 1 or done % 10 == 0 or done == total):
@@ -284,7 +298,7 @@ def classify(snapshot, meta, *, registry, selected=None, format_id='', note='', 
 
 def group_selection(snapshot, meta, format_id, *, part=''):
     """Exact local group selection; immutable original PUID stays unknown."""
-    if not re.fullmatch(r'(?:fil|tmp)/[0-9]{3,9}(?:@[0-9a-f-]{36})?', format_id):
+    if not (KNOWN_PUID.fullmatch(format_id) or re.fullmatch(r'(?:fil|tmp)/[0-9]{3,9}(?:@[0-9a-f-]{36})?', format_id)):
         raise ValueError('Ugyldig DWM-format-ID')
     db, run, ledger = _context(snapshot, meta, verify=True)
     if not ledger.exists():

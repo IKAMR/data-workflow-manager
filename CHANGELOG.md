@@ -7,6 +7,13 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a13
+
+- Direkte manuell tilordning av eksisterende PRONOM-ID til opprinnelig UNKNOWN, med begrunnelse, katalogproveniens og historikk.
+- Original og supplert formatopptelling i PUID-vinduet, med separat til-/fra-telling og tilgang til supplerende filutvalg.
+- Eksplisitt bruk av publiserte DAKM-masterkoblinger fra eksakt lokal registeridentitet og versjon til felles fil-ID. Ingen endring av originalfiler eller Siegfried-evidens.
+- Praktisk a12-observasjon av navigasjon og kopifremdrift; videre GUI- og DAKM-akseptanse beholdes.
+
 ## v0.3.0-a12
 
 - Modusavhengig navigasjonsknapp mellom PUID-grupper og enkeltfiler; kopifremdrift øverst med fase, tellere og medgått tid.
