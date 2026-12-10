@@ -8,8 +8,10 @@ from __future__ import annotations
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
-    QAbstractButton, QFileDialog, QGroupBox, QLabel, QPushButton,
+    QAbstractButton, QFileDialog, QGroupBox, QLabel, QMessageBox, QPushButton,
 )
+
+from app.output_location_v030_a10 import propose_output, prepare_proposed_output
 
 _OUTPUT_PREFIX = 'analysis/v030_a4/output_root/'
 
@@ -59,13 +61,42 @@ def _install_specialised_workbench():
             self._a4_output_key = _OUTPUT_PREFIX + str(snapshot.job_id)
             self._output_root = str(self._copy_settings.value(
                 self._a4_output_key, '') or '').strip()
+            suggested = propose_output(snapshot) if not self._output_root else None
             self.output_path.setText(
-                self._output_root or 'Ikke valgt for ' + str(snapshot.job_id))
+                self._output_root or ('Foreslått: ' + str(suggested) if suggested
+                                     else 'Ikke valgt for ' + str(snapshot.job_id)))
 
         def _choose_output(self):
-            selected = QFileDialog.getExistingDirectory(
-                self, 'Velg outputområde for ' + str(self.snapshot.job_id),
-                self._output_root)
+            from pathlib import Path
+            previous = self._output_root
+            suggested = propose_output(self.snapshot) if not previous or not Path(previous).is_dir() else None
+            selected = ''
+            if suggested is not None:
+                answer = QMessageBox.question(
+                    self, 'Foreslått outputmappe',
+                    'Bruk denne outputmappen?\n\n' + str(suggested)
+                    + '\n\nMappen opprettes om nødvendig. Velg Nei for en annen mappe.',
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                    | QMessageBox.StandardButton.Cancel,
+                    QMessageBox.StandardButton.Yes)
+                if answer == QMessageBox.StandardButton.Cancel:
+                    return False
+                if answer == QMessageBox.StandardButton.Yes:
+                    try:
+                        selected = str(prepare_proposed_output(self.snapshot, suggested))
+                    except (OSError, ValueError, RuntimeError) as exc:
+                        QMessageBox.warning(self, 'Outputmappe', str(exc))
+                        return False
+            if not selected:
+                start = previous if previous and Path(previous).is_dir() else ''
+                if not start and suggested is not None:
+                    start = str(suggested if suggested.is_dir() else suggested.parent)
+                if not start:
+                    work = Path(self.snapshot.work)
+                    if work.is_absolute() and work.is_dir():
+                        start = str(work.parent)
+                selected = QFileDialog.getExistingDirectory(
+                    self, 'Velg outputområde for ' + str(self.snapshot.job_id), start)
             if not selected:
                 return False
             self._output_root = selected
