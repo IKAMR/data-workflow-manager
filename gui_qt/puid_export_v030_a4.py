@@ -135,4 +135,6 @@ def install(window):
     window._puid_export_v030_a4_installed = True
     _hide_duplicate_basic_open(window)
     QTimer.singleShot(0, lambda: _hide_duplicate_basic_open(window))
+    from gui_qt.puid_layout_v030_a5 import install as install_a5_layout
+    install_a5_layout(window)
     return True

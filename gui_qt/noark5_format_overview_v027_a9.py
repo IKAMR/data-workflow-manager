@@ -67,6 +67,11 @@ class Noark5ControlWorkspaceV9(Noark5ControlWorkspaceV8):
         self.a9_none = QPushButton('Fjern alle', self)
         self.a9_none.clicked.connect(lambda: self._mark_all(False))
         bar.addWidget(self.a9_none)
+        # Move the existing return control into the permanent MIN/MAX toolbar.
+        # Keep the original signal connection; do not duplicate the action.
+        self.to_groups.setText('← Til PUID-grupper')
+        self.to_groups.setToolTip('Avslutt filvisning og gå tilbake til PUID-gruppene.')
+        bar.addWidget(self.to_groups)
         self.a9_compact_button = QPushButton('MIN visning', self)
         self.a9_compact_button.setToolTip(
             'MIN: skjul PUID-valgtabell og detaljpanel, behold hovedtabellen. '
@@ -84,10 +89,32 @@ class Noark5ControlWorkspaceV9(Noark5ControlWorkspaceV8):
 
         self._a9_settings = QSettings('IKAMR', 'DWM-Qt')
         self._a9_ready = True
+        self._sync_file_navigation()
         initial = compact_preference(self._a9_settings.value(_COMPACT_KEY, False))
         self._set_compact(initial, persist=False)
         if self.meta:
             self._show_groups()
+
+    def _sync_file_navigation(self):
+        at_files = self.level.currentData() == 'dokumentfil'
+        in_files = self._format_mode == 'files'
+        self.to_groups.setEnabled(at_files and in_files)
+        self.show_files.setEnabled(at_files and bool(self.meta) and not in_files)
+
+    def _show_file_page(self):
+        super()._show_file_page()
+        if not self._a9_ready:
+            return
+        # Keep the selector aligned with the displayed PUID, including when
+        # entering file view by double-clicking a group in the main table.
+        if self.view_stack.currentWidget() is self.files:
+            self._preferred_puid = self._file_puid
+            with QSignalBlocker(self.types):
+                index = next((i for i, row in enumerate(self._a8_left_rows)
+                              if row['puid'] == self._file_puid), -1)
+                if index >= 0:
+                    self.types.selectRow(index)
+        self._sync_file_navigation()
 
     def _sort_main(self, column: int):
         if not self._a9_ready:
@@ -116,9 +143,9 @@ class Noark5ControlWorkspaceV9(Noark5ControlWorkspaceV8):
             return super()._show_groups()
         if not self.meta or self.level.currentData() != 'dokumentfil':
             return
+        self._format_mode = 'groups'
         self.view_stack.setCurrentWidget(self.group_table)
-        self.show_files.setEnabled(True)
-        self.to_groups.setEnabled(False)
+        self._sync_file_navigation()
         filtered = self._filtered_groups()
         policy_labels, policy_notes = self._policy_results(filtered)
         visible = sorted_a9_groups(
@@ -183,6 +210,7 @@ class Noark5ControlWorkspaceV9(Noark5ControlWorkspaceV8):
         if not self._a9_ready:
             return
         is_document = self.level.currentData() == 'dokumentfil'
+        self._sync_file_navigation()
         for button in (self.a9_all, self.a9_none, self.a9_compact_button):
             button.setVisible(is_document)
         self.a9_details.setVisible(is_document and self._a9_compact)

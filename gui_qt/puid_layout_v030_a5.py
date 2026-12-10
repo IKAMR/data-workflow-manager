@@ -1,0 +1,127 @@
+"""v0.3.0-a5: make the existing PUID workbench easier to use.
+
+No change to the file inventory, PUID classification, copy code or saved results.
+This is installed after the a4 PUID integration.
+"""
+from __future__ import annotations
+
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QHBoxLayout, QSizePolicy
+
+
+def _install_analysis_button(window):
+    previous = window._analysis_dialog_class
+    if getattr(previous, '_a5_compact_puid_entry', False):
+        return
+
+    class AnalysisA5(previous):
+        _a5_compact_puid_entry = True
+
+        def __init__(self, snapshot, parent=None):
+            super().__init__(snapshot, parent)
+            button = getattr(self, 'puid_export_a4', None)
+            section = getattr(self, 'section', None)
+            if button is None or section is None:
+                return
+            header_parent = section.parentWidget()
+            if header_parent is None or header_parent.layout() is None:
+                return
+            inner = header_parent.layout()
+            # Move (do not duplicate) the a4 button to the actual format
+            # section heading. Keep the existing click handler unchanged.
+            self.layout().removeWidget(button)
+            inner.removeWidget(section)
+            header = QHBoxLayout()
+            header.setContentsMargins(0, 0, 0, 0)
+            header.addWidget(section)
+            header.addStretch(1)
+            button.setText('PUID / filutkopiering…')
+            button.setMinimumWidth(0)
+            button.setSizePolicy(QSizePolicy.Policy.Fixed,
+                                 QSizePolicy.Policy.Fixed)
+            header.addWidget(button)
+            inner.insertLayout(0, header)
+            self.areas.currentRowChanged.connect(self._a5_update_entry)
+            QTimer.singleShot(0, self._a5_update_entry)
+
+        def _a5_update_entry(self, *_):
+            button = getattr(self, 'puid_export_a4', None)
+            if button is None:
+                return
+            row = self.areas.currentItem()
+            text = row.text().strip().lower() if row else ''
+            # Offer the specialist view only in its natural context.
+            button.setVisible('dokumenter og filformater' in text)
+
+    window._analysis_dialog_class = AnalysisA5
+
+
+def _install_puid_layout():
+    from gui_qt import individual_analysis_v027_a46 as source
+    previous = source.Noark5ControlWorkspaceV46
+    if getattr(previous, '_a5_puid_layout', False):
+        return
+
+    class PuidWorkspaceA5(previous):
+        _a5_puid_layout = True
+
+        def __init__(self, snapshot, settings=None, parent=None, *,
+                     initial_puid='', initial_part=''):
+            super().__init__(snapshot, settings, parent,
+                             initial_puid=initial_puid,
+                             initial_part=initial_part)
+            splitter = getattr(self, 'splitter', None)
+            if splitter is None or splitter.count() != 3:
+                return
+            # Give the PUID groups the largest share; allow users to resize
+            # all three panes. Do not shrink the copy controls at the bottom.
+            for index, stretch in enumerate((2, 6, 3)):
+                splitter.setStretchFactor(index, stretch)
+            if not getattr(self, '_a9_compact', False):
+                available = max(self.width(), 1050)
+                splitter.setSizes([
+                    int(available * .22),
+                    int(available * .53),
+                    int(available * .25),
+                ])
+            # The export remains explicitly gated by the original source
+            # index and explicit target directory; never auto-copy.
+
+        def _completed(self, value):
+            copying = bool(getattr(self, '_copy_mode', False))
+            super()._completed(value)
+            if copying or not getattr(self, 'meta', None):
+                return
+            # Compare independently persisted summary counts and individual
+            # file evidence. Report divergence; never silently discard files
+            # or manufacture matches when the underlying classes differ.
+            try:
+                from gui_qt import analysis_workspace_v027_a2 as summary
+                figures = summary.format_rows(self.snapshot)
+                aggregate = sum(int(row.get('count') or 0) for row in figures
+                                if row.get('puid') in ('Ukjent – ingen PUID',
+                                                      '__unidentified__', ''))
+                evidence = sum(int(row.get('count') or 0)
+                               for row in getattr(self, '_groups', ())
+                               if row.get('puid') == '__unidentified__')
+                if aggregate and aggregate != evidence:
+                    self.status.setText(self.status.text() +
+                        f' | Merk: Analyse viser {aggregate} uten PUID; '
+                        f'filregisteret har {evidence} uidentifiserte. '
+                        'Forskjellen må avstemmes før full eksport.')
+            except (TypeError, ValueError, KeyError, AttributeError):
+                pass
+
+    source.Noark5ControlWorkspaceV46 = PuidWorkspaceA5
+
+
+def install(window):
+    """Apply additive a5 presentation changes to the installed a4 UI."""
+    if getattr(window, '_puid_layout_v030_a5_installed', False):
+        return True
+    if not getattr(window, '_puid_export_v030_a4_installed', False):
+        return False
+    _install_analysis_button(window)
+    _install_puid_layout()
+    window._puid_layout_v030_a5_installed = True
+    return True

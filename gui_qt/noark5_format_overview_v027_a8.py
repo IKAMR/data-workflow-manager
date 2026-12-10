@@ -171,12 +171,25 @@ class Noark5ControlWorkspaceV8(Noark5ControlWorkspaceV7):
         self._apply_filter()
 
     def _left_selected(self):
-        if self._a8_painting or self._format_mode == 'files':
+        if self._a8_painting:
             return
         idx = self.types.currentRow()
-        if 0 <= idx < len(self._a8_left_rows):
-            self._preferred_puid = self._a8_left_rows[idx]['puid']
-            self._show_details()
+        if not 0 <= idx < len(self._a8_left_rows):
+            return
+        puid = self._a8_left_rows[idx]['puid']
+        if self._format_mode == 'files':
+            if puid != self._file_puid and self.meta and not self._worker_running():
+                self._file_puid = puid
+                self._preferred_puid = puid
+                self._file_cursors = [0]
+                self._file_page = 0
+                # Clearing search must not trigger a second file query.
+                with QSignalBlocker(self.search):
+                    self.search.clear()
+                self._show_file_page()
+            return
+        self._preferred_puid = puid
+        self._show_details()
 
     def _refresh_groups(self):
         if not self._a8_ready:
