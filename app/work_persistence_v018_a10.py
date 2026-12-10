@@ -121,7 +121,7 @@ class WorkPersistenceMixin:
             self._require_job(job_id)
         return self._register_work_job(job_id, reason="work.migrated")
 
-    def recover_job_from_work(self, folder: str | Path):
+    def recover_job_from_work(self, folder: str | Path, *, expected_uid: str | None = None):
         """Add a standalone Work job to this list, without modifying Work."""
         root = Path(folder)
         if root.is_file():
@@ -133,6 +133,8 @@ class WorkPersistenceMixin:
             job = store.load()
         except (OSError, WorkJobStoreError) as exc:
             raise DwmApiError("Kunne ikke gjenopprette jobb fra Work: " + str(exc)) from exc
+        if expected_uid is not None and job.job_uid != expected_uid:
+            raise DwmApiError("Work-jobbens identitet er endret siden forhåndsvisning")
         with self._guard:
             self._assert_idle()
             existing = self._batch.jobs()

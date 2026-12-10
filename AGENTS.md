@@ -79,6 +79,22 @@
    releasenotater finnes. Full `test.bat` må bestå på både siste alpha og
    ferdig release. Release-ZIP skal aldri kreve etterfølgende patchscript.
 
+5. **Oppdater varig dokumentasjon ved hver utviklingsleveranse.** Samme
+   delta som kodeendringene skal inneholde oppdatert `CHANGELOG.md` og
+   relevante kanoniske fag-/arkitekturdokumenter, backlog og ToDo der
+   endringene berører dem. Dokumenter funksjonalitet, tekniske beslutninger,
+   begrensninger og akseptansekriterier. Skill mellom planlagt, implementert,
+   automatisert testet og praktisk verifisert; dokumenter også det som
+   gjenstår. Leveransenotater til brukeren erstatter ikke dokumentasjonen
+   i repoet.
+6. **Hold `CHANGELOG.md` kortfattet.** Bruk korte sammendrag per alpha
+   og release; detaljer hører hjemme i kanoniske fag-/arkitekturdokumenter
+   eller relevante planer. Ved avsluttet release-serie vurderes arkivering
+   av den detaljerte alpha-historikken samlet under `docs/history/`, med
+   et samlet releasesammendrag og lenke til arkivet i `CHANGELOG.md`.
+   Bevar sporbarhet og historiske testutfall. Ikke opprett separate
+   engangsnotater for hver alpha, og ikke slett historikk.
+
 ## Publiserbar dokumentasjon og syntetiske eksempler
 
 - Repoet dokumenterer varige funksjonskrav, arkitektur, beslutninger, kjente

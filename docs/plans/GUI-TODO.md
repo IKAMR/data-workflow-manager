@@ -28,6 +28,15 @@ bare kosmetikk: eskaler dem til den relevante faglige planen eller
 - Behold de samme handlings- og datakontraktene i Enkel/Avansert. Ingen
   endring i Source eller Work bare for å rette visning.
 
+## a14 – eksisterende jobber
+
+- [ ] GUI-061: «Eksisterende jobber…» synlig også i tom Enkel jobbliste,
+  samme handlinger i Avansert. Koble klientlokal stasjonsalias og åpne
+  eksisterende liste på nytt; ikke kast ulagret oppsett.
+- [ ] GUI-062: Hent enkeltjobb via Work/job.json, forhåndsvis UID/status,
+  avvis duplikat, behold tidligere resultatgrunnlag. Test flere jobber,
+  lagre/gjenåpne liste, faglig validering uten teknisk rekjøring.
+
 ## Åpne punkter og retest
 
 | ID | Prioritet | Observasjon / ønsket forbedring | Status og grunnlag |

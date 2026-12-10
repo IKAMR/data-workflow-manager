@@ -1,0 +1,150 @@
+"""Visible access to drive compatibility and existing Work recovery."""
+from pathlib import Path
+
+from app.client_drive_mapping_v030_a14 import connect_previous_drive, drive_letter
+from noark5_workflow.core.work_job_store import WorkJobStore
+
+
+def install(window):
+    # Startup test doubles and reduced windows do not have the Work API.
+    api = getattr(window, "api", None)
+    if not callable(getattr(api, "recover_job_from_work", None)):
+        return
+    from PySide6.QtGui import QAction
+    from PySide6.QtWidgets import (
+        QFileDialog, QInputDialog, QMessageBox, QMenu, QPushButton, QToolButton,
+    )
+
+    def idle():
+        if api.running or getattr(window, "_worker", None) is not None:
+            QMessageBox.warning(window, "Jobbliste", "Vent til kjøringen er ferdig.")
+            return False
+        return True
+
+    def refresh():
+        active = api.workspace().active_job_id
+        window._active_id = active
+        if hasattr(window, "_v022_draft"):
+            window._v022_draft = not bool(active)
+            window._basic_job_id = active
+            window._a2_pending_dirty = False
+            window._a3_work_approval = None
+        window._render_key = None
+        if active and getattr(window, "_basic_active", False):
+            window._load_basic_active_job()
+        window._refresh(force=True)
+        if hasattr(window, "_v022_refresh_selector"):
+            window._v022_refresh_selector(force=True)
+        if getattr(window, "_basic_active", False) and active:
+            status = next((item.status for item in api.workspace().jobs if item.job_id == active), "")
+            if status in ("Ferdig", "Fullført med avvik"):
+                window._a2_set_step("overview")
+            window._sync_basic_status()
+
+    def pending_basic():
+        if not getattr(window, "_basic_active", False):
+            return False
+        return bool(getattr(window, "_a2_pending_dirty", False) or
+                    (getattr(window, "_v022_draft", False) and
+                     (window.basic_source_path.text().strip() or
+                      window.basic_work_path.text().strip())))
+
+    def recover():
+        if not idle():
+            return
+        if pending_basic():
+            QMessageBox.warning(window, "Ulagret uttrekk",
+                                "Lagre eller avslutt det pågående uttrekksoppsettet først.")
+            return
+        filename, _ = QFileDialog.getOpenFileName(
+            window, "Velg eksisterende Work-jobb (job.json)", "",
+            "DWM Work-jobb (job.json)")
+        if not filename:
+            return
+        try:
+            path = Path(filename)
+            if path.name != "job.json":
+                raise ValueError("Velg job.json fra den eksisterende DWM-arbeidsmappen.")
+            job = WorkJobStore(path.parent).load()
+            source = job.source_extraction or job.source_root
+            if not source or not source.is_dir():
+                raise ValueError("Source er ikke tilgjengelig: " + str(source) +
+                                 "\nKoble til tidligere stasjon først.")
+            if QMessageBox.question(
+                    window, "Legg til eksisterende jobb",
+                    f"{job.job_id} · {job.name}\nUID: {job.job_uid}\n"
+                    f"Status: {job.status.value}\nSource: {source}\nWork: {path.parent}\n\n"
+                    "Gjenbruk lagret jobb og historikk. Ingen ny kjøring. "
+                    "Lagre jobblisten etterpå. Fortsette?") != QMessageBox.StandardButton.Yes:
+                return
+            view = api.recover_job_from_work(path, expected_uid=job.job_uid)
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(window, "Kunne ikke hente Work-jobb", str(exc))
+            return
+        refresh()
+        QMessageBox.information(window, "Jobb hentet",
+                                f"{view.job_id} er lagt til i aktiv jobbliste. "
+                                "Lagre jobblisten som vanlig.")
+
+    def remap():
+        if not idle():
+            return
+        old, ok = QInputDialog.getText(window, "Tidligere stasjon",
+                                      "Tidligere stasjonsbokstav (f.eks. F:):")
+        if not ok:
+            return
+        new, ok = QInputDialog.getText(window, "Nåværende stasjon",
+                                      "Nåværende stasjonsbokstav (f.eks. G:):")
+        if not ok:
+            return
+        try:
+            old, new = drive_letter(old), drive_letter(new)
+            if QMessageBox.question(
+                    window, "Bekreft klientmapping",
+                    f"Gjør tidligere {old} tilgjengelig som en ekstra alias til {new}.\n\n"
+                    "Bekreft at dette er samme disk eller nettverksområde med samme "
+                    "mappestruktur. Ingen historiske stier omskrives. En opptatt "
+                    "stasjonsbokstav erstattes aldri. Mappingen gjelder denne "
+                    "Windows-økten. Fortsette?") != QMessageBox.StandardButton.Yes:
+                return
+            kind = connect_previous_drive(old, new)
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(window, "Kunne ikke koble til stasjon", str(exc))
+            return
+        current = api.workspace().job_list_path
+        if current and not api.dirty and not pending_basic():
+            if QMessageBox.question(
+                    window, "Stasjon tilgjengelig",
+                    f"{old} er tilgjengelig ({kind}). Åpne aktiv jobbliste på nytt?") == QMessageBox.StandardButton.Yes:
+                try:
+                    api.open_job_list(current)
+                    refresh()
+                except (OSError, ValueError, RuntimeError) as exc:
+                    QMessageBox.warning(window, "Åpne jobbliste på nytt", str(exc))
+                return
+        QMessageBox.information(window, "Stasjon tilgjengelig",
+                                f"{old} er tilgjengelig. Åpne eksisterende jobbliste, "
+                                "eller hent en Work-jobb. Lagre eventuelle endringer først.")
+
+    menu = QMenu("Eksisterende jobber", window)
+    action = menu.addAction("Koble til tidligere stasjon…")
+    action.triggered.connect(remap)
+    action = menu.addAction("Hent jobb fra Work…")
+    action.triggered.connect(recover)
+    # Advanced has a visible toolbar; Basic hides it, so also use its
+    # always-visible header, not the selector that disappears on empty lists.
+    toolbar_action = QAction("Eksisterende jobber…", window)
+    toolbar_action.setMenu(menu)
+    window._toolbar.addAction(toolbar_action)
+    tool = window._toolbar.widgetForAction(toolbar_action)
+    if isinstance(tool, QToolButton):
+        tool.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+    if hasattr(window, "_a2_step_groups") and hasattr(window, "basic_new_control_button"):
+        content = window._a2_step_groups["source"].parentWidget()
+        header = content.layout().itemAt(0).layout()
+        button = QPushButton("Eksisterende jobber…", content)
+        button.setMenu(menu)
+        header.insertWidget(header.indexOf(window.basic_new_control_button), button)
+        window._a14_job_portability_button = button
+    window._a14_job_portability_menu = menu
+    window._a14_job_portability_action = toolbar_action

@@ -49,6 +49,38 @@ Full crash-safe autosave/recovery av ulagrede endringer er ikke implementert enn
 
 `.n5jobs` er også den implementerte inngangen for CLI-basert kontroll og batchkjøring i v0.1.2-a7. Filformatet er ikke GUI-spesifikt.
 
+## Gjenbruk av eksisterende Work-jobber og klientmapping
+
+Fra v0.3.0-a14 har Enkel og Avansert en felles inngang **Eksisterende
+jobber…**. Velg **Koble til tidligere stasjon…** når samme disk eller
+nettverksdeling har ulik stasjonsbokstav på to klienter. Oppgi tidligere
+og nåværende bokstav (syntetisk eksempel: F: og G:). DWM oppretter en
+ekstra, klientlokal Windows-alias til samme rot i gjeldende brukerøkt,
+etter eksplisitt bekreftelse. Nettverksdeling kobles med Windows' eget
+mapping-API; lokal disk med SUBST. Eksisterende mapping beholdes dersom
+den allerede peker til samme rot; en opptatt/reservert bokstav erstattes
+ikke. Ingen passord innhentes. Etterpå åpnes eksisterende jobbliste på nytt
+eller en ny opprettes. Mapping må eventuelt gjentas etter ny innlogging.
+
+**Hent jobb fra Work…** åpner den autoritative `job.json` i eksisterende
+DWM-arbeidsmappe, viser jobbidentitet, status, Source og Work, og gjenbruker
+`recover_job_from_work` etter bekreftelse. Source må være tilgjengelig.
+Den gamle jobb-UID-en, status, kontrollpunkt og Work-referanse beholdes.
+En kolliderende visnings-ID (JOB-nnn) får nytt lokalt alias; duplikat-UID
+avvises. Gjenta for flere jobber. Lagre den aktive jobblisten som vanlig.
+Selve hentingen endrer ikke Work; ordinær senere lagring følger Work-first-
+kontrakten (inkludert jobbens alias). Jobblister er referanser, ikke
+uavhengige kopier av samme autoritative jobb. Ikke rediger/kjør samme
+arbeidsjobb samtidig fra flere klienter.
+
+Ingen automatisk rekjøring, endring av kildedata, omskriving av historiske
+absolutte stier eller flytting av filer. Dette er kompatibilitet for samme
+rot, ikke tillatelse til å koble en annen uttrekkskopi under gammel bokstav.
+Hvis tidligere bokstav ikke kan frigjøres, eller den relative plasseringen
+er endret, kreves en særskilt kontrollert flytting. Eksisterende verifikasjon
+av kilde/evidens/indekser gjelder fremdeles; alias alene er ikke
+integritetsverifikasjon.
+
 ## Redigering og ny kjøring
 
 Eksisterende jobber kan redigeres. Endring av workflow eller relevant operasjonskonfigurasjon skal invalidere gammel execution cursor når den ikke lenger er gyldig.

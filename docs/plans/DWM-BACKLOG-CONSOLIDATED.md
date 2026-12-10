@@ -2,6 +2,20 @@
 
 Planpunkter oppsummert fra arbeidsdialogene «N5 WF Man 24» (november 2026) og videreføringen «N5 WF Man 25». **Historisk diskutert** er ikke lik **implementert eller ferdig testet**. Behold dette dokumentet som varig oversikt; slett først et punkt etter implementasjon, regresjonstest og oppdatert dokumentasjon.
 
+## Operativ portabilitet – a14
+
+- [ ] Praktisk akseptanse: samme deling/disk på to Windows-klienter med
+  ulik bokstav; klientlokal alias til tidligere bokstav, åpne eksisterende
+  liste, verifiser rapporter, PUID, A270/A280 og faglig validering uten
+  automatisk rekjøring. Test også avvisning av opptatt bokstav.
+- [ ] Hent flere ferdige Work-jobber individuelt i ny liste; kontroller
+  UID, kontrollpunkt, alias ved kollisjon, duplikatavvisning, historikk,
+  lagring, gjenåpning og fortsatt faglig validering. Funksjonen bygger på
+  eksisterende Work-først-API.
+- [ ] Generell flytting med endret relativ struktur eller opptatt tidligere
+  bokstav er separat framtidig migrering; ingen automatisk omskriving av
+  kilde-/evidensstier.
+
 ## Prioritert videreføring fra v0.2.7-a44 (2026-12-04)
 
 Den samlede arbeidsanalysen med konkret kart over nye og klassiske flater,

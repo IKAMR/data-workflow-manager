@@ -7,6 +7,12 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a14
+
+- Klientlokal Windows-alias for tidligere stasjonsbokstav til samme tilgjengelige disk/nettverksdeling, uten omskriving av Source, Work eller evidens. Ingen erstatning av opptatt stasjon.
+- Felles inngang «Eksisterende jobber» i Enkel/Avansert: koble til tidligere stasjon og hente en eksisterende jobb fra Work inn i aktiv jobbliste med samme UID og kontrollstatus, uten ny kontroll.
+- Personlig øktmapping er ikke en generell flytting av Work. Praktisk Windows- og flerklienttest gjenstår.
+
 ## v0.3.0-a13
 
 - Direkte manuell tilordning av eksisterende PRONOM-ID til opprinnelig UNKNOWN, med begrunnelse, katalogproveniens og historikk.

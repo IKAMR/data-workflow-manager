@@ -28,6 +28,19 @@ fortsatt dokumentindeksering er observert; ikke full portabel akseptanse.
 Se [Dokumentfulltekst og indeksering](DOKUMENTFULLTEKST-OG-INDEKSERING.md)
 for implementert omfang, ressurskrav, syntetiske eksempler og a54-plan.
 
+## Operativ klientportabilitet (v0.3.0-a14)
+
+Ved identisk disk/nettverksrot på en annen Windows-klient kan tidligere
+stasjonsbokstav kobles som klientlokal kompatibilitetsalias. Dette lar
+historiske absoluttstier fortsatt være adresserbare uten å omskrive
+original evidens eller svekke eksisterende kilde-/rapportbindinger.
+En eksisterende individuell Work-jobb kan hentes til en ny jobbliste med
+samme UID og status via allerede implementert Work-rekonstruksjon.
+Se [Jobs and batches](../JOBS-AND-BATCHES.md). Operativt gjenopptak må
+ikke forveksles med separat portabel, skrivebeskyttet innsynspakke.
+Praktisk Windows-flerklienttest, stisignaturer og generell flytting til
+annen relativ mappestruktur gjenstår.
+
 ## 1. Mål: bruk samme verktøy til kontroll og senere innsyn
 
 DWM skal kunne brukes til faktisk arkivinnsyn, også etter at kontrollarbeidet er

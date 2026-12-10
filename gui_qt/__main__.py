@@ -176,6 +176,8 @@ def main() -> int:
         # entry to the separate v0.2.8 PUID/filter/copy workspace.
         from gui_qt.puid_export_v030_a4 import install as install_puid_export
         install_puid_export(window)
+        from gui_qt.job_portability_v030_a14 import install as install_job_portability
+        install_job_portability(window)
     if features.popup_filter:
         from gui_qt.combobox_popup_v020_a2 import install_dropdown_positioning
         install_dropdown_positioning(application, window)
