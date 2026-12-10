@@ -688,7 +688,8 @@ def _stream_copy(src: Path, dst: Path, *, cancelled: Callable[[], bool] | None =
 def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[str],
                         destination: Path | str, structure: str = 'puid',
                         part_id: str = '', cancelled: Callable[[], bool] | None = None,
-                        progress: Callable[[int, int], None] | None = None) -> dict:
+                        progress: Callable[[int, int], None] | None = None,
+                        dwm_format_id: str = '', dwm_expected_count: int | None = None) -> dict:
     """Transactional copy into a NEW subdirectory under the selected output.
 
     No overwrites, no moves, no Source writes, no false 'all done' on missing files.
@@ -720,6 +721,14 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
         xml = resolve_source_xml(snapshot.work, 'arkivstruktur.xml')
         if xml is None or _linked(xml) or _sha(xml) != info.get('xml_sha256'):
             raise DocumentWorkbenchError('XML-kilden er endret; arkivdelutvalget kan ikke kopieres')
+    dwm_selection = None
+    if dwm_format_id:
+        if selected != ('__unidentified__',):
+            raise DocumentWorkbenchError('DWM-utvalg må beholde opprinnelig uidentifisert PUID')
+        from app.dwm_format_registry_v030_a12 import group_selection
+        dwm_selection = group_selection(snapshot, meta, dwm_format_id, part=part_id)
+        if not dwm_selection or len(dwm_selection) != dwm_expected_count:
+            raise DocumentWorkbenchError('DWM-gruppen er endret; velg gruppen på nytt')
     stage = dest / ('.dwm-filutvalg-' + uuid4().hex + '.tmp')
     result = dest / ('DWM-filutvalg-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
                      + '-' + uuid4().hex[:8])
@@ -728,8 +737,12 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
         with closing(sqlite3.connect(db.as_uri() + '?mode=ro', uri=True)) as conn:
             conn.execute('PRAGMA query_only=ON')
             total = conn.execute('SELECT count(*) FROM files' + clause, params).fetchone()[0]
+            if dwm_selection is not None:
+                total = len(dwm_selection)
             if not total:
                 raise DocumentWorkbenchError('Ingen dokumentfiler samsvarer med PUID-/arkivdelvalget')
+            if progress:
+                progress(0, total)
             stage.mkdir(exist_ok=False)
             manifest = stage / 'kopimanifest.jsonl'
             seen_names: set[str] = set()
@@ -737,6 +750,8 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
                 cursor = conn.execute('SELECT rel,puid,size,mtime_ns,part_id,doc_id '
                                       'FROM files' + clause + ' ORDER BY id', params)
                 for rel, puid, size, mtime, part, obj_id in cursor:
+                    if dwm_selection is not None and rel not in dwm_selection:
+                        continue
                     if cancelled and cancelled():
                         raise DocumentWorkbenchError('Kopiering avbrutt')
                     source_file = _safe_file(run['source'], rel)
@@ -746,7 +761,7 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
                     if (not stat.S_ISREG(before.st_mode) or before.st_size != size
                             or before.st_mtime_ns != mtime):
                         raise DocumentWorkbenchError('Kildedokument er endret etter Siegfried: ' + rel)
-                    folder_name = puid.replace('/', '_') if structure == 'puid' else ''
+                    folder_name = (dwm_format_id or puid).replace('/', '_') if structure == 'puid' else ''
                     output_folder = stage / folder_name if folder_name else stage
                     output_folder.mkdir(exist_ok=True)
                     basename = source_file.name
@@ -760,6 +775,8 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
                     seen_names.add(key)
                     target = output_folder / basename
                     source_hash = _stream_copy(source_file, target, cancelled=cancelled)
+                    if dwm_selection is not None and source_hash != dwm_selection[rel]['source_sha']:
+                        raise DocumentWorkbenchError('DWM-klassifisert kildefil har endret SHA-256: ' + rel)
                     after = source_file.stat(follow_symlinks=False)
                     if (before.st_size, before.st_mtime_ns, before.st_ino) != (
                             after.st_size, after.st_mtime_ns, after.st_ino):
@@ -768,9 +785,11 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
                               'output_relative': target.relative_to(stage).as_posix(),
                               'puid': puid, 'archive_part_id': part, 'document_object_id': obj_id,
                               'size': size, 'sha256': source_hash}
+                    if dwm_selection is not None:
+                        record['dwm_classification'] = dwm_selection[rel]
                     log.write(json.dumps(record, ensure_ascii=False) + '\n')
                     completed += 1
-                    if progress and (completed % 10 == 0 or completed == total):
+                    if progress and (completed == 1 or completed % 10 == 0 or completed == total):
                         progress(completed, total)
                 log.flush()
                 os.fsync(log.fileno())
@@ -784,6 +803,8 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
                        'file_manifest': 'kopimanifest.jsonl',
                        'file_manifest_sha256': _sha(manifest),
                        'note': 'Originalfiler er kopiert og sjekksumverifisert, ikke flyttet.'}
+            if dwm_selection is not None:
+                summary['dwm_format_id'] = dwm_format_id
             with (stage / 'sammendrag.json').open('x', encoding='utf-8') as handle:
                 json.dump(summary, handle, ensure_ascii=False, indent=2)
                 handle.write('\n')
@@ -797,3 +818,4 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
     finally:
         if stage.exists():
             shutil.rmtree(stage)
+

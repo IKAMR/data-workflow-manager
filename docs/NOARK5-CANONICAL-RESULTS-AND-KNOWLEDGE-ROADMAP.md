@@ -162,3 +162,16 @@ serialisert kildeelement (ikke garantert originalens byteformat).
 - «Bryt tekst» er aktivert som standard og lagres som felles bruker-/klientinnstilling via Qt `QSettings` (`IKAMR/DataWorkflowManager`, nøkkel `result_views/word_wrap`). Den gjelder XML-tekst, XML-trefflisten og strukturtreet samt tilsvarende Noark-tabeller som har koblet seg til den felles innstillingen.
 - Nye Qt-resultatvisninger skal bruke `gui_qt/view_display_preferences.py` fremfor separate, inkompatible tekstbrytingsinnstillinger. **Setup-kontroll og full dekning av alle eksisterende visninger gjenstår**; det skal ikke hevdes at de er implementert før dette er gjort.
 - Autojustering og tekstbryting er kun presentasjon: de endrer ikke Source, lagret evidens, XML-eksport eller faglig vurdering. Brukerstyrt manuell panelstørrelse beholdes frem til neste eksplisitte autojustering eller søk.
+
+
+## Felles formatkunnskap og individuelle klassifiseringer
+
+Fra v0.3.0-a12 er tilleggsformatregisteret applikasjonsnøytralt:
+lokale `tmp/`-definisjoner kan foreslås til DAKM master, som senere skal
+utstede felles `fil/`-definisjoner. Koble standardtekst via stabil
+katalogreferanse, ikke ved å gjøre selve standardteksten til en format-ID.
+A12 støtter lokal definisjonseksport og lesing av en valgfri formatkatalog
+i den eksisterende verifiserte kunnskapspakken; masterens import, utstedelse
+og publisering gjenstår. Individuelle filtilordninger, begrunnelser og
+evidens tilhører jobben i Work og følger ikke definisjonsforslaget.
+Se [registerkontrakt og krav til manuell PRONOM-identifikasjon](quality/NOARK5-KONTROLLNIVAER-OG-FILFORMATER.md).

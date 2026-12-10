@@ -6,9 +6,13 @@ manifest verification and history. No duplicate statistics table is injected.
 """
 from __future__ import annotations
 
+from time import monotonic
+import sqlite3
+
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
-    QAbstractButton, QFileDialog, QGroupBox, QLabel, QMessageBox, QPushButton,
+    QAbstractButton, QHBoxLayout, QAbstractItemView, QFileDialog, QGroupBox, QLabel, QMessageBox, QPushButton,
+    QProgressBar, QVBoxLayout, QWidget,
 )
 
 from app.output_location_v030_a10 import propose_output, prepare_proposed_output
@@ -65,6 +69,209 @@ def _install_specialised_workbench():
             self.output_path.setText(
                 self._output_root or ('Foreslått: ' + str(suggested) if suggested
                                      else 'Ikke valgt for ' + str(snapshot.job_id)))
+
+            self._a12_formats = QPushButton('Klassifiser uidentifiserte…', self)
+            self._a12_formats.clicked.connect(self._open_dwm_formats)
+            # Reuse existing MIN/MAX toolbar; no new navigation row.
+            outer = self.layout()
+            for i in range(outer.count()):
+                bar = outer.itemAt(i).layout()
+                if bar is not None and bar.indexOf(self.to_groups) >= 0:
+                    bar.insertWidget(bar.indexOf(self.to_groups) + 1, self._a12_formats)
+                    break
+            else:
+                outer.insertWidget(0, self._a12_formats)
+            self.to_groups.clicked.disconnect()
+            self.to_groups.clicked.connect(self._a12_toggle_files)
+            self.files.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+            self._a12_navigation()
+
+        def _a12_toggle_files(self):
+            if self._worker_running():
+                return
+            if self._format_mode == 'files':
+                self._back_to_groups()
+            else:
+                self._drill_to_files()
+            self._a12_navigation()
+
+        def _a12_navigation(self):
+            if not hasattr(self, '_a12_formats'):
+                return
+            active = self.level.currentData() == 'dokumentfil'
+            files = self._format_mode == 'files'
+            self.show_files.hide()
+            self.to_groups.setVisible(active)
+            self.to_groups.setText('← Vis formatoversikt' if files else 'Vis enkeltfiler →')
+            self.to_groups.setToolTip('Bytt mellom formatopptelling og enkeltfiler.')
+            self.to_groups.setEnabled(active and bool(self.meta) and not self._worker_running())
+            self._a12_formats.setVisible(active)
+            self._a12_formats.setEnabled(active and bool(self.meta) and not self._worker_running())
+
+        def _buttons(self):
+            result = super()._buttons()
+            self._a12_navigation()
+            return result
+
+        def _show_groups(self):
+            result = super()._show_groups()
+            self._a12_navigation()
+            return result
+
+        def _show_file_page(self):
+            result = super()._show_file_page()
+            self._a12_navigation()
+            return result
+
+        def _shell(self):
+            result = super()._shell()
+            self._a12_navigation()
+            return result
+
+        def _open_dwm_formats(self):
+            if self._worker_running() or not self.meta:
+                QMessageBox.information(self, 'Filformatregister', 'Åpne ferdig filregister først.')
+                return
+            from gui_qt.dwm_format_registry_v030_a12 import DwmFormatDialog
+            try:
+                selected = []
+                if self._format_mode == 'files' and self._file_puid == '__unidentified__':
+                    selected = [self._rows[i.row()]['rel']
+                                for i in self.files.selectionModel().selectedRows()
+                                if 0 <= i.row() < len(self._rows)]
+                dialog = DwmFormatDialog(self.snapshot, self.meta, self._copy_settings, self,
+                                         part=self._part(), selected=selected)
+                dialog.exec()
+                if dialog.export_group is not None:
+                    self._copy_dwm_group(*dialog.export_group)
+            except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
+                QMessageBox.warning(self, 'Filformatregister', str(exc))
+
+        def _copy_dwm_group(self, format_id, count, part):
+            from pathlib import Path
+            from gui_qt.noark5_document_workbench_v027_a6 import DocumentWorker
+            from app.noark5_format_sort_v027_a8 import copy_structure
+            if not self._output_root or not Path(self._output_root).is_dir():
+                if not self._choose_output():
+                    return
+            structure = copy_structure(self.copy_flat.currentData())
+            answer = QMessageBox.question(
+                self, 'Kopier DWM-gruppe',
+                f'Kopiere alle {count} filer i {format_id}?\n\n'
+                f'Mål: {self._output_root}\nStruktur: {structure}\n\n'
+                'Opprinnelig PUID beholdes som uidentifisert. DWM-klassifisering og SHA-256 '
+                'følger kopimanifestet. Source endres ikke.',
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No)
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            args = {'meta': self.meta, 'selected_puids': ('__unidentified__',),
+                    'destination': self._output_root, 'structure': structure,
+                    'part_id': part, 'dwm_format_id': format_id, 'dwm_expected_count': count}
+            self._launch(DocumentWorker(self.snapshot, copy_args=args, parent=self), copying=True)
+
+        def _a11_init_copy_progress(self):
+            panel = QWidget(self)
+            panel.setObjectName('dwm_copy_progress')
+            layout = QVBoxLayout(panel)
+            layout.setContentsMargins(0, 0, 0, 0)
+            self._a11_phase = QLabel(panel)
+            self._a11_bar = QProgressBar(panel)
+            self._a11_elapsed = QLabel(panel)
+            self._a12_count = QLabel(panel)
+            self._a12_state = QLabel(panel)
+            cards = QHBoxLayout()
+            for widget, color in ((self._a12_count, '#334155'), (self._a11_elapsed, '#174575'), (self._a12_state, '#176236')):
+                widget.setStyleSheet('QLabel {background-color: ' + color + '; color: white; padding: 12px; border-radius: 8px; font-weight: bold;}')
+                cards.addWidget(widget, 1)
+            layout.addWidget(self._a11_phase)
+            layout.addWidget(self._a11_bar)
+            layout.addLayout(cards)
+            # Top status, outside the MIN/MAX splitter.
+            self.layout().insertWidget(0, panel)
+            self._a11_panel = panel
+            self._a11_timer = QTimer(self)
+            self._a11_timer.setInterval(1000)
+            self._a11_timer.timeout.connect(self._a11_update_elapsed)
+
+        def _a11_update_elapsed(self):
+            elapsed = int(monotonic() - self._a11_started)
+            mins, secs = divmod(elapsed, 60)
+            hours, mins = divmod(mins, 60)
+            self._a11_elapsed.setText(f'Medgått tid: {hours:02d}:{mins:02d}:{secs:02d}')
+
+        def _launch(self, worker, *, copying):
+            if copying:
+                if not hasattr(self, '_a11_panel'):
+                    self._a11_init_copy_progress()
+                self._a11_started = monotonic()
+                self._a11_phase.setText('Kontrollerer kilde, filregister og målmappe…')
+                self._a11_bar.setRange(0, 0)
+                self._a12_count.setText('Filer: –')
+                self._a12_state.setText('Forbereder kopiering')
+                self._a11_update_elapsed()
+                self._a11_panel.show()
+                self._a11_timer.start()
+            elif hasattr(self, '_a11_panel'):
+                self._a11_panel.hide()
+            return super()._launch(worker, copying=copying)
+
+        def _progress(self, done, total):
+            if getattr(self, '_copy_mode', False) and hasattr(self, '_a11_panel'):
+                count = abs(total)
+                if count:
+                    history = total < 0
+                    phase = 'Registrerer kopihistorikk' if history else 'Kopierer og SHA-256-verifiserer'
+                    self._a12_count.setText(f'Filer: {done:,} / {count:,}'.replace(',', ' '))
+                    self._a12_state.setText(phase)
+                    self._a11_phase.setText(f'{phase}: {done:,} av {count:,} filer'.replace(',', ' '))
+                    # When all files in a phase are counted, publication/commit
+                    # still remains. Do not display final success until signalled.
+                    if done >= count:
+                        self._a11_phase.setText(
+                            f'Lagrer kopihistorikk i Work ({count} filer)…' if history
+                            else f'Fullfører kopimanifest ({count} filer verifisert)…')
+                        self._a11_bar.setRange(0, 0)
+                    else:
+                        self._a11_bar.setRange(0, count)
+                        self._a11_bar.setValue(done)
+                        self._a11_bar.setFormat('%p%')
+            return super()._progress(done, total)
+
+        def _completed(self, value):
+            if getattr(self, '_copy_mode', False) and hasattr(self, '_a11_panel'):
+                self._a11_timer.stop()
+                self._a11_update_elapsed()
+                self._a11_bar.setRange(0, 100)
+                self._a11_bar.setValue(100)
+                self._a11_bar.setFormat('%p%')
+                count = value['files_copied']
+                self._a12_count.setText(f'Filer: {count} / {count}')
+                self._a12_state.setText('Fullført' if value.get('history_state') == 'recorded' else 'Historikk mangler')
+                if value.get('history_state') == 'recorded':
+                    self._a11_phase.setText(f'Fullført: {count} filer kopiert, verifisert og registrert.')
+                else:
+                    self._a11_phase.setText(f'{count} filer kopiert og verifisert – historikk ikke registrert.')
+                    self._a11_bar.setFormat('Kopiert – historikk mangler')
+            return super()._completed(value)
+
+        def _failed(self, message):
+            if getattr(self, '_copy_mode', False) and hasattr(self, '_a11_panel'):
+                self._a11_timer.stop()
+                self._a11_update_elapsed()
+                self._a11_bar.setRange(0, 100)
+                self._a11_bar.setValue(0)
+                self._a11_bar.setFormat('Avbrutt / feilet')
+                self._a11_phase.setText('Kopiering ikke fullført.')
+                self._a12_state.setText('Ikke fullført')
+            return super()._failed(message)
+
+        def _finished(self):
+            if getattr(self, '_copy_mode', False) and hasattr(self, '_a11_panel'):
+                self._a11_timer.stop()
+            result = super()._finished()
+            self._a12_navigation()
+            return result
 
         def _choose_output(self):
             from pathlib import Path

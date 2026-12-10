@@ -146,3 +146,108 @@ test.bat
 - De eksisterende sikkerhetskontrollene, Work-kopihistorikken, målmappevalget
   og PUID-undermappene videreføres uendret.
 - Eldre Analyse/Resultatvisninger og a5-objektnavigasjon påvirkes ikke.
+
+
+## Supplerende formatklassifisering fra v0.3.0-a12
+
+### Identifikasjon, lokal klassifisering og faglig vurdering
+
+Siegfried/PRONOM er kilden til den opprinnelige identifikasjonen. Visningens
+avledede kategori og MIME-gruppe er ikke en ny identifikasjon. I v0.3.0-a8
+ble HTML-gruppene (bl.a. `fmt/96`, `fmt/98`, `fmt/471`) plassert i
+Tekst / `text/html` fremfor Annet/ukjent. Dette krever ikke ny Siegfried-kjøring
+når den lagrede evidensen er intakt. Faktisk uidentifiserte filer forblir
+en separat gruppe.
+
+Et konstruert eksempel er eksportert e-post i en HTML-fil, der et teksthode
+med avsender, dato, mottaker og emne ligger i HTML-markering foran selve
+HTML-dokumentet. At nettleseren kan vise filen, er nyttig ved manuell
+undersøkelse, men beviser ikke en bestemt HTML-versjon eller formatvalidering.
+Filendelsen alene er heller ikke tilstrekkelig identifikasjonsgrunnlag.
+
+### Register og deling (a12)
+
+DWM har et separat, applikasjonsnøytralt tilleggsregister. Det er ikke et
+alternativt PRONOM-register eller en ny formatgodkjenningsliste.
+
+| Identifikator | Eierskap og betydning |
+|---|---|
+| `fmt/NNN`, `x-fmt/NNN` | Offisielle PRONOM-identifikatorer; opprinnelig maskinevidens beholdes. |
+| `tmp/001` osv. | Lokal definisjon, tildelt transaksjonelt av lokalt register. |
+| `fil/001` osv. | Felles applikasjonsnøytral definisjon, utstedt av DAKM master. |
+
+Lokal SQLite-katalog ligger under brukerens hjemmekatalog som
+`.dakm/file_formats.sqlite`, ikke i jobben eller DWM-innstillingene.
+Register-UUID, ID og heltallsversjon identifiserer en lokal definisjon.
+Definisjonsversjoner er uforanderlige. Andre apper kan bruke samme katalog
+etter avtalt kontrakt. DWM skal ikke bruke prefikset `dwm/`.
+
+En definisjon har navn, kategori, MIME, valgfri relatert PUID, filendelser,
+tekstmarkører og eventuell standardtekstreferanse. En regel krever at alle
+bokstavtro (ikke regex) markører finnes uavhengig av store/små bokstaver i
+første 64 KiB, eventuelt begrenset til filendelser. Tom markørliste betyr
+kun manuell klassifisering. Filendelse alene gir aldri automatisk treff.
+Et syntetisk forslag er «HTML – eksportert e-post» med `text/html`, relatert
+`fmt/96`, `.html`/`.htm` og markører for e-posthode og HTML. Den relaterte
+PUID-en er veiledende, ikke tildelt som maskinidentifikasjon.
+
+A12 kan åpne registerdialogen fra filformatflaten, klassifisere markerte
+opprinnelig uidentifiserte filer eller alle i omfanget, med begrunnelse,
+og kjøre gjenbrukbare regler eksplisitt på ikke klassifiserte filer.
+Flere regeltreff forblir uavklart; regelkjøring overskriver ikke tidligere
+klassifisering. Manuell ny klassifisering historiseres.
+Jobbens append-only register i Work
+(`noark5_evidence/dwm_format_assignments_v030_a12.sqlite`) binder
+klassifisering til jobb, opprinnelig kjøring/inventardigest og filens SHA-256,
+med definisjonsversjon, metode, aktør, tidspunkt og begrunnelse.
+Registerdialogen viser supplerende grupper og kan eksportere dem gjennom
+den eksisterende kopiprotokollen. Hovedoversiktens opprinnelige PUID-tall
+endres ikke. Ingen ny Siegfried-kjøring eller endring av Source kreves.
+
+DAKM-konsumenten i a12 støtter valgfritt `file_formats` i den eksisterende
+digest-kontrollerte JSON-kunnskapspakken, med `schema_version: 1` og
+`definitions`. Feltet inngår i eksisterende `bundle_revision`.
+Eldre pakker uten feltet fungerer som før. Fellesprofilen bruker `fil/`;
+`standard_text_ref` skal vise til en reell standardtekstreferanse i katalogen.
+Formatdefinisjon og faglig standardtekst er separate, koblede objekter.
+
+A12 kan eksportere et lokalt definisjonsforslag som JSON (skjemaversjon,
+type, opprinnelig register-UUID, tmp-ID, versjon og definisjon).
+Ingen filnavn, filevidens, kildeinnhold eller individuelle merknader skal
+følge med; kontrollér også at regelmarkørene ikke røper sensitive data.
+Masterimport, faglig kvalitetssikring, tildeling av `fil/NNN`, publisering
+og varig mapping fra opprinnelig tmp-identitet til fil-identitet er **videre
+DAKM-arbeid**, ikke etablert masterfunksjonalitet i a12. Samme tmp-nummer fra
+forskjellige registre er ikke samme definisjon. Historiske klassifiseringer
+skal ikke omskrives ved publisering.
+
+### Neste krav: manuell identifikasjon med eksisterende PRONOM-PUID
+
+**Avklart krav, ikke implementert i a12:** Arkivaren skal også kunne velge
+en eksisterende `fmt/NNN` eller `x-fmt/NNN` direkte for opprinnelig UNKNOWN,
+etter selvstendig kontroll. Dette skal ikke kreve en tmp-definisjon.
+Søk/velg fra et versjonert PRONOM-kataloggrunnlag; avvis ukjent ID.
+Ikke tildel vilkårlig nærmeste PUID automatisk.
+
+- Velg enkeltfiler, markert utvalg eller alle i uttrykkelig bekreftet omfang.
+- Registrer separat manuell identifikasjon, valgt PUID og katalogversjon,
+  aktør, tidspunkt, metode, begrunnelse og henvisning til eventuell
+  ekstern test; bind til original kjøring, filidentitet og SHA-256.
+  Behold opprinnelig UNKNOWN og råevidens uendret. Ny faglig identifikasjon
+  skal kunne erstatte den aktive tilleggsklassifiseringen uten å slette historikk.
+- Vis original PUID og supplerende identifikasjon side om side, med tydelig
+  kilde/metode. Tilby original og supplert opptelling/filter uten dobbelttelling.
+  En fil teller én gang i valgt supplert gruppering; uavklarte rester vises.
+- Støtt kopiering etter supplerende gruppe og registrer både original PUID
+  og manuell ID/proveniens i manifest og historikk. Formatvurdering kan
+  bruke valgt regelprofil for den manuelle PUID-en, men resultatet er
+  fortsatt ikke faglig godkjenning eller automatisk PRONOM-evidens.
+- Ikke endre Source, opprinnelige rapporter eller rådata, og ikke kjør
+  Siegfried på nytt bare for å registrere manuell identifikasjon.
+
+Akseptanse: syntetiske UNKNOWN-filer, valg av reell `fmt/` og `x-fmt/`,
+ugyldig ID, delutvalg og alle, endret begrunnelse/klassifisering, gjenåpning,
+endret kildehash, avstemming av begge visningsmodi, kopimanifest og uendret
+originalevidens. Prøv også konflikt mellom lokal regel og tidligere manuell
+identifikasjon. Integrasjon av de supplerende gruppene i ordinær Analyse,
+filtre, rapportering og faglig vurdering skal testes separat.

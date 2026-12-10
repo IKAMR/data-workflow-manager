@@ -168,3 +168,21 @@ Server -----> framtidig ServerIdentityProvider ----/
 `UserIdentity` er transportnøytral og inneholder `user_id`, `username`, navn og e-post. Lokal desktop bruker foreløpig `LocalUserProfileIdentityProvider`. En senere server kan bruke database, katalogtjeneste, Entra ID eller annen autentiseringskilde bak samme provider-kontrakt.
 
 Jobb-/workflowmodellen, event-systemet og loggformatene skal derfor aldri forutsette at `user-profile.json` finnes.
+
+
+## Batchimport og kjøreprofil fra v0.3.0-a6
+
+Ved oppdagelse av flere uttrekk skal hver jobb ha separat Source og Work.
+DIAS-metadata kan utsettes til senere; manglende eller tvetydig info.xml
+skal ikke hindre registrering av et gyldig Noark-uttrekk. Entydig METS kan
+importeres; eldre info.xml og annen XML beholdes som separat kildeevidens
+og skal ikke feilaktig registreres som kanonisk METS. Tvetydige eller
+delte metadatafiler krever eksplisitt valg. Ugyldig/utilgjengelig XML
+utsetter DIAS-importen. Ingen Source-endring ved oppdagelse.
+
+Depotets kjøreprofil kan omfatte DWM, Siegfried, Arkade Noark og Arkade PRONOM,
+samt A270/A280 som valgfri indeksering. Ved komplett profil kan planen
+inneholde 19 deljobber; antallet bestemmes av faktisk plan og valg.
+Hver jobb beholder teknisk status, resultatfiler og kjøregrunnlag.
+Ferdig jobb er ikke faglig godkjenning. Se [kjørestatus](workflow/WORKFLOW_STATUS_PROGRESS.md)
+for oppfølging av lagret status og fremdrift.

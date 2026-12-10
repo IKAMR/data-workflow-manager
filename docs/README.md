@@ -19,6 +19,9 @@ Dette er dokumentasjonen for **utvikling, drift og teknisk oppbygning**. Enkle b
 
 De to nye fag-/plandokumentene beskriver den videre utviklingsretningen fra v0.3.0-a1, ikke funksjonalitet levert i v0.2.7. Ved motstrid om fremtidig valideringsflate og prioritering gjelder den nye strategien; tidligere krav, tekniske kontrakter og uferdige backlogpunkter er bevart. Dagens Enkel/Avansert kjøring beholdes. Konkret inkrement avklares før implementasjon.
 
+- [Filformater og supplerende klassifisering](quality/NOARK5-KONTROLLNIVAER-OG-FILFORMATER.md) – PRONOM-evidens, lokale og felles definisjoner, manuell klassifisering og videre krav.
+- [PUID-oversikt og kopihistorikk](quality/NOARK5-PUID-OVERSIKT-KOPIHISTORIKK.md) – filvalg, utkopiering, fremdrift og manifest.
+
 ## Emner
 
 | Område | Innhold |

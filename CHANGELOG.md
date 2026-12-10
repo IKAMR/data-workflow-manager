@@ -7,6 +7,61 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a12
+
+- Modusavhengig navigasjonsknapp mellom PUID-grupper og enkeltfiler; kopifremdrift øverst med fase, tellere og medgått tid.
+- Applikasjonsnøytralt formatregister: lokale tmp-ID-er, lesing av felles fil-ID-er fra DAKM, manuell klassifisering og gjenbrukbare regler for opprinnelig UNKNOWN, separat Work-historikk og kopiering av supplerende grupper.
+- Eksport av lokalt definisjonsforslag; masterimport og direkte manuell tildeling av offisiell PRONOM-PUID gjenstår. Original Siegfried-evidens beholdes.
+- Dokumentasjon av praktisk gjennomgang, faglige kontrakter og utestående akseptanse. A12-delta levert, full Windows-test og praktisk verifisering gjenstår.
+
+## v0.3.0-a11
+
+- Kopifremdrift med faktiske tellere, medgått tid, SHA-256-verifikasjon og historikkregistrering. Levert delta og praktisk operatørobservasjon; ikke verifisert i gjennomgått fjernhistorikk.
+
+## v0.3.0-a10
+
+- Foreslå uttrekksnær outputmappe ved filutkopiering, etter kilde- og målbeskyttelse og eksplisitt valg.
+
+## v0.3.0-a9
+
+- Fjern redundant inngang til PUID-oversikten i Analyse.
+
+## v0.3.0-a8
+
+- Forbedret Analyse, PUID-kategorisering (bl.a. HTML), kolonnebredder, MIN/MAX, indeksstatus og oppstartsstatus.
+
+## v0.3.0-a7
+
+- Utvidet kjørestatus og tilgang til full kjørelogg, ressursdialog og plassering av popupvinduer.
+
+## v0.3.0-a6
+
+- Batchimport med utsatt DIAS-metadataimport og kjøreprofil med 19 deljobber.
+
+## v0.3.0-a5
+
+- Forbedret PUID-layout, MIN/MAX, filnavigasjon, varsling ved UNKNOWN-avvik og release-kompatible regresjonstester.
+
+## v0.3.0-a4
+
+- Gjeninnført PUID-oversikt og filutkopiering fra v0.2.8, rettet UNKNOWN-visning og GUI.
+
+## v0.3.0-a3
+
+- Rettet indeksstart og utvidet visningsinnstillinger.
+
+## v0.3.0-a2
+
+- Utvidet valideringsoversikt, KS-gruppering og kildegrunnlag.
+
+## v0.3.0-a1
+
+- Faglig valideringsflate med helhetsoversikt og filtre.
+
+Kildegrunnlag for a1–a10: commitmeldinger på `dev-0.3.0-alpha` til og med
+`b1e6f1a88`; a11/a12 bygger på leverte deltaer og praktiske observasjoner,
+ikke verifisert fjerncommit. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md).
+
 ## v0.2.7-a64
 
 - Felles live-status: skill tid siden siste kjøremelding/livstegn fra tid siden siste målbare fremdrift; første måling er utgangspunkt. Vis aktiv deljobbtid, eksakte dokument-/filtellere og kjente A270-tellere med ukjent total. Ikke tolk stillhet eller livstegn som prosessdiagnose; 100 % filbehandling er ikke avsluttet kontroll.

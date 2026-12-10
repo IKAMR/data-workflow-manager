@@ -18,11 +18,11 @@ class A5PuidLayoutTests(unittest.TestCase):
                              VERSION.replace('-a', 'a'))
 
     def test_a4_entry_installs_a5(self):
-        content = (ROOT / 'gui_qt/puid_export_v030_a4.py').read_text()
+        content = (ROOT / 'gui_qt/puid_export_v030_a4.py').read_text(encoding='utf-8')
         self.assertIn('install_a5_layout(window)', content)
 
     def test_a5_keeps_copy_engine_unmodified(self):
-        script = (ROOT / 'gui_qt/puid_layout_v030_a5.py').read_text()
+        script = (ROOT / 'gui_qt/puid_layout_v030_a5.py').read_text(encoding='utf-8')
         self.assertIn('PUID / filutkopiering', script)
         self.assertIn('self.areas.currentRowChanged.connect', script)
         self.assertIn('def _completed(self, value)', script)

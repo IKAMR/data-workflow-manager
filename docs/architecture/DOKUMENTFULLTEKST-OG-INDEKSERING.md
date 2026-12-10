@@ -806,3 +806,30 @@ og adaptive anslag før SSD-/RAM-pilot; alle YT-01–08 er åpne.
 Akseptanse: syntetiske milliontellere, langsom/stillestående deljobb med
 livstegn, nye jobber, sluttkontroll, avbrudd, gjenopptatt og gjenbrukt
 indeks, og begge modi. Fullt Qt- og Windows-grensesnitt må retestes.
+
+
+## Praktisk oppfølging fra v0.3.0-a6 til a12
+
+A270 og A280 er valgfri indeksering i kjøreprofilen. Praktisk gjennomgang
+av en komplett arbeidsflyt bekreftet at begge operasjonene kunne fullføres;
+fulltekstindeksering tok hoveddelen av kjøretiden i det observerte tilfellet.
+Det er ikke en universell ytelseskarakteristikk.
+
+- Verifiser også stopp og senere fortsett av A280 i ordinær hovedjobb
+  (ikke bare separat etterarbeid), inklusive lukking/gjenåpning av DWM:
+  behold ferdige deljobber, gjenbruk gyldig filkontrollpunkt, kontroller
+  kilde-/indeksbinding og unngå dobbeltbehandling eller manglende filer.
+  Avbrudd ble ikke prøvd i den aktuelle fullførte kjøringen.
+- Vis lagret A270/A280-deljobbstatus i Oversikt etter avsluttet jobb og
+  gjenåpning (rettet i a8). «Deljobb fullført» er ikke ny integritets- eller
+  aktualitetskontroll; behold dette skillet ved separat indeksstatus.
+- Praktisk miljø kan kombinere rask laptop med treg ekstern USB-lagring.
+  Faktisk A280-parallellitet er ikke fastslått av GUI-observasjonen.
+  Et arbeiderantall i XSD-ressursloggen beviser ikke antall aktive
+  fulltekstindekseringsarbeidere.
+- Registrer i autorisert lokal målelogg: maskin, kilde-/Work-/temp-lagring,
+  cachetilstand, filantall og -miks, faktisk tid, behandlet/med tekst,
+  gjennomsnittlig og momentan rate, kjøreprofil og effektiv workergrense.
+  Sammenlign like grunnlag på ekstern disk og intern SSD og med seriell
+  og avgrenset parallell behandling der dette støttes. Ingen reelle
+  uttrekkstall eller målelogger legges i repoet.

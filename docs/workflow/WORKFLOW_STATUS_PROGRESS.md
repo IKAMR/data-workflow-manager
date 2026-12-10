@@ -24,3 +24,26 @@ progress message:
 
 The inner operation message remains authoritative. The new operation counter
 does not pretend that all operations take equal time.
+
+
+## Kjørestatus i v0.3.0-a6–a8
+
+Kjørerammen viser antall behandlede deljobber og prosent for arbeidsflyten,
+atskilt fra aktiv deljobb og dens målbare prosent. Antall deljobber er ikke
+tidsvektet. Depotprofil med alle kontrollgrupper og begge valgfrie indekser
+kan ha 19 deljobber; faktisk plan er autoritativ.
+
+- Vis starttid og medgått tid for aktiv deljobb, tid siden siste livstegn
+  og siden siste målbare fremdrift separat. For filoperasjoner vis faktiske
+  tellere, rate og beregnet resttid når målegrunnlag finnes.
+- Kjøredetaljer viser aktuell deljobbliste, historikk og logg. Samme logghandling
+  gir tilgang til lagret full logg; Enkel/Avansert og frikoblet/festet vindu
+  skal beholde korrekt kontekst. Åpne Kjøredetaljer og Kjørelogg og Analyse
+  automatisk etter brukerens valgte innstillinger; Analyse først ved
+  avsluttet kjøring. Test plassering av vinduer på ulike skjermer.
+- Etter avslutning beholdes lagret teknisk jobbstatus og historikk.
+  A270/A280-deljobbstatus vises i Oversikt, uten å hevde ny indekskontroll.
+  Teknisk fullført er ikke faglig godkjent uttrekk.
+- Videre akseptanse: start/avslutning, stopp/fortsett, historisk jobb,
+  ukjent fremdrift, langvarig deljobb, indeksstatus, loggvindu og begge modi.
+  Se [indeksarkitektur](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md).

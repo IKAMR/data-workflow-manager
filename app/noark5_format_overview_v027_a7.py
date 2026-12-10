@@ -236,7 +236,8 @@ def record_copy_receipt(snapshot: Any, meta: dict, copy_result: dict, *,
 def copy_with_history(snapshot: Any, meta: dict, *, selected_puids: Iterable[str],
                       destination: Path | str, structure: str = 'puid',
                       part_id: str = '', cancelled: Callable[[], bool] | None = None,
-                      progress: Callable[[int, int], None] | None = None) -> dict:
+                      progress: Callable[[int, int], None] | None = None,
+                      dwm_format_id: str = '', dwm_expected_count: int | None = None) -> dict:
     """Preserve successful copied data even if registering the receipt fails.
 
     Explicit history_warning ensures an output that exists is NEVER described
@@ -244,8 +245,12 @@ def copy_with_history(snapshot: Any, meta: dict, *, selected_puids: Iterable[str
     """
     result = copy_selected_files(snapshot, meta, selected_puids=selected_puids,
                                  destination=destination, structure=structure,
-                                 part_id=part_id, cancelled=cancelled, progress=progress)
+                                 part_id=part_id, cancelled=cancelled, progress=progress,
+                                 **({'dwm_format_id': dwm_format_id, 'dwm_expected_count': dwm_expected_count}
+                                    if dwm_format_id else {}))
     try:
+        if progress:
+            progress(0, -result['files_copied'])
         receipt = record_copy_receipt(
             snapshot, meta, result,
             progress=(lambda n: progress(n, -result['files_copied']))

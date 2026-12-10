@@ -78,9 +78,39 @@ Hvis kopieringen lykkes, men journalen i Work ikke kan oppdateres, gis en synlig
 
 1. Pakk ut deltaen på `dev-0.2.7-alpha` over committet a6.
 2. Kjør `py -m unittest discover -s tests -p "test_v027_a7_format_overview.py" -v` og `test.bat`.
-3. Åpne `1525_004` → Analyse → Noark 5-kontroller. Se at **PUID-grupper vises først**, med MIME-gruppe, antall og vurdering. Test forrige/neste Noark-nivå og direkte nivåvalg.
+3. Åpne et syntetisk testuttrekk → Analyse → Noark 5-kontroller. Se at **PUID-grupper vises først**, med MIME-gruppe, antall og vurdering. Test forrige/neste Noark-nivå og direkte nivåvalg.
 4. Velg én PUID og gå ned til filvisningen. Gå opp igjen; test tekstfilter og avkryssing.
 5. Kopier et **lite, eksplisitt valgt** PUID-utvalg til en separat mappe. Sjekk manifest/sjekksummer, og deretter PUID-kopitall, filmerker og «Kopihistorikk…».
 6. Gjenta samme kopiering til nytt outputområde: hendelsestallet øker, originalfilene og rapportene endres ikke. Arkivdeltilordning og kopitall skal ikke låne resultater fra andre arkivdeler.
 
 **Ikke inkludert:** komplett kravbasert testregister på alle ni nivåer, tvungen automatisk XML-kobling, revisjon av eksterne kopier som er flyttet etter eksport, import av a6-historikk, og produksjonstest med faktiske millioner av kopierte filer.
+
+
+## Videreføring fra v0.3.0-a8 til a12
+
+- Én inngang til PUID-/filutkopiering fra Dokumenter og filformater i Analyse
+  (a9); redundant snarvei er fjernet. Endelig knappetekst og helhetlig layout
+  vurderes senere. En markert rad er ikke det samme som et avkrysset kopivalg.
+- A10 foreslår `output_dwm` ved uttrekksroten, normalt på nivået over
+  `repository_operations`, ellers en søskenmappe ved registrert Source.
+  Forslaget opprettes først etter bekreftelse og ny sikkerhetskontroll.
+  Eksisterende valgt målmappe beholdes; annet område kan velges. Mål skal
+  være adskilt fra Source og Work; ingen lenke-/overlappingsomgåelse.
+- A11 innførte målbar kopieringsfremdrift. A12 plasserer den øverst, også
+  i MIN/MAX, med fase, fremdriftslinje og fargede felt for antall,
+  medgått tid og status. Skill klargjøring, kopiering/SHA-256-verifikasjon,
+  ferdigstilling av manifest og registrering i Work. Bruk ubestemt fremdrift
+  når total eller avsluttende operasjon er ukjent. 100 % filer betyr ikke
+  ferdig journal; historikkfeil vises separat fra vellykket kopiering.
+- A12 samler navigasjon mellom gruppe- og filnivå i én knapp
+  («Vis enkeltfiler» / «Vis formatoversikt») på verktøyraden.
+  Valgte grupper skal beholdes ved tilbakekomst. Praktisk Qt-test gjenstår.
+- PUID-kopiering omfatter hele avkrysset gruppe i valgt omfang, ikke bare
+  synlig side eller markert rad. Bekreft antall, grupper og mål tydelig;
+  videre GUI-arbeid skal redusere risiko for å få med utilsiktede grupper.
+- En kopiert ZIP kan undersøkes separat; innholdet i ZIP er ikke automatisk
+  nye dokumentobjekter eller formatgodkjent. Source pakkes ikke om.
+- Supplerende `tmp/`- og `fil/`-grupper kan kopieres fra a12-registerdialogen;
+  opprinnelig PUID forblir uidentifisert og tilleggsklassifisering følger
+  manifestet. Se [formatklassifisering](NOARK5-KONTROLLNIVAER-OG-FILFORMATER.md)
+  for fremtidig manuell tildeling av offisiell PUID og integrert opptelling.

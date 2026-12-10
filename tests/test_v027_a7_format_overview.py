@@ -106,6 +106,14 @@ class PuidOverviewTests(unittest.TestCase):
         self.assertEqual(self.report.read_bytes(),
                          json.dumps({'report_type':'noark5_depot_validation'}).encode())
 
+    def test_progress_reports_verified_files_and_history_separately(self):
+        events = []
+        out = copy_with_history(self.snapshot, self.meta, selected_puids=('fmt/14',),
+                                destination=self.output,
+                                progress=lambda done, total: events.append((done, total)))
+        self.assertEqual(events, [(0, 2), (1, 2), (2, 2), (0, -2), (2, -2)])
+        self.assertEqual(out['history_state'], 'recorded')
+
     def test_part_copy_counts_are_only_for_that_archivdel(self):
         out = copy_with_history(self.snapshot,self.meta,selected_puids=('fmt/14',),
                                 destination=self.output)

@@ -861,3 +861,28 @@ Separat ble det rapportert `QWindowsWindow::setGeometry: Unable to set geometry`
 Når arbeidet gjenopptas: verifiser siste branch og faktisk Work-/vurderingsgrunnlag, rett og retest punkt 32, åpne eksisterende jobbliste uten å omkjøre de ferdige jobbene og kontroller at de lagrede vurderingene fortsatt kan leses. Fortsett deretter med Resultatvisninger og individuell faglig kontroll av Noark 5-nivåer og kontrollresultater, før videre vurderinger og rapportarbeid. Prioriter elarkivarens helhetlige arbeidsprosess fremfor å behandle hver teknisk kildepost eller dupliserte forekomst isolert. Den fremtidige utviklingsrekkefølgen og versjonsfordelingen besluttes separat.
 
 Relaterte dokumenter: [Noark 5 – faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md), [Individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md), [GUI-ToDo](GUI-TODO.md), [Detaljnavigasjon og innsyn](../gui/DETALJNAVIGASJON-OG-INNSYN.md), [Felles detaljviser](../gui/XML-JSON-OG-FOREKOMSTINNSYN.md), [Dokumentfulltekst og indeksering](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md). Ved senere implementasjon oppdateres de relevante kanoniske kravmatrisene og arkitekturdokumentene. Denne delen bevarer det samlede praktiske erfaringsgrunnlaget uten å opprette nye konkurrerende kravregistre.
+
+
+## Oppfølging av praktisk v0.3.0-gjennomgang (a6–a12)
+
+Status gjelder levert kode og observerte arbeidsflater; ikke generell
+Windows-/releaseakseptanse. Bruk eksisterende fag- og arkitekturdokumenter:
+ingen ny separat versjonsplan før inkrement er avtalt.
+
+| Tema | Status / neste akseptanse |
+|---|---|
+| Batch/DIAS, 19-deljobbsprofil | A6 levert; verifiser tvetydig/manglende metadata og valgt profil. |
+| Kjøredetaljer, logg og A270/A280 | A7/a8 levert; kjøring og teknisk ferdigstatus observert. Test stopp/fortsett med kontrollpunkt i hovedjobb, lagret status ved gjenåpning og begge modi. |
+| Ressurs-/ytelsesstyring | YT-01–08 beholdes. Mål lagringsflaskehalser og faktisk parallellitet med sammenlignbare grunnlag; ingen konklusjon om effektiv workerbruk fra annen deljobb. |
+| Analyse/PUID, output og kopiering | A8–a11 levert; redundant knapp fjernet, kopifremdrift observert. A12 leverer modusknapp og toppstatus; praktisk Qt-test gjenstår. Overordnet layout/navn og tydelig kopivalg følges i GUI-ToDo. |
+| Applikasjonsnøytralt formatregister | A12 leverer lokal `tmp/`, lesing av felles `fil/` fra DAKM, manuell-/regelklassifisering av UNKNOWN, separat Work-historikk og definisjonsforslag. Full akseptanse gjenstår. |
+| Manuell offisiell PRONOM-identifikasjon | **Åpen:** direkte valg av eksisterende `fmt/` eller `x-fmt/` for UNKNOWN, uten tmp-omvei; original evidens beholdes. |
+| Integrert supplert formatoversikt | **Åpen:** original/supplert gruppering, filtrering, avstemming, rapporter og kopihistorikk uten dobbeltelling. A12 har separat registerdialog. |
+| DAKM master | **Åpen:** mottak/review av tmp-definisjonsforslag, tildeling av fil-ID, publisering, mapping og versjonsproveniens. Ingen automatisk opplasting av jobbdata. |
+
+[Faglig kontrakt for formatklassifisering](../quality/NOARK5-KONTROLLNIVAER-OG-FILFORMATER.md),
+[PUID/kopiering](../quality/NOARK5-PUID-OVERSIKT-KOPIHISTORIKK.md),
+[indeksering](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md),
+[GUI-ToDo](GUI-TODO.md). Full lokal `test.bat` og praktisk verifisering av
+a12 gjenstår før commit. Teknisk ferdig kontroll er fortsatt ikke faglig
+godkjent uttrekk.
