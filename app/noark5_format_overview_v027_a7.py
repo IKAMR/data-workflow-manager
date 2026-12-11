@@ -19,7 +19,7 @@ import sqlite3
 
 from app.noark5_document_workbench_v027_a6 import (
     DocumentWorkbenchError, PSEUDO, _checked_db, _json, _linked, _run,
-    _sha, _work, copy_selected_files,
+    _sha, _work, copy_selected_files, append_copy_event,
 )
 
 HISTORY_MODEL = 'dwm.noark5.document-copy-history.v027-a7.v1'
@@ -166,6 +166,8 @@ def record_copy_receipt(snapshot: Any, meta: dict, copy_result: dict, *,
             or summary.get('file_manifest') != 'kopimanifest.jsonl'
             or summary.get('files_copied') != copy_result.get('files_copied')):
         raise DocumentWorkbenchError('Kopieringsresultatet tilhører ikke valgt jobb og kjøring')
+    if type(summary.get('files_copied')) is not int or summary['files_copied'] <= 0:
+        raise DocumentWorkbenchError('Ingen verifiserte filer å registrere i kopihistorikken')
     manifest_sha = _sha(manifest)
     if not SHA_PATTERN.fullmatch(manifest_sha) or manifest_sha != summary.get('file_manifest_sha256'):
         raise DocumentWorkbenchError('Kopimanifestet har endret SHA-256')
@@ -237,7 +239,8 @@ def copy_with_history(snapshot: Any, meta: dict, *, selected_puids: Iterable[str
                       destination: Path | str, structure: str = 'puid',
                       part_id: str = '', cancelled: Callable[[], bool] | None = None,
                       progress: Callable[[int, int], None] | None = None,
-                      dwm_format_id: str = '', dwm_expected_count: int | None = None) -> dict:
+                      dwm_format_id: str = '', dwm_expected_count: int | None = None,
+                      continue_on_error: bool = False) -> dict:
     """Preserve successful copied data even if registering the receipt fails.
 
     Explicit history_warning ensures an output that exists is NEVER described
@@ -246,8 +249,19 @@ def copy_with_history(snapshot: Any, meta: dict, *, selected_puids: Iterable[str
     result = copy_selected_files(snapshot, meta, selected_puids=selected_puids,
                                  destination=destination, structure=structure,
                                  part_id=part_id, cancelled=cancelled, progress=progress,
+                                 **({'continue_on_error': True} if continue_on_error else {}),
                                  **({'dwm_format_id': dwm_format_id, 'dwm_expected_count': dwm_expected_count}
                                     if dwm_format_id else {}))
+    def finish(state, **fields):
+        output = {**result, 'history_state': state, **fields}
+        try:
+            append_copy_event(result.get('audit_log'), 'history_' + state, **fields)
+        except OSError as exc:
+            output['audit_warning'] = str(exc)
+        return output
+
+    if not result['files_copied']:
+        return finish('not_applicable')
     try:
         if progress:
             progress(0, -result['files_copied'])
@@ -255,9 +269,9 @@ def copy_with_history(snapshot: Any, meta: dict, *, selected_puids: Iterable[str
             snapshot, meta, result,
             progress=(lambda n: progress(n, -result['files_copied']))
             if progress else None)
-        return {**result, 'history_state': 'recorded', 'receipt': receipt}
+        return finish('recorded', receipt=receipt)
     except (OSError, ValueError, sqlite3.Error, TypeError) as exc:
-        return {**result, 'history_state': 'not_recorded', 'history_warning': str(exc)}
+        return finish('not_recorded', history_warning=str(exc))
 
 
 def copy_totals(snapshot: Any, meta: dict, *, part_id: str = '') -> dict[str, dict]:

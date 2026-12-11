@@ -10,7 +10,8 @@ from html import escape
 import json
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QThread, QTimer, Signal
+from PySide6.QtCore import Qt, QThread, QTimer, Signal, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QDialog, QFileDialog, QHBoxLayout,
     QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
@@ -54,7 +55,7 @@ class DocumentWorker(QThread):
         try:
             if self.copy_args:
                 result = copy_selected_files(
-                    self.snapshot, **self.copy_args,
+                    self.snapshot, **self.copy_args, continue_on_error=True,
                     cancelled=self.isInterruptionRequested,
                     progress=lambda done, total: self.progress.emit(done, total))
             else:
@@ -64,6 +65,45 @@ class DocumentWorker(QThread):
             self.success.emit(result)
         except Exception as exc:
             self.failure.emit(str(exc))  # Worker failures must return to Qt.
+
+
+def show_copy_result(parent, value):
+    copied = value['files_copied']
+    failed = value.get('files_failed', 0)
+    total = value.get('files_requested', copied)
+    history = value.get('history_state')
+    title = ('Ingen filer kopiert' if not copied else
+             'Kopiering delvis fullført' if failed else 'Kopiering fullført')
+    lines = [f'{copied} av {total} filer kopiert og SHA-256-verifisert.',
+             f'{failed} filer feilet etter nytt forsøk.', 'Mål: ' + value['path'],
+             'Manifest: ' + value['manifest']]
+    if history == 'recorded':
+        lines.append('Verifiserte kopier registrert i Work.')
+    elif history == 'not_recorded':
+        lines.append('Historikk ikke registrert: ' + str(value.get('history_warning')))
+    if value.get('audit_log'):
+        lines.append('Kopilogg: ' + value['audit_log'])
+    if failed:
+        lines.append('Feilliste: ' + value['failures'])
+        lines.extend(f"{row['source_relative']}: {row['error']}"
+                     for row in value.get('failure_preview', ()))
+    if value.get('audit_warning'):
+        lines.append('Loggvarsel: ' + value['audit_warning'])
+    dialog = QMessageBox(parent)
+    dialog.setWindowTitle(title)
+    dialog.setIcon(QMessageBox.Icon.Warning if failed or history == 'not_recorded'
+                   or value.get('audit_warning') else QMessageBox.Icon.Information)
+    dialog.setTextFormat(Qt.TextFormat.PlainText)
+    dialog.setText('\n\n'.join(lines))
+    dialog.setStandardButtons(QMessageBox.StandardButton.Ok)
+    log_button = dialog.addButton('Åpne kopilogg', QMessageBox.ButtonRole.ActionRole) if value.get('audit_log') else None
+    error_button = dialog.addButton('Åpne feilliste', QMessageBox.ButtonRole.ActionRole) if failed else None
+    dialog.exec()
+    clicked = dialog.clickedButton()
+    path = value.get('audit_log') if log_button is not None and clicked == log_button else (
+        value.get('failures') if error_button is not None and clicked == error_button else None)
+    if path and not QDesktopServices.openUrl(QUrl.fromLocalFile(path)):
+        QMessageBox.warning(parent, 'Åpne logg', 'Åpne filen manuelt: ' + path)
 
 
 def _h(raw):
@@ -323,16 +363,14 @@ class Noark5ControlWorkspace(QDialog):
 
     def _progress(self, done, total):
         if self._copy_mode:
-            self.status.setText(f'Kopierer og verifiserer: {done} av {total} dokumentfiler…')
+            self.status.setText(f'Behandler kopiering: {done} av {total} dokumentfiler…')
         else:
             self.status.setText(f'Leser filresultater i Work: {done} filer…')
 
     def _completed(self, value):
         if self._copy_mode:
-            self.status.setText('Kopiert ' + str(value['files_copied']) + ' filer til ' + value['path'])
-            QMessageBox.information(self, 'Filkopiering fullført',
-                                    f"{value['files_copied']} filer kopiert og verifisert.\n\n"
-                                    f"Mål: {value['path']}\n\nManifest: {value['manifest']}")
+            self.status.setText(f"Kopiert {value['files_copied']} filer; {value.get('files_failed', 0)} feilet. {value['path']}")
+            show_copy_result(self, value)
             return
         self.meta = value
         self._raf = arkade_raf_by_puid(Path(self.snapshot.work))

@@ -297,6 +297,7 @@ def _install_specialised_workbench():
                 self._a11_phase.setText('Kontrollerer kilde, filregister og målmappe…')
                 self._a11_bar.setRange(0, 0)
                 self._a12_count.setText('Filer: –')
+                self._a12_state.setStyleSheet('QLabel {background-color: #176236; color: white; padding: 12px; border-radius: 8px; font-weight: bold;}')
                 self._a12_state.setText('Forbereder kopiering')
                 self._a11_update_elapsed()
                 self._a11_panel.show()
@@ -319,7 +320,7 @@ def _install_specialised_workbench():
                     if done >= count:
                         self._a11_phase.setText(
                             f'Lagrer kopihistorikk i Work ({count} filer)…' if history
-                            else f'Fullfører kopimanifest ({count} filer verifisert)…')
+                            else f'Fullfører kopimanifest / prøver eventuelle feil på nytt…')
                         self._a11_bar.setRange(0, 0)
                     else:
                         self._a11_bar.setRange(0, count)
@@ -335,11 +336,20 @@ def _install_specialised_workbench():
                 self._a11_bar.setValue(100)
                 self._a11_bar.setFormat('%p%')
                 count = value['files_copied']
-                self._a12_count.setText(f'Filer: {count} / {count}')
-                self._a12_state.setText('Fullført' if value.get('history_state') == 'recorded' else 'Historikk mangler')
-                if value.get('history_state') == 'recorded':
+                failed = value.get('files_failed', 0)
+                total = value.get('files_requested', count)
+                self._a12_count.setText(f'Kopiert: {count} / {total} · Feil: {failed}')
+                if failed:
+                    self._a12_state.setStyleSheet('QLabel {background-color: #8a4b08; color: white; padding: 12px; border-radius: 8px; font-weight: bold;}')
+                    self._a12_state.setText('Delvis fullført' if count else 'Ingen filer kopiert')
+                    self._a11_phase.setText(f'{count} filer verifisert, {failed} feilet etter nytt forsøk.')
+                    self._a11_bar.setFormat('Delvis fullført' if count else 'Feilet')
+                    self._a11_bar.setValue(int(100 * count / total) if total else 0)
+                elif value.get('history_state') == 'recorded':
+                    self._a12_state.setText('Fullført')
                     self._a11_phase.setText(f'Fullført: {count} filer kopiert, verifisert og registrert.')
                 else:
+                    self._a12_state.setText('Historikk mangler')
                     self._a11_phase.setText(f'{count} filer kopiert og verifisert – historikk ikke registrert.')
                     self._a11_bar.setFormat('Kopiert – historikk mangler')
             return super()._completed(value)
@@ -352,6 +362,7 @@ def _install_specialised_workbench():
                 self._a11_bar.setValue(0)
                 self._a11_bar.setFormat('Avbrutt / feilet')
                 self._a11_phase.setText('Kopiering ikke fullført.')
+                self._a12_state.setStyleSheet('QLabel {background-color: #923939; color: white; padding: 12px; border-radius: 8px; font-weight: bold;}')
                 self._a12_state.setText('Ikke fullført')
             return super()._failed(message)
 

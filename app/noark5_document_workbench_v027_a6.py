@@ -670,12 +670,26 @@ def _safe_destination(folder: Path, work: Path, source: Path) -> Path:
     return target
 
 
+class _CopyCancelled(DocumentWorkbenchError):
+    pass
+
+
+def append_copy_event(path, event, **fields):
+    """Durable JSONL audit trail; independent of temporary export directory."""
+    if path:
+        with Path(path).open('a', encoding='utf-8', newline='\n') as handle:
+            handle.write(json.dumps({'utc': datetime.now(timezone.utc).isoformat(),
+                                     'event': event, **fields}, ensure_ascii=False) + '\n')
+            handle.flush()
+            os.fsync(handle.fileno())
+
+
 def _stream_copy(src: Path, dst: Path, *, cancelled: Callable[[], bool] | None = None) -> str:
     digest = sha256()
     with src.open('rb') as inp, dst.open('xb') as out:
         for block in iter(lambda: inp.read(1024 * 1024), b''):
             if cancelled and cancelled():
-                raise DocumentWorkbenchError('Kopiering avbrutt')
+                raise _CopyCancelled('Kopiering avbrutt')
             digest.update(block)
             out.write(block)
         out.flush()
@@ -685,11 +699,12 @@ def _stream_copy(src: Path, dst: Path, *, cancelled: Callable[[], bool] | None =
     return digest.hexdigest()
 
 
-def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[str],
+def _copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[str],
                         destination: Path | str, structure: str = 'puid',
                         part_id: str = '', cancelled: Callable[[], bool] | None = None,
                         progress: Callable[[int, int], None] | None = None,
-                        dwm_format_id: str = '', dwm_expected_count: int | None = None) -> dict:
+                        dwm_format_id: str = '', dwm_expected_count: int | None = None,
+                        audit_path=None, continue_on_error=False, result_path=None) -> dict:
     """Transactional copy into a NEW subdirectory under the selected output.
 
     No overwrites, no moves, no Source writes, no false 'all done' on missing files.
@@ -730,7 +745,7 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
         if not dwm_selection or len(dwm_selection) != dwm_expected_count:
             raise DocumentWorkbenchError('DWM-gruppen er endret; velg gruppen på nytt')
     stage = dest / ('.dwm-filutvalg-' + uuid4().hex + '.tmp')
-    result = dest / ('DWM-filutvalg-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    result = result_path or dest / ('DWM-filutvalg-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
                      + '-' + uuid4().hex[:8])
     completed = 0
     try:
@@ -746,41 +761,75 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
             stage.mkdir(exist_ok=False)
             manifest = stage / 'kopimanifest.jsonl'
             seen_names: set[str] = set()
-            with manifest.open('x', encoding='utf-8', newline='\n') as log:
+            failures = stage / 'kopifeil.jsonl'
+            failed_count = 0
+            preview = []
+            processed = 0
+            with manifest.open('x', encoding='utf-8', newline='\n') as log, \
+                    failures.open('x', encoding='utf-8', newline='\n') as error_log, \
+                    tempfile.TemporaryFile(mode='w+t', encoding='utf-8') as pending:
                 cursor = conn.execute('SELECT rel,puid,size,mtime_ns,part_id,doc_id '
                                       'FROM files' + clause + ' ORDER BY id', params)
-                for rel, puid, size, mtime, part, obj_id in cursor:
-                    if dwm_selection is not None and rel not in dwm_selection:
-                        continue
-                    if cancelled and cancelled():
-                        raise DocumentWorkbenchError('Kopiering avbrutt')
-                    source_file = _safe_file(run['source'], rel)
-                    if not source_file.is_file():
-                        raise DocumentWorkbenchError('Kildedokument mangler: ' + rel)
-                    before = source_file.stat(follow_symlinks=False)
-                    if (not stat.S_ISREG(before.st_mode) or before.st_size != size
-                            or before.st_mtime_ns != mtime):
-                        raise DocumentWorkbenchError('Kildedokument er endret etter Siegfried: ' + rel)
-                    folder_name = (dwm_format_id or puid).replace('/', '_') if structure == 'puid' else ''
-                    output_folder = stage / folder_name if folder_name else stage
-                    output_folder.mkdir(exist_ok=True)
-                    basename = source_file.name
-                    key = (folder_name + '/' + basename).casefold()
-                    if key in seen_names or (output_folder / basename).exists():
-                        suffix = sha256(rel.encode('utf-8')).hexdigest()[:12]
-                        basename = source_file.stem + '_' + suffix + source_file.suffix
+
+                def attempt(row, number):
+                    nonlocal completed
+                    rel, puid, size, mtime, part, obj_id = row
+                    info = {'source_relative': rel, 'puid': puid, 'attempt': number,
+                            'expected_size': size, 'expected_mtime_ns': mtime}
+                    temporary = None
+                    phase = 'source_check'
+                    try:
+                        if cancelled and cancelled():
+                            raise _CopyCancelled('Kopiering avbrutt')
+                        source_file = _safe_file(run['source'], rel)
+                        before = source_file.stat(follow_symlinks=False)
+                        info.update(actual_size=before.st_size, actual_mtime_ns=before.st_mtime_ns)
+                        if not stat.S_ISREG(before.st_mode):
+                            raise DocumentWorkbenchError('Kilden er ikke en vanlig fil: ' + rel)
+                        if before.st_size != size or before.st_mtime_ns != mtime:
+                            raise DocumentWorkbenchError('Kildedokument er endret etter Siegfried: ' + rel)
+                        phase = 'destination'
+                        folder_name = (dwm_format_id or puid).replace('/', '_') if structure == 'puid' else ''
+                        output_folder = stage / folder_name if folder_name else stage
+                        output_folder.mkdir(exist_ok=True)
+                        basename = source_file.name
                         key = (folder_name + '/' + basename).casefold()
-                    if key in seen_names:
-                        raise DocumentWorkbenchError('Kollisjon mellom dokumentfilnavn')
-                    seen_names.add(key)
-                    target = output_folder / basename
-                    source_hash = _stream_copy(source_file, target, cancelled=cancelled)
-                    if dwm_selection is not None and source_hash != dwm_selection[rel]['source_sha']:
-                        raise DocumentWorkbenchError('DWM-klassifisert kildefil har endret SHA-256: ' + rel)
-                    after = source_file.stat(follow_symlinks=False)
-                    if (before.st_size, before.st_mtime_ns, before.st_ino) != (
-                            after.st_size, after.st_mtime_ns, after.st_ino):
-                        raise DocumentWorkbenchError('Kildedokument endret seg under kopiering')
+                        if key in seen_names or (output_folder / basename).exists():
+                            suffix = sha256(rel.encode('utf-8')).hexdigest()[:12]
+                            basename = source_file.stem + '_' + suffix + source_file.suffix
+                            key = (folder_name + '/' + basename).casefold()
+                        target = output_folder / basename
+                        if key in seen_names or target.exists():
+                            raise DocumentWorkbenchError('Kollisjon mellom dokumentfilnavn')
+                        temporary = output_folder / ('.dwm-part-' + uuid4().hex + '.tmp')
+                        phase = 'copy_and_verify'
+                        source_hash = _stream_copy(source_file, temporary, cancelled=cancelled)
+                        info['sha256'] = source_hash
+                        if dwm_selection is not None and source_hash != dwm_selection[rel]['source_sha']:
+                            raise DocumentWorkbenchError('DWM-klassifisert kildefil har endret SHA-256: ' + rel)
+                        after = source_file.stat(follow_symlinks=False)
+                        info.update(after_size=after.st_size, after_mtime_ns=after.st_mtime_ns)
+                        if (before.st_size, before.st_mtime_ns, before.st_ino) != (
+                                after.st_size, after.st_mtime_ns, after.st_ino):
+                            raise DocumentWorkbenchError('Kildedokument endret seg under kopiering')
+                        if cancelled and cancelled():
+                            raise _CopyCancelled('Kopiering avbrutt')
+                        phase = 'publish_file'
+                        temporary.rename(target)
+                        temporary = None
+                        seen_names.add(key)
+                    except _CopyCancelled:
+                        raise
+                    except (OSError, DocumentWorkbenchError) as exc:
+                        if not continue_on_error:
+                            raise
+                        info.update(phase=phase, error=str(exc), error_type=type(exc).__name__,
+                                    errno=getattr(exc, 'errno', None), winerror=getattr(exc, 'winerror', None))
+                        append_copy_event(audit_path, 'file_error', **info)
+                        return info
+                    finally:
+                        if temporary is not None:
+                            temporary.unlink(missing_ok=True)
                     record = {'source_relative': rel, 'source_path': str(source_file),
                               'output_relative': target.relative_to(stage).as_posix(),
                               'puid': puid, 'archive_part_id': part, 'document_object_id': obj_id,
@@ -788,21 +837,52 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
                     if dwm_selection is not None:
                         record['dwm_classification'] = dwm_selection[rel]
                     log.write(json.dumps(record, ensure_ascii=False) + '\n')
+                    append_copy_event(audit_path, 'file_verified', **info,
+                                      output_relative=record['output_relative'])
                     completed += 1
-                    if progress and (completed == 1 or completed % 10 == 0 or completed == total):
-                        progress(completed, total)
-                log.flush()
-                os.fsync(log.fileno())
-            if completed != total:
+                    return None
+
+                for row in cursor:
+                    if dwm_selection is not None and row[0] not in dwm_selection:
+                        continue
+                    failure = attempt(row, 1)
+                    if failure:
+                        pending.write(json.dumps(row, ensure_ascii=False) + '\n')
+                    processed += 1
+                    if progress and (processed == 1 or processed % 10 == 0 or processed == total):
+                        progress(processed, total)
+                if processed != total:
+                    raise DocumentWorkbenchError('Ufullstendig filutvalg')
+                if completed != total:
+                    append_copy_event(audit_path, 'retry_started', files=total-completed)
+                    pending.seek(0)
+                    for line in pending:
+                        failure = attempt(json.loads(line), 2)
+                        if failure:
+                            failed_count += 1
+                            if len(preview) < 10:
+                                preview.append(failure)
+                            error_log.write(json.dumps(failure, ensure_ascii=False) + '\n')
+                if cancelled and cancelled():
+                    raise _CopyCancelled('Kopiering avbrutt')
+                for handle in (log, error_log):
+                    handle.flush()
+                    os.fsync(handle.fileno())
+            if completed + failed_count != total:
                 raise DocumentWorkbenchError('Ufullstendig kopiering')
+            status = 'complete' if not failed_count else ('partial' if completed else 'failed')
             summary = {'model_id': 'dwm.noark5.document-copy.v027-a6',
                        'work_job_uid': run['uid'], 'report_sha256': run['report_sha'],
                        'source_run_id': meta['run_id'],
                        'selected_puids': list(selected), 'archive_part_id': part_id,
-                       'layout': structure, 'files_copied': total,
+                       'layout': structure, 'files_copied': completed,
+                       'files_requested': total, 'files_failed': failed_count, 'status': status,
+                       'failure_manifest': 'kopifeil.jsonl',
+                       'failure_manifest_sha256': _sha(failures),
+                       'audit_log': Path(audit_path).name if audit_path else None,
                        'file_manifest': 'kopimanifest.jsonl',
                        'file_manifest_sha256': _sha(manifest),
-                       'note': 'Originalfiler er kopiert og sjekksumverifisert, ikke flyttet.'}
+                       'note': 'Kun verifiserte kopier er publisert; originalfiler er ikke flyttet.'}
             if dwm_selection is not None:
                 summary['dwm_format_id'] = dwm_format_id
             with (stage / 'sammendrag.json').open('x', encoding='utf-8') as handle:
@@ -810,8 +890,12 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
                 handle.write('\n')
                 handle.flush()
                 os.fsync(handle.fileno())
+            append_copy_event(audit_path, 'ready_to_publish', files_requested=total,
+                              files_copied=completed, files_failed=failed_count, status=status)
             os.replace(stage, result)
-            return {'path': str(result), 'files_copied': total,
+            return {'path': str(result), 'files_copied': completed, 'files_requested': total,
+                    'files_failed': failed_count, 'status': status, 'failure_preview': preview,
+                    'failures': str(result / 'kopifeil.jsonl'), 'audit_log': str(audit_path or ''),
                     'manifest': str(result / 'kopimanifest.jsonl')}
     except (OSError, sqlite3.Error) as exc:
         raise DocumentWorkbenchError('Filkopiering feilet: ' + str(exc)) from exc
@@ -819,3 +903,44 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
         if stage.exists():
             shutil.rmtree(stage)
 
+
+
+def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[str],
+                        destination: Path | str, structure: str = 'puid',
+                        part_id: str = '', cancelled: Callable[[], bool] | None = None,
+                        progress: Callable[[int, int], None] | None = None,
+                        dwm_format_id: str = '', dwm_expected_count: int | None = None,
+                        continue_on_error: bool = False) -> dict:
+    """GUI export records every attempt, retries failures once and publishes verified files only.
+
+    Strict transactional mode remains available for existing programmatic callers.
+    """
+    selected = tuple(selected_puids)
+    args = dict(selected_puids=selected, destination=destination, structure=structure,
+                part_id=part_id, cancelled=cancelled, progress=progress,
+                dwm_format_id=dwm_format_id, dwm_expected_count=dwm_expected_count)
+    if not continue_on_error:
+        return _copy_selected_files(snapshot, meta, **args)
+    run = _run(snapshot)
+    dest = _safe_destination(Path(destination), run['work'], run['source'])
+    result = dest / ('DWM-filutvalg-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+                     + '-' + uuid4().hex[:8])
+    audit = dest / (result.name + '-kopilogg.jsonl')
+    with audit.open('x', encoding='utf-8'):
+        pass
+    append_copy_event(audit, 'started', job_uid=run['uid'], source_run_id=meta.get('run_id'),
+                      selected_puids=list(selected), dwm_format_id=dwm_format_id,
+                      archive_part_id=part_id, output=str(result), source_root=str(run['source']))
+    try:
+        output = _copy_selected_files(snapshot, meta, **args, audit_path=audit,
+                                      continue_on_error=True, result_path=result)
+    except Exception as exc:
+        append_copy_event(audit, 'aborted' if isinstance(exc, _CopyCancelled) else 'fatal',
+                          error=str(exc), error_type=type(exc).__name__)
+        raise DocumentWorkbenchError(str(exc) + '\nKopilogg: ' + str(audit)) from exc
+    try:
+        append_copy_event(audit, 'published', files_copied=output['files_copied'],
+                          files_failed=output['files_failed'], status=output['status'])
+    except OSError as exc:
+        output['audit_warning'] = str(exc)
+    return output

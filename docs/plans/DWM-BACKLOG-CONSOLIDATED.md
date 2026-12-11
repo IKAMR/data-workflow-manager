@@ -2,6 +2,22 @@
 
 Planpunkter oppsummert fra arbeidsdialogene «N5 WF Man 24» (november 2026) og videreføringen «N5 WF Man 25». **Historisk diskutert** er ikke lik **implementert eller ferdig testet**. Behold dette dokumentet som varig oversikt; slett først et punkt etter implementasjon, regresjonstest og oppdatert dokumentasjon.
 
+## Operasjonslogging og robust filutvalg – a15
+
+- [x] Filvis PUID-kopilogging, fortsatt behandling ved filfeil, ett nytt
+  forsøk, sluttstatus og separat feilliste. Verifiserte kopier alene
+  inngår i Work-historikk; Source og maskinevidens uendret.
+- [ ] Praktisk akseptanse med låst, manglende og tidsstempelendret fil
+  på Windows/nettverksdisk; test også delvis fullført, null kopierte,
+  loggåpning, avbrudd, gjenåpning av historie og stort filutvalg.
+- [ ] Felles operasjonslogg for alle app-operasjoner, kontekstuell
+  tilgang/eksport fra relevante vinduer og samlet kjørelogg. Avklar
+  identitet, loggformat, plassering, rotasjon, tilgang og personvern,
+  inkludert tidlige feil før sikkert output er identifisert.
+- [ ] Vurder eksplisitt senere omkjøring av kun gjenværende feil fra
+  tidligere eksport uten svekket integritetskontroll. A15 prøver én
+  gang automatisk i samme operasjon.
+
 ## Operativ portabilitet – a14
 
 - [ ] Praktisk akseptanse: samme deling/disk på to Windows-klienter med

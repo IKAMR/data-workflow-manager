@@ -126,3 +126,41 @@ fra originalvisningen beholder sitt tidligere omfang. Kopimanifestet
 registrerer original PUID og supplerende identitet/metode/versjon.
 Tidligere kopihistorikk omskrives ikke. Effektiv samlet gruppeeksport,
 kopihistorikk og øvrige rapporter følges opp separat.
+
+
+### Robust PUID-kopiering og operasjonslogg (a15)
+
+- Original UNKNOWN kan eksporteres direkte; lokal eller felles
+  tilleggsklassifisering er ikke en forutsetning. Ikke konstruer en
+  PRONOM-ID fra filendelse. En manuell tilordning endrer ikke kildeevidensen.
+- GUI-kopiering fortsetter ved filvis I/O-, identitets- eller
+  integritetsavvik. Feilede filer forsøkes én gang på nytt etter første
+  passering. Ingen kontroll svekkes eller overstyres; ved global
+  kilde-/indeks-/evidensfeil eller avbrudd publiseres ikke en ufullført
+  stagingmappe. Det tidligere strenge programgrensesnittet beholdes.
+- Etter identitets- og målsikkerhetskontroll opprettes
+  `DWM-filutvalg-<id>-kopilogg.jsonl` direkte i valgt output, utenfor
+  staging. Loggen viser tidspunkt i UTC, jobb/kildekjøring, utvalg,
+  relativ filsti, PUID, forsøk, fase, forventet/faktisk størrelse og
+  mtime i nanosekunder når tilgjengelig, feiltype/OS-feilkode,
+  og SHA-256 der tilgjengelig. Publisering og registrering av historikk
+  logges. Ved avbrudd eller senere global feil beholdes loggen.
+  Dersom selve kildeidentiteten eller sikkert output ikke kan etableres,
+  brukes eksisterende feilvisning; ingen logg skrives til utrygt område.
+- Filens størrelse og endringstid må samsvare med inventaret; en
+  endret mtime alene er ikke bevis for endret innhold. Kopi og
+  kilde-/målverifikasjon med SHA-256 beholdes, også ved nytt forsøk.
+  Gjennomgå eventuell reell endring separat før ny inventering.
+- `kopimanifest.jsonl` inneholder kun verifiserte kopier;
+  `kopifeil.jsonl` inneholder endelige filfeil. `sammendrag.json`
+  oppgir ønsket, kopiert, feilet, status og manifest-hasher. Ved null
+  kopierte publiseres rapportene, men ingen kopi-kvittering i Work.
+  Ved delvis fullført registreres kun de verifiserte kopiene.
+- Sluttvisning viser kopiert/ønsket/feilet, feileksempler og
+  åpning av kopilogg og feilliste. Operatøren må kontrollere feillisten.
+  Loggene kan inneholde lokale stier og identiteter og skal håndteres
+  som lokal arbeidsdokumentasjon, ikke legges i Git.
+- Automatiserte syntetiske tester dekker UNKNOWN, mtime-avvik,
+  låst fil, nytt forsøk, avbrudd, global evidensfeil, delvis historikk
+  og null vellykkede filer. Praktisk Windows-/nettverksdisk-akseptanse
+  gjenstår; ingen konkret produksjonsfil er undersøkt av utvikleren.

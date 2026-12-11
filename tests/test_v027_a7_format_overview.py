@@ -166,6 +166,25 @@ class PuidOverviewTests(unittest.TestCase):
         self.assertFalse((self.work / HISTORY_FILE).exists())
         self.assertEqual(tuple(self.output.iterdir()),())
 
+    def test_a15_partial_history_records_verified_files_only(self):
+        (self.source / 'DOKUMENT/sub/a.pdf').write_bytes(b'CHANGED FILE')
+        output = copy_with_history(self.snapshot, self.meta, selected_puids=['fmt/14'],
+                                   destination=self.output, continue_on_error=True)
+        self.assertEqual(output['status'], 'partial')
+        self.assertEqual(output['history_state'], 'recorded')
+        self.assertEqual(copy_totals(self.snapshot, self.meta)['fmt/14']['copies'], 1)
+        self.assertIn('history_recorded', Path(output['audit_log']).read_text(encoding='utf-8'))
+
+    def test_a15_zero_success_keeps_report_without_receipt(self):
+        for name in ('a.pdf', 'other.pdf'):
+            (self.source / 'DOKUMENT/sub' / name).unlink()
+        output = copy_with_history(self.snapshot, self.meta, selected_puids=['fmt/14'],
+                                   destination=self.output, continue_on_error=True)
+        self.assertEqual((output['status'], output['files_failed'], output['history_state']),
+                         ('failed', 2, 'not_applicable'))
+        self.assertFalse((self.work / HISTORY_FILE).exists())
+        self.assertEqual(Path(output['manifest']).read_text(encoding='utf-8'), '')
+
     def test_stopped_copy_does_not_register_receipt(self):
         with self.assertRaises(DocumentWorkbenchError):
             copy_with_history(self.snapshot,self.meta,selected_puids=['fmt/14'],

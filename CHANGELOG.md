@@ -7,6 +7,12 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a15
+
+- PUID-kopiering: vedvarende operasjonslogg i output, filvis feilhåndtering og ett nytt forsøk på feilede filer etter første passering.
+- Delvis fullført og ingen kopierte filer vises eksplisitt; bare verifiserte kopier registreres i manifest og Work-historikk. Original evidens og integritetskontroller beholdes.
+- Felles kontekstlogg for øvrige operasjoner følges opp separat. Praktisk Windows-test gjenstår.
+
 ## v0.3.0-a14
 
 - Klientlokal Windows-alias for tidligere stasjonsbokstav til samme tilgjengelige disk/nettverksdeling, uten omskriving av Source, Work eller evidens. Ingen erstatning av opptatt stasjon.

@@ -421,3 +421,11 @@ er fag-/datakrav, ikke bare layout; følges i konsolidert backlog og
 
 Ingen faktisk uttrekksdata skal registreres i repoet. Kontrollér i Windows
 at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
+
+
+## Oppfølging v0.3.0-a15
+
+| ID | Arbeidsflate og krav | Status |
+|---|---|---|
+| GUI-061 | PUID: delvis resultat, verifisert/ønsket/feilet, nytt forsøk og direkte tilgang til kopilogg/feilliste fra sluttdialog. | Implementert; praktisk Windows-test gjenstår |
+| GUI-062 | Felles kontekstuell loggvisning og eksport for alle operasjoner, inkludert tidligere PUID-eksporter og tidlige feil. | Åpen; se konsolidert backlog |

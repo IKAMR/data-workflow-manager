@@ -24,7 +24,7 @@ from app.noark5_format_overview_v027_a7 import (
 )
 from .noark5_document_workbench_v027_a6 import (
     AnalysisWorkspaceDialogV6, DocumentWorker, LEVELS, Noark5ControlWorkspace,
-    _h,
+    _h, show_copy_result,
 )
 
 
@@ -35,7 +35,7 @@ class DocumentWorkerV7(DocumentWorker):
         try:
             if self.copy_args:
                 result = copy_with_history(
-                    self.snapshot, **self.copy_args,
+                    self.snapshot, **self.copy_args, continue_on_error=True,
                     cancelled=self.isInterruptionRequested,
                     progress=lambda n, total: self.progress.emit(n, total))
             else:
@@ -515,18 +515,8 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
         if not self._copy_mode:
             return super()._completed(value)
         self._copy_result = value
-        self.status.setText('Kopiert ' + str(value['files_copied']) + ' filer til ' + value['path'])
-        if value.get('history_state') != 'recorded':
-            QMessageBox.warning(
-                self, 'Kopiering ferdig – historikk må kontrolleres',
-                'Filene er kopiert og verifisert til:\n' + value['path']
-                + '\n\nKopihistorikk ble ikke registrert i Work: '
-                + str(value.get('history_warning') or 'ukjent feil'))
-        else:
-            QMessageBox.information(
-                self, 'Kopiering og historikk fullført',
-                str(value['files_copied']) + ' filer kopiert og registrert i Work.\n\n'
-                + 'Mål: ' + value['path'] + '\nManifest: ' + value['manifest'])
+        self.status.setText(f"Kopiert {value['files_copied']} filer; {value.get('files_failed', 0)} feilet. {value['path']}")
+        show_copy_result(self, value)
 
     def _finished(self):
         was_copy = self._copy_mode

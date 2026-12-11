@@ -348,6 +348,70 @@ class DocumentTest(unittest.TestCase):
                                 destination=self.output,cancelled=lambda:True)
         self.assertFalse(list(self.output.iterdir()))
 
+    def test_a15_partial_copy_preserves_unknown_and_logs_timestamp_only(self):
+        import os
+        meta = self.build()
+        source = self.source / 'DOKUMENT/sub/a.pdf'
+        before = source.stat()
+        os.utime(source, ns=(before.st_atime_ns, before.st_mtime_ns + 2_000_000_000))
+        original = source.read_bytes()
+        result = copy_selected_files(self.snapshot, meta,
+            selected_puids=['fmt/14', '__unidentified__'], destination=self.output,
+            continue_on_error=True)
+        self.assertEqual((result['status'], result['files_copied'], result['files_failed']),
+                         ('partial', 2, 1))
+        rows = [json.loads(line) for line in Path(result['audit_log']).read_text(encoding='utf-8').splitlines()]
+        errors = [row for row in rows if row['event'] == 'file_error']
+        self.assertEqual([row['attempt'] for row in errors], [1, 2])
+        self.assertEqual(errors[0]['expected_size'], errors[0]['actual_size'])
+        self.assertNotEqual(errors[0]['expected_mtime_ns'], errors[0]['actual_mtime_ns'])
+        self.assertEqual(len(Path(result['failures']).read_text(encoding='utf-8').splitlines()), 1)
+        manifest = [json.loads(line) for line in Path(result['manifest']).read_text(encoding='utf-8').splitlines()]
+        self.assertEqual({row['puid'] for row in manifest}, {'fmt/14', '__unidentified__'})
+        self.assertFalse((Path(result['path']) / 'fmt_14/a.pdf').exists())
+        self.assertEqual(source.read_bytes(), original)
+
+    def test_a15_retries_transient_error_and_removes_partial_file(self):
+        from app import noark5_document_workbench_v027_a6 as engine
+        meta = self.build()
+        real_copy = engine._stream_copy
+        attempts = []
+        def intermittent(src, dst, **kwargs):
+            if src.name == 'a.pdf':
+                attempts.append(src.name)
+                if len(attempts) == 1:
+                    dst.write_bytes(b'partial')
+                    raise PermissionError('synthetic lock')
+            return real_copy(src, dst, **kwargs)
+        with patch.object(engine, '_stream_copy', side_effect=intermittent):
+            result = copy_selected_files(self.snapshot, meta, selected_puids=['fmt/14'],
+                                         destination=self.output, continue_on_error=True)
+        self.assertEqual(len(attempts), 2)
+        self.assertEqual((result['status'], result['files_copied'], result['files_failed']),
+                         ('complete', 2, 0))
+        self.assertFalse(list(Path(result['path']).rglob('*.tmp')))
+
+    def test_a15_cancel_keeps_log_and_removes_stage(self):
+        meta = self.build()
+        with self.assertRaisesRegex(DocumentWorkbenchError, 'avbrutt'):
+            copy_selected_files(self.snapshot, meta, selected_puids=['fmt/14'],
+                                destination=self.output, continue_on_error=True,
+                                cancelled=lambda: True)
+        items = list(self.output.iterdir())
+        self.assertEqual(len(items), 1)
+        self.assertTrue(items[0].name.endswith('-kopilogg.jsonl'))
+        self.assertIn('"event": "aborted"', items[0].read_text(encoding='utf-8'))
+
+    def test_a15_global_evidence_failure_keeps_log_without_export(self):
+        meta = self.build()
+        with self.assertRaises(DocumentWorkbenchError):
+            copy_selected_files(self.snapshot, {**meta, 'run_raw_sha256': 'invalid'},
+                                selected_puids=['fmt/14'], destination=self.output,
+                                continue_on_error=True)
+        items = list(self.output.iterdir())
+        self.assertEqual(len(items), 1)
+        self.assertIn('"event": "fatal"', items[0].read_text(encoding='utf-8'))
+
     def test_same_work_annotation_store_for_format_assessment(self):
         meta=self.build()
         memory=[]
