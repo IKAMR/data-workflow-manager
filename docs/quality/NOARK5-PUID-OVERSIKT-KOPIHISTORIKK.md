@@ -164,3 +164,31 @@ kopihistorikk og øvrige rapporter følges opp separat.
   låst fil, nytt forsøk, avbrudd, global evidensfeil, delvis historikk
   og null vellykkede filer. Praktisk Windows-/nettverksdisk-akseptanse
   gjenstår; ingen konkret produksjonsfil er undersøkt av utvikleren.
+
+## a16 – forsøkshistorikk, retry og profilbasert mål
+
+Etter første passering gjentas feilede filer én gang automatisk. Dersom
+feil gjenstår, viser sluttdialogen antall ønsket/verifisert/feilet,
+forhåndsvisning av inntil ti feil, full JSONL-feilliste, kopilogg og
+knapp «Prøv bare feilede filer på nytt». Det nye forsøket får egen
+outputmappe og referanse til det tidligere forsøket; tidligere verifiserte
+filer kopieres ikke på nytt. Feilliste, jobbidentitet og inventarevidens
+kontrolleres før retry. Endret kilde, låst eller manglende fil kan fortsatt
+feile; ingen tvungen godkjenning eller endring av original PUID.
+
+Kopihistorikk i Work skiller operasjonsforsøk (også null vellykkede) fra
+verifiserte kopier. Bruker kan åpne målmappe, manifest, kopilogg og
+feilliste fra valgt rad. Eldre historikk kan mangle detaljer. Tidlige
+fatale feil før publisering kan ha separat audit-logg uten historikkrad.
+Kun verifiserte kopier inngår i kopitellerne.
+
+IKAMR-profil foreslår content/dokument_kopi når dette ligger utenfor
+faktisk Source og Work. Flate eller tvetydige strukturer får trygg,
+eksplisitt målvelger; øvrige profiler beholder eksisterende forslag med
+mindre egen relativ kopisti er definert. Kanonisk dokumentinventar
+og Source berøres ikke. Arkivversjoner og AIP-pakking av avledede
+dokumenter er en egen beslutning.
+
+MAX-visningen tilpasser venstre/høyre sidepanel til vinduet og lar
+midttabellen bruke hoveddelen av bredden. Manuelle justeringer beholdes
+i samme vindu. Windows/DPI og praktisk feilsituasjon skal fortsatt testes.

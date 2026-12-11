@@ -25,7 +25,8 @@
         "archive_root": "{package_root}/aip"
       },
       "example_tree": "<pakke>/\n├── source/                        [Source – leses]\n├── work/                          [Work]\n│   └── dwm/                       [DWM-data]\n└── aip/                           [AIP-mål, ved behov]",
-      "best_for": "Nye brukere og depoter som ønsker få mappenivåer og et eget Work-område."
+      "best_for": "Nye brukere og depoter som ønsker få mappenivåer og et eget Work-område.",
+      "document_copy_relative": "output_dwm"
     },
     {
       "id": "ikamr_standard",
@@ -47,7 +48,8 @@
         "archive_root": "{package_root}/aip"
       },
       "example_tree": "<pakke>/\n├── content/\n│   └── sip/content/               [Source-uttrekk]\n├── repository_operations/         [Work]\n│   └── dwm/                       [DWM-data]\n└── aip/                           [AIP-mål, ved behov]",
-      "best_for": "Depoter som organiserer uttrekk, arbeidsområde og AIP under én felles pakkerot."
+      "best_for": "Depoter som organiserer uttrekk, arbeidsområde og AIP under én felles pakkerot.",
+      "document_copy_relative": "content/dokument_kopi"
     },
     {
       "id": "arkivskaper_hierarkisk",
@@ -66,7 +68,8 @@
         "archive_root": "{package_root}/arkivpakker"
       },
       "example_tree": "<depot>/<arkivskaper>/<system>/\n├── avlevering/                    [Source]\n├── arbeidsområder/                [Work]\n│   └── dwm/                       [DWM-data]\n└── arkivpakker/                   [AIP-mål, ved behov]",
-      "best_for": "Depoter som grupperer etter arkivskaper, system og avlevering."
+      "best_for": "Depoter som grupperer etter arkivskaper, system og avlevering.",
+      "document_copy_relative": "output_dwm"
     }
   ]
 }

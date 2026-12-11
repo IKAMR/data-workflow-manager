@@ -65,7 +65,8 @@ def _install_specialised_workbench():
             self._a4_output_key = _OUTPUT_PREFIX + str(snapshot.job_id)
             self._output_root = str(self._copy_settings.value(
                 self._a4_output_key, '') or '').strip()
-            suggested = propose_output(snapshot) if not self._output_root else None
+            self._a16_storage_settings = settings
+            suggested = propose_output(snapshot, settings) if not self._output_root else None
             self.output_path.setText(
                 self._output_root or ('Foreslått: ' + str(suggested) if suggested
                                      else 'Ikke valgt for ' + str(snapshot.job_id)))
@@ -376,7 +377,7 @@ def _install_specialised_workbench():
         def _choose_output(self):
             from pathlib import Path
             previous = self._output_root
-            suggested = propose_output(self.snapshot) if not previous or not Path(previous).is_dir() else None
+            suggested = propose_output(self.snapshot, self._a16_storage_settings) if not previous or not Path(previous).is_dir() else None
             selected = ''
             if suggested is not None:
                 answer = QMessageBox.question(
@@ -390,7 +391,7 @@ def _install_specialised_workbench():
                     return False
                 if answer == QMessageBox.StandardButton.Yes:
                     try:
-                        selected = str(prepare_proposed_output(self.snapshot, suggested))
+                        selected = str(prepare_proposed_output(self.snapshot, suggested, self._a16_storage_settings))
                     except (OSError, ValueError, RuntimeError) as exc:
                         QMessageBox.warning(self, 'Outputmappe', str(exc))
                         return False

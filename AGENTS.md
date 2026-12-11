@@ -120,6 +120,21 @@
   påstå at gamle data er fjernet fra Git-historikken. Eventuell opprydding i
   tidligere publisert historikk krever egen eksplisitt beslutning.
 
+## Entydig navnekonvensjon for leveranser
+
+- Alle separat leverte Markdown-filer, ZIP-filer og andre leveranseartefakter
+  skal ha korte, entydige navn med produkt, versjon eller dato/tid og formål.
+- Ved kjent programversjon: `DWM_v0.3.0-a15_delivery.md` eller
+  `DWM_v0.3.0-a15_delta.zip`. Bruk `-r02` ved revidert leveranse innen
+  samme versjon, ikke utydelige navn eller automatiske `(1)`-suffikser.
+- Før versjonsnummer er bestemt: `DWM_20261211-1232_plan.md`
+  (lokal tid), eventuelt revisjonsnummer ved behov. Ingen automatisk
+  programversjonsøkning for dokumentasjon.
+- Kanoniske repo-filer som `AGENTS.md`, `CHANGELOG.md` og
+  `docs/plans/GUI-TODO.md` beholder sine faste stier i repo/delta.
+  Identifiser separat leverte kopier med versjon/dato i leveransenavnet.
+- Ikke lever tidligere filer på nytt bare for å endre navnet.
+
 ## Obligatorisk format for foreslått Git commit-tekst
 
 - Foreslå alltid **én kort, konkret og innholdsrik beskrivende setning på norsk**.

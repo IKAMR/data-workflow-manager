@@ -218,3 +218,20 @@ inneholde 19 deljobber; antallet bestemmes av faktisk plan og valg.
 Hver jobb beholder teknisk status, resultatfiler og kjøregrunnlag.
 Ferdig jobb er ikke faglig godkjenning. Se [kjørestatus](workflow/WORKFLOW_STATUS_PROGRESS.md)
 for oppfølging av lagret status og fremdrift.
+
+## Startvalg og ressursundersøkelse (v0.3.0-a16)
+
+Tre eksplisitte startvalg: undersøk og godkjenn manuelt (standard),
+undersøk og start automatisk etter godkjent undersøkelse, eller start
+direkte med ordinære sikkerhetskontroller. Startvalget huskes lokalt for
+jobblisten. A270 (metadata) og A280 (dokumenter) vises separat med
+undersøkelsesstatus og tydelig valgfrihet. Metadata-only plan utløser
+ikke full dokumentundersøkelse. Direkte start er ikke dispensasjon fra
+tilgjengelig disk, reserve, kilde-/Work-kontroll eller indeks-preflight.
+
+Startvinduet er ikke-modalt; hovedvinduet kan brukes mens brukeren venter.
+Lukking av startvinduet skjuler det; gjenåpning og eksplisitt avbrudd
+er tilgjengelig. Konkurrerende start er sperret. Endret kjøregrunnlag
+krever ny plan; gjenbruk per upåvirket rad etter omfangsendring er videre arbeid.
+Source-endring diagnostiseres med berørt sti og observerte før-/etterverdier;
+katalogmetadataendring er ikke automatisk bevis på endret filinnhold.

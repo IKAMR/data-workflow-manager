@@ -42,7 +42,10 @@ class RunUiTests(unittest.TestCase):
                     events.append('scope')
                     return NS(path='list', targets=(target,), limits=(), policy='auto')
                 dialog = NS(auto_pending=False,
-                            exec=lambda: (events.append('exec'), decision)[1],
+                            show=lambda: events.append('show'),
+                            result=lambda: decision,
+                            finished=NS(connect=lambda slot: None),
+                            setWindowModality=lambda mode: None, setModal=lambda mode: None,
                             hide=lambda: events.append('hide'),
                             deleteLater=lambda: events.append('delete'))
                 window = NS(api=object(), raise_=lambda: events.append('raise'),
@@ -51,6 +54,8 @@ class RunUiTests(unittest.TestCase):
                 widgets.QDialog = NS(DialogCode=NS(Accepted=1))
                 core = ModuleType('PySide6.QtCore')
                 core.QTimer = object()
+                core.Qt = NS(WindowModality=NS(NonModal=0))
+                core.QEventLoop = lambda parent: NS(exec=lambda: events.append("exec"), quit=lambda: None)
                 before = method('run_planning_v027_a58.py', 'before_start',
                                 {'_busy': lambda w: False, 'survey': NS(scope=scope),
                                  '_dialog': lambda *a, **kw: dialog})
@@ -58,7 +63,7 @@ class RunUiTests(unittest.TestCase):
                                               'PySide6.QtWidgets': widgets,
                                               'PySide6.QtCore': core}):
                     self.assertEqual(before(window, [('JOB-002', False, False)]), bool(decision))
-                expected = ['scope', 'exec', 'hide', 'delete']
+                expected = ['scope', 'show', 'exec', 'hide', 'delete']
                 if decision:
                     expected += ['raise', 'activate', 'scope']
                 self.assertEqual(events, expected)

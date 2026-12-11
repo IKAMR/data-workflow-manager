@@ -21,6 +21,12 @@ POLICY_CHOICES = (
     (NEVER, 'Ikke kjør automatisk'),
     (ALWAYS, 'Kjør alltid automatisk'),
 )
+START_REVIEW, START_AUTO, START_DIRECT = 'review', 'auto', 'direct'
+START_CHOICES = (
+    (START_REVIEW, 'Undersøk først – vent på godkjenning (standard)'),
+    (START_AUTO, 'Undersøk først – start automatisk hvis godkjent'),
+    (START_DIRECT, 'Start uten full ressursundersøkelse'),
+)
 METADATA, DOCUMENTS, VERIFY, VERIFY_DOCUMENTS = 'metadata', 'documents', 'verify', 'verify_documents'
 
 
@@ -222,7 +228,7 @@ def reusable(snapshot, targets, cached, *, require_documents=True, cancelled=Non
     return tuple(rows)
 
 
-def survey(snapshot, targets, *, manual=False, cached=None, require_documents=True,
+def survey(snapshot, targets, *, manual=False, cached=None, require_documents=True, document_job_ids=None,
            cancelled=None, progress=None, phase_changed=None, row_ready=None):
     """Complete the XML phase for every row before touching any doc folder.
 
@@ -267,6 +273,8 @@ def survey(snapshot, targets, *, manual=False, cached=None, require_documents=Tr
             show(Record(inv,tuple(proof)))
         announce(DOCUMENTS)
         for i,t in enumerate(targets,1):
+            if not require_documents or (document_job_ids is not None and t.job_id not in document_job_ids):
+                continue
             check_cancel(cancelled)
             proof=[]
             report(t,i,'Dokumenter')

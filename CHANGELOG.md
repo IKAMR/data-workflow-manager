@@ -7,6 +7,14 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a16
+
+- Tre ressurs-/startmodi, ikke-modal startplan og tydelig A270/A280-status.
+- Source-diagnostikk og profilbasert, kildebeskyttet dokumentkopimål.
+- Kopihistorikk med logg/feilliste og nytt forsøk bare på feilede filer.
+- Adaptiv MAX-layout, konsolidert dokumentasjon og regresjonstester.
+- Praktisk Windows-/Qt-test og full testpakke gjenstår.
+
 ## v0.3.0-a15
 
 - PUID-kopiering: vedvarende operasjonslogg i output, filvis feilhåndtering og ett nytt forsøk på feilede filer etter første passering.

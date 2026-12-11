@@ -69,8 +69,8 @@ class A8Tests(unittest.TestCase):
 
     def test_waiting_state_is_separate_and_cleared(self):
         source=(ROOT/'gui_qt/run_planning_v027_a58.py').read_text(encoding='utf-8')
-        self.assertLess(source.index('window._a8_waiting_for_plan = True'),source.index('accepted = dialog.exec()'))
-        self.assertLess(source.index('accepted = dialog.exec()'), source.index('window._a8_waiting_for_plan = False'))
+        self.assertLess(source.index('window._a8_waiting_for_plan = True'),source.index('loop.exec()'))
+        self.assertLess(source.index('loop.exec()'), source.index('window._a8_waiting_for_plan = False'))
         ui=(ROOT/'gui_qt/detail_integration_v027_a48.py').read_text(encoding='utf-8')
         self.assertIn('Venter på brukerens valg av indeksering', ui)
         self.assertIn('bar.hide()',ui)

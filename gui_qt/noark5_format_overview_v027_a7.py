@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from html import escape
 from pathlib import Path
+import sqlite3
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QTextCursor
@@ -20,7 +21,7 @@ from app.noark5_document_workbench_v027_a6 import (
     PSEUDO, format_annotations, format_policy_label, latest_assessment,
 )
 from app.noark5_format_overview_v027_a7 import (
-    copy_with_history, export_history, file_page_seek, puid_overview,
+    copy_with_history, export_history, operation_history, file_page_seek, puid_overview,
 )
 from .noark5_document_workbench_v027_a6 import (
     AnalysisWorkspaceDialogV6, DocumentWorker, LEVELS, Noark5ControlWorkspace,
@@ -516,7 +517,7 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
             return super()._completed(value)
         self._copy_result = value
         self.status.setText(f"Kopiert {value['files_copied']} filer; {value.get('files_failed', 0)} feilet. {value['path']}")
-        show_copy_result(self, value)
+        self._request_copy_retry(value)
 
     def _finished(self):
         was_copy = self._copy_mode
@@ -528,36 +529,79 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
         if not self.meta:
             return
         try:
-            records = export_history(self.snapshot, self.meta)
-        except (OSError, ValueError) as exc:
+            records = operation_history(self.snapshot, self.meta)
+        except (OSError, ValueError, sqlite3.Error) as exc:
             QMessageBox.warning(self, 'Kopihistorikk', str(exc))
             return
         dialog = QDialog(self)
         dialog.setWindowTitle('Kopihistorikk – ' + self.snapshot.job_id)
-        dialog.resize(1050, 560)
+        from datetime import datetime
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        from app.noark5_document_workbench_v027_a6 import _linked
+        dialog.resize(1250, 560)
         layout = QVBoxLayout(dialog)
-        layout.addWidget(QLabel('Registrerte, fullførte kopieringer fra a7. '
-                                'Eldre a6-eksporter inngår ikke automatisk.', dialog))
-        table = QTableWidget(len(records), 6, dialog)
-        table.setHorizontalHeaderLabels(('Dato (UTC)', 'Filer', 'PUID-grupper',
-                                         'Struktur', 'Arkivdel', 'Målmappe'))
+        layout.addWidget(QLabel('Kopieringsoperasjoner for valgt jobb og filregister. Eldre opplysninger kan mangle.', dialog))
+        table = QTableWidget(len(records), 10, dialog)
+        table.setHorizontalHeaderLabels(('Dato (lokal)', 'Valgt', 'Verifisert', 'Feilet',
+                                         'Status', 'Tid (s)', 'PUID-grupper', 'Struktur', 'Arkivdel', 'Målmappe'))
         table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         table.verticalHeader().hide()
-        table.setColumnWidth(0, 185)
-        table.setColumnWidth(1, 80)
-        table.setColumnWidth(2, 105)
-        table.setColumnWidth(3, 120)
-        table.setColumnWidth(4, 115)
         table.horizontalHeader().setStretchLastSection(True)
         for i, record in enumerate(records):
-            for col, text in enumerate((record['date'], record['files'],
-                                        record['puid_count'], record['layout'],
-                                        record['part_id'] or 'Hele uttrekket', record['output'])):
-                table.setItem(i, col, QTableWidgetItem(str(text)))
+            try:
+                date = datetime.fromisoformat(record['date']).astimezone().strftime('%Y-%m-%d %H:%M:%S')
+            except (TypeError, ValueError):
+                date = record['date']
+            status = {'complete':'Fullført','partial':'Delvis fullført','failed':'Feilet'}.get(record.get('status'), 'Ukjent')
+            elapsed = record.get('elapsed')
+            for col, value in enumerate((date, record.get('requested'), record['files'], record.get('failed'),
+                                         status, round(elapsed, 1) if elapsed is not None else None,
+                                         record['puid_count'], record['layout'], record['part_id'] or 'Hele uttrekket', record['output'])):
+                item = QTableWidgetItem('–' if value is None else str(value))
+                item.setToolTip(str(record['date'] if col == 0 else item.text()))
+                table.setItem(i, col, item)
         layout.addWidget(table, 1)
-        finish = QPushButton('Lukk', dialog)
-        finish.clicked.connect(dialog.accept)
-        layout.addWidget(finish)
+        controls = QHBoxLayout(); layout.addLayout(controls)
+        def target(kind):
+            i = table.currentRow()
+            if not 0 <= i < len(records):
+                return None
+            folder = Path(records[i]['output'])
+            if kind == 'mappe':
+                path = folder
+            elif kind == 'logg':
+                path = folder.parent / (folder.name + '-kopilogg.jsonl')
+            elif kind == 'manifest':
+                path = folder / 'kopimanifest.jsonl'
+            else:
+                path = folder / 'kopifeil.jsonl'
+            if not path.is_absolute() or any(_linked(p) for p in (path, *path.parents)):
+                return None
+            if kind == 'mappe':
+                return path if path.is_dir() else None
+            return path if path.is_file() else None
+        def show(kind):
+            path = target(kind)
+            if path is None or not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+                QMessageBox.warning(dialog, 'Kopihistorikk', 'Filen eller mappen er ikke tilgjengelig.')
+        buttons = []
+        for title, kind in (('Åpne målmappe','mappe'),('Åpne kopilogg','logg'),
+                            ('Åpne kopimanifest','manifest'),('Åpne feilliste','feil')):
+            button = QPushButton(title, dialog)
+            button.clicked.connect(lambda checked=False, k=kind: show(k))
+            controls.addWidget(button); buttons.append((button,kind))
+        def update():
+            for button,kind in buttons:
+                button.setEnabled(target(kind) is not None)
+        table.itemSelectionChanged.connect(update)
+        if records: table.selectRow(0)
+        update()
+        controls.addStretch(1)
+        close = QPushButton('Lukk', dialog); close.clicked.connect(dialog.accept)
+        controls.addWidget(close)
         dialog.exec()
 
 

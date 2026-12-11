@@ -98,12 +98,18 @@ def show_copy_result(parent, value):
     dialog.setStandardButtons(QMessageBox.StandardButton.Ok)
     log_button = dialog.addButton('Åpne kopilogg', QMessageBox.ButtonRole.ActionRole) if value.get('audit_log') else None
     error_button = dialog.addButton('Åpne feilliste', QMessageBox.ButtonRole.ActionRole) if failed else None
-    dialog.exec()
-    clicked = dialog.clickedButton()
-    path = value.get('audit_log') if log_button is not None and clicked == log_button else (
-        value.get('failures') if error_button is not None and clicked == error_button else None)
-    if path and not QDesktopServices.openUrl(QUrl.fromLocalFile(path)):
-        QMessageBox.warning(parent, 'Åpne logg', 'Åpne filen manuelt: ' + path)
+    retry_button = dialog.addButton('Prøv bare feilede filer på nytt', QMessageBox.ButtonRole.ActionRole) if failed else None
+    while True:
+        dialog.exec()
+        clicked = dialog.clickedButton()
+        if retry_button is not None and clicked == retry_button:
+            return True
+        path = value.get('audit_log') if log_button is not None and clicked == log_button else (
+            value.get('failures') if error_button is not None and clicked == error_button else None)
+        if not path:
+            return False
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(path)):
+            QMessageBox.warning(parent, 'Åpne logg', 'Åpne filen manuelt: ' + path)
 
 
 def _h(raw):
@@ -370,7 +376,7 @@ class Noark5ControlWorkspace(QDialog):
     def _completed(self, value):
         if self._copy_mode:
             self.status.setText(f"Kopiert {value['files_copied']} filer; {value.get('files_failed', 0)} feilet. {value['path']}")
-            show_copy_result(self, value)
+            self._request_copy_retry(value)
             return
         self.meta = value
         self._raf = arkade_raf_by_puid(Path(self.snapshot.work))
@@ -381,6 +387,23 @@ class Noark5ControlWorkspace(QDialog):
                             + ' (' + str(value.get('linked_files', 0)) + ' koblet, '
                             + str(value.get('unlinked_files', 0)) + ' uten entydig kobling).')
         self._refresh_groups()
+
+    def _request_copy_retry(self, value):
+        worker = self._worker
+        args = dict(worker.copy_args) if worker is not None else None
+        if show_copy_result(self, value) and args is not None and not self._close_later:
+            args['retry_from'] = value['path']
+            if self._worker is None:
+                self._schedule_retry(args)
+            elif self._worker is worker:
+                self._a16_retry_args = args
+
+    def _schedule_retry(self, args):
+        from PySide6.QtCore import QTimer
+        def restart():
+            if not self._close_later and not self._worker_running():
+                self._launch(DocumentWorker(self.snapshot, copy_args=args, parent=self), copying=True)
+        QTimer.singleShot(0, restart)
 
     def _failed(self, message):
         self.status.setText(('Kopiering' if self._copy_mode else 'Dokumentregister') + ': ' + message)
@@ -395,8 +418,12 @@ class Noark5ControlWorkspace(QDialog):
         self._buttons()
         if not self._copy_mode and self.meta is not None and not self._close_later:
             self._refresh_groups()
+        retry = getattr(self, '_a16_retry_args', None)
+        self._a16_retry_args = None
         if self._close_later:
             super().reject()
+        elif retry:
+            self._schedule_retry(retry)
 
     def _buttons(self):
         busy = self._worker_running()

@@ -5,7 +5,7 @@ from app.noark_object_browser_v027_a5 import _root
 from app.noark5_document_workbench_v027_a6 import _json, _linked
 
 
-def propose_output(snapshot):
+def propose_output(snapshot, settings=None):
     """Return an absolute candidate or None. Never create directories."""
     try:
         work, _, _ = _root(snapshot)
@@ -35,13 +35,45 @@ def propose_output(snapshot):
             if source is None:
                 return None
             root = source.parent
-        candidate = root / 'output_dwm'
-        if not root.is_dir() or _linked(candidate):
+        relative = 'output_dwm'
+        protected_sources = sources
+        if settings is not None:
+            from app.storage_profiles_v0110_a2 import resolve_storage_profile, _profiles
+            profile = resolve_storage_profile(settings)
+            if profile == 'none':
+                return None
+            relative = _profiles()[profile].get('document_copy_relative', 'output_dwm')
+            if profile == 'ikamr_standard':
+                # Only a confirmed package wrapper may have sibling content.
+                # Exact Source and unzipped paths remain protected.
+                source_value = job.get('source_extraction')
+                if not source_value or repository is None:
+                    return None
+                extraction = Path(source_value).resolve(strict=True)
+                content = root / 'content'
+                if not extraction.is_dir() or extraction == content or not extraction.is_relative_to(content / 'sip'):
+                    return None
+                # The package-root role may equal the wrapper, not exact Source.
+                # Do not ignore the exact source_extraction/source_unzipped roles.
+                protected_sources = [Path(job[k]).resolve(strict=False) for k in ('source_extraction','source_unzipped')
+                                     if isinstance(job.get(k), str) and job[k].strip()]
+                if job.get('source_root'):
+                    recorded_root = Path(job['source_root']).resolve(strict=False)
+                    if recorded_root != root:
+                        protected_sources.append(recorded_root)
+                    else:
+                        # Only treat a broad role as wrapper if the actual
+                        # completed Siegfried run confirms the narrower Source.
+                        from app.noark5_document_workbench_v027_a6 import _run
+                        if _run(snapshot)['source'] != extraction:
+                            return None
+        candidate = root / relative
+        if not root.is_dir() or any(_linked(p) for p in (candidate, *candidate.parents)):
             return None
         if candidate.exists() and not candidate.is_dir():
             return None
         resolved = candidate.resolve(strict=False)
-        for protected in (work, *sources):
+        for protected in (work, *protected_sources):
             if resolved.is_relative_to(protected) or protected.is_relative_to(resolved):
                 return None
         return candidate
@@ -49,9 +81,9 @@ def propose_output(snapshot):
         return None
 
 
-def prepare_proposed_output(snapshot, approved):
+def prepare_proposed_output(snapshot, approved, settings=None):
     """Create only an explicitly approved, freshly revalidated proposal."""
-    candidate = propose_output(snapshot)
+    candidate = propose_output(snapshot, settings)
     if candidate is None or candidate != Path(approved):
         raise ValueError('Foreslått outputmappe er ikke lenger gyldig.')
     candidate.mkdir(exist_ok=True)

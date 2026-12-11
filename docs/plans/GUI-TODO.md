@@ -427,5 +427,18 @@ at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
 
 | ID | Arbeidsflate og krav | Status |
 |---|---|---|
-| GUI-061 | PUID: delvis resultat, verifisert/ønsket/feilet, nytt forsøk og direkte tilgang til kopilogg/feilliste fra sluttdialog. | Implementert; praktisk Windows-test gjenstår |
-| GUI-062 | Felles kontekstuell loggvisning og eksport for alle operasjoner, inkludert tidligere PUID-eksporter og tidlige feil. | Åpen; se konsolidert backlog |
+| GUI-063 | PUID: delvis resultat, verifisert/ønsket/feilet, nytt forsøk og direkte tilgang til kopilogg/feilliste fra sluttdialog. | Implementert; praktisk Windows-test gjenstår |
+| GUI-064 | Felles kontekstuell loggvisning og eksport for alle operasjoner, inkludert tidligere PUID-eksporter og tidlige feil. | Åpen; se konsolidert backlog |
+
+## Oppfølging v0.3.0-a16
+
+- GUI-035–037 / GUI-056: velg manuell godkjenning, automatisk start etter
+  undersøkelse eller direkte start; ikke-modalt startvindu, tydelig A270/A280
+  og fremdrift. Praktisk flerjobb-/Windows-akseptanse gjenstår.
+- GUI-063: vis feilliste og nytt eksplisitt forsøk bare på feilede filer;
+  kopihistorikk åpner logg, manifest, feilliste og målmappe. Test også
+  null vellykkede, manglende gamle logger og reell kildeendring.
+- GUI-052/057: MAX tilpasser panelbredder til tilgjengelig plass; manuell
+  splitterjustering beholdes i vinduet. Praktisk DPI-/widescreen-test gjenstår.
+- GUI-064: felles kontekstuell loggvisning på tvers av alle operasjoner
+  er fortsatt åpen. PUID-kopihistorikk er første konkretiserte inngang.

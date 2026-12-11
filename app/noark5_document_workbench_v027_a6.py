@@ -704,7 +704,7 @@ def _copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[
                         part_id: str = '', cancelled: Callable[[], bool] | None = None,
                         progress: Callable[[int, int], None] | None = None,
                         dwm_format_id: str = '', dwm_expected_count: int | None = None,
-                        audit_path=None, continue_on_error=False, result_path=None) -> dict:
+                        audit_path=None, continue_on_error=False, result_path=None, retry_from=None) -> dict:
     """Transactional copy into a NEW subdirectory under the selected output.
 
     No overwrites, no moves, no Source writes, no false 'all done' on missing files.
@@ -744,6 +744,39 @@ def _copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[
         dwm_selection = group_selection(snapshot, meta, dwm_format_id, part=part_id)
         if not dwm_selection or len(dwm_selection) != dwm_expected_count:
             raise DocumentWorkbenchError('DWM-gruppen er endret; velg gruppen på nytt')
+    retry_paths = None
+    if retry_from is not None:
+        previous = Path(retry_from)
+        if not previous.is_absolute() or previous.parent != dest or _linked(previous):
+            raise DocumentWorkbenchError('Ugyldig resultatmappe for nytt forsøk')
+        summary = _json(previous / 'sammendrag.json')
+        failures = previous / 'kopifeil.jsonl'
+        if (_linked(failures) or not failures.is_file()
+                or summary.get('work_job_uid') != run['uid']
+                or summary.get('report_sha256') != run['report_sha']
+                or summary.get('source_run_id') != meta['run_id']
+                or summary.get('source_run_raw_sha256') != run['raw_sha']
+                or summary.get('source_inventory_sha256') != run['inventory_sha']
+                or summary.get('selected_puids') != list(selected)
+                or summary.get('archive_part_id') != part_id
+                or summary.get('layout') != structure
+                or summary.get('dwm_format_id', '') != dwm_format_id
+                or _sha(failures) != summary.get('failure_manifest_sha256')):
+            raise DocumentWorkbenchError('Feilliste eller kildegrunnlag er endret; kan ikke prøve på nytt')
+        retry_paths = set()
+        with failures.open(encoding='utf-8') as stream:
+            for line in stream:
+                if cancelled and cancelled():
+                    raise _CopyCancelled('Kopiering avbrutt')
+                row = json.loads(line)
+                rel = row.get('source_relative')
+                if not isinstance(rel, str) or not rel or rel in retry_paths or row.get('puid') not in selected:
+                    raise DocumentWorkbenchError('Ugyldig filidentitet i feilliste')
+                retry_paths.add(rel)
+        if not retry_paths or len(retry_paths) != summary.get('files_failed'):
+            raise DocumentWorkbenchError('Feillisten er ufullstendig')
+        if dwm_selection is not None and not retry_paths.issubset(dwm_selection):
+            raise DocumentWorkbenchError('Supplert gruppe er endret')
     stage = dest / ('.dwm-filutvalg-' + uuid4().hex + '.tmp')
     result = result_path or dest / ('DWM-filutvalg-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
                      + '-' + uuid4().hex[:8])
@@ -754,6 +787,8 @@ def _copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[
             total = conn.execute('SELECT count(*) FROM files' + clause, params).fetchone()[0]
             if dwm_selection is not None:
                 total = len(dwm_selection)
+            if retry_paths is not None:
+                total = len(retry_paths)
             if not total:
                 raise DocumentWorkbenchError('Ingen dokumentfiler samsvarer med PUID-/arkivdelvalget')
             if progress:
@@ -845,6 +880,8 @@ def _copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[
                 for row in cursor:
                     if dwm_selection is not None and row[0] not in dwm_selection:
                         continue
+                    if retry_paths is not None and row[0] not in retry_paths:
+                        continue
                     failure = attempt(row, 1)
                     if failure:
                         pending.write(json.dumps(row, ensure_ascii=False) + '\n')
@@ -874,6 +911,8 @@ def _copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[
             summary = {'model_id': 'dwm.noark5.document-copy.v027-a6',
                        'work_job_uid': run['uid'], 'report_sha256': run['report_sha'],
                        'source_run_id': meta['run_id'],
+                       'source_run_raw_sha256': run['raw_sha'],
+                       'source_inventory_sha256': run['inventory_sha'],
                        'selected_puids': list(selected), 'archive_part_id': part_id,
                        'layout': structure, 'files_copied': completed,
                        'files_requested': total, 'files_failed': failed_count, 'status': status,
@@ -883,6 +922,8 @@ def _copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[
                        'file_manifest': 'kopimanifest.jsonl',
                        'file_manifest_sha256': _sha(manifest),
                        'note': 'Kun verifiserte kopier er publisert; originalfiler er ikke flyttet.'}
+            if retry_from is not None:
+                summary['retry_of'] = str(retry_from)
             if dwm_selection is not None:
                 summary['dwm_format_id'] = dwm_format_id
             with (stage / 'sammendrag.json').open('x', encoding='utf-8') as handle:
@@ -910,7 +951,7 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
                         part_id: str = '', cancelled: Callable[[], bool] | None = None,
                         progress: Callable[[int, int], None] | None = None,
                         dwm_format_id: str = '', dwm_expected_count: int | None = None,
-                        continue_on_error: bool = False) -> dict:
+                        continue_on_error: bool = False, retry_from=None) -> dict:
     """GUI export records every attempt, retries failures once and publishes verified files only.
 
     Strict transactional mode remains available for existing programmatic callers.
@@ -918,7 +959,8 @@ def copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[s
     selected = tuple(selected_puids)
     args = dict(selected_puids=selected, destination=destination, structure=structure,
                 part_id=part_id, cancelled=cancelled, progress=progress,
-                dwm_format_id=dwm_format_id, dwm_expected_count=dwm_expected_count)
+                dwm_format_id=dwm_format_id, dwm_expected_count=dwm_expected_count,
+                retry_from=retry_from)
     if not continue_on_error:
         return _copy_selected_files(snapshot, meta, **args)
     run = _run(snapshot)

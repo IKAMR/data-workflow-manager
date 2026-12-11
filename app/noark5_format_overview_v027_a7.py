@@ -240,20 +240,38 @@ def copy_with_history(snapshot: Any, meta: dict, *, selected_puids: Iterable[str
                       part_id: str = '', cancelled: Callable[[], bool] | None = None,
                       progress: Callable[[int, int], None] | None = None,
                       dwm_format_id: str = '', dwm_expected_count: int | None = None,
-                      continue_on_error: bool = False) -> dict:
+                      continue_on_error: bool = False, retry_from=None) -> dict:
     """Preserve successful copied data even if registering the receipt fails.
 
     Explicit history_warning ensures an output that exists is NEVER described
     as an unsuccessful/no-copy operation solely due to Work ledger failure.
     """
+    from time import monotonic
+    started = monotonic()
+    selected_puids = tuple(selected_puids)
     result = copy_selected_files(snapshot, meta, selected_puids=selected_puids,
                                  destination=destination, structure=structure,
                                  part_id=part_id, cancelled=cancelled, progress=progress,
                                  **({'continue_on_error': True} if continue_on_error else {}),
+                                 **({'retry_from': retry_from} if retry_from is not None else {}),
                                  **({'dwm_format_id': dwm_format_id, 'dwm_expected_count': dwm_expected_count}
                                     if dwm_format_id else {}))
     def finish(state, **fields):
         output = {**result, 'history_state': state, **fields}
+        if continue_on_error:
+            try:
+                path = _attempt_db(snapshot, create=True)
+                with closing(sqlite3.connect(path, timeout=15)) as conn:
+                    conn.execute('CREATE TABLE IF NOT EXISTS copy_attempts (output TEXT PRIMARY KEY, job_uid TEXT NOT NULL, run_sha TEXT NOT NULL, date TEXT NOT NULL, details TEXT NOT NULL)')
+                    details = dict(output, elapsed_seconds=monotonic()-started,
+                                   selected_puids=list(selected_puids), layout=structure, part_id=part_id)
+                    conn.execute('INSERT OR REPLACE INTO copy_attempts VALUES (?,?,?,?,?)',
+                                 (result['path'], meta['job_uid'], meta['run_raw_sha256'],
+                                  datetime.now(timezone.utc).isoformat(timespec='seconds'),
+                                  json.dumps(details, ensure_ascii=False)))
+                    conn.commit()
+            except (OSError, ValueError, sqlite3.Error, TypeError) as exc:
+                output['audit_warning'] = 'Operasjonshistorikk: ' + str(exc)
         try:
             append_copy_event(result.get('audit_log'), 'history_' + state, **fields)
         except OSError as exc:
@@ -420,3 +438,45 @@ def file_page_seek(snapshot: Any, meta: dict, *, puid: str, part_id: str = '',
                 'complete': True}
     except sqlite3.Error as exc:
         raise DocumentWorkbenchError('Kan ikke lese dokumentfilsiden') from exc
+
+def _attempt_db(snapshot, *, create=False):
+    path = _history_path(snapshot).with_name('document_copy_attempts_v030_a16.sqlite')
+    if _linked(path) or (path.exists() and not path.is_file()):
+        raise DocumentWorkbenchError('Utrygg operasjonshistorikk')
+    if create:
+        path.parent.mkdir(exist_ok=True)
+    return path if create or path.is_file() else None
+
+
+def operation_history(snapshot, meta, *, limit=100):
+    records = list(export_history(snapshot, meta, limit=limit))
+    path = _attempt_db(snapshot)
+    by_output = {r['output']: r for r in records}
+    if path is not None:
+      with closing(_open_ro(path)) as conn:
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='copy_attempts'").fetchone():
+            for output, date, data in conn.execute(
+                    'SELECT output,date,details FROM copy_attempts WHERE job_uid=? AND run_sha=? ORDER BY date DESC LIMIT ?',
+                    (meta['job_uid'], meta['run_raw_sha256'], limit)):
+                detail = json.loads(data)
+                old = by_output.get(output, {})
+                by_output[output] = dict(old, output=output, date=date,
+                    files=detail['files_copied'], requested=detail.get('files_requested'),
+                    failed=detail.get('files_failed'), status=detail.get('status'),
+                    elapsed=detail.get('elapsed_seconds'), layout=detail['layout'],
+                    part_id=detail['part_id'], puid_count=len(detail['selected_puids']))
+    # Older a7-a15 receipts: enrich only when the summary matches the current
+    # job/run and recorded count. Never infer a zero from absent evidence.
+    for row in by_output.values():
+        folder = Path(row['output'])
+        try:
+            summary = _json(folder / 'sammendrag.json')
+            if (summary.get('work_job_uid') == meta['job_uid']
+                    and summary.get('source_run_id') == meta['run_id']
+                    and summary.get('files_copied') == row['files']):
+                for name, key in (('requested','files_requested'),('failed','files_failed'),('status','status')):
+                    if name not in row and key in summary:
+                        row[name] = summary[key]
+        except (OSError, ValueError, TypeError):
+            pass
+    return tuple(sorted(by_output.values(), key=lambda row: row['date'], reverse=True)[:limit])

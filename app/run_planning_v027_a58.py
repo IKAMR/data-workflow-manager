@@ -258,8 +258,10 @@ def inspect_metadata(target, *, limits=None, cancelled=None, progress=None, obse
             if observe: observe(matches[0], sig)
             size += sig[0]; files += 1
             if measure: measure(files, size, files)
-        if observe and access._signature(root) != before:
-            raise ValueError('Source endret under XML-inventering')
+        if observe:
+            after = access._signature(root)
+            if after != before:
+                raise ValueError(f'Source endret under XML-inventering: {root}; rotmappesignatur før={before}, etter={after} (størrelse, mtime_ns, dev, ino, ctime_ns). Ikke bevis på endret XML-innhold.')
         access._check(cancelled)
         return replace(result, xml_count=files, xml_bytes=size,
                        metadata=estimate.metadata_estimate(size, 0),
@@ -293,8 +295,10 @@ def inspect_documents(result, *, limits=None, cancelled=None, progress=None, obs
                 candidates += 1; candidate_bytes += e.size
         de = estimate.document_estimate(entries, limits=limits)
         access._check(cancelled)
-        if observe and access._signature(root) != before:
-            raise ValueError('Source endret under dokumentinventering')
+        if observe:
+            after = access._signature(root)
+            if after != before:
+                raise ValueError(f'Source endret under dokumentinventering: {root}; rotmappesignatur før={before}, etter={after}')
         return replace(result, files=files, file_bytes=file_bytes, candidates=candidates,
                        candidate_bytes=candidate_bytes, excluded=len(entries)-candidates,
                        formats=tuple(sorted(counts.items())), documents=de, document_error='',

@@ -227,6 +227,10 @@ class PreparationDialog(QDialog):
 
 
 def open_prepare(window,selected_ids=None,parent=None):
+    pending = getattr(window, '_a16_pending_dialog', None)
+    if pending is not None:
+        pending.showNormal();pending.raise_();pending.activateWindow()
+        return
     if not _idle(window): return
     if selected_ids is None:
         ident=_selected(window); selected_ids=(ident,) if ident else ()

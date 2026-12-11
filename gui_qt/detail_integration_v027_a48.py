@@ -181,6 +181,10 @@ def extend_main(base):
                 if controller: controller.after_switch(previous)
 
         def closeEvent(self,event):
+            pending=getattr(self,'_a16_pending_dialog',None)
+            if pending is not None:
+                pending.showNormal();pending.raise_();pending.activateWindow()
+                event.ignore();return
             controller=getattr(self,'_a57_mode_geometry',None)
             if controller: controller.save()
             return super().closeEvent(event)
@@ -197,7 +201,7 @@ def extend_main(base):
             if panel is not None and waiting and getattr(self, '_basic_active', False):
                 panel.show()
                 self.basic_pinned_status.setText('Venter på brukerens valg av indeksering – ingen deljobb startet.')
-                self.basic_pinned_operation.setText('Velg kjøring i ressursdialogen og bekreft.')
+                self.basic_pinned_operation.setText('Kjøreplan og indekser… åpner ventende ressursvindu igjen.')
                 self.basic_pinned_message.setText('Ressursundersøkelsen er separat fra ordinær kjøring.')
                 for bar in (self.basic_pinned_progress, self.basic_pinned_operation_progress):
                     bar.setRange(0, 100)
@@ -231,6 +235,10 @@ def extend_main(base):
                 self._a59_start_pending = False
 
         def _review_preflight(self, job_ids, *, operation_id=None):
+            pending=getattr(self,'_a16_pending_dialog',None)
+            if pending is not None:
+                pending.showNormal();pending.raise_();pending.activateWindow()
+                return None
             result=(super()._review_preflight(job_ids) if operation_id is None
                     else super()._review_preflight(job_ids, operation_id=operation_id))
             if result is not None and operation_id is None and getattr(self,'_a58_approved',None):

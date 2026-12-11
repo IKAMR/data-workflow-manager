@@ -932,3 +932,17 @@ godkjent uttrekk.
   videre DAKM-arbeid; ingen automatisk overføring av jobbdata.
 - Praktisk a12-navigasjon og kopifremdrift observert. Full Windows-test,
   a13 GUI-akseptanse, flere omfang og masterpakke i faktisk drift gjenstår.
+
+## Oppfølging v0.3.0-a16 (2026-12-11)
+
+Levert: valg av ressurs-/startmodus, ikke-modal startplan, indeksstatus,
+diagnostikk av endret Source, profilbasert kopimål, PUID-forsøkshistorikk
+og manuell retry, adaptiv MAX-layout. Se JOBS-AND-BATCHES og PUID-kontrakten.
+Praktisk akseptanse gjenstår.
+
+Gjenstående: felles kontekstuell kjørelogg for alle operasjoner, også
+tidlige avbrudd; automatisk ressursestimat med gjenbruk per uendret jobb
+ved endret plan; disk-/volumregister og mottaksflyt/Robocopy;
+masterpublisering av formatdefinisjoner; avklare dokumentkopier,
+arkivversjoner og AIP-pakking i institusjonsprofil. Valideringsgrunnlaget
+skal ikke endres av kopier eller faglig klassifisering.

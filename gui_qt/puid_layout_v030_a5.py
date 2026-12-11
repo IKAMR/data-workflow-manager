@@ -100,15 +100,31 @@ def _install_puid_layout():
             # all three panes. Do not shrink the copy controls at the bottom.
             for index, stretch in enumerate((2, 6, 3)):
                 splitter.setStretchFactor(index, stretch)
-            if not getattr(self, '_a9_compact', False):
-                available = max(self.width(), 1050)
-                splitter.setSizes([
-                    int(available * .22),
-                    int(available * .53),
-                    int(available * .25),
-                ])
+            self._a16_splitter_manual = False
+            self._a16_splitter_ready = True
+            splitter.splitterMoved.connect(self._a16_splitter_moved)
+            QTimer.singleShot(0, self._a16_fit_splitter)
             # The export remains explicitly gated by the original source
             # index and explicit target directory; never auto-copy.
+
+        def _a16_splitter_moved(self, *_):
+            self._a16_splitter_manual = True
+
+        def _a16_fit_splitter(self):
+            if (not getattr(self, '_a16_splitter_ready', False)
+                    or self._a16_splitter_manual or self._a9_compact):
+                return
+            available = self.splitter.width() - 2*self.splitter.handleWidth()
+            if available <= 0:
+                return
+            left = min(340, max(170, int(available*.18)))
+            right = min(420, max(240, int(available*.25)))
+            self.splitter.setSizes([left, max(1, available-left-right), right])
+            self._a8_fit_groups()
+
+        def resizeEvent(self, event):
+            super().resizeEvent(event)
+            self._a16_fit_splitter()
 
         def _a8_fit_groups(self):
             widths = getattr(self, '_a8_group_widths', None)
@@ -136,6 +152,7 @@ def _install_puid_layout():
             finally:
                 if widths is not None:
                     widths.busy = False
+            self._a16_fit_splitter()
             self._a8_fit_groups()
             return result
 
