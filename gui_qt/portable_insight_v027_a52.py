@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
 from app import portable_insight_v027_a52 as access
 from app import detail_viewer_v027_a48 as detail
 from .detail_viewer_v027_a48 import Task, DetailDialog, plain, settings
+from .index_windows_v030_a17 import open_dialog as open_index_dialog
 
 KIND_LABELS = dict(zip(access.KINDS, ('Arkiv', 'Arkivdel', 'Klassifikasjonssystem', 'Klasse',
     'Mappe / sak', 'Registrering / journalpost', 'Dokumentbeskrivelse', 'Dokumentobjekt')))
@@ -34,7 +35,7 @@ def _button(parent, row, text, callback):
 
 
 class WaitDialog(QDialog):
-    """One cancellable task. The modal owner cannot change the selected roots."""
+    """One cancellable task with a protected origin, not a modal main window."""
     def __init__(self, parent, title, task):
         super().__init__(parent)
         self.setWindowTitle(title)
@@ -50,7 +51,7 @@ class WaitDialog(QDialog):
         self.worker = Task(task, self)
         self.worker.progress.connect(self.label.setText)
         self.worker.finished.connect(self._ready)
-        QTimer.singleShot(0, self.worker.start)
+        # Start only after the non-modal ownership reservation is established.
 
     def _ready(self):
         self.worker.wait()
@@ -82,8 +83,13 @@ class WaitDialog(QDialog):
 
 
 def _run(parent, title, task):
+    from .index_windows_v030_a17 import allowed, active, bring_forward, wait_dialog
+    if not allowed(parent):
+        bring_forward(active(parent))
+        return None
     dialog = WaitDialog(parent, title, task)
-    result = dialog.exec()
+    result = wait_dialog(dialog, started=dialog.worker.start)
+    dialog.deleteLater()
     if dialog.error and not dialog.cancelled:
         QMessageBox.warning(parent, title, dialog.error)
     elif dialog.error and dialog.error.startswith('Kunne ikke rydde'):
@@ -111,7 +117,10 @@ class PortableDetail(DetailDialog):
 
 
 def open_ref(parent,ref,**kwargs):
-    PortableDetail(ref,parent,**kwargs).exec()
+    from .index_windows_v030_a17 import allowed, active, bring_forward
+    if not allowed(parent):
+        bring_forward(active(parent)); return
+    open_index_dialog(PortableDetail(ref,parent,**kwargs))
 
 
 class CopyDialog(QDialog):
@@ -232,7 +241,7 @@ def show_document(parent, ctx, ident):
             open_ref(parent, detail.work_ref(copy.path.parent, copy.path.name, digest, label='Verifisert dokumentkopi'),
                      context='Kopi kontrollert mot indeksert ' + copy.algorithm.upper() + '; originalfilen endres ikke.')
         else:
-            CopyDialog(parent, copy, ctx).exec()
+            open_index_dialog(CopyDialog(parent, copy, ctx))
     finally:
         try:
             copy.close()
@@ -575,7 +584,7 @@ class AccessDialog(QDialog):
                           str(record.get('annotation_type',''))+' · '+str(record.get('status','')),
                           str(record.get('text','')), ''))
         text.setPlainText('\n'.join(lines) if lines else 'Ingen direkte A5/A37-merknader funnet i valgt register. Ikke bevis på at objektet er vurdert eller ikke vurdert.')
-        outer.addWidget(text,1); _button(dialog,outer,'Lukk',dialog.reject); dialog.exec()
+        outer.addWidget(text,1); _button(dialog,outer,'Lukk',dialog.reject); open_index_dialog(dialog)
 
 
 def open_preserved(parent):
@@ -603,7 +612,7 @@ def open_preserved(parent):
             if not ok: return
             manifest_rel=choices[labels.index(label)]['relative']
         ctx=_open_context(parent,root,report_rel,manifest_rel)
-        if ctx is not None: AccessDialog(ctx,parent).exec()
+        if ctx is not None: open_index_dialog(AccessDialog(ctx,parent))
     except (OSError,ValueError,RuntimeError) as exc: QMessageBox.warning(parent,'Innsyn',str(exc))
 
 
@@ -626,7 +635,7 @@ def open_browser(parent):
             if attached is None: return
             attached_ctx,notice=attached
             if notice: QMessageBox.information(parent,'Lagret innsyn',notice+'\nViser lagret indeks uten dokumenttilgang.')
-            AccessDialog(attached_ctx,parent,initial_object=obj['id'] if obj else 0,live_selection=selection).exec()
+            open_index_dialog(AccessDialog(attached_ctx,parent,initial_object=obj['id'] if obj else 0,live_selection=selection))
     except (OSError,ValueError,RuntimeError,KeyError) as exc: QMessageBox.warning(parent,'Innsyn',str(exc))
 
 

@@ -946,3 +946,21 @@ ved endret plan; disk-/volumregister og mottaksflyt/Robocopy;
 masterpublisering av formatdefinisjoner; avklare dokumentkopier,
 arkivversjoner og AIP-pakking i institusjonsprofil. Valideringsgrunnlaget
 skal ikke endres av kopier eller faglig klassifisering.
+
+## v0.3.0-a17 – ikke-modale ressurser og GUI
+
+- Gjennomført i kode: felles ikke-modal ressurs-/indekskjede med kontrollert
+  eier, ventende oppstart, vern mot konkurrerende hovedhandlinger, og
+  dimensjoneringshjelper for Kopihistorikk, kjøreplan, indeksbatch,
+  dokumentindeks/dekning og metadatasøk. Ingen endring av Source/evidens.
+- [ ] Praktisk Windows- og nettverksakseptanse, begge modi og flerjobb:
+  behold valgt scope ved jobbbytte; åpne ferdig jobb og historikk,
+  avbryt fremdrift, prøv konkurrerende start, endret grunnlag, lukk/reåpne.
+  Valider at øvrige skriveinnganger ikke kan konkurrere med levende Work.
+- [ ] GUI-049 ved ordinær motor-kjøring og GUI-057 for alle øvrige flater:
+  videreføres. Full DPI-/tema-/splitter-/geometritest og saklig kontroll
+  av lange stier, lokal dato, tom/få/mange rader.
+- [ ] Praktisk PUID-retry (changed, locked, missing, delvis/ingen kopier)
+  og a14 klientmapping beholdes som akseptansepunkter.
+- [ ] Felles kontekstlogg for alle operasjoner (a18 foreslått, ikke
+  implementert i a17). Senere versjoner krever særskilt bestilling.

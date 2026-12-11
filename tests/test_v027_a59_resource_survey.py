@@ -275,6 +275,8 @@ from unittest.mock import patch
 from app import run_planning_v027_a58 as p, resource_survey_v027_a59 as s
 from app.run_profiles_v022_a8 import builtin_profiles
 from gui_qt import run_planning_v027_a58 as gui
+from gui_qt.index_windows_v030_a17 import wait_dialog
+from PySide6.QtCore import QTimer
 app=QApplication([])
 with TemporaryDirectory() as tmp:
     root=Path(tmp);src=root/'source';src.mkdir();work=root/'work';work.mkdir()
@@ -286,7 +288,7 @@ with TemporaryDirectory() as tmp:
     def slow(inv,*,cancelled=None,**kw):
         while not cancelled():sleep(.01)
         raise ValueError('cancelled')
-    def apply(window,path,rows,proposed):
+    def apply(window,path,rows,proposed,**kwargs):
         assert dialog.worker is None
         applied.append(proposed)
     def wait(fn):
@@ -296,26 +298,30 @@ with TemporaryDirectory() as tmp:
     with patch.object(p,'inspect_documents',side_effect=slow),patch.object(p,'volume',return_value=p.Volume(1,'synthetic',100*1024**3)),patch.object(gui,'apply',side_effect=apply),patch.object(gui,'_warning',side_effect=lambda _,e:errors.append(str(e))),patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Yes):
         for action in ('metadata','without','reject'):
             dialog=gui._dialog(w,None,(t,),selected_ids=(t.job_id,),run_targets=[(t.job_id,False,False)],snapshot=s.scope(w.api))
-            dialog.show()
-            try:
-                dialog.begin_automatic()
-                wait(lambda:dialog.phase==s.DOCUMENTS and t.job_id in dialog.inventories)
-                assert dialog.metadata_button.isEnabled()
-                assert dialog.without_button.isEnabled()
-                assert not dialog.accept_button.isEnabled()
-                if action=='reject':dialog.reject()
-                else:dialog.request_start(action)
-                wait(lambda:dialog.worker is None and dialog.closed)
-                assert dialog.result()==(QDialog.DialogCode.Rejected if action=='reject' else QDialog.DialogCode.Accepted)
-            finally:
-                if dialog.worker is not None:dialog.reject();dialog.worker.wait();app.processEvents()
-                dialog.close()
+            def interact():
+                try:
+                    dialog.start_survey(manual=False)
+                    wait(lambda:dialog.phase==s.DOCUMENTS and t.job_id in dialog.inventories)
+                    assert dialog.metadata_button.isEnabled()
+                    assert dialog.without_button.isEnabled()
+                    assert not dialog.accept_button.isEnabled()
+                    if action=='reject':dialog.reject()
+                    else:dialog.request_start(action)
+                    wait(lambda:dialog.worker is None and dialog.closed)
+                except BaseException as exc:
+                    errors.append(repr(exc))
+                    dialog.reject()
+            QTimer.singleShot(0,interact)
+            assert wait_dialog(dialog)==(QDialog.DialogCode.Rejected if action=='reject' else QDialog.DialogCode.Accepted),errors
+            dialog.close()
         assert len(applied)==2 and not errors,errors
         assert p.A270 in applied[0][t.job_id] and p.A280 not in applied[0][t.job_id]
         assert p.A270 not in applied[1][t.job_id] and p.A280 not in applied[1][t.job_id]
         w.api.settings={s.AUTO_KEY:s.NEVER}
         dialog=gui._dialog(w,None,(t,),selected_ids=(t.job_id,),run_targets=[(t.job_id,False,False)],snapshot=s.scope(w.api))
-        assert not dialog.auto_pending and dialog.worker is None and dialog.accept_button.isEnabled()
+        assert not dialog.auto_pending and dialog.worker is None
+        dialog.start_choice.setCurrentIndex(dialog.start_choice.findData(s.START_DIRECT))
+        assert dialog.accept_button.isEnabled()
         dialog.close()
 print('A59_NATIVE_OK')'''
         proc=subprocess.run([sys.executable,'-c',script],cwd=ROOT,env={**os.environ,'QT_QPA_PLATFORM':'offscreen'},capture_output=True,text=True,timeout=90)

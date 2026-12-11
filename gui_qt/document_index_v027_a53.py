@@ -5,6 +5,8 @@ No separate mutable job, implicit indexing on open, or access to preserved Work.
 """
 from __future__ import annotations
 
+from .index_windows_v030_a17 import open_dialog as open_index_dialog, active
+
 from pathlib import Path
 from PySide6.QtCore import QThread, Signal, Qt, QTimer
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
@@ -118,6 +120,9 @@ class DocumentIndexDialog(QDialog):
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers); self.table.verticalHeader().hide()
         self.table.setColumnWidth(0,310); self.table.setColumnWidth(1,130); self.table.horizontalHeader().setStretchLastSection(True)
+        from .window_layout_v030_a17 import fit_window, fit_table
+        fit_window(self,'document_index',width=1250,height=720)
+        fit_table(self.table,'document_index',flexible=2,compact=(1,),limits={0:(240,470)})
         self.table.setObjectName('v027_a53_document_search_results'); split.addWidget(self.table)
         self.detail=QPlainTextEdit(split); self.detail.setReadOnly(True); split.addWidget(self.detail)
         split.setStretchFactor(0,3); split.setStretchFactor(1,2); layout.addWidget(split,1)
@@ -164,7 +169,7 @@ class DocumentIndexDialog(QDialog):
             self.summary.setText('Status kunne ikke leses. Åpne uttrekket på nytt. Ingen indeks ble slettet.')
 
     def _start(self):
-        if self.worker is not None or not self.start.isEnabled(): return
+        if self.worker is not None or not self.start.isEnabled() or active(self) is not self: return
         from app.index_preflight_v027_a54 import document_estimate
         estimate=document_estimate(self.plan.entries,self.state,self.plan.limits)
         import shutil,tempfile
@@ -266,7 +271,7 @@ class DocumentIndexDialog(QDialog):
         dialog=QDialog(self); dialog.setWindowTitle('Lagret ekstrahert tekst – '+Path(value['relative']).name); dialog.resize(860,650)
         layout=QVBoxLayout(dialog); layout.addWidget(plain(value['relative']+' · '+LABELS[value['status']]+'\nEkstrahert tekst, ikke original layout eller ny kontroll.',dialog))
         text=QPlainTextEdit(dialog); text.setReadOnly(True); text.setPlainText(value['text']); layout.addWidget(text,1)
-        _button(dialog,layout,'Lukk',dialog.reject); dialog.exec()
+        _button(dialog,layout,'Lukk',dialog.reject); open_index_dialog(dialog)
 
     def _open_document(self):
         if self.worker or not self._chosen(): return
@@ -287,7 +292,7 @@ class DocumentIndexDialog(QDialog):
 
     def _coverage(self):
         if not self.coverage.isEnabled(): return
-        CoverageDialog(self.plan,self).exec()
+        open_index_dialog(CoverageDialog(self.plan,self))
 
     def reject(self):
         if self.worker is not None:
@@ -315,10 +320,14 @@ class CoverageDialog(QDialog):
         layout.addWidget(self.filter)
         self.table=QTableWidget(0,5,self); self.table.setHorizontalHeaderLabels(('Fil','Status','Størrelse','Teksttegn','Årsak'))
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers); self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.table.setColumnWidth(0,320); self.table.setColumnWidth(1,135); self.table.horizontalHeader().setStretchLastSection(True); layout.addWidget(self.table,1)
+        from .window_layout_v030_a17 import fit_window, fit_table
+        fit_window(self,'document_coverage',width=1250,height=590)
+        fit_table(self.table,'document_coverage',flexible=4,compact=(1,2,3),numeric=(2,3),limits={0:(240,470)})
+        layout.addWidget(self.table,1)
         nav=QHBoxLayout(); self.prev=_button(self,nav,'← Forrige side',lambda:self._step(-1)); self.next=_button(self,nav,'Neste side →',lambda:self._step(1))
         self.label=plain('',self); nav.addWidget(self.label,1); _button(self,nav,'Lukk',self.reject); layout.addLayout(nav)
-        self.filter.currentIndexChanged.connect(self._reset); QTimer.singleShot(0,self._load)
+        self.filter.currentIndexChanged.connect(self._reset)
+        QTimer.singleShot(0,lambda: self._load() if active(self) is self else None)
     def _reset(self,*_): self.page=0; self._load()
     def _step(self,n):
         if 0<=self.page+n<self.pages: self.page+=n; self._load()
@@ -356,7 +365,7 @@ def open_context(parent,ctx,live_selection):
     if result is not None:
         selection=prep.JobSelection(attached.work,attached.job_id,attached.job_uid,attached.job_name,
                                     attached.report.relative,attached.report.digest)
-        DocumentIndexDialog(*result,parent=parent,live_selection=selection).exec()
+        open_index_dialog(DocumentIndexDialog(*result,parent=parent,live_selection=selection))
 
 
 def open_selection(parent,selection):
@@ -377,7 +386,7 @@ def open_selection(parent,selection):
 def open_for_jobs(window,selected_ids=(),parent=None):
     from .insight_preparation_v027_a52 import _idle,_selected,_selection
     parent=parent or window
-    if not _idle(window): return
+    if not _idle(window,parent): return
     views=tuple(window.api.workspace().jobs)
     if not views:
         QMessageBox.information(parent,'Dokumentindeks','Åpne en eksisterende jobbliste først.'); return

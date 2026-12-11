@@ -16,6 +16,8 @@ def install(window):
     )
 
     def idle():
+        from .index_windows_v030_a17 import blocked
+        if blocked(window): return False
         if api.running or getattr(window, "_worker", None) is not None:
             QMessageBox.warning(window, "Jobbliste", "Vent til kjøringen er ferdig.")
             return False

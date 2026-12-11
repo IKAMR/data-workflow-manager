@@ -209,4 +209,5 @@ class SearchPanel(QWidget):
         if result is None: return
         dialog=QDialog(self); dialog.setWindowTitle('Indeksert tekst (ikke originalfil)'); dialog.resize(850,600)
         layout=QVBoxLayout(dialog); layout.addWidget(plain(result['relative'],dialog)); field=QPlainTextEdit(dialog); field.setReadOnly(True); field.setPlainText(result['text']); layout.addWidget(field,1)
-        _button(dialog,layout,'Lukk',dialog.reject); dialog.exec()
+        from .index_windows_v030_a17 import open_dialog
+        _button(dialog,layout,'Lukk',dialog.reject); open_dialog(dialog)

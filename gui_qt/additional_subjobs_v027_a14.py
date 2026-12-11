@@ -174,6 +174,9 @@ class AdditionalSubjobsDialog(QDialog):
         )
 
     def _start(self):
+        from .index_windows_v030_a17 import allowed, active, bring_forward
+        if not allowed(self):
+            bring_forward(active(self)); return
         operation = self.operation.currentData()
         jobs = [job_id for i, job_id in enumerate(self._job_ids)
                 if self.table.item(i, 0).checkState() == Qt.CheckState.Checked]
@@ -323,6 +326,12 @@ class AdditionalSubjobsDialog(QDialog):
         self.accept()
 
 
+def open_afterwork_dialog(window, **kwargs):
+    from .index_windows_v030_a17 import blocked, open_dialog
+    if not blocked(window):
+        return open_dialog(AdditionalSubjobsDialog(window, **kwargs))
+
+
 def install_additional_subjobs(window):
     """Install one shared advanced menu action and Simple entry point."""
     if getattr(window, '_a14_extra_installed', False):
@@ -343,7 +352,7 @@ def install_additional_subjobs(window):
 
     action = QAction('Legg til / kjør deljobb på nytt…', window)
     action.setObjectName('v027_a14_additional_subjobs')
-    action.triggered.connect(lambda: AdditionalSubjobsDialog(window).exec())
+    action.triggered.connect(lambda: open_afterwork_dialog(window))
     for top in window.menuBar().actions():
         menu = top.menu()
         if menu and menu.title().replace('&', '').strip() == 'Kjør':
@@ -373,10 +382,8 @@ def install_additional_subjobs(window):
             QMessageBox.warning(window, 'Deljobb',
                 'Valgt deljobb er ikke tilgjengelig i denne versjonen.')
             return
-        AdditionalSubjobsDialog(
-            window, selected_operation=chosen,
-            selected_job_id=window._active_id,
-        ).exec()
+        open_afterwork_dialog(window, selected_operation=chosen,
+                              selected_job_id=window._active_id)
     for trigger in (getattr(window, 'subjob_run_button', None),
                     getattr(window, 'subjob_run_action', None)):
         if trigger is None:
@@ -394,7 +401,7 @@ def install_additional_subjobs(window):
     if basic is not None and basic.layout() is not None:
         button = QPushButton('Legg til / kjør deljobb på nytt…', basic)
         button.setObjectName('v027_a14_basic_additional_subjobs')
-        button.clicked.connect(lambda: AdditionalSubjobsDialog(window).exec())
+        button.clicked.connect(lambda: open_afterwork_dialog(window))
         basic.layout().addWidget(button)
         window.a14_basic_button = button
     # a15: responsive Simple run layout using the existing widgets and actions.

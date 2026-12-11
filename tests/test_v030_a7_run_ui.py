@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def method(file, name, env=None, base=None):
     tree = ast.parse((ROOT / 'gui_qt' / file).read_text(encoding='utf-8'))
     node = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == name)
-    scope = dict(env or {})
+    scope = {'__name__': 'gui_qt.test_extracted', '__package__': 'gui_qt', **(env or {})}
     if base is not None:
         scope['Base'] = base
         cls = ast.parse('class Subject(Base):\n    pass').body[0]
@@ -56,12 +56,19 @@ class RunUiTests(unittest.TestCase):
                 core.QTimer = object()
                 core.Qt = NS(WindowModality=NS(NonModal=0))
                 core.QEventLoop = lambda parent: NS(exec=lambda: events.append("exec"), quit=lambda: None)
+                guard = ModuleType('gui_qt.index_windows_v030_a17')
+                guard.blocked = lambda w: False
+                def wait(dialog):
+                    events.extend(('show', 'exec'))
+                    return decision
+                guard.wait_dialog = wait
                 before = method('run_planning_v027_a58.py', 'before_start',
                                 {'_busy': lambda w: False, 'survey': NS(scope=scope),
                                  '_dialog': lambda *a, **kw: dialog})
                 with patch.dict(sys.modules, {'PySide6': ModuleType('PySide6'),
                                               'PySide6.QtWidgets': widgets,
-                                              'PySide6.QtCore': core}):
+                                              'PySide6.QtCore': core,
+                                              'gui_qt.index_windows_v030_a17': guard}):
                     self.assertEqual(before(window, [('JOB-002', False, False)]), bool(decision))
                 expected = ['scope', 'show', 'exec', 'hide', 'delete']
                 if decision:

@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
 from app import insight_preparation_v027_a52 as prep
 from app import portable_insight_v027_a52 as access
 from .detail_viewer_v027_a48 import plain, settings
+from .index_windows_v030_a17 import open_dialog as open_index_dialog, allowed, active, bring_forward
 
 
 def _button(parent, layout, title, callback):
@@ -32,7 +33,9 @@ def _run(parent, title, task):
     return run(parent, title, task)
 
 
-def _idle(window):
+def _idle(window, parent=None):
+    if not allowed(parent or window):
+        bring_forward(active(window)); return False
     from .navigation_v027_a45 import busy
     if busy(window):
         QMessageBox.information(window, 'Innsyn', 'Avslutt pågående kjøring før innsyn eller indeksklargjøring.')
@@ -96,7 +99,7 @@ def open_job(parent, selection):
         QMessageBox.information(parent,'Metadataindekser',_metric_text(outcome.data.get('object_metrics'),outcome.data.get('metadata_metrics')))
     elif result.context.source is None:
         QMessageBox.information(parent,'Lagret innsyn',result.message+'\nViser lagret indeks uten dokumenttilgang.')
-    AccessDialog(result.context,parent,live_selection=selection).exec()
+    open_index_dialog(AccessDialog(result.context,parent,live_selection=selection))
 
 
 def open_registered_work(parent):
@@ -141,8 +144,16 @@ def open_selector(window):
     _button(dialog,outer,'Åpne eksisterende arbeidsjobb fra Work…',lambda: choose('work'))
     _button(dialog,outer,'Åpne bevart innsynskopi (portabelt, kun lesing)…',lambda: choose('preserved'))
     _button(dialog,outer,'Avbryt',dialog.reject)
-    if dialog.exec()!=QDialog.DialogCode.Accepted or not _idle(window): return
+    from app.resource_survey_v027_a59 import scope
     try:
+        snapshot=scope(window.api)
+    except (OSError, ValueError, RuntimeError, AttributeError) as exc:
+        dialog.deleteLater()
+        QMessageBox.warning(window,'Innsyn',str(exc)); return
+    if open_index_dialog(dialog)!=QDialog.DialogCode.Accepted or not _idle(window): return
+    try:
+        if scope(window.api)!=snapshot:
+            raise ValueError('Jobblisten ble endret. Velg uttrekk på nytt.')
         if route['kind']=='job': open_job(window,_selection(window,route['job']))
         elif route['kind']=='prepare': open_prepare(window,selected_ids=(route['job'],) if route['job'] else ())
         elif route['kind']=='documents':
@@ -198,7 +209,7 @@ class PreparationDialog(QDialog):
             self.table.item(i,0).setCheckState(Qt.CheckState.Checked if value else Qt.CheckState.Unchecked)
 
     def _start(self):
-        if not _idle(self.window): return
+        if not _idle(self.window,self): return
         selected=[v.job_id for i,v in enumerate(self.jobs) if self.table.item(i,0).checkState()==Qt.CheckState.Checked]
         if not selected:
             QMessageBox.information(self,'Etterarbeid','Velg minst ett uttrekk.'); return
@@ -227,15 +238,11 @@ class PreparationDialog(QDialog):
 
 
 def open_prepare(window,selected_ids=None,parent=None):
-    pending = getattr(window, '_a16_pending_dialog', None)
-    if pending is not None:
-        pending.showNormal();pending.raise_();pending.activateWindow()
-        return
-    if not _idle(window): return
+    if not _idle(window,parent): return
     if selected_ids is None:
         ident=_selected(window); selected_ids=(ident,) if ident else ()
     from .index_batch_v027_a54 import IndexBatchDialog
-    IndexBatchDialog(window,selected_ids,parent).exec()
+    open_index_dialog(IndexBatchDialog(window,selected_ids,parent))
 
 
 class MetadataDialog(QDialog):
@@ -265,7 +272,9 @@ class MetadataDialog(QDialog):
         self.table=QTableWidget(0,5,self); self.table.setHorizontalHeaderLabels(('Kilde','XML-felt','Verdi (forhåndsvisning)','Linje','Feltsti (ikke XPath)'))
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows); self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers); self.table.setAlternatingRowColors(True); self.table.verticalHeader().hide()
-        for i,w in enumerate((150,200,370,80,390)): self.table.setColumnWidth(i,w)
+        from .window_layout_v030_a17 import fit_window, fit_table
+        fit_window(self,'metadata_search',width=1350,height=720)
+        fit_table(self.table,'metadata_search',flexible=2,compact=(0,1,3),numeric=(3,),limits={4:(200,420)})
         outer.addWidget(self.table,1)
         self.detail=QPlainTextEdit(self); self.detail.setReadOnly(True); self.detail.setMaximumHeight(115); outer.addWidget(self.detail)
         nav=QHBoxLayout(); self.prev=_button(self,nav,'« Forrige side',lambda:self._move(-1)); self.next=_button(self,nav,'Neste side »',lambda:self._move(1))
@@ -335,7 +344,7 @@ def open_metadata_search(parent,ctx,live_selection=None):
         if not ok: return
         choice=choices[labels.index(label)]
     index=_run(parent,'Verifiser lagret rot-XML-indeks',lambda c,p:prep.open_metadata(ctx,choice['relative'],c))
-    if index is not None: MetadataDialog(index,parent).exec()
+    if index is not None: open_index_dialog(MetadataDialog(index,parent))
 
 
 def build_metadata_search(parent,ctx,live_selection):
@@ -360,7 +369,7 @@ def build_metadata_search(parent,ctx,live_selection):
     if result is None: return
     index,metrics=result
     QMessageBox.information(parent,'Klargjort metadataindeks',_metric_text(None,metrics))
-    MetadataDialog(index,parent).exec()
+    open_index_dialog(MetadataDialog(index,parent))
 
 
 def install_afterwork(window):

@@ -833,3 +833,19 @@ Det er ikke en universell ytelseskarakteristikk.
   Sammenlign like grunnlag på ekstern disk og intern SSD og med seriell
   og avgrenset parallell behandling der dette støttes. Ingen reelle
   uttrekkstall eller målelogger legges i repoet.
+
+## A17 – vindus- og operasjonskontrakt
+
+Ressursplan, separat metadata-/dokumentindeksering og ventedialoger bruker
+en felles ikke-modal Qt-kjede. Synkron retur til eksisterende kallere
+beholdes ved en lokal hendelsesløkke, ikke ved applikasjonsmodal dialog.
+Ett hovedvindu har én autoritativ kjede; en underdialog kan låne
+reservasjonen fra sin eier. Ny start eller risikabel hovedhandling
+avvises og aktiv dialog bringes frem. Hovedvinduets ordinære, uendrede
+jobbvalg er ikke et nytt ressursgrunnlag. Eierens scope-/generasjons- og
+preflightkontroll er fortsatt obligatorisk. Den opprinnelige dialogen
+beskyttes ved underarbeid; avbrudd ber worker stanse ved et sikkert punkt
+før ferdigsignal og opprydding. Blokkert disk-I/O kan forsinke dette.
+Ingen nye ressurs- eller indeksberegninger, formatregler eller endringer
+i originalfiler. Full Windows-akseptanse og GUI-049 ved faktisk
+motor-kjøring er åpne i GUI-ToDo.

@@ -181,6 +181,9 @@ def extend_main(base):
                 if controller: controller.after_switch(previous)
 
         def closeEvent(self,event):
+            from .index_windows_v030_a17 import blocked
+            if blocked(self):
+                event.ignore();return
             pending=getattr(self,'_a16_pending_dialog',None)
             if pending is not None:
                 pending.showNormal();pending.raise_();pending.activateWindow()
@@ -218,7 +221,8 @@ def extend_main(base):
         def _start_worker(self, jobs, *, request_id=None):
             # Both existing ordinary single/batch routes enter here. Selective
             # afterwork retains its separate, report-bound preflight.
-            if getattr(self, '_a59_start_pending', False):
+            from .index_windows_v030_a17 import blocked
+            if blocked(self) or getattr(self, '_a59_start_pending', False):
                 return None
             self._a59_start_pending = True
             try:
@@ -235,6 +239,8 @@ def extend_main(base):
                 self._a59_start_pending = False
 
         def _review_preflight(self, job_ids, *, operation_id=None):
+            from .index_windows_v030_a17 import blocked
+            if blocked(self):return None
             pending=getattr(self,'_a16_pending_dialog',None)
             if pending is not None:
                 pending.showNormal();pending.raise_();pending.activateWindow()
@@ -381,7 +387,8 @@ def extend_main(base):
             for button in dialog.findChildren(QPushButton):
                 button.setAutoDefault(False); button.setDefault(False)
             dialog.exec()
-    return MainWithDetail
+    from .index_windows_v030_a17 import guard_main_class
+    return guard_main_class(MainWithDetail)
 
 
 def install_analysis(window):

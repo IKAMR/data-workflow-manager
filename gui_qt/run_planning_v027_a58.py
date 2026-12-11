@@ -52,7 +52,10 @@ def _synchronize(window):
         window._sync_basic_status()
 
 
-def apply(window, path, targets, proposals):
+def apply(window, path, targets, proposals, *, owner=None):
+    from .index_windows_v030_a17 import active
+    if active(window) is not None and active(window) is not owner:
+        raise ValueError("Avslutt åpent indeks- eller ressursvindu før kjøreplanen endres.")
     changes = [(t, proposals[t.job_id]) for t in targets if proposals[t.job_id] != t.operations]
     if not changes:
         return ()
@@ -136,6 +139,8 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             available = screen.availableGeometry() if screen is not None else None
             self.resize(min(1250, max(1, available.width()-48)) if available else 1250,
                         min(750, max(1, available.height()-80)) if available else 750)
+            from .window_layout_v030_a17 import fit_window, fit_table
+            fit_window(self,'start_plan' if run_targets is not None else 'manual_plan',width=1500,height=750)
             self.setSizeGripEnabled(True)
             self.targets = tuple(targets)
             self.proposals = {t.job_id:t.operations for t in self.targets}
@@ -254,6 +259,9 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                     if not self.editable[t.job_id]: flags |= Qt.ItemFlag.ItemIsUserCheckable
                     box.setFlags(flags); box.setCheckState(Qt.CheckState.Checked if op in t.operations else Qt.CheckState.Unchecked)
                     box.setToolTip(self.editable[t.job_id] or 'Planlagt indeksjobb (ikke kjørt)'); self.table.setItem(i,col,box)
+            fit_table(self.table,'start_plan' if self.starting else 'manual_plan',flexible=1,
+                      compact=(0,2,3,4,5,6,9),numeric=(9,),limits={1:(200,380),7:(185,370),8:(185,370)})
+            self.table.verticalHeader().hide()
             split.addWidget(self.table)
             self.detail=QPlainTextEdit(self); self.detail.setReadOnly(True); split.addWidget(self.detail); split.setSizes([340,300])
             self.summary=plain('',self); layout.addWidget(self.summary)
@@ -602,7 +610,8 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             else:self.accept_button.setEnabled(bool(rows) and not working and not self.confirming)
 
         def validate_scope(self):
-            if _busy(window) or survey.scope(window.api)!=self.scope:
+            from .index_windows_v030_a17 import active
+            if active(window) is not self or _busy(window) or survey.scope(window.api)!=self.scope:
                 raise ValueError('Jobbliste, kjøreplan, kjøregenerasjon eller indekspolicy er endret. Åpne dialogen på nytt.')
 
         def request_start(self, action):
@@ -661,7 +670,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                         QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)
                     if answer!=QMessageBox.StandardButton.Yes:return
                     self.validate_scope()
-                    apply(window,path,rows,proposed)
+                    apply(window,path,rows,proposed,owner=self)
                     self.proposals.update(proposed)
                     self.closed=True
                     self.accept()
@@ -681,7 +690,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                     if QMessageBox.question(self,'Bekreft kjøreplan',f'Lagre endret kjøreplan for {changes} valgte jobber? Ingen kjøring startes.',
                         QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:return
                     self.validate_scope()
-                    apply(window,path,rows,self.proposals)
+                    apply(window,path,rows,self.proposals,owner=self)
                 self.closed=True;self.accept()
             except (ValueError,RuntimeError,OSError) as exc:_warning(self,exc)
 
@@ -708,9 +717,8 @@ def open_planner(window, *, selected_ids=None, inspect=False):
     Explicit empty/stale selections are rejected, not replaced by another job.
     """
     from .advanced_planning_v027_a61 import planner_ids
-    pending=getattr(window,'_a16_pending_dialog',None)
-    if pending is not None:
-        pending.showNormal();pending.raise_();pending.activateWindow();return
+    from .index_windows_v030_a17 import blocked, open_dialog
+    if blocked(window):return
     try:
         if selected_ids is None and not getattr(window,'_basic_active',False):
             controller=getattr(window,'_a61_advanced',None)
@@ -723,12 +731,8 @@ def open_planner(window, *, selected_ids=None, inspect=False):
         if not targets:raise ValueError('Ingen registrerte Noark 5-jobber.')
         ids=planner_ids(targets,_selected(window),selected_ids)
         dialog=_dialog(window,path,targets,selected_ids=ids,snapshot=snapshot)
-        if inspect:
-            from PySide6.QtCore import QTimer
-            # First show the existing cancellable dialog, then start only the
-            # manual inventory. No runner or independent resource cache.
-            QTimer.singleShot(0,dialog.inspect)
-        dialog.exec()
+        # Start inspection only once the dialog owns its reservation.
+        open_dialog(dialog, started=dialog.inspect if inspect else None)
     except (ValueError,RuntimeError,OSError) as exc:_warning(window,exc)
     finally:
         refresh(window)
@@ -739,9 +743,9 @@ def open_planner(window, *, selected_ids=None, inspect=False):
 def before_start(window, jobs):
     """Called once on the actual single/batch workflow start, before worker."""
     from PySide6.QtWidgets import QDialog
-    from PySide6.QtCore import QEventLoop, Qt
+    from .index_windows_v030_a17 import blocked, wait_dialog
     try:
-        if _busy(window):return False
+        if blocked(window) or _busy(window):return False
         snapshot=survey.scope(window.api)
         path,all_targets=snapshot.path,snapshot.targets
         lookup={t.job_id:t for t in all_targets}
@@ -757,17 +761,11 @@ def before_start(window, jobs):
         reopen = getattr(window, '_a16_reopen', None)
         if reopen is not None:
             reopen.setVisible(True)
-        dialog.setWindowModality(Qt.WindowModality.NonModal)
-        dialog.setModal(False)
-        loop=QEventLoop(dialog)
-        dialog.finished.connect(loop.quit)
         window._a8_waiting_for_plan = True
         try:
             if callable(getattr(window, '_sync_basic_status', None)):
                 window._sync_basic_status()
-            dialog.show()
-            loop.exec()
-            accepted = dialog.result() == QDialog.DialogCode.Accepted
+            accepted = wait_dialog(dialog) == QDialog.DialogCode.Accepted
         finally:
             window._a8_waiting_for_plan = False
             window._a16_pending_dialog = None
@@ -867,8 +865,9 @@ def install(window):
     for a in window.menuBar().actions():
         if a.menu() and a.text().replace('&','').strip()=='Kjør':a.menu().addAction(action);break
     window._toolbar.addAction(action)
-    reopen=QAction('Vis ressursvindu / ventende oppstart',window)
-    reopen.triggered.connect(lambda:open_planner(window))
+    reopen=QAction('Vis indeks-/ressursvindu',window)
+    from .index_windows_v030_a17 import active, bring_forward
+    reopen.triggered.connect(lambda:bring_forward(active(window)))
     reopen.setVisible(False);window._toolbar.addAction(reopen);window._a16_reopen=reopen
     group=getattr(window,'_a2_step_groups',{}).get('run')
     if group is not None and group.layout() is not None:

@@ -539,7 +539,9 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
         from PySide6.QtCore import QUrl
         from PySide6.QtGui import QDesktopServices
         from app.noark5_document_workbench_v027_a6 import _linked
-        dialog.resize(1250, 560)
+        from .window_layout_v030_a17 import fit_window, fit_table
+        fit_window(dialog,'copy_history',width=1600,height=min(560, max(270, 160+len(records)*31)))
+        dialog.setSizeGripEnabled(True)
         layout = QVBoxLayout(dialog)
         layout.addWidget(QLabel('Kopieringsoperasjoner for valgt jobb og filregister. Eldre opplysninger kan mangle.', dialog))
         table = QTableWidget(len(records), 10, dialog)
@@ -563,10 +565,13 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
                 item = QTableWidgetItem('–' if value is None else str(value))
                 item.setToolTip(str(record['date'] if col == 0 else item.text()))
                 table.setItem(i, col, item)
+        fit_table(table,'copy_history',flexible=9,compact=tuple(range(9)),
+                  numeric=(1,2,3,5,6),limits={0:(155,230),4:(110,230),8:(110,280),9:(240,750)})
         layout.addWidget(table, 1)
         controls = QHBoxLayout(); layout.addLayout(controls)
         def target(kind):
-            i = table.currentRow()
+            selected = table.selectionModel().selectedRows(0)
+            i = selected[0].row() if len(selected)==1 else -1
             if not 0 <= i < len(records):
                 return None
             folder = Path(records[i]['output'])
@@ -582,7 +587,14 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
                 return None
             if kind == 'mappe':
                 return path if path.is_dir() else None
-            return path if path.is_file() else None
+            if not path.is_file():
+                return None
+            if kind == 'feil':
+                try:
+                    if path.stat().st_size == 0: return None
+                except OSError:
+                    return None
+            return path
         def show(kind):
             path = target(kind)
             if path is None or not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):

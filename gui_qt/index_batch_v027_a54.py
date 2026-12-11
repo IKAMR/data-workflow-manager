@@ -10,6 +10,8 @@ from app.index_execution_v027_a55 import A270,A280
 from app.subjob_history_v018_a9 import format_run_timestamp
 from .detail_viewer_v027_a48 import plain,settings
 from .portable_insight_v027_a52 import _button,_run
+from app.resource_survey_v027_a59 import scope
+from .index_windows_v030_a17 import active
 
 
 def confirm(parent,title,text):
@@ -40,8 +42,10 @@ class Worker(QThread):
 
 class IndexBatchDialog(QDialog):
     def __init__(self,window,selected_ids=(),parent=None):
-        super().__init__(parent or window); self.window=window; self.jobs=tuple(window.api.workspace().jobs); self.approved=(); self.worker=None; self._cancel_requested=False; self._start_error=''
-        self.setWindowTitle('Indeksstatus og klargjøring – valgfritt etterarbeid'); self.resize(1120,720); self.setSizeGripEnabled(True)
+        super().__init__(parent or window); self.window=window; self.jobs=tuple(window.api.workspace().jobs); self.approved=(); self.worker=None; self._cancel_requested=False; self._start_error=''; self.basis=scope(window.api)
+        self.setWindowTitle('Indeksstatus og klargjøring – valgfritt etterarbeid'); self.setSizeGripEnabled(True)
+        from .window_layout_v030_a17 import fit_window, fit_table
+        fit_window(self,'index_batch',width=1320,height=680)
         layout=QVBoxLayout(self); layout.addWidget(plain('Velg indeksjobb per uttrekk. Forhåndskontroll leser inventar og status, ikke dokumenttekst. Start krever uttrykkelig valg. Ferdige kontroller endres ikke.',self))
         self.table=QTableWidget(len(self.jobs),5,self); self.table.setHorizontalHeaderLabels(('Uttrekk','Velg A270','Velg A280','A270 metadata','A280 dokumentfulltekst'))
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers); self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -53,6 +57,8 @@ class IndexBatchDialog(QDialog):
                 item=QTableWidgetItem(); item.setFlags(Qt.ItemFlag.ItemIsEnabled|Qt.ItemFlag.ItemIsUserCheckable|Qt.ItemFlag.ItemIsSelectable)
                 item.setCheckState(Qt.CheckState.Checked if j==1 and v.job_id in ids else Qt.CheckState.Unchecked); self.table.setItem(i,j,item)
             for j in (3,4): self.table.setItem(i,j,QTableWidgetItem('Ikke undersøkt'))
+        self.table.verticalHeader().hide()
+        fit_table(self.table,'index_batch',flexible=0,compact=(1,2),limits={3:(220,450),4:(220,450)})
         self.split=QSplitter(Qt.Orientation.Vertical,self); self.split.setChildrenCollapsible(False); self.split.addWidget(self.table)
         self.details=QPlainTextEdit(self); self.details.setReadOnly(True); self.split.addWidget(self.details); self.split.setSizes([300,320]); layout.addWidget(self.split,1)
         state=settings().value('insight/a54/batch_split')
@@ -76,7 +82,19 @@ class IndexBatchDialog(QDialog):
         if item.column() not in (1,2): return
         self.approved=(); self.saved_details.clear(); self.start.setEnabled(False); self.status.setText('Valg endret – kjør forhåndskontroll på nytt.')
 
+    def valid_basis(self):
+        try:
+            valid = active(self.window) is self and scope(self.window.api)==self.basis
+        except (OSError,ValueError,RuntimeError,AttributeError):
+            valid = False
+        if not valid:
+            self.approved=()
+            self.start.setEnabled(False)
+            self.status.setText('Jobbliste, Source, Work, kjøreplan eller policy endret. Lukk og åpne indeksvinduet på nytt.')
+        return valid
+
     def requests(self):
+        if not self.valid_basis(): raise ValueError('Indeksgrunnlaget er endret.')
         from .insight_preparation_v027_a52 import _selection
         requests=[]
         for i,v in enumerate(self.jobs):
@@ -88,12 +106,12 @@ class IndexBatchDialog(QDialog):
     def inspect(self):
         if self.worker: return
         from .insight_preparation_v027_a52 import _idle
-        if not _idle(self.window): return
+        if not _idle(self.window,self): return
         try: requests=self.requests()
         except (OSError,ValueError,RuntimeError,AttributeError) as exc: QMessageBox.warning(self,'Indeksvalg',str(exc)); return
         self.approved=(); self.saved_details.clear(); self.start.setEnabled(False)
         value=_run(self,'Forhåndskontroll av valgte jobber',lambda c,p:batch.estimate_batch(requests,limits=current(),cancelled=c,progress=p))
-        if value is None: return
+        if value is None or not self.valid_basis(): return
         self.approved=value
         for r,p in value:
             jid=p.selection.job_id
@@ -107,16 +125,16 @@ class IndexBatchDialog(QDialog):
         self.start.setEnabled(not any(p.blocked for _,p in value)); self.status.setText('Forhåndskontroll ferdig. Se anslag og eventuelle sperrer før start.')
 
     def refresh_all(self):
-        if self.worker: return
+        if self.worker or not self.valid_basis(): return
         from .insight_preparation_v027_a52 import _idle,_selection
-        if not _idle(self.window): return
+        if not _idle(self.window,self): return
         selections=[]; self.approved=(); self.saved_details.clear(); self.start.setEnabled(False)
         for v in self.jobs:
             try: selections.append(_selection(self.window,v.job_id))
             except (OSError,ValueError,RuntimeError,AttributeError) as exc:
                 for op in (A270,A280): self.update_row(v.job_id,op,status_data.Observation('Utilgjengelig',str(exc),status_data.now()))
         value=_run(self,'Kontroller indeksstatus for alle jobber',lambda c,p:status_data.inspect_all(selections,limits=current(),cancelled=c,progress=p))
-        if value is None: return
+        if value is None or not self.valid_basis(): return
         for jid,observations,history in value:
             self.histories[jid]=history
             for op,observation in observations.items(): self.update_row(jid,op,observation)
@@ -151,10 +169,11 @@ class IndexBatchDialog(QDialog):
             if len(selected)==1 and selected[0].row()==i: self.detail_for_row()
 
     def start_jobs(self):
-        if not self.approved or self.worker: return
+        if not self.approved or self.worker or not self.valid_basis(): return
         from .insight_preparation_v027_a52 import _idle
-        if not _idle(self.window): return
+        if not _idle(self.window,self): return
         if not confirm(self,'Start / fortsett valgte indeksjobber?',f'{len(self.approved)} uttrekk. Metadata og dokumenttekst lagres bare i ordinær Work. Fullførte filer gjenbrukes. Se forhåndskontrollen for anslag. Ingen ny kontroll.'): return
+        if not self.valid_basis(): return
         worker=None
         self._cancel_requested=False;self._start_error=''
         try:

@@ -120,6 +120,23 @@
   påstå at gamle data er fjernet fra Git-historikken. Eventuell opprydding i
   tidligere publisert historikk krever egen eksplisitt beslutning.
 
+## Generelt GUI-prinsipp (GUI-057)
+
+- Alle vinduer og tabeller dimensjoneres etter innhold, skjerm/DPI og
+  viktigste kontroller. Full dato/klokkeslett, kompakte høyrejusterte
+  tall, lesbar status og ledig bredde til lang sti/tekst. Full verdi
+  tilgjengelig selv ved avkorting; rullefelt på små skjermer.
+- Førstevisning autojusteres; eksplisitte lokale brukerjusteringer av
+  kolonner, splitter og geometri skal respekteres, huskes og kunne
+  tilbakestilles. Ingen layoutendring må endre valg eller utløse lagring
+  av fagdata. Gjenbruk felles mekanismer fremfor lokale særregler.
+- Indeks-/ressursvinduer skal være ikke-modale med én autoritativ
+  operasjonskjede; behold separat, uendret jobbvalg og lesetilgang,
+  verifisering, sikker avbruddshåndtering og vern mot konkurrerende
+  skriving. Test med native Qt, ikke bare statiske kodesjekker.
+- Følg åpne akseptansepunkter i `docs/plans/GUI-TODO.md`; ikke marker
+  generell GUI-paritet eller Windows-akseptanse uten faktisk test.
+
 ## Entydig navnekonvensjon for leveranser
 
 - Alle separat leverte Markdown-filer, ZIP-filer og andre leveranseartefakter

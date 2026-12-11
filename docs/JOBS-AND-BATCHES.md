@@ -235,3 +235,14 @@ er tilgjengelig. Konkurrerende start er sperret. Endret kjøregrunnlag
 krever ny plan; gjenbruk per upåvirket rad etter omfangsendring er videre arbeid.
 Source-endring diagnostiseres med berørt sti og observerte før-/etterverdier;
 katalogmetadataendring er ikke automatisk bevis på endret filinnhold.
+
+## A17 – ventende plan og separat indeksarbeid
+
+For én/flere jobber og i Enkel/Avansert er ressursdialogen ikke-modal.
+Markert/valgt jobb i hovedvinduet er ikke nødvendigvis jobben i den
+ventende planen. Én autoritativ kjede eier plan og indeksarbeid om gangen.
+Ny oppstart eller endring av jobb-/Work-/Source-/Setup-grunnlag skal
+ikke konkurrere med kjeden. Åpne vinduet igjen via «Vis indeks-/ressursvindu».
+Eksplisitt start og ordinær preflight er fortsatt nødvendige; X på
+ventende ordinær plan skjuler den som før (bruk Avbryt for å avslutte).
+Manuelt ressursvindu og ventedialoger bruker sikker avbruddshåndtering.

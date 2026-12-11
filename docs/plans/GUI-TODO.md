@@ -12,6 +12,36 @@ Feil i beregninger, evidens, lagring, jobbsikkerhet eller fagstatus er ikke
 bare kosmetikk: eskaler dem til den relevante faglige planen eller
 [konsolidert backlog](DWM-BACKLOG-CONSOLIDATED.md).
 
+
+## Generelt GUI-prinsipp – dimensjonering og lesbarhet (GUI-057)
+
+Gjelder **alle vinduer, dialoger, paneler og tabeller i DWM**, i både Enkel
+og Avansert modus, inkludert MIN/MAX og fristilte vinduer.
+
+- Ved første åpning skal vindu og paneler dimensjoneres etter faktisk
+  innhold, tilgjengelig arbeidsområde og DPI, ikke ensartede kolonnebredder
+  eller unødig stor tom flate. Bruk hensiktsmessige minimums- og maksimumsmål;
+  ved få rader skal dialoghøyden være kompakt når øvrige kontroller tillater det.
+- Beregn kolonnebredder ut fra overskrift og relevant innhold. Dato og
+  klokkeslett skal vises fullstendig; tallkolonner skal være kompakte og
+  høyrejusterte. Status- og identifikasjonskolonner skal være lesbare.
+  Lange fritekst-/stikolonner får tilgjengelig restbredde; full verdi
+  skal kunne leses via tooltip eller detaljvisning og kopieres ved behov.
+- Tilpass ved åpning, endring av vindusstørrelse, DPI/skjerm og MIN/MAX
+  uten å overstyre eksplisitte brukerjusteringer. Husk manuell geometri,
+  splitterforhold og kolonnebredder lokalt per arbeidsflate; bruk trygge
+  standardverdier hvis lagret størrelse ikke passer dagens skjerm.
+  Tilby tilbakestilling til automatisk dimensjonering.
+- Behold synlige viktige kontroller og nødvendig rulling på små skjermer.
+  Radavhengige handlinger skal deaktiveres når valgt rad mangler
+  aktuelt grunnlag, for eksempel «Åpne feilliste» ved manglende eller tom liste.
+- Gjenbruk felles Qt-mekanismer; ingen endring i data, evidens eller
+  funksjonskontrakter bare for å rette visning.
+
+Akseptanse: test første åpning, få/mange/ingen rader, korte/lange verdier,
+manuell justering, gjenåpning, DPI og små/store skjermer. Kontroller
+særskilt at dato, antall, status og nødvendige knapper er lesbare.
+
 ## Arbeidsmåte
 
 - Registrer ett kort punkt med stabil ID, dato, DWM-versjon, arbeidsflate,
@@ -442,3 +472,37 @@ at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
   splitterjustering beholdes i vinduet. Praktisk DPI-/widescreen-test gjenstår.
 - GUI-064: felles kontekstuell loggvisning på tvers av alle operasjoner
   er fortsatt åpen. PUID-kopihistorikk er første konkretiserte inngang.
+
+## Oppfølging v0.3.0-a17 (2026-12-11)
+
+- GUI-035–037 / GUI-049: felles ikke-modal vinduskjede og reservasjon for
+  manuell kjøreplan, ordinær oppstart, indeksklargjøring, etterarbeid,
+  ventedialoger og portabelt innsyn. Valgt jobb kan endres uten å lagre
+  uendret Work på nytt i Enkel. Ny konkurrerende kjøring, sentrale
+  jobb-/plan-/Setup-endringer og hovedvinduets lukking avvises mens
+  kjeden eier operasjonen. Eksplisitte sikkerhetsbekreftelser beholdes.
+  Praktisk akseptanse av alle innganger, skifte mellom ferdige jobber,
+  separate Analyse-/KS-vinduer og to samtidige klienter er fortsatt åpen.
+  Full GUI-049 (jobbvalg under faktisk ordinær motor-kjøring) er ikke
+  løst av en reservasjon under planlegging/indeksklargjøring.
+- GUI-057: Kopihistorikk hadde avkortet dato og målsti og uforholdsmessig
+  brede tallkolonner; manuelt større vindu viste korrekte verdier.
+  A17 innfører felles førstegangs dimensjonering, fleksibel tekstkolonne,
+  kompakte tall, tooltip, lokal manuell bredde og reset i kopihistorikk
+  og utvalgte indeks-/ressursvinduer. Samme krav gjelder alle nye flater.
+  Helhetlig migrering av resterende tabeller, splitterlagring, små skjermer,
+  Windows-DPI og temaer gjenstår.
+- GUI-063: feillisteknappen deaktiveres ved fraværende/tom liste.
+  Behold a15/a16 filvis retry og SHA-256, ingen omklassifisering pga kopifeil.
+- Historisk Detaljer-lukkefeil: behold Qt QDialog.done-kontrakten, test
+  reject, X, Escape, done etter worker og opprydding. Praktisk test i
+  koblede hovedvinduer gjenstår.
+- GUI-064: felles kontekstlogg fortsatt åpen (foreslått a18).
+- Testoppfølging 2026-12-12: fire eldre a61-rutetester brukte modal
+  `exec()`-testdobbel og traff den nye Qt-vindushjelperen uten PySide6.
+  Testdoblene er tilpasset a17-kontrakten, inkludert utsatt
+  inspeksjonsstart etter reservasjon. Native a61-test kontrollerer nå
+  faktisk A270-veksling, også for en profil der A270 allerede er valgt.
+  Rutetestene skal bestå uten Qt;
+  native Qt-tester kjøres separat når PySide6 finnes. Ingen endring i
+  produksjonskode eller versjon; ny full Windows-test gjenstår.

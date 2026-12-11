@@ -19,6 +19,7 @@ if str(ROOT) not in sys.path:
 
 from gui_qt import advanced_planning_v027_a61 as ui
 from gui_qt import run_planning_v027_a58 as planner
+from gui_qt import index_windows_v030_a17 as index_windows
 from app import run_planning_v027_a58 as plan
 from app import resource_survey_v027_a59 as survey
 from app.index_policy_v027_a54 import DEFAULT, MIB
@@ -134,6 +135,11 @@ class PlannerRouteTests(unittest.TestCase):
         self.controller=NS(marked_ids=Mock(return_value=('JOB-001','JOB-002')),refresh=Mock())
         self.window=NS(api=object(),_basic_active=False,_a61_advanced=self.controller)
         self.dialog=Mock()
+        # These route tests exercise selection, never a real Qt event loop.
+        # The a17 helper owns the non-modal lifecycle; do not mock/expect exec().
+        self.open_dialog=Mock()
+        patcher=patch.object(index_windows,'open_dialog',self.open_dialog)
+        patcher.start();self.addCleanup(patcher.stop)
         for name,value in (('_snapshot',Mock(return_value=(self.scope.path,self.rows))),('_selected',Mock(return_value='JOB-003')),('_dialog',Mock(return_value=self.dialog)),('refresh',Mock()),('_warning',Mock())):
             patcher=patch.object(planner,name,value);patcher.start();self.addCleanup(patcher.stop)
         patcher=patch.object(survey,'scope',return_value=self.scope);patcher.start();self.addCleanup(patcher.stop)
@@ -141,34 +147,47 @@ class PlannerRouteTests(unittest.TestCase):
     def test_menu_uses_marks_not_active(self):
         planner.open_planner(self.window)
         self.assertEqual(planner._dialog.call_args.kwargs['selected_ids'],('JOB-001','JOB-002'))
-        self.dialog.exec.assert_called_once();self.controller.refresh.assert_called_once()
+        self.open_dialog.assert_called_once_with(self.dialog,started=None)
+        self.dialog.exec.assert_not_called();self.controller.refresh.assert_called_once()
 
     def test_active_button_ignores_other_marks(self):
         planner.open_planner(self.window,selected_ids=('JOB-003',))
         self.assertEqual(planner._dialog.call_args.kwargs['selected_ids'],('JOB-003',))
         self.controller.marked_ids.assert_not_called()
+        self.open_dialog.assert_called_once_with(self.dialog,started=None)
 
     def test_basic_does_not_inherit_advanced_marks(self):
         self.window._basic_active=True
         planner.open_planner(self.window)
         self.assertEqual(planner._dialog.call_args.kwargs['selected_ids'],('JOB-003',))
         self.controller.marked_ids.assert_not_called()
+        self.open_dialog.assert_called_once_with(self.dialog,started=None)
 
     def test_explicit_empty_stale_selection_does_not_open(self):
         for ids in ((),('JOB-999',)):
             planner.open_planner(self.window,selected_ids=ids)
-        planner._dialog.assert_not_called();self.assertEqual(planner._warning.call_count,2)
+        planner._dialog.assert_not_called();self.open_dialog.assert_not_called()
+        self.assertEqual(planner._warning.call_count,2)
 
     def test_no_mark_uses_active_and_no_start(self):
         self.controller.marked_ids.return_value=()
         planner.open_planner(self.window)
         self.assertEqual(planner._dialog.call_args.kwargs['selected_ids'],('JOB-003',))
-        self.dialog.exec.assert_called_once()
+        self.open_dialog.assert_called_once_with(self.dialog,started=None)
+        self.dialog.exec.assert_not_called()
+
+    def test_inspect_delegates_start_to_reserved_nonmodal_dialog(self):
+        planner.open_planner(self.window,selected_ids=('JOB-003',),inspect=True)
+        self.assertEqual(planner._dialog.call_args.kwargs['selected_ids'],('JOB-003',))
+        self.open_dialog.assert_called_once_with(self.dialog,started=self.dialog.inspect)
+        self.dialog.inspect.assert_not_called()
+        self.dialog.exec.assert_not_called()
 
     def test_changed_snapshot_blocks_before_dialog(self):
         planner._snapshot.return_value=('old.n5jobs',self.rows)
         planner.open_planner(self.window)
-        planner._dialog.assert_not_called();planner._warning.assert_called_once()
+        planner._dialog.assert_not_called();self.open_dialog.assert_not_called()
+        planner._warning.assert_called_once()
 
 
 class NativeTests(unittest.TestCase):
@@ -240,8 +259,15 @@ def native():
         window.api.running=False;controller.refresh()
         # UI sends a precise proposal through the existing shared API path.
         with patch.object(planner,'apply') as applied:
+            # The fixture's profile may include A270 already. A click toggles
+            # its actual state; it must not always be expected to add A270.
+            before=controller.index_checks[0].isChecked()
+            documents=controller.index_checks[1].isChecked()
+            assert before==(plan.A270 in rows[2].operations)
+            assert documents==(plan.A280 in rows[2].operations)
             controller.index_checks[0].click();args=applied.call_args.args
-            assert args[2]==(rows[2],) and plan.A270 in args[3]['JOB-003']
+            expected=plan.index_choices(rows[2].operations,metadata=not before,documents=documents)
+            assert args[2]==(rows[2],) and args[3]=={'JOB-003':expected}
         window.close();app.processEvents()
     print('A61_NATIVE_OK')
 

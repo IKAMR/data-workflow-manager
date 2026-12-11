@@ -617,3 +617,13 @@ bevaringspakker eller automatisk utlevering. Fulltekstsøk i distribuert kopi,
 tilgangsfiltrert eksport, felles fleruttrekkskatalog og komplett manifestert
 pakke er fortsatt framtidige krav. INNSYN-T01–T17 beholdes; lokal syntetisk
 a54-regresjon er ikke full akseptanse av portabelt innsyn.
+
+## A17 – responsivt innsyn
+
+Indeks-/innsynsvinduer og tilhørende ventearbeid vises ikke-modalt i en
+eid kjede. Valgt kontekst er fremdeles bundet til opprinnelig jobb,
+rapport, Work og eventuelt verifisert Source; å velge en annen jobb i
+hovedvinduet bytter ikke datagrunnlag i et åpnet vindu. Underarbeid
+beskytter opprinnelsesdialogen og avbrytes før opprydding. Eksplisitte
+filvalg og sikkerhetsbekreftelser beholdes. Ingen endring av
+portabelt innsynsformat eller integritetskrav.
