@@ -4,6 +4,15 @@ No filesystem access on refresh/timer; cached observations are scoped to the
 persistent job UID and Work path and are never claims of live coverage.
 """
 from app.index_status_v027_a55 import identity
+from app.index_observation_v030_a19 import Store,policy_key
+from app.index_policy_v027_a54 import from_settings
+import sqlite3
+
+
+def current_key(window):
+    try:return policy_key(from_settings(window.api.settings))
+    except (AttributeError,ValueError,TypeError):return ''
+
 from app.index_execution_v027_a55 import A270,A280
 from app.subjob_history_v018_a9 import format_run_timestamp
 
@@ -11,7 +20,12 @@ from app.subjob_history_v018_a9 import format_run_timestamp
 def remember(window,view,operation,observation):
     if not hasattr(window,'_a55_index_cache'): window._a55_index_cache={}
     key=identity(view)
-    if all(key): window._a55_index_cache[key,operation]=observation
+    if all(key):
+        window._a55_index_cache[key,operation]=observation
+        store=getattr(window,'_a55_observation_store',None)
+        if store:
+            try:store.remember(key,operation,observation)
+            except (OSError,ValueError,sqlite3.Error):pass # status remains in memory
     refresh(window)
 
 
@@ -27,15 +41,22 @@ def completed_index_operations(window, view):
         return frozenset()
 
 
-def index_display(op, completed, observation):
+def index_display(op, completed, observation, current_policy=""):
+    observed_label=observation.label if observation else ''
+    if observation and getattr(observation,'kind','')=='execution' and observed_label!='Pågår':
+        observed_label='Kjøring: '+observed_label
+    if observation and getattr(observation,'historical',False):
+        observed_label='Sist kontrollert (historisk): '+observed_label
+    if observation and current_policy and getattr(observation,'policy_key','') and observation.policy_key!=current_policy:
+        observed_label+=' · endret policy'
     if op in completed:
         label = 'Deljobb fullført'
         tip = 'Lagret kjørestatus. Ikke en ny kontroll av indeksfiler.'
         if observation:
-            return label + ' · sist kontrollert: ' + observation.label, tip + '\n' + observation.detail
+            return label + (' · ' if getattr(observation,'historical',False) else ' · sist kontrollert: ') + observed_label, tip + '\n' + observation.detail
         return label, tip + ' Åpne Indeksstatus og klargjøring for verifisering.'
     if observation:
-        return observation.label, observation.detail
+        return observed_label, observation.detail
     return 'Ikke undersøkt', 'Åpne Indeksstatus og klargjøring for kontroll.'
 
 
@@ -51,16 +72,14 @@ def refresh(window):
         if view.job_id not in completed:
             completed[view.job_id] = completed_index_operations(window, view)
         return completed[view.job_id]
-    keys={identity(v) for v in views.values()}
-    for key in tuple(cache):
-        if key[0] not in keys: del cache[key]
+    policy=current_key(window)
     def text(view,op):
         if not view: return 'Ikke undersøkt',''
         if str(getattr(view,'status','')).startswith('Frakoblet') or view.job_id in getattr(window.api,'_unavailable_work_ids',()): return 'Work frakoblet',''
         obs=cache.get((identity(view),op))
-        label, tip = index_display(op, saved(view), obs)
+        label, tip = index_display(op, saved(view), obs, policy)
         if obs:
-            tip += '\nSist kontrollert (lokal tid): '+format_run_timestamp(obs.checked_at)+'\nLagret: '+obs.checked_at
+            tip += '\nRapport SHA-256: '+(obs.report_sha256 or 'ukjent')+' · revisjon: '+(obs.revision or 'ukjent')+' · '+obs.kind+'\nSist kontrollert (lokal tid): '+format_run_timestamp(obs.checked_at)+'\nLagret: '+obs.checked_at
         return label, tip
     tree=getattr(window,'jobs_tree',None)
     if tree is not None:
@@ -88,7 +107,9 @@ def install(window):
     from PySide6.QtWidgets import QLabel,QPushButton,QHBoxLayout,QHeaderView
     from PySide6.QtCore import Qt
     from .insight_preparation_v027_a52 import open_prepare
-    window._a55_index_cache={}
+    window._a55_observation_store=Store()
+    try:window._a55_index_cache=window._a55_observation_store.load()
+    except (OSError,ValueError,sqlite3.Error):window._a55_index_cache={}
     first=tree.columnCount(); tree.setColumnCount(first+2)
     window._a55_columns=(first,first+1)
     for col,title in zip(window._a55_columns,('A270 status','A280 status')):

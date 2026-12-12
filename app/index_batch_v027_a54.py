@@ -12,12 +12,14 @@ class Request:
     selection: prep.JobSelection
     metadata: bool
     documents: bool
+    blocked_reason: str = ''
 
 
 def estimate_batch(requests, *, limits=None, cancelled=None, progress=None):
     seen=set(); results=[]
     for request in requests:
         access._check(cancelled)
+        if getattr(request,'blocked_reason',''):raise ValueError(request.blocked_reason)
         key=access._root(request.selection.work)
         if key in seen: raise ValueError('Samme Work er valgt flere ganger')
         seen.add(key)
@@ -97,8 +99,14 @@ def run_logged_batch(approved, *, settings=None, cancelled=None, progress=None, 
         for operation,selected in ((A270,request.metadata),(A280,request.documents)):
             if not selected: continue
             if cancelled and cancelled(): break
-            def notify(label,detail=''):
-                if on_status: on_status(jid,operation,Observation(label,detail,now()))
+            def notify(label,detail='',data=None):
+                if on_status:
+                    from app.index_observation_v030_a19 import policy_key
+                    data=data or {}
+                    revision=(data.get('relative') or (getattr(p,'document_status',None) or {}).get('relative')
+                              if operation==A280 else (data.get('metadata_metrics') or {}).get('relative') or getattr(p,'metadata_revision',''))
+                    on_status(jid,operation,Observation(label,detail,now(),getattr(p.selection,'report_sha256',''),
+                        str(revision or ''),policy_key(getattr(p,'limits',None)),'execution'))
             notify('Pågår')
             try:
                 result=run_afterwork(p,operation,settings=settings,cancelled=cancelled,
@@ -107,9 +115,77 @@ def run_logged_batch(approved, *, settings=None, cancelled=None, progress=None, 
                     label=describe(SimpleNamespace(document_status=result.data),A280)
                 elif result.ok: label='Klargjort' + (' · gjenbrukt' if result.data.get('reused') else '')
                 else: label='Stoppet / ikke fullført'
-                notify(label,result.message)
+                notify(label,result.message,getattr(result,'data',None))
                 results.append((jid,operation,result.ok))
                 if not result.ok: break
             except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
                 notify('Stoppet / sperret',str(exc)); results.append((jid,operation,False)); break
+    return tuple(results)
+
+
+def run_requested(requests, *, mode, settings=None, cancelled=None, progress=None, on_status=None):
+    """Freeze the selections and policy; never bypass exact preflight.
+
+    AUTO checks all selected jobs before executing any. DIRECT checks each
+    immediately before its execution. An unavailable job is independent of
+    the others; duplicate Work destinations are rejected before any write.
+    """
+    from app.resource_survey_v027_a59 import START_AUTO,START_DIRECT
+    from app.index_policy_v027_a54 import from_settings
+    from app.index_execution_v027_a55 import A270,A280
+    from app.index_status_v027_a55 import Observation,now
+    if mode not in (START_AUTO,START_DIRECT): raise ValueError('Ugyldig startmodus')
+    requests=tuple(requests); runtime=dict(settings or {}); limits=from_settings(runtime)
+    if not requests:raise ValueError('Velg minst én indeksjobb')
+    results=[]; roots={}; invalid={}
+    def stopped(): return bool(cancelled and cancelled())
+    def reject(r,reason):
+        for op,selected in ((A270,r.metadata),(A280,r.documents)):
+            if selected:
+                if on_status: on_status(r.selection.job_id,op,Observation('Sperret – ikke kjørt',reason,now()))
+                results.append((r.selection.job_id,op,False))
+    for i,r in enumerate(requests):
+        if stopped(): return tuple(results)
+        if r.blocked_reason:
+            invalid[i]=r.blocked_reason;continue
+        try:
+            root=access._root(r.selection.work)
+            if root in roots:
+                invalid[roots[root]]=invalid[i]='Samme Work valgt flere ganger'
+            else: roots[root]=i
+        except (OSError,ValueError,RuntimeError) as exc: invalid[i]=str(exc)
+    def check(i,r):
+        if stopped(): return None
+        if i in invalid: reject(r,invalid[i]);return None
+        try:
+            approved=estimate_batch((r,),limits=limits,cancelled=cancelled,progress=progress)[0]
+            if approved[1].blocked: raise ValueError('; '.join(approved[1].blocked))
+            return approved
+        except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
+            if not stopped():reject(r,str(exc))
+            return None
+    def execute_one(approved):
+        r,p=approved
+        values=run_logged_batch((approved,),settings=runtime,cancelled=cancelled,progress=progress,on_status=on_status)
+        results.extend(values)
+        if not stopped():
+            done={op for _,op,_ in values}
+            for op,selected in ((A270,r.metadata),(A280,r.documents)):
+                if selected and op not in done:
+                    if on_status: on_status(r.selection.job_id,op,Observation('Ikke kjørt','Tidligere valgt indeksoperasjon for denne jobben stoppet.',now()))
+                    results.append((r.selection.job_id,op,False))
+    if mode==START_AUTO:
+        approved=[]
+        for i,r in enumerate(requests):
+            if stopped():break
+            p=check(i,r)
+            if p:approved.append(p)
+        for p in approved:
+            if stopped():break
+            execute_one(p)
+    else:
+        for i,r in enumerate(requests):
+            if stopped():break
+            p=check(i,r)
+            if p and not stopped():execute_one(p)
     return tuple(results)

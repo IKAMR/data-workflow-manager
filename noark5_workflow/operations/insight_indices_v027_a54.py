@@ -62,6 +62,25 @@ def _selection(ctx):
     return selected
 
 
+def _measure(ctx, p, data, started, *, documents, previous=None):
+    """Compare preflight ranges to this run; cumulative index metrics stay separate."""
+    e=p.documents if documents else p.metadata
+    old=(previous or {}).get('index_bytes',0) if documents else (p.metadata.final_bytes[0] if p.metadata and p.metadata.extra_bytes==(0,0) else p.object_bytes)
+    actual=(data.get('index_bytes') if documents else
+            sum((data.get(name) or {}).get('bytes',0) for name in ('object_metrics','metadata_metrics')))
+    mode='reused' if data.get('reused') else ('continued' if previous and previous.get('state') in ('paused','failed','recovery','running') else 'new')
+    data.update(estimated_seconds=e.seconds if e else None,
+                estimated_extra_bytes=e.extra_bytes if e else None,
+                estimated_final_bytes=e.final_bytes if e else None,
+                actual_elapsed_seconds=round(monotonic()-started,3),
+                actual_index_bytes=actual, previous_index_bytes=old,
+                build_mode=mode)
+    ctx.log('Indeksmåling: '+mode+' · anslag tid '+str(data['estimated_seconds'])+
+            ' s · faktisk tid denne kjøring '+str(data['actual_elapsed_seconds'])+
+            ' s · anslått sluttindeks '+str(data['estimated_final_bytes'])+
+            ' byte · faktisk indeks '+str(actual)+' byte')
+
+
 class _IndexOperation(BaseOperation):
     raw_result_record = True
     premis_record = True
@@ -136,6 +155,7 @@ class _IndexOperation(BaseOperation):
                       'report_sha256':prepared.context.report.digest,'index_scope':'metadata','automatic_approval':False,
                       'seconds':monotonic()-started,
                       'reused':bool((prepared.object_metrics or {}).get('reused') and (prepared.metadata_metrics or {}).get('reused'))}
+                _measure(ctx,p,data,started,documents=False)
                 ctx.progress(1,'Metadataindekser klargjort')
                 return self._result(ctx,selection,OperationResult(True,'Metadataindekser klargjort; ingen ny kontroll',data=data))
             plan=docs.make_plan(prepared.context,limits=limits,cancelled=ctx.cancelled,
@@ -148,6 +168,7 @@ class _IndexOperation(BaseOperation):
             clean={k:v for k,v in s.items() if k not in ('current','message')}
             clean.update(report_sha256=prepared.context.report.digest,index_scope='documents',automatic_approval=False,
                          reused=previous.get('state')=='finished')
+            _measure(ctx,p,clean,started,documents=True,previous=previous)
             ok=s['state']=='finished'
             warnings=[]
             if ok and s.get('indexed',0)<s['total']:

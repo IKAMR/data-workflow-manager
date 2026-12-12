@@ -96,7 +96,8 @@ def attach_receipt(ctx,selection,operation_id,result):
     data=result.data or {}
     # Whitelist result fields; never serialize extracted text, filenames,
     # errors with paths, or arbitrary result dictionaries into the receipt.
-    counts={k:data[k] for k in ('state','total','done','pending','indexed','counts','percent','index_bytes','seconds','reused') if k in data}
+    counts={k:data[k] for k in ('state','total','done','pending','indexed','counts','percent','index_bytes','seconds','reused','estimated_seconds','estimated_extra_bytes',
+        'estimated_final_bytes','actual_elapsed_seconds','actual_index_bytes','previous_index_bytes','build_mode') if k in data}
     for key in ('object_metrics','metadata_metrics'):
         metrics=data.get(key) or {}
         if isinstance(metrics,dict):

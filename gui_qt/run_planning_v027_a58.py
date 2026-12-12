@@ -7,9 +7,10 @@ from __future__ import annotations
 
 from app import run_planning_v027_a58 as plan
 from app import resource_survey_v027_a59 as survey
+from app import resource_planning_v030_a19 as resource
 from time import monotonic
 from app.resource_survey_v027_a59 import START_REVIEW, START_AUTO, START_DIRECT
-from app.index_policy_v027_a54 import from_settings
+from app.index_policy_v027_a54 import DEFAULT, from_settings
 from app.run_profiles_v022_a8 import available_profiles, save_custom_profile
 from app.workflow_dependencies_v022_a7 import dependency_label
 
@@ -30,7 +31,7 @@ def _warning(parent, exc):
 
 
 def _key(target, limits):
-    return (target, limits)
+    return (resource.key(target),target.status,target.cursor,limits)
 
 
 def _synchronize(window):
@@ -114,18 +115,17 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
         phase = Signal(str)
         row = Signal(object)
 
-        def __init__(self, parent, scope, rows, manual, cached, require_documents, document_job_ids=None):
+        def __init__(self, parent, scope, rows, plans, cached, mode, reuse):
             super().__init__(parent)
-            self.scope, self.rows, self.manual = scope, rows, manual
-            self.cached, self.require_documents = cached, require_documents
-            self.document_job_ids = document_job_ids
+            self.scope, self.rows, self.plans = scope, rows, plans
+            self.cached, self.mode, self.reuse = cached, mode, reuse
             self.result = None
             self.error = ''
 
         def run(self):
             try:
-                self.result = survey.survey(self.scope, self.rows, manual=self.manual,
-                    cached=self.cached, require_documents=self.require_documents, document_job_ids=self.document_job_ids,
+                self.result = resource.investigate(self.scope, self.rows, self.plans,
+                    cache=self.cached, mode=self.mode, reuse=self.reuse,
                     cancelled=self.isInterruptionRequested, progress=self.progress.emit,
                     phase_changed=self.phase.emit, row_ready=self.row.emit)
             except Exception as exc:
@@ -188,7 +188,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             self.policy_label = plain('Setup: '+dict(survey.POLICY_CHOICES)[self.policy],self)
             layout.addWidget(self.policy_label)
             if self.starting:
-                self.policy_label.hide()
+                self.policy_label.setToolTip('Rask vurdering og full undersøkelse kan alltid velges manuelt.')
                 self.start_choice = QComboBox(self)
                 for key, label in survey.START_CHOICES:
                     self.start_choice.addItem(label, key)
@@ -267,7 +267,10 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             self.summary=plain('',self); layout.addWidget(self.summary)
             self.edit_widgets.append(self.table)
             control=QHBoxLayout(); layout.addLayout(control)
-            self.inspect_button=button(control,'Undersøk ressursbehov',self.inspect)
+            self.quick_button=button(control,'Rask vurdering',lambda:self.start_survey(manual=True,mode=resource.QUICK))
+            self.quick_button.setToolTip('Måler rot-XML og plass; gjenbruker bare signaturverifisert inventar. Ingen ny dokumentkartlegging.')
+            self.inspect_button=button(control,'Full undersøkelse',self.inspect)
+            self.inspect_button.setToolTip('Kartlegger valgte faser og verifiserer tidligere uendret grunnlag; ved påbegynt jobb kontrolleres A260-grunnlag og restarbeid.')
             self.stop_button=button(control,'Stopp undersøkelsen – behold ferdige anslag',self.stop_survey)
             control.addStretch(1)
             bottom=QHBoxLayout(); outer.addLayout(bottom)
@@ -441,15 +444,13 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             self.auto_pending=False
             return self.start_survey(manual=True)
 
-        def start_survey(self, *, manual):
+        def start_survey(self, *, manual, mode=resource.FULL):
             if self.closed or self.worker is not None or self.confirming:return False
             selected=self.selected()
-            # Resuming a checkpoint is not a new run plan. Do not require a
-            # full new document inventory merely to continue an existing job.
-            if self.starting:
-                selected=tuple(t for t in selected if not self.run_targets[t.job_id][1])
+            # Remaining phases are estimated for resumed jobs without touching
+            # the frozen plan or marking completed operations pending again.
             if not selected:
-                self.progress_label.setText('Ingen ny kjøreplan å undersøke. Fortsettelse beholder ordinær kontroll.')
+                self.progress_label.setText('Velg minst én jobb å undersøke.')
                 self._update_view();return False
             try:
                 if survey.scope(window.api)!=self.scope:
@@ -459,17 +460,15 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                 self.inventories.clear();self.clear_rows()
                 estimates=getattr(window,'_a58_estimates',{})
                 for t in selected:estimates.pop(_key(t,self.limits),None)
-                if manual:window._a59_manual=None
                 self.survey_attempted=True;self.phase='';self.pending=None
                 self.started_at=monotonic();self.last_progress=self.started_at
-                # Metadata-only manual evidence may cover a metadata-only
-                # plan. Otherwise require a complete document-phase record.
-                document_ids = {t.job_id for t in selected if plan.A280 in self.proposals[t.job_id]}
-                if not self.starting and manual:
-                    document_ids = {t.job_id for t in selected}
-                require_docs=bool(document_ids)
-                cache=getattr(window,'_a59_manual',None)
-                self.worker=SurveyWorker(self,self.scope,selected,manual,cache,require_docs,document_ids)
+                plans=resource.selected_plans(selected,self.proposals,self.continuing())
+                cache=dict(getattr(window,'_a19_resource_cache',{}))
+                if not manual and self.policy==survey.NEVER:
+                    self.progress_label.setText('Automatisk undersøkelse er av i Setup.')
+                    self._update_view();return False
+                self.worker=SurveyWorker(self,self.scope,selected,plans,cache,mode,
+                                         reuse=self.policy!=survey.ALWAYS)
                 self.worker.progress.connect(self.on_progress)
                 self.worker.phase.connect(self.set_phase)
                 self.worker.row.connect(self.on_row)
@@ -496,6 +495,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             # QThread.finished is emitted only after run returns. Wait for its
             # final cleanup before permitting the existing runner to start.
             worker.wait();self.timer.stop();self.progress_bar.hide();self.tick()
+            interrupted=worker.isInterruptionRequested()
             result,error=worker.result,worker.error
             pending=self.pending;self.pending=None;self.worker=None
             worker.deleteLater()
@@ -510,25 +510,27 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                     self.inventories.clear();self.clear_rows()
                     self.progress_label.setText('Undersøkelse feilet: '+error)
                 elif result is not None:
-                    if result.manual is not None:window._a59_manual=result.manual
-                    if getattr(window,'_a59_estimate_scope',None)!=self.scope or not hasattr(window,'_a58_estimates'):
+                    window._a19_resource_cache=result.cache
+                    if not hasattr(window,'_a58_estimates'):
                         window._a58_estimates={}
                     window._a59_estimate_scope=self.scope
                     for inv in self.inventories.values():window._a58_estimates[_key(inv.target,self.limits)]=inv
                     if result.cancelled:
                         self.progress_label.setText('Undersøkelse avbrutt. Bare fullførte faseanslag er beholdt.')
+                    elif result.quick:
+                        self.progress_label.setText('Rask vurdering ferdig. Ukjente faser krever full undersøkelse eller eksplisitt direkte start.')
                     elif result.reused:
-                        self.progress_label.setText('Gyldig manuell undersøkelse gjenbrukt; ledig plass kontrollert på nytt.')
+                        self.progress_label.setText('Gyldige delanslag gjenbrukt; endrede faser undersøkt på nytt.')
                     else:
                         self.progress_label.setText('Ressursundersøkelse fullført. Neste steg: velg kjøring; se eventuelle sperrer.')
-                    self.survey_complete = not result.cancelled
+                    self.survey_complete = not result.cancelled and not result.quick
                     self.survey_records = result.records
                 refresh(window)
             except (ValueError,RuntimeError,OSError) as exc:
                 self.inventories.clear();self.clear_rows();self.progress_label.setText(str(exc))
                 _warning(self,exc);pending=None
             self.phase='';self._update_view()
-            if (self.starting and self.start_mode == START_AUTO and self.survey_complete
+            if (pending is None and not interrupted and self.starting and self.start_mode == START_AUTO and self.survey_complete
                     and not error and self.permitted('with')):
                 self.finish_start('with', automatic=True)
                 return
@@ -537,6 +539,8 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                 self.finish_start(pending)
 
         def continuing(self):
+            if not self.starting:
+                return tuple(t.job_id for t in self.targets if t.cursor>0 and t.cursor<len(t.operations))
             return tuple(jid for jid,(_,cont) in self.run_targets.items() if cont)
 
         def candidate(self, action):
@@ -546,15 +550,14 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                     locked=tuple(jid for jid,reason in self.editable.items() if reason))
 
         def cap(self, proposals=None):
-            proposed=proposals if proposals is not None else self.proposals
-            actual={t.job_id:(() if t.job_id in self.continuing() else proposed[t.job_id]) for t in self.selected()}
-            # An absent observation is not zero cost. missing_phases below
-            # distinguishes unknown totals from complete capacity estimates.
-            return plan.capacity((self.inventories[t.job_id] for t in self.selected() if t.job_id in self.inventories),actual,limits=self.limits)
+            rows=self.selected()
+            chosen=resource.selected_plans(rows,proposals if proposals is not None else self.proposals,self.continuing())
+            return resource.capacity(rows,chosen,self.inventories,limits=self.limits)[0]
 
         def missing(self, proposals=None):
-            return survey.missing_phases(self.selected(),proposals if proposals is not None else self.proposals,
-                                         self.inventories,continuing=self.continuing())
+            rows=self.selected()
+            chosen=resource.selected_plans(rows,proposals if proposals is not None else self.proposals,self.continuing())
+            return resource.missing_phases(rows,chosen,self.inventories)
 
         def permitted(self, action, *, working=False):
             if not self.selected() or self.confirming or self.pending is not None:return False
@@ -565,12 +568,11 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             missing=self.missing(proposed)
             c=self.cap(proposed)
             if c.blocked:return False
-            if self.starting and self.start_mode != START_DIRECT and not self.survey_complete and self.worker is None and not self.continuing() and action=='with':
+            if self.starting and self.start_mode != START_DIRECT and not self.survey_complete and self.worker is None and action=='with' and any(set(ids).intersection((plan.A270,plan.A280)) for ids in resource.selected_plans(self.selected(),proposed,self.continuing()).values()):
                 return False
             if missing:
-                # Only Setup 'never', before any requested manual survey,
-                # permits an explicitly unknown early estimate. Mandatory
-                # report-bound actual index preflight is never bypassed.
+                # Only direct start can proceed with unknown planning totals.
+                # Exact report-bound preflight remains mandatory.
                 return self.start_mode == START_DIRECT and not working
             return True
 
@@ -581,9 +583,13 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             text=f'{len(rows)} valgt · metadata undersøkt for {examined}\n'
             if missing:
                 text+='Samlet indeksanslag: UKJENT (mangler '+', '.join(missing)+').\nKjente delanslag, ikke komplett totalsum:\n'
-            text+=plan.format_capacity(c)
+            if missing and not c.volumes:
+                text+='Ingen målte delanslag er tilgjengelige ennå.'
+                text+=''.join('\nSPERRET: '+reason for reason in c.blocked)
+            else:
+                text+=plan.format_capacity(c)
             if self.starting and self.continuing():
-                text+='\nFortsettelse: eksisterende kjøreplan og kontrollpunkt beholdes; obligatorisk preflight gjelder.'
+                text+='\nFortsettelse: anslaget omfatter resterende faser fra lagret kontrollpunkt. Planen beholdes; obligatorisk preflight gjelder.'
             if self.starting and any(self.editable[t.job_id] and set(self.proposals[t.job_id]).intersection((plan.A270,plan.A280)) for t in rows):
                 text+='\nHistoriske/påbegynte indeksvalg kan ikke fjernes her.'
             self.summary.setText(text)
@@ -598,8 +604,12 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             working=self.worker is not None or self.auto_pending
             stopping=bool(self.worker is not None and self.worker.isInterruptionRequested())
             for widget in self.edit_widgets:widget.setEnabled(not working and not self.confirming)
-            self.inspect_button.setText('Undersøk på nytt' if self.survey_complete else 'Undersøk ressursbehov')
+            if self.starting and self.start_mode==START_AUTO:
+                self.inspect_button.setText('Undersøk og start godkjent plan')
+            else:
+                self.inspect_button.setText('Full undersøkelse på nytt' if self.survey_complete else 'Full undersøkelse')
             self.inspect_button.setEnabled(bool(rows) and not working and not self.confirming)
+            self.quick_button.setEnabled(bool(rows) and not working and not self.confirming)
             self.stop_button.setEnabled(self.worker is not None and not stopping and self.pending is None)
             self.cancel_button.setEnabled(not self.confirming and self.pending!='reject')
             if self.starting:
@@ -633,7 +643,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                 # Actual document-index preflight still validates full inventory.
                 if self.start_mode != START_DIRECT:
                     for record in self.survey_records:
-                        if (record.metadata_complete and not survey.verify_proof(
+                        if (record.metadata_complete and record.metadata_proof and not survey.verify_proof(
                                 record.inventory.target, record.metadata_proof)):
                             self.survey_complete=False
                             self.inventories.clear()
@@ -642,18 +652,18 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                             raise ValueError('Source endret etter ressursundersøkelsen – undersøk på nytt.')
                 if self.start_mode == START_DIRECT:
                     for t in rows:
-                        if t.job_id in self.continuing():
+                        if not set(resource.remaining_plan(t,proposed[t.job_id],t.job_id in self.continuing())).intersection((plan.A270,plan.A280)):
                             continue
                         inv = plan.refresh_volumes(plan.Inventory(t))
                         if inv.volume_error or inv.work is None or inv.temp is None:
                             raise ValueError(t.job_id+': '+(inv.volume_error or 'Lagringskapasitet ukjent'))
-                        if min(inv.work.free, inv.temp.free) < self.limits.reserve:
+                        if min(inv.work.free, inv.temp.free) < (self.limits or DEFAULT).reserve:
                             raise ValueError(t.job_id+': ledig plass under reservegrensen')
                 else:
                     for jid, inv in tuple(self.inventories.items()):
                         self.inventories[jid] = plan.refresh_volumes(inv)
                 if not self.permitted(action):
-                    raise ValueError('Valgt start krever ferdige faseanslag eller eksplisitt deaktivert automatikk. Løs eventuelle sperrer.')
+                    raise ValueError('Fullfør undersøkelsen eller velg direkte start. Løs eventuelle sperrer først.')
                 changes=[]; lines=[]
                 for t in rows:
                     before=t.operations;after=proposed[t.job_id]
@@ -814,10 +824,8 @@ def refresh(window):
     if busy:return
     try:
         snapshot=survey.scope(window.api);targets=snapshot.targets;limits=snapshot.limits
-        if getattr(window,'_a59_estimate_scope',None)!=snapshot:
-            window._a58_estimates.clear()
-        if getattr(window,'_a59_manual',None) is not None and window._a59_manual.scope!=snapshot:
-            window._a59_manual=None
+        # Display previous estimates for unchanged job inputs, but never
+        # treat display cache as approval. Worker revalidates per phase.
     except (AttributeError,ValueError,RuntimeError):return
     views={t.job_id:t for t in targets};selected=views.get(_selected(window))
     valid={_key(t,limits) for t in targets}

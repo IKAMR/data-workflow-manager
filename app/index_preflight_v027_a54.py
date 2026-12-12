@@ -42,6 +42,9 @@ def document_estimate(entries, status=None, limits=None):
     remaining = total if pending is None or s.get('state') == 'not_started' else min(total, pending)
     if s.get('state') == 'finished':
         return Estimate((0,0), (existing,existing), (0,0), 0, 'Ferdig lagret indeks; bare verifisering/gjenbruk')
+    # A recovery journal has no verified progress. Keep a conservative
+    # upper space allowance for preflight and mark time explicitly unknown.
+    recovering = s.get('state')=='recovery' and pending is None
     measured = s.get('seconds') or 0
     counts = s.get('counts') or {}
     completed = sum(counts.get(k,0) for k in ('indexed','limited','empty','protected','error','timeout'))
@@ -64,6 +67,9 @@ def document_estimate(entries, status=None, limits=None):
     # when no files contain text. Estimate, never hard cap the DB.
     overhead = 128*1024 if not existing else 0
     lo += overhead; hi += overhead
+    if recovering:
+        basis='Kontrollpunkt må gjenopprettes. Tid ukjent, plass beregnet for hele inventaret'
+        timing=None
     return Estimate(timing, (existing+lo,existing+hi), (lo,hi*2+4*MIB), temp, basis+'; uten OCR')
 
 
@@ -96,6 +102,7 @@ class Preflight:
     blocked: tuple[str, ...]
     notes: tuple[str, ...]
     limits: object = None
+    metadata_revision: str = ""
 
     @property
     def type_counts(self):
@@ -178,7 +185,8 @@ def inspect(selection, *, metadata=True, documents=False, limits=None, cancelled
     if need_work+policy.reserve+(need_temp if same_device else 0)>work_free:
         blocked.append('Øvre planleggingsanslag overstiger ledig Work-plass; vurder mindre utvalg eller mer plass.')
     job_stamp.checked(snap.work); report_stamp.checked(snap.work); stamp.checked(root)
-    return Preflight(selection,tuple(files),entries,inventory_hash,object_bytes,me,de,ds,work_free,temp_free,policy.reserve,tuple(blocked),tuple(notes),limits)
+    return Preflight(selection,tuple(files),entries,inventory_hash,object_bytes,me,de,ds,work_free,temp_free,policy.reserve,tuple(blocked),tuple(notes),limits,
+                     getattr(current_index.database,"relative","") if current_index is not None else "")
 
 
 def format_estimate(p):

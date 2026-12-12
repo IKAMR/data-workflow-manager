@@ -21,10 +21,15 @@ class Observation:
     label: str
     detail: str
     checked_at: str
+    report_sha256: str = ""
+    revision: str = ""
+    policy_key: str = ""
+    kind: str = "observed"
+    historical: bool = False
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat(timespec='seconds')
+    return datetime.now(timezone.utc).isoformat(timespec='microseconds')
 
 
 def identity(view):
@@ -57,7 +62,10 @@ def observe(p,operation):
     label=describe(p,operation)
     if p.blocked:
         label+=' · start sperret'
-    return Observation(label,preflight.format_estimate(p),now())
+    from app.index_observation_v030_a19 import policy_key
+    revision=str((p.document_status or {}).get('relative') or '') if operation==A280 else getattr(p,'metadata_revision','')
+    return Observation(label,preflight.format_estimate(p),now(),getattr(p.selection,'report_sha256',''),
+                       revision,policy_key(p.limits))
 
 
 def history(selection):

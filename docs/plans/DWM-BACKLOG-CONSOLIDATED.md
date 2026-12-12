@@ -2,6 +2,18 @@
 
 Planpunkter oppsummert fra arbeidsdialogene «N5 WF Man 24» (november 2026) og videreføringen «N5 WF Man 25». **Historisk diskutert** er ikke lik **implementert eller ferdig testet**. Behold dette dokumentet som varig oversikt; slett først et punkt etter implementasjon, regresjonstest og oppdatert dokumentasjon.
 
+## Ressursplan og indeksstatus – v0.3.0-a19 (2026-12-12)
+
+- [x] Rask eller full vurdering, gjenbruk per jobb/fase, gjenværende
+  A270/A280 fra låst plan og kontrollpunkt. Ukjente totalsummer synliggjøres.
+- [x] Gjennomgang, automatisk og direkte start i separat indeksarbeid.
+  Sperrer og avbrudd er beskrevet i [indeksarkitekturen](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md).
+- [x] Lokal historisk observasjon og målinger per kjøring i Work.
+- [ ] Retest med full Windows-pakke, større blandet utvalg, nettverksdisk,
+  avbrudd, gjenåpning på annen klient og endret plass/policy.
+- [ ] Selektiv revurdering av terminale utelatelser på uendret revisjon,
+  praktisk dekning og søk i a20. Videre ytelsesmålinger følger a27.
+
 ## Operasjonslogging, recovery og robust filutvalg – a15–a18
 
 Status a18 (2026-12-12): felles lesemodell og eksport, UID-bundet lokal
@@ -10,8 +22,7 @@ jobbliste-recovery er implementert med avgrenset regresjon. Se
 [loggkontrakten](../LOGGING-PROVENANCE.md). Ikke ferdigmarkert før Windows-
 og nettverksakseptanse. Full operasjonsdekning, Setup for logging,
 retensjon/kuratering, supplert historisk retry, distribuert konfliktlås
-og separat run-outputpolicy per operasjonskontrakt gjenstår. Indeks-/
-ressursplanlegging følger a19-planen.
+og separat run-outputpolicy per operasjonskontrakt gjenstår. Se oppfølgingen for a19 ovenfor.
 
 - [x] Filvis PUID-kopilogging, fortsatt behandling ved filfeil, ett nytt
   forsøk, sluttstatus og separat feilliste. Verifiserte kopier alene

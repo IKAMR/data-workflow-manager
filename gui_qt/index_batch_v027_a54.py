@@ -1,7 +1,7 @@
 """Shared index status and preparation dialog for both working modes."""
 from PySide6.QtCore import Qt,QThread,Signal,QByteArray,Slot,QItemSelectionModel
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QTableWidget,QTableWidgetItem,
-    QAbstractItemView,QPlainTextEdit,QSplitter,QMessageBox,QWidget)
+    QAbstractItemView,QPlainTextEdit,QSplitter,QMessageBox,QWidget,QComboBox)
 from app import index_batch_v027_a54 as batch
 from app import index_preflight_v027_a54 as preflight
 from app.index_policy_v027_a54 import current
@@ -10,7 +10,7 @@ from app.index_execution_v027_a55 import A270,A280
 from app.subjob_history_v018_a9 import format_run_timestamp
 from .detail_viewer_v027_a48 import plain,settings
 from .portable_insight_v027_a52 import _button,_run
-from app.resource_survey_v027_a59 import scope
+from app.resource_survey_v027_a59 import scope, START_REVIEW, START_AUTO, START_DIRECT
 from .index_windows_v030_a17 import active
 
 
@@ -34,9 +34,12 @@ def approve_one(parent,selection,*,metadata=True,documents=False):
 class Worker(QThread):
     advanced=Signal(str,str,object); message=Signal(str)
     def __init__(self,approved,runtime,parent):
-        super().__init__(parent); self.approved=approved; self.runtime=runtime; self.value=None; self.error=''
+        super().__init__(parent); self.approved=approved; self.runtime=runtime; self.value=None; self.error=''; self.mode=START_REVIEW
     def run(self):
-        try: self.value=batch.run_logged_batch(self.approved,settings=self.runtime,cancelled=self.isInterruptionRequested,progress=self.message.emit,on_status=self.advanced.emit)
+        try:
+            kwargs=dict(settings=self.runtime,cancelled=self.isInterruptionRequested,progress=self.message.emit,on_status=self.advanced.emit)
+            if self.mode==START_REVIEW:self.value=batch.run_logged_batch(self.approved,**kwargs)
+            else:self.value=batch.run_requested(self.approved,mode=self.mode,**kwargs)
         except Exception as exc: self.error=str(exc) or type(exc).__name__
 
 
@@ -65,22 +68,39 @@ class IndexBatchDialog(QDialog):
         if isinstance(state,QByteArray): self.split.restoreState(state)
         self.split.splitterMoved.connect(lambda *_:settings().setValue('insight/a54/batch_split',self.split.saveState()))
         self.status=plain('Velg ett eller flere uttrekk og indeksvalg.',self); layout.addWidget(self.status)
+        self.mode=QComboBox(self)
+        for key,label in ((START_REVIEW,'Forhåndskontroll – gjennomgå før start'),
+                          (START_AUTO,'Forhåndskontroll alle – start godkjente automatisk'),
+                          (START_DIRECT,'Direkte – obligatorisk forhåndskontroll per jobb')):
+            self.mode.addItem(label,key)
+        self.mode.setCurrentIndex(max(0,self.mode.findData(settings().value('insight/a19/start_mode',START_REVIEW))))
+        layout.addWidget(self.mode)
         row=QHBoxLayout(); self.refresh_btn=_button(self,row,'Oppdater status alle',self.refresh_all); self.inspect_btn=_button(self,row,'Forhåndskontroll valgte',self.inspect); self.start=_button(self,row,'Start / fortsett valgte',self.start_jobs); self.start.setEnabled(False)
         self.stop=_button(self,row,'Avbryt – behold kontrollpunkt',self.pause); self.stop.setEnabled(False); row.addStretch(); self.close_btn=_button(self,row,'Lukk',self.reject); layout.addLayout(row)
         self.table.itemChanged.connect(self.changed); self.table.itemSelectionChanged.connect(self.detail_for_row)
         self.saved_details={}; self.observations={}; self.histories={}
+        self.mode.currentIndexChanged.connect(self.mode_changed)
+        self.start.setEnabled(self.has_selection())
         cache=getattr(window,'_a55_index_cache',{})
         for v in self.jobs:
             for op in (A270,A280):
                 obs=cache.get((status_data.identity(v),op))
-                if obs: self.update_row(v.job_id,op,obs)
+                if obs: self.update_row(v.job_id,op,obs,save=False)
         if self.jobs:
             self.table.setCurrentCell(0,0,QItemSelectionModel.SelectionFlag.ClearAndSelect | QItemSelectionModel.SelectionFlag.Rows)
             self.detail_for_row()
 
     def changed(self,item):
         if item.column() not in (1,2): return
-        self.approved=(); self.saved_details.clear(); self.start.setEnabled(False); self.status.setText('Valg endret – kjør forhåndskontroll på nytt.')
+        self.approved=(); self.saved_details.clear(); self.start.setEnabled(self.has_selection()); self.status.setText('Valg endret – ny forhåndskontroll kreves før kjøring.')
+
+    def has_selection(self):
+        return any(self.table.item(i,j).checkState()==Qt.CheckState.Checked for i in range(len(self.jobs)) for j in (1,2))
+
+    def mode_changed(self,*_):
+        settings().setValue('insight/a19/start_mode',self.mode.currentData())
+        self.approved=(); self.saved_details.clear(); self.start.setEnabled(self.has_selection())
+        self.status.setText('Startmodus endret – ny forhåndskontroll kreves.')
 
     def valid_basis(self):
         try:
@@ -99,7 +119,17 @@ class IndexBatchDialog(QDialog):
         requests=[]
         for i,v in enumerate(self.jobs):
             m,d=(self.table.item(i,j).checkState()==Qt.CheckState.Checked for j in (1,2))
-            if m or d: requests.append(batch.Request(_selection(self.window,v.job_id),m,d))
+            if m or d:
+                reason=''
+                try: selection=_selection(self.window,v.job_id)
+                except (OSError,ValueError,RuntimeError,AttributeError) as exc:
+                    reason=str(exc) or type(exc).__name__
+                    if self.mode.currentData()==START_REVIEW:raise
+                    from app.insight_preparation_v027_a52 import JobSelection
+                    from pathlib import Path
+                    # Never substitute a different Work or a current directory.
+                    selection=JobSelection(Path(v.effective_work_operations or '__dwm_unavailable_work__'),v.job_id,v.job_uid,v.name)
+                requests.append(batch.Request(selection,m,d,blocked_reason=reason))
         if not requests: raise ValueError('Velg minst én indeksjobb')
         return tuple(requests)
 
@@ -110,8 +140,11 @@ class IndexBatchDialog(QDialog):
         try: requests=self.requests()
         except (OSError,ValueError,RuntimeError,AttributeError) as exc: QMessageBox.warning(self,'Indeksvalg',str(exc)); return
         self.approved=(); self.saved_details.clear(); self.start.setEnabled(False)
-        value=_run(self,'Forhåndskontroll av valgte jobber',lambda c,p:batch.estimate_batch(requests,limits=current(),cancelled=c,progress=p))
-        if value is None or not self.valid_basis(): return
+        value=_run(self,'Forhåndskontroll av valgte jobber',lambda c,p:batch.estimate_batch(requests,limits=self.basis.limits,cancelled=c,progress=p))
+        if not self.valid_basis(): return
+        if value is None:
+            self.start.setEnabled(self.has_selection())
+            return
         self.approved=value
         for r,p in value:
             jid=p.selection.job_id
@@ -122,7 +155,7 @@ class IndexBatchDialog(QDialog):
             i=self.by_id[value[0][1].selection.job_id]
             self.table.setCurrentCell(i,0,QItemSelectionModel.SelectionFlag.ClearAndSelect | QItemSelectionModel.SelectionFlag.Rows)
         self.detail_for_row()
-        self.start.setEnabled(not any(p.blocked for _,p in value)); self.status.setText('Forhåndskontroll ferdig. Se anslag og eventuelle sperrer før start.')
+        self.start.setEnabled(self.mode.currentData()!=START_REVIEW or not any(p.blocked for _,p in value)); self.status.setText('Forhåndskontroll ferdig. Se anslag og eventuelle sperrer før start.')
 
     def refresh_all(self):
         if self.worker or not self.valid_basis(): return
@@ -133,12 +166,15 @@ class IndexBatchDialog(QDialog):
             try: selections.append(_selection(self.window,v.job_id))
             except (OSError,ValueError,RuntimeError,AttributeError) as exc:
                 for op in (A270,A280): self.update_row(v.job_id,op,status_data.Observation('Utilgjengelig',str(exc),status_data.now()))
-        value=_run(self,'Kontroller indeksstatus for alle jobber',lambda c,p:status_data.inspect_all(selections,limits=current(),cancelled=c,progress=p))
-        if value is None or not self.valid_basis(): return
+        value=_run(self,'Kontroller indeksstatus for alle jobber',lambda c,p:status_data.inspect_all(selections,limits=self.basis.limits,cancelled=c,progress=p))
+        if not self.valid_basis(): return
+        if value is None:
+            self.start.setEnabled(self.has_selection())
+            return
         for jid,observations,history in value:
             self.histories[jid]=history
             for op,observation in observations.items(): self.update_row(jid,op,observation)
-        self.detail_for_row(); self.status.setText('Status er sist kontrollert nå. Ny forhåndskontroll kreves før start.')
+        self.start.setEnabled(self.has_selection()); self.detail_for_row(); self.status.setText('Status er sist kontrollert nå. Ny forhåndskontroll kreves før start.')
 
     def detail_for_row(self):
         selected=self.table.selectionModel().selectedRows(0)
@@ -150,35 +186,69 @@ class IndexBatchDialog(QDialog):
             sections=[]
             for op,code in ((A270,'A270'),(A280,'A280')):
                 obs=self.observations.get((jid,op))
-                if obs: sections.append(code+' · '+obs.label+' · '+format_run_timestamp(obs.checked_at)+' (lokal tid)\n'+obs.detail)
+                if obs:
+                    from app.index_observation_v030_a19 import display
+                    from .index_projection_v027_a55 import current_key
+                    sections.append(code+' · '+display(obs,current_key(self.window))+' · '+format_run_timestamp(obs.checked_at)+' (lokal tid)\n'+
+                        'Rapport SHA-256: '+(obs.report_sha256 or 'ukjent')+'\nIndeksrevisjon: '+(obs.revision or 'ukjent')+'\n'+obs.detail)
             if jid in self.saved_details: sections.append('Godkjenningsgrunnlag (siste forhåndskontroll)\n'+self.saved_details[jid])
             if jid in self.histories: sections.append('Siste registrerte indekskjøringer\n'+self.histories[jid])
             self.details.setPlainText('\n\n'.join(sections))
         else:
             self.details.clear()
 
-    def update_row(self,jid,operation,observation):
+    def update_row(self,jid,operation,observation,save=True):
         i=self.by_id.get(jid)
         if i is not None:
+            old=self.observations.get((jid,operation))
+            if old and save and observation.report_sha256 and old.report_sha256:
+                from dataclasses import replace
+                changes=[]
+                if observation.report_sha256!=old.report_sha256:changes.append('rapport')
+                if observation.revision and old.revision and observation.revision!=old.revision:changes.append('indeksrevisjon')
+                if observation.policy_key!=old.policy_key:changes.append('policy')
+                if changes:
+                    observation=replace(observation,detail='Endret siden forrige observasjon: '+', '.join(changes)+'\n'+observation.detail)
             self.observations[jid,operation]=observation
             item=self.table.item(i,3 if operation==A270 else 4)
-            item.setText(observation.label); item.setToolTip('Sist kontrollert (lokal tid): '+format_run_timestamp(observation.checked_at)+'\nLagret: '+observation.checked_at+'\n'+observation.detail)
+            from app.index_observation_v030_a19 import display
+            from .index_projection_v027_a55 import current_key
+            item.setText(display(observation,current_key(self.window))); item.setToolTip('Sist kontrollert (lokal tid): '+format_run_timestamp(observation.checked_at)+'\nLagret: '+observation.checked_at+'\n'+observation.detail)
             from .index_projection_v027_a55 import remember
-            remember(self.window,self.jobs[i],operation,observation)
+            if save:remember(self.window,self.jobs[i],operation,observation)
             selected=self.table.selectionModel().selectedRows(0)
             if len(selected)==1 and selected[0].row()==i: self.detail_for_row()
 
     def start_jobs(self):
-        if not self.approved or self.worker or not self.valid_basis(): return
+        if self.worker or not self.valid_basis(): return
+        mode=self.mode.currentData()
+        if mode==START_REVIEW and not self.approved:
+            self.inspect()
+            return
+        if mode==START_REVIEW and any(p.blocked for _,p in self.approved):return
+        if mode==START_REVIEW:
+            selected=self.approved
+            description='Se forhåndskontrollen for anslag.'
+        else:
+            try:selected=self.requests()
+            except (OSError,ValueError,RuntimeError,AttributeError) as exc:
+                QMessageBox.warning(self,'Indeksvalg',str(exc));return
+            description=('Alle valgte jobber kontrolleres først.' if mode==START_AUTO else 'Hver jobb kontrolleres før start.')
+            description+=' Sperrede jobber hoppes over; andre valgte jobber fortsetter. Ved feil stoppes neste indeksoperasjon for samme jobb.'
         from .insight_preparation_v027_a52 import _idle
         if not _idle(self.window,self): return
-        if not confirm(self,'Start / fortsett valgte indeksjobber?',f'{len(self.approved)} uttrekk. Metadata og dokumenttekst lagres bare i ordinær Work. Fullførte filer gjenbrukes. Se forhåndskontrollen for anslag. Ingen ny kontroll.'): return
+        if not confirm(self,'Start / fortsett valgte indeksjobber?',f'{len(selected)} uttrekk. Metadata og dokumenttekst lagres bare i ordinær Work. Fullførte filer gjenbrukes. {description} Ingen ny kontroll.'): return
         if not self.valid_basis(): return
         worker=None
         self._cancel_requested=False;self._start_error=''
         try:
+            from copy import deepcopy
             runtime=dict(self.window.api.settings)
-            worker=Worker(self.approved,runtime,self)
+            if 'noark5_document_index_limits' in runtime:
+                runtime['noark5_document_index_limits']=deepcopy(runtime['noark5_document_index_limits'])
+            worker=Worker(selected,runtime,self)
+            worker.mode=mode
+            self._expected=sum(int(r.metadata)+int(r.documents) for r in ((x[0] for x in selected) if mode==START_REVIEW else selected))
             worker.advanced.connect(self.update_row, Qt.ConnectionType.QueuedConnection)
             worker.message.connect(self.status.setText, Qt.ConnectionType.QueuedConnection)
             # QDialog.finished(int) is a native signal. Never use that name
@@ -208,7 +278,8 @@ class IndexBatchDialog(QDialog):
         self.table.setEnabled(not running)
         self.refresh_btn.setEnabled(not running)
         self.inspect_btn.setEnabled(not running)
-        self.start.setEnabled(not running and bool(self.approved) and not any(p.blocked for _,p in self.approved))
+        self.mode.setEnabled(not running)
+        self.start.setEnabled(not running and self.has_selection() and not any(p.blocked for _,p in self.approved))
         self.stop.setEnabled(running)
         self.close_btn.setEnabled(not running)
 
@@ -236,7 +307,7 @@ class IndexBatchDialog(QDialog):
             # Keep the previous preflight details, labelled as historical,
             # until an explicit refresh/selection change replaces them.
             self.detail_for_row()
-            expected=sum(int(r.metadata)+int(r.documents) for r,_ in approved)
+            expected=getattr(self,'_expected',sum(int(r.metadata)+int(r.documents) for r,_ in approved))
             values=worker.value or ()
             complete=sum(bool(ok) for _,_,ok in values)
             summary=f'{complete} av {expected} valgte indeksoperasjoner rapportert fullført.'

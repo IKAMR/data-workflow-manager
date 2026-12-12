@@ -52,6 +52,7 @@ class JobView:
     effective_work_operations: str | None
     archive_root: str | None
     output_root: str | None
+    job_uid: str = ""
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -222,6 +223,7 @@ class DwmApplication:
             effective_work_operations=path(output),
             archive_root=path(job.archive_root),
             output_root=path(job.output_root),
+            job_uid=str(getattr(job, "job_uid", "") or ""),
         )
 
     def select_job(self, job_id: str) -> JobView:

@@ -1,5 +1,79 @@
 # Dokumentfulltekst og indeksklargjøring
 
+## Ressursplan og indeksstatus i v0.3.0-a19
+
+A270 og A280 er registrerte, valgfrie deljobber. De historiske a53-avsnittene
+nedenfor beskriver utgangspunktet. Nye jobber kan ha ingen, én eller begge
+indekser. Planen følger jobben. Ved fortsettelse ligger den fast, og bare
+gjenstående trinn fra lagret posisjon inngår i startanslaget. Etter A260
+henter full undersøkelse grunnlaget fra det tilhørende utkastet og manifestet.
+Ved manglende eller endret binding vises en sperre. A280 trenger A37 selv
+når A270 er valgt bort. Ferdige kontroller kan suppleres via separat etterarbeid.
+
+### Undersøkelse før start
+
+- **Rask vurdering** måler rot-XML og ledig plass. Den kan kontrollere inntil
+  10 000 kjente dokument- og mappesignaturer per jobb i samme økt. Ved
+  manglende eller større grunnlag vises ukjent dokumentanslag. Ingen ny
+  gjennomgang av dokumentmappene starter her.
+- **Full undersøkelse** går gjennom XML først, deretter valgte dokumentfaser.
+  Jobb-UID, Source, Work, profil, status, kontrollpunkt og Work-historikk
+  avgrenser gjenbruk. Fil- og mappesignaturene kontrolleres på nytt. Endret
+  dokumentpolicy krever nytt dokumentanslag. Rapportbundne restanslag
+  kontrolleres på nytt hver gang. Avbrudd beholder fullførte delanslag.
+- Størrelser og ledig plass er målt. Tid, sluttstørrelse og ekstra plass er
+  beregnede intervaller. Per volum summeres Work-behov, største samtidige
+  tempbehov og reserve. Ufullstendig grunnlag gir ukjent total. Ved journal
+  som krever gjenoppretting er resttid ukjent og plass beregnes konservativt.
+  Direkte start gjør det mulig å gå til motorens ordinære gjenoppretting.
+- En undersøkelse gir aldri skrivetillatelse. Identitet, rapport, Source,
+  ledig plass og kontrollpunkt kontrolleres ved faktisk indeksstart.
+
+### Valg og kjøring
+
+Ved ordinær start følger alle valgte jobber den bekreftede planen. Sperre i
+den samlede planvurderingen krever avklaring. Startmodus for ordinær kjøring
+lagres lokalt per jobblistesti. Separat etterarbeid har eget lokalt modusvalg.
+Valgte A270/A280 i etterarbeid endrer ikke hovedjobben eller kontrollresultatet.
+
+| Startmåte i etterarbeid | Virkning |
+| --- | --- |
+| Gjennomgå før start | Forhåndskontroll viser anslag og sperrer. Brukeren godkjenner før utførelse. |
+| Automatisk | Etter én bekreftelse kontrolleres hele utvalget. Jobber som består kontrollen, kjøres i rekkefølge. |
+| Direkte | Etter én bekreftelse kontrolleres hver jobb rett før den kjøres. |
+
+De to siste startmåtene viser sperre per jobb og fortsetter med uavhengige
+jobber. Gjentatt Work-mål sperrer begge forekomstene. Feil i en deljobb
+stopper neste indeksoperasjon for samme jobb. Avbryt stopper køen ved sikkert
+kontrollpunkt. Nettverks-I/O kan forsinke stopp.
+
+Setup-grensene på klienten brukes ved undersøkelsen og bindes til kjøringen.
+Standardgrensene er 128 MiB per fil, 2 000 PDF-sider, 2 millioner tegn,
+48 MiB DOCX-XML, 45 sekunder, 768 MiB prosessminne, 500 000 oppføringer,
+dybde 64 og 64 MiB diskreserve. En eksplisitt endring av indekspolicy og ny
+A280-kjøring gir egen revisjon der tidligere utelatelser kan vurderes på nytt.
+Fortsett på samme revisjon behandler kun ventende filer. Selektivt nytt
+forsøk på terminale utelatelser med uendret policy gjenstår.
+
+### Status og sporbarhet
+
+Klienten lagrer inntil 5 000 observasjoner i egen
+`diagnostics/index_observations.sqlite` under DWM-brukerområdet. Identiteten
+omfatter UID, Work-sti, indeksoperasjon, rapporthash, revisjon, policy og type
+observasjon der disse er kjent. Siste observasjon leses inn ved åpning og
+merkes historisk. Kjøreutfall, lagret deljobbstatus og faktisk tekstdekning
+vises separat. Ved endret policy eller frakoblet Work må brukeren kontrollere
+status på nytt. Ingen bakgrunnsskanning eller automatisk gjenoppbygging.
+Uleselig lokal status hindrer ikke ordinær kontroll. Detaljer kan inneholde
+lokale stier og feilmeldinger. Behandle databasen som lokal diagnostikk.
+
+Work beholder kjørelogg og indekskvitteringer. Nye målinger angir nybygg,
+fortsettelse eller gjenbruk, tidsanslag, medgått tid for denne kjøringen,
+anslått sluttstørrelse og faktisk indeksstørrelse. Tiden inkluderer kontroll
+og oppslag. Faktisk indeksstørrelse omfatter ferdig eller delvis database,
+uten måling av høyeste midlertidige diskbruk. Kvitteringene inneholder ikke
+ekstrahert dokumenttekst. Eksisterende kvitteringer omskrives ikke.
+
 ## Formål og plassering
 
 A53 utvider ordinært Innsyn med en separat, frivillig dokumentfulltekstindeks.

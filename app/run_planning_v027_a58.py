@@ -328,7 +328,7 @@ def inspect_batch(targets, *, limits=None, cancelled=None, progress=None):
 
 @dataclass(frozen=True)
 class Capacity:
-    seconds: tuple[float, float]
+    seconds: tuple[float, float] | None
     extra_bytes: tuple[int, int]
     volumes: tuple
     blocked: tuple[str, ...]
@@ -338,6 +338,7 @@ def capacity(inventories, plans, *, limits=None):
     """Sum persistent extra Work across jobs; max temporary demand per volume."""
     reserve = (limits or DEFAULT).reserve
     groups = {}; blocked = []; lo = hi = 0; tlo = thi = 0.0
+    unknown_time = False
     def account(v, work=0, temp=0):
         g = groups.setdefault(v.device, [v.label, v.free, 0, 0])
         g[1] = min(g[1], v.free); g[2] += work; g[3] = max(g[3], temp)
@@ -358,9 +359,12 @@ def capacity(inventories, plans, *, limits=None):
         estimates = [inv.metadata] + ([inv.documents] if doc else [])
         for e in estimates:
             if e is None: continue
-            if e.seconds is None or e.extra_bytes is None:
+            if e.extra_bytes is None:
                 blocked.append(prefix + 'Ukjent ressursanslag'); continue
-            tlo += e.seconds[0]; thi += e.seconds[1]
+            if e.seconds is None:
+                unknown_time = True
+            else:
+                tlo += e.seconds[0]; thi += e.seconds[1]
             lo += e.extra_bytes[0]; hi += e.extra_bytes[1]
             account(inv.work, work=e.extra_bytes[1])
             if e.temp_bytes:
@@ -368,7 +372,7 @@ def capacity(inventories, plans, *, limits=None):
     for label, free, persistent, temporary in groups.values():
         if persistent + temporary + reserve > free:
             blocked.append(label + ': samlet øvre indeksanslag og diskreserve overstiger ledig plass.')
-    return Capacity((tlo,thi), (lo,hi), tuple(tuple(g) for g in groups.values()), tuple(blocked))
+    return Capacity(None if unknown_time else (tlo,thi), (lo,hi), tuple(tuple(g) for g in groups.values()), tuple(blocked))
 
 
 def size_text(n):
@@ -397,6 +401,8 @@ def format_inventory(inv):
         'Filendelser: '+(', '.join(f'{n}: {c}' for n,c in inv.formats) or 'ingen registrert'),
         'A270 (tid / ekstra plass): '+estimate_text(inv.metadata) + (' · '+inv.metadata_checked if inv.metadata_checked else ''),
         'A280 (tid / ekstra plass, uten A37): '+estimate_text(inv.documents) + (' · '+inv.document_checked if inv.document_checked else ''),
+        *(('A270 grunnlag: '+inv.metadata.basis,) if inv.metadata else ()),
+        *(('A280 grunnlag: '+inv.documents.basis,) if inv.documents else ()),
         'Work: '+(size_text(inv.work.free)+' ledig på '+inv.work.label if inv.work else inv.volume_error or 'ukjent'),
         'Temp: '+(size_text(inv.temp.free)+' ledig på '+inv.temp.label if inv.temp else 'ukjent'),
         'Grove planleggingsintervaller, ikke målt kjøretid eller full lagringsprognose. A280 uten A270 belastes også XML-anslaget for A37.'))

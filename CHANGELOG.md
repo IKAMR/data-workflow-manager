@@ -7,6 +7,13 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a19
+
+- Rask og full ressursundersøkelse, gjenbruk per jobb og fase, restanslag ved fortsettelse og tydelig ukjent total.
+- Tre startmåter for separat indeksarbeid med obligatorisk forhåndskontroll. Ved automatisk eller direkte start kan uavhengige jobber fortsette etter sperre.
+- Sist observerte indeksstatus lagres lokalt. Work-kvittering og kjørelogg sammenholder anslag med faktisk tidsbruk og indeksstørrelse. Se [indeksarkitekturen](docs/architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md).
+- Testretting r01. Den isolerte a56-testen bruker pakkekontekst og a19-statusdata og kontrollerer rapport, revisjon og endret policy for valgt rad.
+
 ## v0.3.0-a18
 
 - Ikke-modal kontekstlogg per jobbliste, jobb, kjøring og deljobb med UID-korrelasjon, fritekstsøk, kildefilter, lokaltid og rå UTC. Gjenbruk Work-kjørelogg, deljobbhistorikk og tidligere PUID-kopihistorikk; åpne detaljlogg, mappe, manifest og feilliste, eller eksporter valgte sammendrag og én rålogg.

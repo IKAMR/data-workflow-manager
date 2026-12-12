@@ -126,7 +126,7 @@ særskilt at dato, antall, status og nødvendige knapper er lesbare.
 | GUI-048 | H | Felles status for aktiv deljobb i Enkel, Avansert, integrerte og fristilte kjøreflater: separat alder på livstegn og målbar fremdrift, medgått deljobbtid, eksakt antall behandlede og total (eller ukjent total), søkbar tekst der relevant, målt hastighet og forsiktig resttidsanslag. Gjentatte identiske meldinger og GUI-ticks skal ikke nullstille målbar fremdrift. Skill klargjøring, filbehandling, sluttkontroll og lagret fullføring. Periodiske innholdsfrie milepæler ved store datasett; begrens meldingsmengden. | a64: felles telemetri, A280-tellere/periodisk logg, A270-tellere med ukjent total og kjente Siegfried-tellere; praktisk Windows, andre produsenter, ytelseskalibrering og avbrutt/gjenopptatt kjøring gjenstår. |
 | GUI-049 | H | Under pågående enkelt-/flerjobbkjøring: skill faktisk kjørende jobb fra valgt jobb for skrivebeskyttet visning. Tillat bytte til andre jobber, innsyn i ferdige jobbers resultater/indekser og historikk uten å endre kjøreplan, status, Source eller Work. Behold sperrer mot endring, nullstilling, ny kjøring og utrygge samtidige lesere. Gjelder begge modi og fristilte vinduer. | Åpen; observert ved a63. Ikke løst ved frigjøring etter avslutning i GUI-046. |
 | GUI-050 | M | Kjøredetaljer: fristilt vindustittel, aktiv jobb, deljobbliste, historikk og logg skal ha samsvarende jobbkontekst ved overgang til neste jobb. Fast historisk visning skal være eksplisitt merket, ikke få ny jobbdata under gammel tittel. | Åpen; observert ved flerjobbkjøring i a63. |
-| GUI-051 | H | Før fortsettelse: ressursundersøkelse/totalanslag skal omfatte gjenværende A270/A280 også for påbegynt jobb, uten å endre dens plan eller kontrollpunkt. Hvis bare nye jobber undersøkes, vis eksplisitt delomfang og ukjent totalsum. | Åpen; observert ved a63. |
+| GUI-051 | H | Før fortsettelse: ressursundersøkelse/totalanslag skal omfatte gjenværende A270/A280 også for påbegynt jobb, uten å endre dens plan eller kontrollpunkt. Hvis bare nye jobber undersøkes, vis eksplisitt delomfang og ukjent totalsum. | Implementert i a19. Praktisk flerjobbtest på Windows gjenstår. |
 
 ## Avsluttede punkter
 
@@ -524,3 +524,22 @@ at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
 - Recovery: test lagring med diskfeil, prosessavbrudd, gammelt midlertidig
   artefakt og nyere data fra annen klient. Ingen automatisk gjenopptak.
 - Praktisk akseptanse før ferdigmarkering; se LOGGING-PROVENANCE og backlog.
+
+
+## Oppfølging v0.3.0-a19 (2026-12-12)
+
+- GUI-029/031–037/048/051/056. Test rask og full undersøkelse, endring av
+  ett utvalg, avbrudd og gjenåpning. Kontroller samme anslag i Enkel og
+  Avansert, fase, tid, livstegn, ukjent total og låst plan ved fortsettelse.
+- Etterarbeid. Test gjennomgang, automatisk og direkte start med én sperret
+  jobb mellom to gyldige. Kontroller én bekreftelse, sperretekst, rekkefølge,
+  avslutning og separate Work-kvitteringer. Kontroller at frakoblet Work og
+  historisk status aldri gir inntrykk av en aktiv skriver.
+- GUI-060. Målt hastighet og resttid ved PUID-kopiering står fortsatt åpent.
+- Gjenstår også praktisk akseptanse på Windows/SMB, høy DPI, klientbytte og
+  selektiv ny behandling av utelatelser under samme policy.
+- GUI-056, a19 testretting r01 (2026-12-12). Regresjonstesten for
+  indeksdetaljer bruker nå samme pakkekontekst og observasjonsmodell som
+  dialogen. Ved valg av én rad skal tidspunkt, rapporthash, indeksrevisjon
+  og policymerknad tilhøre valgt jobb selv om den aktive cellen er på en
+  annen rad. Null eller flere valgte rader skal tømme detaljfeltet.
