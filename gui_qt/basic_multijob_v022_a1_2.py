@@ -339,8 +339,10 @@ class DwmMainWindow(_ExistingDwmWindow):
                           getattr(job, 'progress', 0),
                           getattr(job, 'current_operation', 0))
                          for job in workspace.jobs)
+        busy = bool(self._worker is not None or self.api.running
+                    or getattr(self, '_job_controls_running', False))
         marker = (jobs, statuses, step, self._active_id, bool(self._v022_draft),
-                  str(workspace.job_list_path or ''), self._v022_save_failed)
+                  str(workspace.job_list_path or ''), self._v022_save_failed, busy)
         if marker == self._v022_selector_signature and not force:
             return
         self._v022_selector_signature = marker
@@ -404,7 +406,6 @@ class DwmMainWindow(_ExistingDwmWindow):
         self.v022_joblist_status.setText(state)
         self.v022_joblist_status.setToolTip(filepath or state)
 
-        busy = self._worker is not None or self.api.running
         controls = getattr(self, '_selected_basic_controls', None)
         chosen = bool(controls()) if callable(controls) else True
         self.v022_new_job_button.setEnabled(
@@ -484,10 +485,11 @@ class DwmMainWindow(_ExistingDwmWindow):
             explicitly_approved = bool(approved and len(approved) >= 3 and
                                        same_path(approved[0], plan.source_extraction) and
                                        same_path(approved[1], plan.work_operations) and
-                                       approved[2] in ('empty', 'unrelated'))
+                                       approved[2] in ('empty', 'unrelated', 'registration'))
             outcome = register_basic_plan(
                 self.api, plan, selected_job_id=self._active_id,
                 create_new=bool(self._v022_draft), work_approved=explicitly_approved,
+                label=self.basic_dias_label.text().strip(),
             )
         except (OSError, ValueError, RuntimeError) as exc:
             if show_errors:
@@ -526,7 +528,7 @@ class DwmMainWindow(_ExistingDwmWindow):
             observed = inspect_work(plan.work_operations, plan.source_extraction)
             from app.basic_start_v0111_a1 import existing_basic_job
             known = existing_basic_job(self.api, plan)
-            if known == outcome.job_id and observed.kind == 'unknown_job':
+            if known == outcome.job_id and observed.kind in ('unknown_job', 'registration', 'evidence_only'):
                 approved_kind = 'same_job'
             elif observed.kind in ('empty', 'unrelated', 'same_job'):
                 approved_kind = observed.kind

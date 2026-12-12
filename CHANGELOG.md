@@ -7,6 +7,25 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a26
+
+- Testretting r02: isolert Lagre som-regresjon får os og korrekt Qt-flagg;
+  tester både native Windows-dialog og øvrige plattformer. Produksjonskode uendret.
+
+- Testretting r01: behold eksplisitt gjenopprettingsvei for ukjent Work;
+  ubundet kildeevidens går samme sikre vei. Eldre regresjonstester beholdes.
+
+- Stabiliserer knappestatus i Enkel/Avansert, LABEL ved jobbregistrering,
+  norsk Work-bekreftelse og forklarende deljobb-/ressursvisning.
+- Profilbasert Work-valg med avgrenset bakgrunnslesing, lagret status,
+  neste ledige mappe og eksplisitt, identitetsbundet gjenbruk av påbegynt
+  registrering. Eldre, ubundet kildeevidens og kontrollresultater bevares.
+- Deaktiverer automatisk filsystemovervåking i resultatnettleseren; eksplisitt
+  oppdatering. Native nettverks-/Qt-akseptanse gjenstår.
+- Mottakslogg: faktisk ekstern SHA-256-verifikasjon og dokumentert import
+  av tidligere operasjoner. Ingen automatisk karantenefrigivelse;
+  sikker dekryptering/utpakking og antivirusmotor gjenstår.
+
 ## v0.3.0-a25
 
 - Fysisk arbeidsområde adskilt fra DWM Work, registrering av eksisterende

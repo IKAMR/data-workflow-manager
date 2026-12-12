@@ -6,6 +6,8 @@ runner. No patching of Qt classes or replacement of result widgets.
 from __future__ import annotations
 
 from pathlib import Path
+import os
+from app.work_registration_v030_a26 import inspect_registration, establish_registration
 
 from PySide6.QtCore import Qt, QTimer, QEvent
 from PySide6.QtWidgets import (
@@ -127,7 +129,7 @@ class InfoXmlEditor(QDialog):
         initial = str(self.original.parent if self.original else Path.home())
         path, _ = QFileDialog.getOpenFileName(
             self, 'Velg original info.xml (DIAS/METS)', initial, 'XML-filer (*.xml);;Alle filer (*)',
-            options=QFileDialog.Option.DontUseNativeDialog)
+            options=QFileDialog.Option(0) if os.name == "nt" else QFileDialog.Option.DontUseNativeDialog)
         if not path:
             return
         try:
@@ -174,6 +176,8 @@ class DwmMainWindow(_StableBasicWindow):
         self._a3_install_run_joblist()
         self._a3_simplify_run_text()
         self._a3_enable_drops()
+        from .work_registration_v030_a26 import install
+        install(self)
         QTimer.singleShot(0, self._a2_fit_initial_window)
         # Version-independent QSettings geometry and popup positions follow
         # the main window even with a laptop + ultrawide monitor setup.
@@ -510,7 +514,7 @@ class DwmMainWindow(_StableBasicWindow):
         selected, _ = QFileDialog.getOpenFileName(
             self, 'Les original info.xml', initial,
             'XML-filer (*.xml);;Alle filer (*)',
-            options=QFileDialog.Option.DontUseNativeDialog)
+            options=QFileDialog.Option(0) if os.name == "nt" else QFileDialog.Option.DontUseNativeDialog)
         if selected:
             self._a3_import_info_path(selected)
 
@@ -653,7 +657,7 @@ class DwmMainWindow(_StableBasicWindow):
         initial = current or str(source.parent)
         folder = QFileDialog.getExistingDirectory(
             self, 'Velg Work-mappe', initial,
-            QFileDialog.Option.ShowDirsOnly | QFileDialog.Option.DontUseNativeDialog)
+            QFileDialog.Option.ShowDirsOnly | (QFileDialog.Option(0) if os.name == "nt" else QFileDialog.Option.DontUseNativeDialog))
         if folder:
             self._a3_accept_work(Path(folder))
 
@@ -669,7 +673,7 @@ class DwmMainWindow(_StableBasicWindow):
                                       controls=self._selected_basic_controls())
             inspection = inspect_work(plan.work_operations, plan.source_extraction)
             match = existing_basic_job(self.api, plan)
-            kind = ('same_job' if inspection.kind == 'unknown_job' and match is not None
+            kind = ('same_job' if inspection.kind in ('unknown_job', 'evidence_only', 'registration') and match is not None
                     else inspection.kind)
         except (OSError, ValueError) as exc:
             QMessageBox.warning(self, 'Ugyldig Work-plassering', str(exc))
@@ -680,6 +684,14 @@ class DwmMainWindow(_StableBasicWindow):
                 'Denne Work-mappen kan ikke brukes. Ingen filer endres.\n\n'
                 + inspection.summary())
             return
+        if kind == 'registration' and (not self._a2_original or
+                inspect_registration(plan.work_operations, plan.source_extraction,
+                                     self._a2_original) != 'registration'):
+            kind = 'evidence_only'
+        # Bare source evidence is not proof of ownership. Use the same
+        # recovery-only route as any other unverified Work identity.
+        if kind == 'evidence_only':
+            kind = 'unknown_job'
         if kind == 'unknown_job':
             self._a3_offer_existing_work(
                 plan, inspection, unknown_source=True)
@@ -689,15 +701,14 @@ class DwmMainWindow(_StableBasicWindow):
                 plan, inspection, unknown_source=False)
             return
         if kind != 'empty':
-            answer = QMessageBox.question(
-                self, 'Work inneholder allerede data',
-                'Bekrefter du at denne mappen skal brukes til kontrollen?\n'
-                'DWM flytter eller sletter ikke eksisterende filer.\n\n'
+            answer = self._a26_work_question(
+                'Work inneholder allerede data',
+                ('Påbegynt registrering uten dokumentert kontrollkjøring. Gjenbruke Work?\n'
+                 if kind == 'registration' else 'Bekrefter du at denne mappen skal brukes til kontrollen?\n')
+                + 'DWM flytter eller sletter ikke eksisterende filer.\n\n'
                 + inspection.summary(),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
             )
-            if answer != QMessageBox.StandardButton.Yes:
+            if not answer:
                 return
         self._a3_work_approval = (str(plan.source_extraction.resolve(strict=False)),
                                   str(plan.work_operations.resolve(strict=False)),
@@ -712,6 +723,17 @@ class DwmMainWindow(_StableBasicWindow):
         self._sync_basic_status()
         self._a2_set_step('work')
 
+    def _a26_work_question(self, title, text):
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle(title)
+        dialog.setText(text)
+        dialog.setIcon(QMessageBox.Icon.Question)
+        yes = dialog.addButton('Ja', QMessageBox.ButtonRole.YesRole)
+        no = dialog.addButton('Nei', QMessageBox.ButtonRole.NoRole)
+        dialog.setDefaultButton(no)
+        dialog.exec()
+        return dialog.clickedButton() is yes
+
     def _a3_offer_existing_work(self, plan, inspection, *, unknown_source: bool):
         """Offer recovery through the *shared* job-list API, never adopt raw Work.
 
@@ -722,7 +744,7 @@ class DwmMainWindow(_StableBasicWindow):
         if self._worker is not None or self.api.running:
             return
         candidates = nearby_job_lists(plan.work_operations)
-        caption = ('Source kan ikke bekreftes fra denne Work-mappen.'
+        caption = ('Source kan ikke bekreftes fra denne Work-mappen. Kildeevidens alene beviser ikke jobbidentitet. Velg neste ledige Work i forslagstabellen hvis jobbliste mangler.'
                    if unknown_source else
                    'Source stemmer, men jobben er ikke åpnet i gjeldende jobbliste '
                    'med samme kontrolloppsett.')
@@ -749,7 +771,7 @@ class DwmMainWindow(_StableBasicWindow):
         filename, _ = QFileDialog.getOpenFileName(
             self, 'Åpne eksisterende DWM-jobbliste', start_dir,
             'DWM-jobblister (*.n5jobs)',
-            options=QFileDialog.Option.DontUseNativeDialog)
+            options=QFileDialog.Option(0) if os.name == "nt" else QFileDialog.Option.DontUseNativeDialog)
         if not filename:
             return
         # The regular open path validates the file and handles all shared state.
@@ -889,6 +911,8 @@ class DwmMainWindow(_StableBasicWindow):
             self._a3_previous_button.setEnabled(self._a3_neighbor_step(step, -1) is not None)
             self._a3_next_button.setEnabled(self._a3_neighbor_step(step, 1) is not None)
         self._a2_refresh_overview()
+        if step == 'work' and hasattr(self, '_a26_work_panel'):
+            self._a26_work_panel.refresh()
 
     @staticmethod
     def _a2_compact_path(value):
@@ -906,7 +930,9 @@ class DwmMainWindow(_StableBasicWindow):
             display = joblist or 'Ikke lagret'
             self._a3_run_joblist_path.setText(display)
             self._a3_run_joblist_path.setToolTip(display)
-            idle = self._worker is None and not self.api.running
+            idle = (self._worker is None and not self.api.running
+                    and not getattr(self, '_job_controls_running', False)
+                    and not getattr(self, '_basic_starting', False))
             self._a3_run_open_joblist.setEnabled(idle)
             self._a3_run_save_joblist.setEnabled(idle)
         source = self.basic_source_path.text().strip()
@@ -960,7 +986,8 @@ class DwmMainWindow(_StableBasicWindow):
         for key, value in status_values.items():
             self._a2_overview_statuses[key].setText(value)
         self._a2_overview_start.setEnabled(bool(source and work and selected)
-                                            and self._worker is None and not self.api.running)
+                                            and self._worker is None and not self.api.running
+                                            and not getattr(self, '_job_controls_running', False))
 
     def _a2_start_from_overview(self):
         # Opening execution keeps the four control choices visible before run.
@@ -994,7 +1021,7 @@ class DwmMainWindow(_StableBasicWindow):
                                  if self.basic_source_path.text() else Path.home())
         path, _filter = QFileDialog.getOpenFileName(
             self, 'Åpne jobbliste', initial, 'DWM-jobblister (*.n5jobs);;Alle filer (*)',
-            options=QFileDialog.Option.DontUseNativeDialog)
+            options=QFileDialog.Option(0) if os.name == "nt" else QFileDialog.Option.DontUseNativeDialog)
         if path:
             self._open_path(path)
             self._a2_refresh_overview()
@@ -1033,7 +1060,7 @@ class DwmMainWindow(_StableBasicWindow):
         try:
             filename, _ = QFileDialog.getSaveFileName(
                 self, 'Lagre jobbliste som', initial, 'DWM-jobbliste (*.n5jobs)',
-                options=QFileDialog.Option.DontUseNativeDialog)
+                options=QFileDialog.Option(0) if os.name == "nt" else QFileDialog.Option.DontUseNativeDialog)
         except BaseException:
             if temporary_suggestion_dir:
                 try:
@@ -1264,6 +1291,17 @@ class DwmMainWindow(_StableBasicWindow):
         original = self._a2_original
         if original and already and original.resolve(strict=False) == already.resolve(strict=False):
             original = None
+        getter = getattr(job, 'get_operation_params', None)
+        layout = getter('__dwm_work_layout__') if callable(getter) else {}
+        if (original and getattr(job, 'work_operations', None)
+                and isinstance(layout, dict) and layout.get('mode') == 'selected'):
+            establish_registration(job.source_extraction, job.work_operations, original)
+        label = values.get('label', '').strip()
+        # The API refuses renaming if it would change effective Work.
+        if (label and label != str(getattr(job, 'name', ''))
+                and isinstance(layout, dict) and layout.get('mode') == 'selected'
+                and hasattr(self.api, 'rename_job')):
+            self.api.rename_job(job.job_id, label)
         json_path, xml_path = persist_metadata(job, values, original)
         self._a2_pending_values = current_values(job)
         self._a2_pending_dirty = False
@@ -1293,9 +1331,9 @@ class DwmMainWindow(_StableBasicWindow):
             require_basic_siegfried(self.api, plan)
             inspection = inspect_work(plan.work_operations, plan.source_extraction)
             match = existing_basic_job(self.api, plan)
-            kind = ('same_job' if inspection.kind == 'unknown_job' and match is not None
+            kind = ('same_job' if inspection.kind in ('unknown_job', 'evidence_only', 'registration') and match is not None
                     else inspection.kind)
-            if kind in ('different_source', 'unknown_job'):
+            if kind in ('different_source', 'unknown_job', 'evidence_only'):
                 raise ValueError('Work har ukjent eller annen Source. Velg trygg Work-mappe.')
             if kind == 'same_job' and match is None:
                 raise ValueError('Åpne den eksisterende jobblisten før Work gjenbrukes.')

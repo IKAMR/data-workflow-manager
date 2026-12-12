@@ -177,6 +177,9 @@ class IngestPage(QWidget):
         self.work_button.setToolTip('Åpner Work-steg på en eksisterende jobb. Ingen automatisk jobbkobling.')
         self.work_button.clicked.connect(self._go_work)
         buttons.addWidget(self.work_button)
+        evidence = QPushButton('Mottakslogg / sjekksum…', content)
+        evidence.clicked.connect(self._a26_receipt_evidence)
+        buttons.addWidget(evidence)
         buttons.addStretch()
         layout.addLayout(buttons)
 
@@ -225,6 +228,10 @@ class IngestPage(QWidget):
         self.create_button.setText('Opprett uttrekksmappe…' if is_extraction else
                                    'Opprett mottaksmappe…')
         self._invalidate()
+
+    def _a26_receipt_evidence(self):
+        from .ingest_evidence_v030_a26 import open_evidence
+        open_evidence(self, self._load_request())
 
     def _load_request(self):
         return IngestRequest(

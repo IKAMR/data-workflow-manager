@@ -3610,10 +3610,15 @@ class DwmMainWindow(QMainWindow):
         if not root.is_dir():
             QMessageBox.warning(self, "Resultater", f"Arbeidsområdet finnes ikke eller er frakoblet:\n{root}")
             return
-        if self._file_model is None:
-            self._file_model = QFileSystemModel(self)
-            self._file_model.setReadOnly(True)
-            self.file_tree.setModel(self._file_model)
+        # Explicit refresh instead of unreliable directory notifications on
+        # mapped drives/SMB. Replace the old model to invalidate its cache.
+        previous = self._file_model
+        self._file_model = QFileSystemModel(self)
+        self._file_model.setOption(QFileSystemModel.Option.DontWatchForChanges, True)
+        self._file_model.setReadOnly(True)
+        self.file_tree.setModel(self._file_model)
+        if previous is not None:
+            previous.deleteLater()
         index = self._file_model.setRootPath(str(root))
         self.file_tree.setRootIndex(index)
         self.file_tree.setColumnWidth(0, 380)

@@ -248,3 +248,16 @@ Eksempel:
   overføringslogg/manifest og PREMIS etter eksisterende kontrakt.
   Knytt til varig jobb-UID og Work kun når eksplisitt valgt og verifisert.
   Ikke endre jobbens kontrollstatus, Source eller tidligere historikk.
+
+### Work og periodiske GUI-oppdateringer (a26)
+
+- Kopiert kildeevidens alene er ikke verifisert jobbidentitet. Foreløpig
+  Work-gjenbruk krever eksplisitt bekreftelse og dokumentert binding; aldri
+  overskriv kanoniske jobbdata eller kontrollresultater ved nyregistrering.
+- Avgrens mappeundersøkelser, unngå automatisk filsystemovervåking på
+  nettverksdisk for resultatnettlesing og ikke skjul feil globalt.
+  Periodisk GUI-oppdatering skal ikke slå samme kontroll av og på;
+  endre bare faktisk status og respekter aktive operasjoner.
+- Eksternt registrert resultat er ikke en DWM-utført operasjon.
+  Bruk eksplisitt grunnlag, og behold mottak, karantenefrigivelse,
+  AV-kontroll og faglig godkjenning som separate tilstander.

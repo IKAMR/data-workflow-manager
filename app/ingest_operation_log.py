@@ -33,7 +33,9 @@ def _read_records(path: Path) -> list[dict]:
 def _description(rec: Mapping) -> str:
     kind = rec.get('kind')
     return {'ingest.receipt.created': 'Mottaksmappe opprettet',
-            'ingest.extraction.created': 'Uttrekksmappe opprettet'}.get(str(kind), str(kind))
+            'ingest.extraction.created': 'Uttrekksmappe opprettet',
+            'ingest.checksum.compared': 'Ekstern SHA-256 sammenlignet',
+            'ingest.external.reported': 'Tidligere operasjon – ekstern opplysning'}.get(str(kind), str(kind))
 
 
 def format_record(rec: Mapping) -> str:
@@ -51,7 +53,9 @@ def format_record(rec: Mapping) -> str:
         ('Hendelses-ID', rec.get('event_id', '')),
         ('Run-ID', rec.get('run_id', '')),
         ('Utførende', actor),
-        ('Resultat', 'OK' if rec.get('success', True) else 'FEIL'),
+        ('Resultat', 'Opplysning registrert – ikke verifisert av DWM'
+         if rec.get('kind') == 'ingest.external.reported' else
+         'OK' if rec.get('success', True) else 'FEIL'),
         ('Mottaksnummer', d.get('receipt_number', '')),
         ('Eierkommune', d.get('owner_municipality', '')),
         ('LABEL', d.get('label', '')),
@@ -66,6 +70,14 @@ def format_record(rec: Mapping) -> str:
         ('Leveransestatus', 'Venter på manuell nedlasting' if d.get('delivery_state') == 'awaiting_download' else ''),
         ('Kilde info.xml', d.get('info_xml', '')),
         ('SHA-256 info.xml', d.get('info_xml_sha256', '')),
+        ('Dokumentert fil', d.get('artifact', '')),
+        ('SHA-256', d.get('sha256', '')),
+        ('Forventet SHA-256', d.get('expected_sha256', '')),
+        ('Ekstern operasjon', d.get('external_operation', '')),
+        ('Oppgitt tidspunkt', d.get('performed_at', '')),
+        ('Oppgitt resultat', d.get('reported_outcome', '')),
+        ('Verktøy / utførende', d.get('tool_or_actor', '')),
+        ('Grunnlag', d.get('evidence_note', '')),
     ]
     return '\n'.join(f'{key}: {value}' for key, value in fields if value not in ('', None)) + '\n' + ('-' * 72) + '\n'
 
@@ -105,7 +117,10 @@ def log_ingest_creation(plan) -> None:
         extraction_ops = plan.root / plan.profile.operations_folder
         receipt_created = next((x for x in entries if x.get('kind') == 'ingest.receipt.created'
                           and (x.get('data') or {}).get('receipt_number') == plan.receipt_number), None)
-        selected = [receipt_created, newest] if receipt_created is not None else [newest]
+        prior = [x for x in entries[:-1]
+                 if x.get('kind') in ('ingest.checksum.compared', 'ingest.external.reported')
+                 and (x.get('data') or {}).get('receipt_number') == plan.receipt_number]
+        selected = ([receipt_created] if receipt_created is not None else []) + prior + [newest]
         # New extraction tree: these paths do not exist before this operation.
         # Reuse original event IDs so a later importer can deduplicate copies.
         portable = extraction_ops / PORTABLE_NAME

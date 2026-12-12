@@ -1092,3 +1092,24 @@ sti, dynamisk plass-/ytelsesmodell, full ACL/ADS/backup-/restore-policy,
 felles portabel arbeidsområdekatalog og operasjonsloggdekning. Antivirus,
 mottak og frigivelse fra karantene følger a26, bevaringsbeslutning a29.
 Tidligere a24-restpunkter beholdes.
+
+### a26 – status etter praktiske Work-/GUI-observasjoner
+
+Implementert første trinn: stabil knappestatus, LABEL ved registrering,
+profilbasert avgrenset Work-undersøkelse, eksplisitt trygg gjenbruk,
+resultatvisning uten automatisk filsystemovervåking, forklarende
+planleggingsnavn og mottaksevidens. Se GUI-068–073 og STORAGE-ROLES.
+
+- [ ] Praktisk Windows-/SMB-akseptanse: ny og delvis registrert jobb,
+  feilaktig eller manglende identitetsgrunnlag, ferdig/avbrutt jobb,
+  frakobling, LABEL ved gjenåpning, A270/A280 og laptop-layout.
+- [ ] Videre mottak: flere SIP, dokumentert karantenefrigivelse, sikker
+  dekryptering og utpakking med ressurs-/sti-grenser, faktisk AV-motor
+  med sporbar logg og avbrudd. a26 registrerer tidligere utførte
+  operasjoner med evidens, men utfører ikke disse operasjonene.
+- [ ] Videre ressursstyring a27: adaptiv måling, sikker parallellitet
+  og bred praktisk forhåndskontroll. Full norsk dialogdekning videreføres.
+- [ ] a26-registreringsmarkør: avklar migrering mellom disker/klienter
+  via eksplisitt godkjent identitetsprosess; aldri godta gammel ubundet
+  XML-kopi som bevis på samme Source. Fullført/eksisterende jobb åpnes
+  via eksisterende jobbregister, ikke som ny registrering.

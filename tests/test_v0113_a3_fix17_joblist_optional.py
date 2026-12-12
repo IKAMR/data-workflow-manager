@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import ast
+import os
+from enum import IntFlag
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from app.basic_joblist_suggestion_v0113_a3 import suggest_joblist_path
 
@@ -31,7 +34,7 @@ class FakeBase:
 
 
 class FakeDialog:
-    class Option:
+    class Option(IntFlag):
         DontUseNativeDialog = 1
 
     next_choice = None
@@ -71,7 +74,7 @@ def build_class():
                             keywords=[], body=methods, decorator_list=[])
     module = ast.fix_missing_locations(ast.Module(body=[test_cls], type_ignores=[]))
     ns = dict(FakeBase=FakeBase, QMessageBox=FakeMessage, QFileDialog=FakeDialog,
-              Path=Path, suggest_joblist_path=suggest_joblist_path)
+              Path=Path, os=os, suggest_joblist_path=suggest_joblist_path)
     exec(compile(module, str(SOURCE), 'exec'), ns)
     return ns['Window']
 
@@ -119,32 +122,42 @@ class Fix17Tests(unittest.TestCase):
         self.assertEqual(self.w.base_save_count, 1)
 
     def test_missing_folder_exists_in_dialog_then_removed_on_cancel(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            work = Path(tmp) / 'a03'
-            work.mkdir()
-            self.w.basic_work_path = SimpleNamespace(text=lambda: str(work))
-            FakeDialog.assert_dir_exists = True
-            FakeDialog.next_choice = ''
-            self.assertFalse(self.w._save_as())
-            self.assertEqual(FakeDialog.last_initial.parent, work / 'jobblister')
-            self.assertEqual(FakeDialog.last_options, FakeDialog.Option.DontUseNativeDialog)
-            self.assertFalse((work / 'jobblister').exists())
+        for platform in ('nt', 'posix'):
+            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp) / 'a03'
+                work.mkdir()
+                self.w.basic_work_path = SimpleNamespace(text=lambda: str(work))
+                FakeDialog.assert_dir_exists = True
+                FakeDialog.next_choice = ''
+                with patch.dict(Window._save_as.__globals__, os=SimpleNamespace(name=platform)):
+                    self.assertFalse(self.w._save_as())
+                self.assertEqual(FakeDialog.last_initial.parent, work / 'jobblister')
+                expected = (FakeDialog.Option(0) if platform == 'nt'
+                            else FakeDialog.Option.DontUseNativeDialog)
+                self.assertEqual(FakeDialog.last_options, expected)
+                self.assertFalse((work / 'jobblister').exists())
 
     def test_save_persists_proposed_work_folder_and_filename(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            work = Path(tmp) / 'a03'; work.mkdir()
-            self.w.basic_work_path = SimpleNamespace(text=lambda: str(work))
-            FakeDialog.assert_dir_exists = True
-            def _save(path):
-                assert path.parent == work / 'jobblister'
-                path.write_text('example')
-                return path
-            self.w.api.save_job_list = _save
-            proposed = suggest_joblist_path(source=None, work=work, label='WebSak')
-            FakeDialog.next_choice = str(proposed)
-            self.assertTrue(self.w._save_as())
-            self.assertTrue(proposed.is_file())
+        for platform in ('nt', 'posix'):
+            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp) / 'a03'; work.mkdir()
+                self.w.basic_work_path = SimpleNamespace(text=lambda: str(work))
+                FakeDialog.assert_dir_exists = True
+                def _save(path):
+                    assert path.parent == work / 'jobblister'
+                    path.write_text('example')
+                    return path
+                self.w.api.save_job_list = _save
+                proposed = suggest_joblist_path(source=None, work=work, label='WebSak')
+                FakeDialog.next_choice = str(proposed)
+                with patch.dict(Window._save_as.__globals__, os=SimpleNamespace(name=platform)):
+                    self.assertTrue(self.w._save_as())
+                self.assertTrue(proposed.is_file())
+                expected = (FakeDialog.Option(0) if platform == 'nt'
+                            else FakeDialog.Option.DontUseNativeDialog)
+                self.assertEqual(FakeDialog.last_options, expected)
 
 
 if __name__ == '__main__':
     unittest.main()
+

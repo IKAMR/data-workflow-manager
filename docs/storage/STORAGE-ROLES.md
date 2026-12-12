@@ -162,3 +162,21 @@ DWM-overforing-<uuid>/
 Lokalt runtime-register og planmappe (se CUSTOM-WORK-AREA.md) beholdes
 også dersom mål forsvinner. Arbeidskopi/status betyr ikke juridisk/faglig
 godkjenning, sikret backup, antivirus eller ferdig bevaringspakke.
+
+### a26 – profilbasert forslag og foreløpig Work-registrering
+
+IKAMR-profilen aksepterer også Source under `content/_work`. Foreslå
+`work_operations/<app-undermappe>/aNN` basert på valgt profil og faktiske
+mappenavn, uten automatisk opprettelse eller helinventar. Neste ledige
+nummer er et forslag, ikke en reservasjon. Opprettelse er eksplisitt og
+skal feile ved konflikt. Individuelt valgt Work kan fortsatt benyttes.
+
+Ved ny, direkte valgt, tom Work kan DWM før metadataimport lagre
+`dwm-registration-v1.json`: identitet for Source og Work og sti/SHA-256
+for original kilde-XML. Ved gjenbruk kreves samme identiteter, samme
+original og uendrede kopier; bare foreløpig registreringsinnhold tillates.
+En eldre mappe som kun inneholder kopiert kildeevidens uten slik binding
+klassifiseres som uverifisert, ikke tom. Velg annen Work; ikke slett den
+gamle. Eksisterende jobbstatus, resultater og manifest overskrives ikke
+av ny registrering. Flytting som endrer fysisk identitet krever egen
+eksplisitt identitetsavklaring. Markøren erstatter ikke kanonisk job.json.

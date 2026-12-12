@@ -246,3 +246,17 @@ ikke konkurrere med kjeden. Åpne vinduet igjen via «Vis indeks-/ressursvindu»
 Eksplisitt start og ordinær preflight er fortsatt nødvendige; X på
 ventende ordinær plan skjuler den som før (bruk Avbryt for å avslutte).
 Manuelt ressursvindu og ventedialoger bruker sikker avbruddshåndtering.
+
+### a26 – LABEL, Work-valg og mottaksevidens
+
+LABEL er jobbens navn og skal følge den eksisterende jobbdefinisjonen
+ved nyregistrering og godkjent navneendring. En påbegynt registrering
+kan gjenbrukes eksplisitt bare når Source, Work og original kilde-XML
+kan verifiseres mot foreløpig registreringsmarkør. Kanonisk Work
+gjenopprettes via jobbregisteret, ikke nyregistreringsveiviseren.
+
+Lagret status i Work-forslag er veiledende fra samsvarende job.json og
+job-state.json; det er ikke en ny kontroll eller garanti for fullført jobb.
+Mottakslogg kan registrere faktisk sammenligning mot oppgitt ekstern
+SHA-256 og tidligere utførte mottaksoperasjoner med evidens. Skill
+registrering fra gjennomført operasjon, kontrollutfall og godkjenning.

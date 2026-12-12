@@ -1,0 +1,245 @@
+"""Bounded, read-only Work suggestions and explicit provisional registration proof."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+
+MARKER = 'dwm-registration-v1.json'
+MAX_ENTRIES = 256
+MAX_XML = 8_000_000
+
+
+def identity(path):
+    p = Path(path).absolute()
+    for part in (*reversed(p.parents), p):
+        s = part.lstat()
+        if stat.S_ISLNK(s.st_mode) or getattr(s, 'st_file_attributes', 0) & 0x400:
+            raise ValueError('Lenke/junction i registreringsgrunnlaget')
+    s = p.stat()
+    if not stat.S_ISDIR(s.st_mode) or not s.st_ino:
+        raise ValueError('Mappeidentitet kan ikke verifiseres')
+    return [str(p.resolve()), str(s.st_dev), str(s.st_ino)]
+
+
+def entries(path):
+    result = []
+    for p in Path(path).iterdir():
+        if len(result) >= MAX_ENTRIES:
+            raise ValueError('For mange elementer for hurtigundersøkelse')
+        s = p.lstat()
+        if stat.S_ISLNK(s.st_mode) or getattr(s, 'st_file_attributes', 0) & 0x400:
+            raise ValueError('Lenke/junction i Work')
+        result.append(p)
+    return result
+
+
+def digest(path):
+    p = Path(path)
+    s = p.lstat()
+    if (not stat.S_ISREG(s.st_mode) or getattr(s, 'st_file_attributes', 0) & 0x400
+            or s.st_size > MAX_XML):
+        raise ValueError('Kildeevidens kan ikke verifiseres')
+    with p.open('rb') as f:
+        data = f.read(MAX_XML + 1)
+    if len(data) != s.st_size or p.stat().st_mtime_ns != s.st_mtime_ns:
+        raise ValueError('Kildeevidens endret under lesing')
+    return hashlib.sha256(data).hexdigest()
+
+
+def registration_proof(source, work, original):
+    from app.basic_start_v0111_a1 import ensure_separate_source_and_work
+    ensure_separate_source_and_work(Path(source), Path(work))
+    source_id, work_id = identity(source), identity(work)
+    sha = digest(original)
+    if source_id != identity(source) or work_id != identity(work):
+        raise ValueError('Source eller Work endret under registrering')
+    return dict(schema=1, source=source_id, work=work_id,
+                original=str(Path(original).resolve(strict=True)), sha256=sha)
+
+
+def establish_registration(source, work, original):
+    """Write exclusively, before importing any evidence; never replace a proof."""
+    root = Path(work)
+    marker = root / MARKER
+    if marker.exists():
+        if (root / 'metadata' / 'depot_metadata.json').is_file():
+            return  # established canonical job; no new proof or adoption
+        if inspect_registration(root, source, original) != 'registration':
+            raise ValueError('Eksisterende registrering kan ikke verifiseres')
+        return
+    if entries(root):
+        return  # legacy/other data: no retroactive assertion of identity
+    proof = registration_proof(source, work, original)
+    with marker.open('x', encoding='utf-8') as f:
+        json.dump(proof, f, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def inspect_registration(work, source, original=None):
+    """Only a marker plus bare exact source copies qualify; no results or manifests.
+
+    Legacy copies without the independent identity record are explicitly unknown.
+    Do not adopt a stored job UID, overwrite a prior control, or infer identity
+    from XML bytes alone.
+    """
+    root = Path(work)
+    try:
+        top = entries(root)
+        names = {p.name for p in top}
+        if not names or names - {MARKER, 'metadata'}:
+            return None
+        copies = []
+        if 'metadata' in names:
+            md = entries(root / 'metadata')
+            if {p.name for p in md} != {'source_evidence'}:
+                return None
+            evidence = entries(md[0])
+            if not evidence:
+                return None
+            for item in evidence:
+                if not re.fullmatch(r'info-[0-9a-f]{16}', item.name):
+                    return None
+                nested = entries(item)
+                if {p.name for p in nested} != {'source'}:
+                    return None
+                files = entries(nested[0])
+                if len(files) != 1 or files[0].suffix.casefold() != '.xml':
+                    return None
+                copies.extend(files)
+        if MARKER not in names:
+            return 'evidence_only' if copies else None
+        marker = root / MARKER
+        if marker.stat().st_size > 16_384:
+            return 'evidence_only'
+        record = json.loads(marker.read_text(encoding='utf-8'))
+        if not isinstance(record, dict) or record.get('schema') != 1:
+            return 'evidence_only'
+        if original is not None and str(Path(original).resolve()) != record.get('original'):
+            return 'evidence_only'
+        current = registration_proof(source, work, record['original'])
+        if current != record or any(digest(p) != record['sha256'] for p in copies):
+            return 'evidence_only'
+        return 'registration'
+    except (OSError, ValueError, KeyError, TypeError):
+        return 'evidence_only'
+
+
+@dataclass(frozen=True)
+class Candidate:
+    path: Path
+    status: str
+    action: str
+
+
+def stored_job_status(root):
+    """Read only matching canonical snapshots; never infer status from filenames."""
+    from noark5_workflow.core.job import JobStatus
+    from noark5_workflow.core.work_job_store import WORK_JOB_FILE_TYPE, WORK_STATE_FILE_TYPE
+    def read(name):
+        p = root / name
+        s = p.lstat()
+        if (not stat.S_ISREG(s.st_mode) or getattr(s, 'st_file_attributes', 0) & 0x400
+                or s.st_size > 2_000_000):
+            raise ValueError('Uverifisert statusfil')
+        with p.open('rb') as f:
+            return json.loads(f.read(2_000_001))
+    try:
+        definition, state = read('job.json'), read('job-state.json')
+        if (definition.get('file_type') != WORK_JOB_FILE_TYPE
+                or state.get('file_type') != WORK_STATE_FILE_TYPE
+                or not definition.get('job_uid')
+                or definition['job_uid'] != state.get('job_uid')):
+            return ''
+        status = JobStatus(state['state']['status']).value
+        label = str(definition['job'].get('name', '') or '')[:120]
+        return status + (' · ' + label if label else '')
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ''
+
+
+def propose(source, settings, *, limit=40):
+    from app.storage_profiles_v0110_a2 import resolve_storage_profile
+    from app.storage_layouts import materialize_storage_roles, storage_layout_by_id
+    from app.basic_work_guard_v0113_a3 import inspect_work
+    from app.basic_start_v0111_a1 import ensure_separate_source_and_work
+    profile = resolve_storage_profile(settings)
+    layout = storage_layout_by_id(profile)
+    roles = materialize_storage_roles(Path(source), layout_id=profile)
+    if not roles.get('work_operations'):
+        return layout.label, (), 'Source samsvarer ikke med profilens mappestruktur.'
+    from app.work_output_layout import validate_app_work_subfolder
+    component = validate_app_work_subfolder(settings.get('app_work_subfolder', 'dwm'))
+    base = roles['work_operations'] / component
+    ensure_separate_source_and_work(Path(source), base)
+    # Only inspect a bounded set of directories. Missing parent is not created.
+    try:
+        identity(Path(source))
+        if base.exists():
+            identity(base)
+            children = entries(base)
+        else:
+            # Walk backwards to first existing parent and verify it.
+            existing = base
+            while not existing.exists():
+                existing = existing.parent
+            identity(existing)
+            children = []
+        occupied = {p.name.casefold() for p in children}
+        rows = []
+        states = {
+            'empty': ('Tom / bare jobblister', 'Velg'),
+            'registration': ('Påbegynt registrering – ingen dokumentert kontrollkjøring', 'Bekreft gjenbruk'),
+            'evidence_only': ('Kildeevidens – identitet ikke verifisert', 'Velg annen Work'),
+            'same_job': ('Source stemmer – eksisterende jobb', 'Åpne riktig jobbliste'),
+            'different_source': ('Annen Source', 'Velg annen Work'),
+            'unknown_job': ('Eksisterende, uverifisert jobbgrunnlag', 'Undersøk jobbliste'),
+            'unrelated': ('Annet innhold', 'Undersøk manuelt'),
+        }
+        for p in sorted(children, key=lambda p: p.name.casefold()):
+            if not re.fullmatch(r'a\d{2,}', p.name.casefold()) or not p.is_dir():
+                continue
+            if len(rows) >= limit:
+                break
+            try:
+                identity(p)
+                obs = inspect_work(p, source, max_entries=MAX_ENTRIES)
+                status, action = states[obs.kind]
+                if obs.kind == 'same_job':
+                    recorded = stored_job_status(p)
+                    status += ' · ' + (recorded or 'Status ikke verifisert')
+                rows.append(Candidate(p, status, action))
+            except (ValueError, OSError):
+                rows.append(Candidate(p, 'Utilgjengelig / ukjent', 'Undersøk manuelt'))
+        number = next(n for n in range(1, MAX_ENTRIES + 2) if f'a{n:02d}' not in occupied)
+        rows.append(Candidate(base / f'a{number:02d}', 'Neste ledige (forslag)', 'Opprett og velg'))
+        return layout.label, tuple(rows), str(base)
+    except (OSError, ValueError) as exc:
+        return layout.label, (), 'Work kan ikke undersøkes: ' + str(exc)
+
+
+def create_candidate(path, source):
+    from app.basic_start_v0111_a1 import ensure_separate_source_and_work
+    path = Path(path)
+    ensure_separate_source_and_work(Path(source), path)
+    parent = path.parent
+    existing = parent
+    while not existing.exists():
+        existing = existing.parent
+    identity(existing)
+    parent.mkdir(parents=True, exist_ok=True)
+    identity(parent)
+    path.mkdir(exist_ok=False)  # never silently select a concurrently created folder
+
+
+def set_enabled(widget, enabled):
+    current = (widget.isEnabledTo(widget.parentWidget())
+               if hasattr(widget, 'isEnabledTo') and widget.parentWidget() is not None
+               else widget.isEnabled())
+    if current != bool(enabled):
+        widget.setEnabled(bool(enabled))

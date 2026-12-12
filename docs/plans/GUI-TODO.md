@@ -649,3 +649,32 @@ at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
   endret kilde/mål, gjentatt forsøk, to klienter og ingen overskriving.
   Registrer eksisterende arbeid uten kopiering. Kontroller progress,
   logg, separate PREMIS-/antivirus-/fagstatus og global skriftstørrelse.
+
+### a26 – Work-registrering og stabil brukerflate (2026-12-12)
+
+- [ ] GUI-068 (H): unngå periodisk av/på av knapper og avkryssinger.
+  Endre bare faktisk tilstand; respekter aktiv kjøring. Implementert for
+  de berørte Enkel-/Avansert-kontrollene og A270/A280. Verifiser øvrige
+  vinduer, flere jobber og nettverkslatens på Windows/Qt.
+- [ ] GUI-069 (H): LABEL skal følge registrering, jobbliste og Work.
+  Ny jobb og godkjent oppdatering føres via eksisterende jobb-API, ikke
+  et midlertidig GUI-navn. Test gjenåpning, planlegging, rapport og bytte
+  av aktiv jobb. Ikke endre eldre kontrollresultater.
+- [ ] GUI-070 (H): profilbasert, kompakt Work-velger med status/handling,
+  eksisterende mapper, neste ledige aNN og full sti. Avgrenset lesing i
+  bakgrunn; ingen automatisk opprettelse. Vis lagret jobbstatus kun fra
+  sammenfallende definisjon/status. Ubundet kildeevidens er ikke tom Work.
+  Test nettverk offline/tilbake, native mappevelger, DPI og laptop.
+- [ ] GUI-071 (H): resultatnettleser bruker eksplisitt oppdatering fremfor
+  QFileSystemModel-overvåking; ikke skjul Qt-advarsler globalt. Verifiser
+  nettverksstabilitet og åpning av nye resultater på Windows.
+- [ ] GUI-072 (M): beskrivende deljobbnavn inklusive ID, tydeligere
+  ressurs-/forhåndskontroll og norske Work-bekreftelser. a26 første
+  forbedring, bred dialogoversettelse og adaptiv ressursmåling gjenstår.
+- [ ] GUI-073 (M): mottakslogg/sjekksum med eksplisitt forventet SHA-256,
+  dokumentert tidligere operasjon, dato, utførende, verktøy og evidens.
+  Faktisk checksum og eksternt oppgitt resultat må kunne skilles.
+  Praktisk Qt-akseptanse og videre mottaks-/karanteneflyt gjenstår.
+
+Alle punktene er implementerte delsteg eller akseptanse/restarbeid – ikke
+merk dem som ferdig testet. Behold den kompakte a23-jobblisteflyten.

@@ -597,7 +597,8 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             if 0<=i<len(self.targets):
                 t=self.targets[i];inv=self.inventories.get(t.job_id)
                 detail=plan.format_inventory(inv) if inv else t.job_id+' · Ressursbehov ikke undersøkt.'
-                detail+='\n\nKjøreplan ('+str(len(self.proposals[t.job_id]))+' deljobber):\n'+'\n'.join(dependency_label(op)+' · '+op for op in self.proposals[t.job_id])
+                detail+='\n\nForhåndskontroll: ressursanslag er ikke kjøre- eller skrivetillatelse. Obligatorisk preflight kontrollerer Source, Work og valgt plan ved start.'
+                detail+='\n\nKjøreplan ('+str(len(self.proposals[t.job_id]))+' deljobber):\n'+'\n'.join(dependency_label(op)+' · '+short_name(op,op)+' ('+op+')' for op in self.proposals[t.job_id])
                 if self.editable[t.job_id]:detail+='\n\n'+self.editable[t.job_id]
                 self.detail.setPlainText(detail)
             else:self.detail.clear()
@@ -819,21 +820,25 @@ def refresh(window):
     if not getattr(window,'_a58_installed',False):return
     from PySide6.QtCore import Qt,QSignalBlocker
     busy=_busy(window)
-    for widget in window._a58_actions:widget.setEnabled(not busy)
-    for box in window._a58_checks:box.setEnabled(False)
-    if busy:return
+    from app.work_registration_v030_a26 import set_enabled
+    for widget in window._a58_actions:set_enabled(widget,not busy)
+    if busy:
+        for box in window._a58_checks:set_enabled(box,False)
+        return
     try:
         snapshot=survey.scope(window.api);targets=snapshot.targets;limits=snapshot.limits
         # Display previous estimates for unchanged job inputs, but never
         # treat display cache as approval. Worker revalidates per phase.
-    except (AttributeError,ValueError,RuntimeError):return
+    except (AttributeError,OSError,ValueError,RuntimeError):
+        for box in window._a58_checks:set_enabled(box,False)
+        return
     views={t.job_id:t for t in targets};selected=views.get(_selected(window))
     valid={_key(t,limits) for t in targets}
     for key in tuple(window._a58_estimates):
         if key not in valid:del window._a58_estimates[key]
     for op,box in zip((plan.A270,plan.A280),window._a58_checks):
         with QSignalBlocker(box):box.setChecked(bool(selected and op in selected.operations))
-        box.setEnabled(bool(selected and selected.fresh))
+        set_enabled(box,bool(selected and selected.fresh))
     label=window._a58_label
     if label is not None:
         inv=window._a58_estimates.get(_key(selected,limits)) if selected else None
