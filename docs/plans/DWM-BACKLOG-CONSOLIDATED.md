@@ -1039,3 +1039,20 @@ skal ikke endres av kopier eller faglig klassifisering.
   komplett forekomst/hierarki/år-kobling og større native Qt-/Windows-
   akseptanse, inkl. DAKM M051–053 fra objekt til KS. A21-restpunkter
   beholdes. Ikke marker alle GUI-001/002/014/019/021/023–027 ferdige.
+
+### a23 – rapport, arkiveier og depotbeslutning
+
+Punkt 25–29: implementert mottakeravgrenset frosset A32-pakke,
+fullstendig sidevis forhåndsvisning og tekstvedlegg, eksport med ny
+revisjons- og filkontroll, faktisk målåpning og husket rapportmål.
+Faglig registrert arkiveierkorrespondanse og eksplisitt formell
+depotbeslutning gjenbruker eksisterende rapportbundne registre.
+Ingen ny Noark-kontroll eller automatisk godkjenning.
+
+Åpent: full depotprofil/logo, valgfrie METS-felter og policy for
+LABEL/DELIVERYSPECIFICATION, ytre/indre METS-kilder og strømmet
+metadataimport, append-only arbeidskopihistorikk, selvstendig
+brevmal, valgte dokumentvedlegg og skjermingspolicy; praktisk
+native Windows/Qt og store autoriserte rapporter. Teknisk Full-
+rapport og 47 Arkade-felt må retestes. AIP-/journalføringsintegrasjon
+og bevaringsgrunnlag videreføres til a29. A21/a22-restpunkter beholdes.

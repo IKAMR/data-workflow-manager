@@ -202,3 +202,20 @@ Eksempel:
 - Filter, nivåvalg og anbefalt neste handling skal ikke skrive fagdata.
   Bevar ulagrede vurderinger ved navigasjon og oppdater kildebundet
   visning etter registrering i etablert editor.
+
+
+### Varig rapport- og beslutningsprinsipp
+
+- Forhåndsvis faktisk rapportpakke med alle sider og valgte vedlegg.
+  Eksporter samme bytes etter verifisering av manifest og faglig revisjon;
+  endret grunnlag eller valg krever ny forhåndsvisning. Ikke overskriv mål.
+- Mottakerpakker skal ikke inneholde den andre mottakerens rapportfiler
+  eller interne samlemanifest. Bevar full intern pakke som eget uttrykkelig
+  valg. Mottakeravgrensning er ikke anonymisering: kontroll av skjerming,
+  rå tekniske data og journalføring er menneskelig ansvar, aldri automatikk.
+- Arkiveiers innholdskontroll, KS-innstilling og formell depotbeslutning
+  er separate handlinger. Registrer faktisk korrespondanse med kilde,
+  kontakt og journalreferanse; ikke utgi lokal bruker for arkiveiers signatur.
+  Formell beslutning krever uttrykkelig valg, myndighet, journalreferanse,
+  begrunnelse og vilkår ved forbehold. Bruk eksisterende rapportbundne
+  registre; ingen ny teknisk status eller automatisk aksept.

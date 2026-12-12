@@ -365,6 +365,18 @@ def _annotation_rows(root, report, model, index, sources):
                 blocked = 'Samlingsgrunnlag mangler'
         elif str(target.get('target_id') or '').startswith(('analysis-a4:', 'analysis-a6:')):
             blocked = 'Ugyldig Analyse/PUID-mål'
+        owner = (item.get('assessment') or {}).get('a23_owner') if isinstance(item.get('assessment'),dict) else None
+        if target.get('view_id') == 'a23-owner-content-control':
+            if not isinstance(owner,dict) or owner.get('kind') not in ('question','answer','confirmation'):
+                blocked = 'Ugyldig dokumentert arkiveierregistrering'
+            else:
+                family, scope = 'Arkiveiers innholdskontroll', 'extract'
+                review = {'question':'Spørsmål','answer':'Mottatt svar','confirmation':'Mottatt bekreftelse'}[owner['kind']]
+                detail['owner_exchange'] = owner
+                detail['note'] = ('Arkiveiers kontakt: '+_text(owner.get('party'))+' · Journal: '+
+                                  _text(owner.get('journal_reference'))+' · Dokumentdato: '+_text(owner.get('document_date'))+
+                                  ' · Spørsmålsreferanse: '+_text(owner.get('question_id'))+
+                                  ' · Registrert av depot; ikke arkiveiers elektroniske signatur eller vedtak.')
         # Preserve originally saved DAKM text and provenance. No new lookup or
         # translation, and never label a human adaptation as an approved text.
         detail['dakm_sources'] = (data.get('dakm_sources', []) if isinstance(data, dict) else
@@ -389,12 +401,21 @@ def _depot_rows(root, report, index, sources):
               'requires_clarification': 'Krever avklaring', 'new_extraction_required': 'Nytt uttrekk kreves'}
     if current.get('status') not in labels:
         raise ProfessionalReportError('Ukjent lagret depotvurdering')
+    note = 'Tidligere faglig vurdering. Rapporteksport er ikke et nytt vedtak.'
+    status_label = labels[current['status']] + ' (tidligere registrert vurdering)'
+    formal = current.get('formal_decision')
+    if formal is not None:
+        from noark5_workflow.analysis.depot_assessment import validate_formal_decision, FORMAL_OUTCOMES
+        formal = validate_formal_decision(formal,current['status'])
+        status_label = FORMAL_OUTCOMES[formal['outcome']][1] + ' (lagret formell beslutning)'
+        note += ' Myndighet: '+formal['authority']+' · Journalreferanse: '+formal['journal_reference']+' · Vilkår: '+(formal['conditions'] or 'Ikke oppgitt')
     return [_row('assessment:' + str(current['assessment_id']), 'Depotvurdering', 'Gjeldende lagret vurdering',
-                 'extract', labels[current['status']] + ' (tidligere registrert vurdering)', current.get('reason'),
+                 'extract', status_label, current.get('reason'),
                  current.get('user'), current.get('assessed_at'), rel, sources.hashes[rel],
                  evidence={'report_sha256': index['depot_sha256'], 'history_count': len(data.get('history') or []),
-                           'note': 'Tidligere faglig vurdering. Rapporteksport er ikke et nytt vedtak.'},
+                           'note': note, **({'formal_decision':formal} if formal else {})},
                  status_code=current['status'])]
+
 
 
 def _part_depot_rows(report, model, index, sources):
@@ -700,7 +721,30 @@ def _write_supplement(folder, scope, rows, language):
     html = complete._html_start(labels['title'] + ' – ' + scope.upper() + ' – UTKAST')
     html += '<h1>' + labels['title'] + ' – ' + scope.upper() + ' – UTKAST</h1>'
     html += '<p><a href="' + scope + '-rapport-utkast.html">Rapportoversikt</a></p>'
-    (folder / (stem + '.html')).write_text(html + _section(rows, language) + '</body></html>\n', encoding='utf-8')
+    extra_files = []
+    page_size = 100
+    if len(rows) > page_size:
+        sub = folder / (scope + '-faglige-sider')
+        sub.mkdir()
+        pages = (len(rows) + page_size - 1) // page_size
+        html += '<p>' + labels['selected'] + ': ' + str(len(rows)) + ' · ' + str(pages) + ' sider</p><p>'
+        for n in range(1, pages + 1):
+            rel = sub.name + '/side-' + f'{n:06d}' + '.html'
+            extra_files.append(rel)
+            html += '<a href="' + rel + '">' + str(n) + '</a> · '
+            nav = '<p><a href="../' + stem + '.html">Oversikt</a>'
+            if n > 1:
+                nav += ' · <a href="side-' + f'{n-1:06d}' + '.html">Forrige</a>'
+            if n < pages:
+                nav += ' · <a href="side-' + f'{n+1:06d}' + '.html">Neste</a>'
+            nav += '</p>'
+            (folder/rel).write_text(complete._html_start(labels['title']) + '<h1>' + labels['title'] +
+                ' – side ' + str(n) + ' av ' + str(pages) + '</h1>' + nav +
+                _section(rows[(n-1)*page_size:n*page_size],language) + nav + '</body></html>\n', encoding='utf-8')
+        html += '</p>'
+    else:
+        html += _section(rows, language)
+    (folder / (stem + '.html')).write_text(html + '</body></html>\n', encoding='utf-8')
     with (folder / (stem + '.jsonl')).open('x', encoding='utf-8', newline='\n') as out:
         for row in rows:
             # Never publish inclusion choices or data from the other recipient.
@@ -716,7 +760,7 @@ def _write_supplement(folder, scope, rows, language):
                 + labels['link'] + '</a> · <a href="' + stem + '.csv">CSV</a> · <a href="' + stem
                 + '.jsonl">JSONL</a></p>')
     overview.write_text(_insert(overview.read_text(encoding='utf-8'), fragment), encoding='utf-8')
-    return [stem + ext for ext in ('.html', '.jsonl', '.csv')] + [overview.name]
+    return [stem + ext for ext in ('.html', '.jsonl', '.csv')] + [overview.name] + extra_files
 
 
 def _write_json(path, data):

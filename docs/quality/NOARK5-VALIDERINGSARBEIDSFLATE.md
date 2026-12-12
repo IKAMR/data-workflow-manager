@@ -185,3 +185,14 @@ hovedtall og faglig status gjelder valgt omfang. Statusfilter i tabellen
 endrer ikke fagdata. Kildestatus og vurderingsstatus vises separat.
 Ved feil/avbrutt innlasting skjules tidligere inngangsoversikt. Native
 Qt-layout og praktisk arbeid på store uttrekk må verifiseres på Windows.
+
+### a23 – Rapporter og formell beslutning
+
+Fanen Rapporter viser til den etablerte KS-arbeidsflaten, der begge
+rapporthandlinger nå åpner samme trinnvise, maksimérbare dialog.
+Frosset forhåndsvisning skal være identisk med eksport. Velg mottaker
+og faglig innhold, kontroller alle sider og vedlegg, bekreft eksport
+og åpne den faktiske rapportmappen. Eksisterende KS/Resultatvisninger
+er fortsatt autoritative for arkiveierregistreringer og depotbeslutning.
+Formell beslutning for hele uttrekket er adskilt fra teknisk resultat
+og vanlig faglig vurdering. Se fagrapportkontrakten og åpne GUI-punkter.

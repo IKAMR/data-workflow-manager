@@ -598,3 +598,17 @@ at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
   arbeidsflater, store KS-datasett, full relasjons-/bobletellingsparitet
   og M051–053/DAKM i representative uttrekk. Ingen automatisk
   godkjenning eller endring i Source.
+
+### a23 – rapportarbeidsflate og depotbeslutning (GUI-021/027, 25–29)
+
+- Implementert: eksplisitt mottaker, faglig rapportvalg og full frosset
+  forhåndsvisning i eget vindu, side-/tekstblokknavigasjon og zoom,
+  eksplisitt eksakt eksport, åpne faktisk rapportmappe.
+- Implementert: mottakeravgrensning, klientlokalt husket mål, enkel
+  Small/Medium/Full header, arkiveiers spørsmål/svar/bekreftelse og
+  formell depotbeslutning i eksisterende registre.
+- Automatisert syntetisk mottaker-/revisjons-/historikktest. Praktisk
+  Windows/Qt, skjerm/DPI, stor rapport, mottakerkontroll og gjenåpning
+  er fortsatt åpne. Full METS-/logo-/brevprofil, valgte dokumentvedlegg
+  og skjerming/gjennomgang av tekniske rådata videreføres; ingen
+  automatisk deling eller journalføring.

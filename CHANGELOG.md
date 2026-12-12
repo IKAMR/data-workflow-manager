@@ -7,6 +7,14 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a23
+
+- Testretting r01: sammenlign faktisk mappeidentitet ved Windows-kortsti, og behold opprinnelig tjenestekall ved ordinær depotvurdering. Formell beslutning bruker eget eksplisitt kall.
+
+- Trinnvis KS-rapportprosess med mottakeravgrenset utkast, sidevis full forhåndsvisning, hashkontroll og eksport av identiske filer; separat intern evidenspakke.
+- Arkiveiers spørsmål/svar/bekreftelser med kontakt, dato og journalreferanse i eksisterende merknadsregister; formell depotbeslutning med myndighet, vilkår og historikk i eksisterende vurderingsregister.
+- Valgbar rapportheader, eksplisitt depotnavn, husket rapportmål, lesbare statuser og arkivdelnavn. Ingen automatisk deling, beslutning eller journalføring. Utvidet METS-profil og praktisk akseptanse gjenstår.
+
 ## v0.3.0-a22
 
 - Faglig inngangsoversikt i felles valideringsflate, fra Enkel, Avansert og Analyse, med ni nivåer, rapportidentitet, arkivdeler, separate periodegrunnlag, faglig fremdrift og anbefalt handling.

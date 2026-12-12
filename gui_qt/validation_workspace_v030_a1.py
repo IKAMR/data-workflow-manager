@@ -141,7 +141,10 @@ class ValidationDialog(QDialog):
             index = self.phases.addTab(page, name)
             if page is not content:
                 page_layout=QVBoxLayout(page)
-                page_layout.addWidget(label(name+' – planlagt integrasjon. Denne fasen har foreløpig ingen ny valideringsmodell.',page))
+                if name == 'Rapporter':
+                    page_layout.addWidget(label('Rapportprosess i Kvalitetssikring: mottaker, frosset forhåndsvisning, arkiveiers korrespondanse og eksplisitt eksport. Ingen ny kontroll.',page))
+                else:
+                    page_layout.addWidget(label(name+' – planlagt integrasjon. Denne fasen har foreløpig ingen ny valideringsmodell.',page))
                 button('Åpne eksisterende Resultatvisninger ...',page_layout,page,lambda: self.open_legacy('classic'))
                 button('Åpne eksisterende Kvalitetssikring ...',page_layout,page,lambda: self.open_legacy('ks'))
                 page_layout.addStretch(1)
