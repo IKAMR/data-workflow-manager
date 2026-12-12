@@ -134,6 +134,16 @@
   operasjonskjede; behold separat, uendret jobbvalg og lesetilgang,
   verifisering, sikker avbruddshåndtering og vern mot konkurrerende
   skriving. Test med native Qt, ikke bare statiske kodesjekker.
+- Bruk felles skrivebeskyttet filinnsyn for dokumenter, rapporter og
+  evidens. Ekstern programåpning skal få en verifisert lokal kopi med
+  eksplisitt valg, aldri en originalsti eller ukjent kjørbar fil.
+  Skill lagret attest fra hash beregnet ved åpning. Vis ukjent indeks-
+  dekning som ukjent, og bevar forrige utfall ved nytt indeksforsøk.
+- Kontrolldekning skal skille faktisk utførelse, rapportert utfall,
+  referansekatalog, anvendelighet og faglig beslutning. Kjøringsidentitet
+  og eksakt individuell evidenshash må vises; eldre versjonsreferanser
+  er sammenligninger, aldri ekstra observasjoner. Ingen endret original
+  KDRS/XSD uten dokumentert QA-beslutning.
 - Følg åpne akseptansepunkter i `docs/plans/GUI-TODO.md`; ikke marker
   generell GUI-paritet eller Windows-akseptanse uten faktisk test.
 

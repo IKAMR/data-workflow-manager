@@ -611,8 +611,11 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
             return path
         def show(kind):
             path = target(kind)
-            if path is None or not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
-                QMessageBox.warning(dialog, 'Kopihistorikk', 'Filen eller mappen er ikke tilgjengelig.')
+            if path is None:
+                QMessageBox.warning(dialog,'Kopihistorikk','Filen eller mappen er ikke tilgjengelig.')
+            else:
+                from .file_insight_v030_a20 import open_registered
+                open_registered(dialog,path,context='Kopihistorikk')
         buttons = []
         for title, kind in (('Åpne målmappe','mappe'),('Åpne kopilogg','logg'),
                             ('Åpne kopimanifest','manifest'),('Åpne feilliste','feil')):

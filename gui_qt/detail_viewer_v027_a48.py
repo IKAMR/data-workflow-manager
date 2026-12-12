@@ -8,7 +8,7 @@ from PySide6.QtCore import QProcess, QRegularExpression, QSettings, Qt, QThread,
 from PySide6.QtGui import QColor, QFontDatabase, QSyntaxHighlighter, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel,
     QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QSplitter, QTabWidget,
-    QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+    QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QTextBrowser)
 
 from app import detail_viewer_v027_a48 as data
 
@@ -79,9 +79,10 @@ class Highlight(QSyntaxHighlighter):
 
 
 class DetailDialog(QDialog):
-    def __init__(self, ref, parent=None, *, line=0, context='', summary=''):
+    def __init__(self, ref, parent=None, *, line=0, context='', summary='', protected=()):
         super().__init__(parent, Qt.WindowType.Window)
         self.ref, self.initial_line = ref, line
+        self.protected = (ref.root,*protected)
         # QDialog.done() is a Qt lifecycle method, not a callback slot.
         self.index = None; self.worker = None; self._task_done_callback = None; self.closing = False; self.aborted = False
         self.segment = 1; self.tree_parent = self.tree_no = 0; self.tree_data = None
@@ -140,14 +141,29 @@ class DetailDialog(QDialog):
         self.tabs.addTab(self.structured,'Struktur')
         self.technical = QPlainTextEdit(self.tabs); self.technical.setReadOnly(True)
         self.tabs.addTab(self.technical,'Kilde og integritet')
+        self.html_report=None
+        if Path(ref.relative).suffix.lower() in ('.html','.htm'):
+            class PassiveBrowser(QTextBrowser):
+                def loadResource(self,kind,name):
+                    return None
+            self.html_report=PassiveBrowser(self.tabs)
+            self.html_report.setOpenLinks(False);self.html_report.setOpenExternalLinks(False)
+            self.tabs.addTab(self.html_report,'Rapport (passiv)')
+
         bottom = QHBoxLayout(); self.cancel = button('Avbryt innlasting',self._cancel,bottom,self)
         self.external = button('Åpne kopi i valgt editor…',self._external,bottom,self)
+        self.choose_editor = button('Åpne med…',lambda:self._external(choose=True),bottom,self)
+        button('Kopier sti',self._copy_path,bottom,self)
+        button('Filplassering',self._folder,bottom,self)
         bottom.addStretch(1); button('Lukk',self.reject,bottom,self); outer.addLayout(bottom)
-        self._run(lambda c,p: data.prepare(ref,cancelled=c,progress=p),self._prepared)
+        self._run(lambda c,p: data.prepare(ref,cancelled=c,progress=p,protected=self.protected),self._prepared)
 
     def _busy(self, busy):
         self.tabs.setEnabled(not busy and self.index is not None)
         self.cancel.setEnabled(busy); self.external.setEnabled(not busy and self.index is not None)
+        self.choose_editor.setEnabled(not busy and self.index is not None)
+        if Path(self.ref.relative).suffix.lower() in ('.html','.htm'):
+            self.external.setEnabled(False); self.choose_editor.setEnabled(False)
 
     def _run(self, task, callback):
         if self.worker is not None:
@@ -197,6 +213,18 @@ class DetailDialog(QDialog):
         elif index.nodes:
             self.tabs.setCurrentIndex(1)
         self._match_controls()
+        if self.html_report is not None:
+            if index.signature[0] <= data.SMALL_JSON:
+                def render(c,p):
+                    path=index.copy_for_editor(c)
+                    try: return path.read_text(encoding=index.encoding)
+                    finally: path.unlink(missing_ok=True)
+                def display(value):
+                    self.html_report.setHtml(value)
+                    self.tabs.setCurrentWidget(self.html_report)
+                self._run(render,display)
+            else:
+                self.html_report.setPlainText('Rapporten er for stor for passiv HTML-visning. Bruk originaltekst.')
 
     def _raw(self, segment):
         if not self.index: return
@@ -280,19 +308,45 @@ class DetailDialog(QDialog):
         row = self._row()
         if row and row['line']: self.line.setText(str(row['line'])); self._goto()
 
-    def _external(self):
+    def _copy_path(self):
+        from PySide6.QtWidgets import QApplication
+        QApplication.clipboard().setText(str(self.ref.root / self.ref.relative))
+
+    def _folder(self):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        try:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.ref.path.parent)))
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self,'Filplassering',str(exc))
+
+    def _external(self, choose=False):
         if not self.index: return
-        exe = str(settings().value(SETTINGS_PREFIX+'editor/'+data.kind_for(self.ref.relative),'') or '')
-        if not exe:
-            QMessageBox.information(self,'Ekstern editor','Velg programfil for denne filtypen i Setup → Detaljviser. Intern visning er standard.'); return
-        try: data.editor_command(exe,'copy')
-        except ValueError as exc: QMessageBox.warning(self,'Ekstern editor',str(exc)); return
-        if QMessageBox.question(self,'Åpne lokal kopi','En midlertidig kopi åpnes i valgt editor. Endringer i kopien lagres ikke tilbake. Lukk editorens kopi før dette vinduet lukkes.')!=QMessageBox.StandardButton.Yes: return
+        if Path(self.ref.relative).suffix.lower() in ('.html','.htm'):
+            QMessageBox.information(self,'HTML','HTML vises som passiv originaltekst i denne versjonen.'); return
+        key = SETTINGS_PREFIX+'editor/'+data.kind_for(self.ref.relative)
+        exe = str(settings().value(key,'') or '')
+        if choose:
+            exe,_ = QFileDialog.getOpenFileName(self,'Velg betrodd editor',exe or str(Path.home()),
+                                                'Programfiler (*.exe);;Alle filer (*)')
+            if not exe: return
+        from app.file_insight_v030_a20 import viewer_command
+        if exe:
+            try: viewer_command(exe,Path(self.index.folder.name)/'copy',self.protected)
+            except (ValueError,OSError) as exc:
+                QMessageBox.warning(self,'Ekstern editor',str(exc)); return
+        if QMessageBox.question(self,'Åpne lokal kopi','En verifisert lokal kopi åpnes i valgt editor eller systemstandard. Endringer i kopien lagres ikke tilbake. Bruk betrodd program, og lukk kopien før dette vinduet lukkes.',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes: return
         index=self.index
         def launch(path):
-            cmd=data.editor_command(exe,path)
-            ok,pid=QProcess.startDetached(cmd[0],cmd[1:])
+            if exe:
+                cmd=viewer_command(exe,path,self.protected)
+                ok,pid=QProcess.startDetached(cmd[0],cmd[1:],str(path.parent))
+            else:
+                from PySide6.QtCore import QUrl
+                from PySide6.QtGui import QDesktopServices
+                ok=QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
             if not ok: raise data.DetailError('Kunne ikke starte valgt editor')
+            if choose: settings().setValue(key,exe)
             self.status.setText('Kopi åpnet i ekstern editor: '+str(path))
         self._run(lambda c,p:index.copy_for_editor(c),launch)
 
@@ -316,7 +370,10 @@ class DetailDialog(QDialog):
 
 
 def open_ref(parent,ref,**kwargs):
-    DetailDialog(ref,parent,**kwargs).exec()
+    from .index_windows_v030_a17 import open_dialog,allowed,active,bring_forward
+    if not allowed(parent):
+        bring_forward(active(parent)); return
+    open_dialog(DetailDialog(ref,parent,**kwargs))
 
 
 def open_work(parent,work,relative,expected='',**kwargs):

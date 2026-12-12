@@ -85,7 +85,7 @@ def load_basis(ctx, *, live=False, metadata_relative='', limits=None, cancelled=
             elif s['state'] == 'not_started':
                 coverage[DOCUMENTS] = _coverage('missing', 'Dokumentindeks mangler – klargjør indeksen', status=s)
             elif not indexed:
-                coverage[DOCUMENTS] = _coverage('empty', 'Ingen søkbar dokumenttekst', status=s)
+                coverage[DOCUMENTS] = _coverage('available' if s['state']=='finished' else 'partial', 'Ingen lagret søkbar dokumenttekst', status=s)
             else:
                 state = 'available' if s['state'] == 'finished' else 'partial'
                 coverage[DOCUMENTS] = _coverage(state, f"{indexed} av {s['total']} oppføringer med søkbar tekst", status=s)
@@ -168,29 +168,42 @@ def _document_hit(basis, row, cancelled):
             'link_status': 'Entydig referanse' if len(contexts) == 1 else 'Flere referanser' if contexts else 'Ingen sikker kobling'}
 
 
-def search_source(basis, source, query, *, exact=False, page=0, cancelled=None):
+def search_source(basis, source, query, *, exact=False, page=0, part=0, kind='', cancelled=None):
     if source not in SOURCES or type(page) is not int or page < 0 or type(exact) is not bool:
         raise ValueError('Ugyldig søkekilde eller side')
+    if type(part) is not int or part<0 or kind not in ('',*access.KINDS):
+        raise ValueError('Ugyldig arkivdel eller nivå')
     query = str(query).strip()
     if not query or len(query) > 240:
         raise ValueError('Skriv søketekst (maks 240 tegn)')
     cov = basis.coverage[source]
     if cov['state'] not in ('available', 'partial'):
         return {'source': source, 'unit': UNITS[source], 'total': None, 'pages': 0, 'page': 0, 'rows': [], 'coverage': cov}
+    if ((part or kind) and source not in (OBJECTS,DOCUMENTS)) or (kind and source==DOCUMENTS):
+        return {'source':source,'unit':UNITS[source],'total':None,'pages':0,'page':0,'rows':[],
+                'coverage':_coverage('unavailable','Kilden har ingen sikker kobling for valgt arkivdel/nivå')}
     if source == OBJECTS:
         # A37 global exact-all is not supported. Exact-value search is done in
         # A52 scalar values, while objects retain the documented substring rule.
         if exact:
             return {'source': source, 'unit': UNITS[source], 'total': None, 'pages': 0, 'page': 0, 'rows': [],
                     'coverage': _coverage('unavailable', 'Eksakt verdi: bruk arkivstrukturens XML-felt')}
-        result = access.search_page(basis.context, access.Search(text=query, page=page, size=50), cancelled=cancelled)
+        result = access.search_page(basis.context, access.Search(text=query, page=page, size=50, part=part, kind=kind), cancelled=cancelled)
         rows = [_object_hit(basis, row, query, cancelled) for row in result['rows']]
     elif source == DOCUMENTS:
-        result = docs.search(basis.plan, query, phrase=exact, page=page, cancelled=cancelled)
-        rows = [_document_hit(basis, row, cancelled) for row in result['rows']]
+        if part:
+            def predicate(row):
+                hit=_document_hit(basis,row,cancelled)
+                return hit if any(c['part_id']==part for c in hit['contexts']) else None
+            result=docs.search_filtered(basis.plan,query,predicate,phrase=exact,page=page,cancelled=cancelled)
+            rows=result['rows']
+        else:
+            result = docs.search(basis.plan, query, phrase=exact, page=page, cancelled=cancelled)
+            rows = [_document_hit(basis, row, cancelled) for row in result['rows']]
         s = result['status']
         cov = _coverage('available' if s['state'] == 'finished' else 'partial',
                         f"{s['indexed']} av {s['total']} oppføringer med søkbar tekst", status=s)
+        if part: cov={**cov,'label':cov['label']+' · kun dokumenter med eksakt referanse til valgt arkivdel'}
     else:
         result = prep.search_metadata(basis.metadata, text=query, file=source, exact=exact, page=page, cancelled=cancelled)
         rows = [{**r, 'source': source, 'contexts': (), 'snippet': r['value'], 'title': r['field'],
@@ -198,7 +211,7 @@ def search_source(basis, source, query, *, exact=False, page=0, cancelled=None):
     return {**result, 'source': source, 'unit': UNITS[source], 'rows': rows, 'coverage': cov}
 
 
-def search_all(basis, sources, query, *, exact=False, cancelled=None, progress=None):
+def search_all(basis, sources, query, *, exact=False, part=0, kind='', cancelled=None, progress=None):
     sources = tuple(sources)
     if not sources or len(set(sources)) != len(sources) or set(sources) - set(SOURCES):
         raise ValueError('Velg én eller flere søkekilder')
@@ -207,7 +220,7 @@ def search_all(basis, sources, query, *, exact=False, cancelled=None, progress=N
         access._check(cancelled)
         if progress: progress('Søker i ' + LABELS[source] + '…')
         try:
-            results[source] = search_source(basis, source, query, exact=exact, cancelled=cancelled)
+            results[source] = search_source(basis, source, query, exact=exact, part=part, kind=kind, cancelled=cancelled)
         except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
             access._check(cancelled)
             results[source] = {'source': source, 'unit': UNITS[source], 'total': None, 'pages': 0, 'page': 0,

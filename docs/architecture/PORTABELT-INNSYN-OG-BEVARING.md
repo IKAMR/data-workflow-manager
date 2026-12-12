@@ -627,3 +627,30 @@ hovedvinduet bytter ikke datagrunnlag i et åpnet vindu. Underarbeid
 beskytter opprinnelsesdialogen og avbrytes før opprydding. Eksplisitte
 filvalg og sikkerhetsbekreftelser beholdes. Ingen endring av
 portabelt innsynsformat eller integritetskrav.
+
+
+## A20 – sikker felles filåpning og søkeomfang
+
+Den eksisterende A48 tekstviseren og A52 dokumentkopiviseren deler
+verifisert lokal kopiering og eksplisitt programvalg. Støttede typer er
+tekst/evidens (inkl. JSONL), PDF og JPEG/PNG/TIFF. DOCX/XLSX med
+avgrenset ZIP-containerkontroll kan åpnes som lokal kopi i betrodd
+visningsprogram; ingen intern Office-renderer. HTML-rapport vises
+passivt med begrenset størrelse uten aktiv lenkenavigasjon eller
+eksterne ressurser. Øvrige filtyper viser egenskaper eller sperre; ingen
+ukjent binærfil startes. Filhash fra A280 eller dokumentobjekt kontrolleres
+før Source-kopi. For registrerte resultater uten tidligere attest
+beregnes hash ved åpning; det er ingen historisk integritetsgaranti.
+Originalfil sendes aldri til ekstern app. Lokal visningskopi må lukkes
+før innsynsvinduet, og oppryddingsfeil varsles. Kopi-integritet er ikke
+formatvalidering eller garanti mot skadelig innhold.
+
+Felles søk beholder enheten per kilde. Arkivdel-/nivåfilter gjelder
+objekter med faktisk lagret hierarki, og arkivdel for dokumenttreff
+krever eksakt dokumentreferanse. Delte filer kan treffe flere arkivdeler
+uten å telles flere ganger i samme treffgruppe. XML-felt uten sikker
+objektkobling gir ukjent treffantall under arkivdel-/nivåfilter.
+Direkte og eksakt overordnet A5/A37-merknadshistorikk leses fra samme
+rapportbundne register, uten arv av beslutning. Full relasjon til
+samlings- og A50-vurderinger gjenstår. Bevart Work er fortsatt
+skrivebeskyttet og dokumentfulltekst/OCR i portabel kopi er senere plan.

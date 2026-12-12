@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DWM read-only control observation projection v1",
+  "type": "object",
+  "required": ["schema_version", "model_id", "extraction", "canonical_sha256", "sources", "runs", "observations", "test_definitions", "evidence_contract", "assessments", "dimensions", "field_reference", "issues", "limitations"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "model_id": {"const": "noark5.control-observation-projection.v1"},
+    "extraction": {"type":"object","required":["stable_id","identity_scope"],"properties":{"stable_id":{"type":"string","format":"uuid"},"identity_scope":{"const":"work_job_not_verified_source_hash"}}},
+    "canonical_sha256": {"oneOf":[{"type":"null"},{"$ref":"#/$defs/digest"}]},
+    "sources": {"type":"array","items":{"type":"object","required":["kind","reference"]}},
+    "runs": {"type":"array","items":{"type":"object","required":["id","engine","catalog_basis","source"],"properties":{"id":{"type":"string"},"engine":{"type":"string"}}}},
+    "observations": {"type":"array","items":{"$ref":"#/$defs/observation"}},
+    "test_definitions": {"type":"object","required":["dwm_catalog","dwm_catalog_sha256","arkade_catalog","arkade_catalog_sha256"]},
+    "evidence_contract": {"const":"work_relative_path_and_saved_sha256"},
+    "assessments": {"type":"array","maxItems":0},
+    "dimensions": {"type":"object","required":["selected_reference_version","version_basis","comparison_order"],"properties":{"selected_reference_version":{"enum":[null,"3.1","4.0","5.0"]},"version_basis":{"const":"user_selected_not_detected"},"comparison_order":{"type":"array","uniqueItems":true,"items":{"enum":["3.1","4.0","5.0"]}}}},
+    "field_reference": {"type":"object"},
+    "issues": {"type":"array","items":{"type":"string"}},
+    "limitations": {"type":"array","items":{"type":"string"}}
+  },
+  "$defs": {
+    "digest":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "reference":{"type":"object","required":["work_relative_path","sha256"],"properties":{"work_relative_path":{"type":"string","minLength":1},"sha256":{"$ref":"#/$defs/digest"}}},
+    "observation":{
+      "type":"object",
+      "required":["id","run","engine","test_id","name","metadata_ids","execution","source_status","outcome","expected_catalog_entry","evidence","actual","actual_truncated","assessment","aggregatable"],
+      "properties":{
+        "id":{"type":"string","format":"uuid"},
+        "run":{"type":"string"},
+        "engine":{"type":"string"},
+        "test_id":{"type":"string"},
+        "name":{"type":"string"},
+        "metadata_ids":{"type":"array","items":{"type":"string","pattern":"^M[0-9]{3}$"}},
+        "execution":{"enum":["performed","not_performed","not_applicable","aborted","failed","unknown"]},
+        "source_status":{"type":["string","null"]},
+        "outcome":{"type":["string","null"]},
+        "expected_catalog_entry":{"type":"boolean"},
+        "evidence":{"oneOf":[{"type":"null"},{"$ref":"#/$defs/reference"}]},
+        "actual_truncated":{"type":"boolean"},
+        "assessment":{"type":"null"},
+        "aggregatable":{"const":false}
+      }
+    }
+  }
+}

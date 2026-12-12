@@ -732,6 +732,26 @@ def search(plan, query, *, phrase=False, page=0, cancelled=None):
                 'total':total,'pages':(total+PAGE-1)//PAGE,'page':page,'status':_status(plan,path,meta,counts,chars,read)}
 
 
+def search_filtered(plan, query, predicate, *, phrase=False, page=0, cancelled=None):
+    """Filter exact linked-document context before pagination; no invented count."""
+    if type(page) is not int or page<0: raise IndexError('Ugyldig treffside')
+    match=_match(query,phrase); total=0; results=[]
+    with _read(plan,cancelled) as (conn,path,meta):
+        conn.execute('BEGIN')
+        counts,chars,read=_counts(conn)
+        for r in conn.execute('''SELECT f.id,f.relative,f.status,f.sha256,f.chars,
+                    snippet(docs,0,'[',']',' … ',28) FROM docs JOIN files f ON f.id=docs.rowid
+                    WHERE docs MATCH ? ORDER BY bm25(docs),f.id''',(match,)):
+            _check(cancelled)
+            row=dict(zip(('id','relative','status','sha256','chars','snippet'),r))
+            value=predicate(row)
+            if value is None: continue
+            if page*PAGE<=total<(page+1)*PAGE: results.append(value)
+            total+=1
+        return {'rows':results,'total':total,'pages':(total+PAGE-1)//PAGE,'page':page,
+                'status':_status(plan,path,meta,counts,chars,read)}
+
+
 def file_page(plan, *, state='', page=0, cancelled=None):
     if state and state not in TERMINAL|{'pending'} or type(page) is not int or page<0:
         raise IndexError('Ugyldig dokumentstatus eller side')

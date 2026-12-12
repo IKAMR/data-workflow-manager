@@ -3209,7 +3209,9 @@ class DwmMainWindow(QMainWindow):
             if not ok:
                 return
             chosen = links[labels.index(answer)]
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(chosen.path)))
+        from .file_insight_v030_a20 import open_registered
+        from app.context_log_v030_a18 import protected_roots
+        open_registered(self,chosen.path,protected=protected_roots(self.api),context='Registrert kjørelogg / resultat')
 
     def _a8_refresh_job_log(self, *, force: bool = False):
         job_id = self._active_id
@@ -3622,7 +3624,9 @@ class DwmMainWindow(QMainWindow):
             return
         path = Path(self._file_model.filePath(index))
         if path.is_file():
-            QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+            from .file_insight_v030_a20 import open_registered
+            from app.context_log_v030_a18 import protected_roots
+            open_registered(self,path,root=self._file_root,protected=protected_roots(self.api),context='Valgt Work-resultat')
 
     # ---------- a12: result center and established multi-job report service ----------
     def _a2_open_depot_review(self, _checked=False):
@@ -3686,7 +3690,9 @@ class DwmMainWindow(QMainWindow):
                 "Bruk Resultater / filer for å undersøke Work operations."
             )
             return
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(report)))
+        from .file_insight_v030_a20 import open_registered
+        from app.context_log_v030_a18 import protected_roots
+        open_registered(self,report,root=self._open_report_root,protected=protected_roots(self.api),context='Depotrapport')
 
     def _open_work_dir(self):
         if self._open_report_root and self._open_report_root.is_dir():

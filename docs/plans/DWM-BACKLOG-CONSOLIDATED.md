@@ -2,6 +2,24 @@
 
 Planpunkter oppsummert fra arbeidsdialogene «N5 WF Man 24» (november 2026) og videreføringen «N5 WF Man 25». **Historisk diskutert** er ikke lik **implementert eller ferdig testet**. Behold dette dokumentet som varig oversikt; slett først et punkt etter implementasjon, regresjonstest og oppdatert dokumentasjon.
 
+## Felles filinnsyn og dokumentdekning – v0.3.0-a20 (2026-12-12)
+
+- [x] Felles intern visning og verifisert kopilivsløp for støttede typer,
+  inkludert dokumentindekstreff, dokumentstatus og registrert evidens.
+- [x] Eksplisitt selektiv klargjøring av utelatelser med lagret SHA-256,
+  tidligere resultat bevart i samme indeksrevisjon. Ingen automatisk
+  omklassifisering eller ny kontroll. Fortsett bruker ordinær A280.
+- [x] Dekningssammendrag per jobb/utvalg, ukjent dekning og blokkerte
+  oppføringer synlige. CSV per jobb og jobbutvalg, alle filtrerte sider.
+- [x] Arkivdel-/nivåfilter med eksplisitte koblingsgrenser, direkte og
+  overordnede merknader i Innsyn.
+- [ ] Praktisk retest på Windows/SMB, store filer, frakoblet/flyttet
+  Source og ekstern programåpning, eksport, retry og gjenåpning.
+- [ ] Full rot-XML-/objektrelasjon, samlings-/A50-merknader og felles
+  PUID-/avstemmingsnavigasjon; øvrige formater og intern Office-gjengivelse,
+  fulltekst/OCR i portabelt innsyn og gjennomgående GUI-paritet.
+  Følges opp i a21–22, a31 og a33.
+
 ## Ressursplan og indeksstatus – v0.3.0-a19 (2026-12-12)
 
 - [x] Rask eller full vurdering, gjenbruk per jobb/fase, gjenværende
@@ -11,8 +29,9 @@ Planpunkter oppsummert fra arbeidsdialogene «N5 WF Man 24» (november 2026) og 
 - [x] Lokal historisk observasjon og målinger per kjøring i Work.
 - [ ] Retest med full Windows-pakke, større blandet utvalg, nettverksdisk,
   avbrudd, gjenåpning på annen klient og endret plass/policy.
-- [ ] Selektiv revurdering av terminale utelatelser på uendret revisjon,
-  praktisk dekning og søk i a20. Videre ytelsesmålinger følger a27.
+- [x] Selektiv revurdering av utelatelser med lagret hash på uendret
+  revisjon, dekning og søk i a20. Praktisk akseptanse åpen.
+  Videre ytelsesmålinger følger a27.
 
 ## Operasjonslogging, recovery og robust filutvalg – a15–a18
 
@@ -985,3 +1004,21 @@ skal ikke endres av kopier eller faglig klassifisering.
   og a14 klientmapping beholdes som akseptansepunkter.
 - [ ] Felles kontekstlogg for alle operasjoner (a18 foreslått, ikke
   implementert i a17). Senere versjoner krever særskilt bestilling.
+
+
+### v0.3.0-a21 – kontrollmotorer, evidens og dekning
+
+- Implementert: A21-observasjonsprojeksjon over kanonisk v1, separat
+  kjøring/motor/status/utfall/vurdering, SHA-bindende individuelle
+  resultater, 54 Arkade-referanser, ukjent dekningsstatus, GUI-filter
+  og direkte evidensinnsyn. Versjonsdelte referanser uten summering.
+- Kilde-QA: 15 XSD-er, 3 ADDML-eksempler, 3 KDRS-kilder verifisert.
+  Avgrenset faktisk XSD-validering og lxml-prober med valgfri SaxonC
+  mot identiske normaliserte bytes. Historiske KDRS-avvik dokumentert,
+  ikke endret. Full Saxon/KDRS-kjøring og paritetsvurdering gjenstår.
+- Åpent: addml.xsd-proveniens, normativ tekst/kardinalitetsmatrise,
+  komplett test-/M-ID-kobling, eksakt forekomst-/hierarki-/dokumentbinding
+  fra alle kontrollmotorer, endebundet vurderingshistorikk, faktisk
+  overlapp/differanse på felles belegg, år/perioder og storfil-QA.
+  Eksisterende kontrollmotorer og Work-ledger beholdes. Ikke marker
+  samlet a21-faglig akseptanse før de aktuelle delene er demonstrert.

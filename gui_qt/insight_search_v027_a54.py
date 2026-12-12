@@ -35,6 +35,18 @@ class SearchPanel(QWidget):
         self.exact=QCheckBox('Eksakt verdi / ordfrase',self); row.addWidget(self.exact)
         self.find=_button(self,row,'Søk',self.run_search); layout.addLayout(row)
         self.query.returnPressed.connect(self.run_search); self.query.textChanged.connect(self.invalidate_results); self.exact.toggled.connect(self.invalidate_results)
+        row=QHBoxLayout()
+        self.part=QComboBox(self); self.part.addItem('Alle arkivdeler',0); row.addWidget(self.part,1)
+        self.level=QComboBox(self); self.level.addItem('Alle objektnivåer','')
+        for kind in access.KINDS: self.level.addItem(kind,kind)
+        row.addWidget(self.level,1); layout.addLayout(row)
+        self.part.currentIndexChanged.connect(self.invalidate_results); self.level.currentIndexChanged.connect(self.invalidate_results)
+        try:
+            for part in access.parts(host.ctx):
+                self.part.addItem(part['title'] or part['native_id'] or str(part['id']),part['id'])
+        except (OSError,ValueError,RuntimeError):
+            self.part.setToolTip('Arkivdelene kunne ikke leses')
+        layout.addWidget(plain('Arkivdel krever faktisk dokumentreferanse; nivå gjelder objektkilden. XML-felttreff uten eksakt kobling vises kun uten disse filtrene.',self))
         layout.addWidget(plain('Vanlig søk: delstreng i metadata; alle søkeord i dokumenttekst. Eksakt: hel XML-verdi eller dokumentordfrase (ikke globalt objektsøk).',self))
         self.summary=plain('Velg Oppdater indeksstatus eller Søk.',self); layout.addWidget(self.summary)
         row=QHBoxLayout(); self.group=QComboBox(self); row.addWidget(self.group,1); self.group.currentIndexChanged.connect(self.render)
@@ -51,6 +63,7 @@ class SearchPanel(QWidget):
         if isinstance(saved,QByteArray): self.split.restoreState(saved)
         self.split.splitterMoved.connect(lambda *_:settings().setValue('insight/a54/search_split',self.split.saveState()))
         row=QHBoxLayout(); self.open_doc=_button(self,row,'Åpne dokument…',self.document)
+        self.open_physical=_button(self,row,'Åpne fysisk fil…',self.physical)
         self.locate=_button(self,row,'Vis i arkivstruktur',self.navigate); self.xml=_button(self,row,'Vis XML-linje…',self.show_xml)
         self.text=_button(self,row,'Les indeksert tekst…',self.read_text); row.addStretch(); _button(self,row,'Lukk',host.reject); layout.addLayout(row)
         self.table.itemSelectionChanged.connect(self.select); self.table.cellDoubleClicked.connect(lambda *_:self.activate())
@@ -100,13 +113,14 @@ class SearchPanel(QWidget):
     def run_search(self):
         from .portable_insight_v027_a52 import _run
         query=self.query.text().strip(); sources=tuple(k for k,b in self.checks.items() if b.isChecked()); exact=self.exact.isChecked()
+        part=int(self.part.currentData() or 0); kind=str(self.level.currentData() or '')
         if not query or not sources:
             self.summary.setText('Skriv søketekst og velg minst én kilde.'); return
         if self.basis is None and not self.load(): return
         self.invalidate_results()
-        result=_run(self,'Søk i valgte indekser',lambda c,p:search.search_all(self.basis,sources,query,exact=exact,cancelled=c,progress=p))
+        result=_run(self,'Søk i valgte indekser',lambda c,p:search.search_all(self.basis,sources,query,exact=exact,part=part,kind=kind,cancelled=c,progress=p))
         if result is None: self.summary.setText('Søk avbrutt / utilgjengelig.'); return
-        self.groups=result; self.active=(query,exact); self.group.blockSignals(True)
+        self.groups=result; self.active=(query,exact,part,kind); self.group.blockSignals(True)
         for key,g in result.items():
             title=search.LABELS[key]+': '+(f"{g['total']:,} {g['unit']}" if g['total'] is not None else g['coverage']['label'])
             self.group.addItem(title,key)
@@ -123,7 +137,7 @@ class SearchPanel(QWidget):
             values=(search.LABELS[r['source']],r.get('part',''),r.get('case',''),r.get('journal',''),r.get('title',''),r.get('snippet',''),r.get('link_status','')+' '+r.get('relative',''))
             for j,v in enumerate(values):
                 item=QTableWidgetItem(str(v or '–')); item.setToolTip(str(v)); self.table.setItem(i,j,item)
-        if self.rows: self.table.setCurrentCell(0,0)
+        if self.rows: self.table.setCurrentCell(0,0); self.table.selectRow(0)
         self.table.blockSignals(False); self.select()
         self.prev.setVisible(bool(g and g['pages']>1)); self.next.setVisible(bool(g and g['pages']>1))
         self.prev.setEnabled(bool(g and g['page']>0)); self.next.setEnabled(bool(g and g['page']+1<g['pages']))
@@ -134,17 +148,19 @@ class SearchPanel(QWidget):
         if not g or not self.active: return
         page=g['page']+delta
         if not 0<=page<g['pages']: return
-        query,exact=self.active
-        result=_run(self,'Søk neste treffside',lambda c,p:search.search_source(self.basis,key,query,exact=exact,page=page,cancelled=c))
+        query,exact,part,kind=self.active
+        result=_run(self,'Søk neste treffside',lambda c,p:search.search_source(self.basis,key,query,exact=exact,page=page,part=part,kind=kind,cancelled=c))
         if result is not None: self.groups[key]=result; self.render()
 
     def chosen(self):
-        i=self.table.currentRow(); return self.rows[i] if 0<=i<len(self.rows) else None
+        selected=self.table.selectionModel().selectedRows(0)
+        i=selected[0].row() if len(selected)==1 else -1
+        return self.rows[i] if 0<=i<len(self.rows) else None
 
     def select(self):
         r=self.chosen(); self.detail.clear(); source=r['source'] if r else ''
         context=r.get('contexts',()) if r else (); document=bool(r and (source==search.DOCUMENTS and context or source==search.OBJECTS and r.get('kind')=='dokumentobjekt'))
-        self.open_doc.setEnabled(document and self.host.ctx.source is not None); self.locate.setEnabled(bool(context))
+        self.open_doc.setEnabled(document and self.host.ctx.source is not None); self.open_physical.setEnabled(bool(r and source==search.DOCUMENTS and self.basis and self.basis.plan)); self.locate.setEnabled(bool(context))
         self.xml.setEnabled(bool(r and self.host.ctx.source is not None and (source in prep.ROOTS or context)))
         self.text.setEnabled(source==search.DOCUMENTS)
         if r:
@@ -169,6 +185,12 @@ class SearchPanel(QWidget):
         value,ok=QInputDialog.getItem(self,'Flere dokumentreferanser','Velg eksakt objekt',labels,0,False)
         return contexts[labels.index(value)]['object_id'] if ok else 0
 
+    def physical(self):
+        r=self.chosen()
+        if r and self.basis and self.basis.plan and r['source']==search.DOCUMENTS:
+            from .document_index_v027_a53 import open_physical
+            open_physical(self,self.basis.plan,r)
+
     def document(self):
         from .portable_insight_v027_a52 import show_document
         ident=self.object_id(verified=True)
@@ -183,6 +205,7 @@ class SearchPanel(QWidget):
 
     def activate(self):
         if self.open_doc.isEnabled(): self.document()
+        elif self.open_physical.isEnabled(): self.physical()
         elif self.locate.isEnabled(): self.navigate()
         elif self.xml.isEnabled(): self.show_xml()
         else: self.select()

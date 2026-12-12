@@ -923,3 +923,37 @@ før ferdigsignal og opprydding. Blokkert disk-I/O kan forsinke dette.
 Ingen nye ressurs- eller indeksberegninger, formatregler eller endringer
 i originalfiler. Full Windows-akseptanse og GUI-049 ved faktisk
 motor-kjøring er åpne i GUI-ToDo.
+
+
+## A20 – dokumentdekning, eksport og selektivt nytt forsøk
+
+Dekning skiller antall oppføringer med tekst (inkludert avgrenset tekst),
+ventende, terminale uten tekst og blokkerte oppføringer. Uten lagret
+indeksstatus eller ved recovery er dekning ukjent. Blokkert mappe har ukjent
+antall fysiske dokumentfiler. Samlet visning summerer bare jobber med kjent
+status og viser antall øvrige jobber. Hver jobb undersøkes separat, under
+gjeldende policy, uten å bygge ny indeks eller endre operasjonsvalg.
+
+Dokumentstatus kan åpne valgt fil med A280-hash og inventarsignatur.
+Når denne hashen mangler kreves entydig A37-referanse med verifiserbar
+original sjekksum. Endret fil sperres. CSV fra valgt statusfilter per jobb eller jobbutvalg
+strømmes fra SQLite og inneholder jobb-UID, revisjon, relativ referanse,
+status, størrelse, tegnantall, årsak og SHA-256. Ingen fulltekst.
+Ukjent jobb får eksplisitt unknown-rad uten filantall.
+Eksklusiv opprettelse utenfor Source og Work, formelbeskyttelse og
+fjerning av ufullstendig eksport ved feil/avbrudd.
+
+Nytt forsøk klargjøres eksplisitt fra valgte statusrader. Bare empty,
+error, timeout og protected med lagret SHA-256, uendret fysisk inventar
+og gjeldende policy kan settes tilbake til pending. Innledende
+policyutelatelser, blokkerte oppføringer og lagret søkbar tekst beholdes.
+Samme SQLite-transaksjon under Work-skriverlåsen lagrer forrige resultat
+i retry_history_a20 og ny ventestatus. Tidligere utfall kan leses fra
+statusdialogen. Ingen nye tekstprosesser startes før ordinær Fortsett
+med preflight. Andre ventende filer behandles også. Ingen endring av
+kontrollresultat. Endret policy/inventar bruker eksisterende ny revisjon.
+
+Akseptanse omfatter avbrudd, atomisk avvisning av uegnet flervalg,
+ny behandling uten reekstraksjon av ferdige filer og bevart historikk,
+samt CSV over flere sider og kildemutasjon. Full Windows, nettverkslås
+og praktisk storfil-/multijobbtest gjenstår.

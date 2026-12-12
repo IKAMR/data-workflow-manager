@@ -367,3 +367,17 @@ restarbeid i [arbeidsflatedokumentet](../quality/NOARK5-VALIDERINGSARBEIDSFLATE.
 - [Faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md), [individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md), [depotpresentasjon og vurdering](../NOARK5-DEPOT-PRESENTATION-AND-ASSESSMENT.md)
 - [Objektnavigasjon](../quality/NOARK5-OBJEKTNAVIGASJON.md), [detaljnavigasjon](../gui/DETALJNAVIGASJON-OG-INNSYN.md), [dokumentfulltekst og indeksering](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md)
 - [Konsolidert backlog](DWM-BACKLOG-CONSOLIDATED.md), [GUI-ToDo](GUI-TODO.md), [utviklingsregler](../DEVELOPMENT.md), [delta-preflight](../DELTA-PREFLIGHT.md), [Noark-kildepolicy](../NOARK-SOURCE-LIBRARY.md)
+
+
+### Implementert del av a21 – kanonisk kontrolldekning
+
+Faglig kontrolldekning finnes i Analyse og Kanoniske resultatdata. Den
+avleder én kjørings kontrollrader fra eksplisitt valgt kanonisk indeks,
+viser utførelsesstatus og faktisk måling/ekstern rapport separat fra
+godkjenning, og åpner verifisert individuell evidens direkte. Katalogen
+er nevner for referansedekning, ikke normativ kravdekning. Ukjent
+historisk kildeversjon og manglende bevis forblir ukjent. Full
+faglig kobling og innholds-/relasjonsdekning videreføres i
+[faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md)
+og backlog. Ingen endring av arkivuttrekk eller kontrollmotorenes
+historiske testdefinisjoner.

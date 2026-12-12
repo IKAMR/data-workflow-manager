@@ -108,8 +108,8 @@ def show_copy_result(parent, value):
             value.get('failures') if error_button is not None and clicked == error_button else None)
         if not path:
             return False
-        if not QDesktopServices.openUrl(QUrl.fromLocalFile(path)):
-            QMessageBox.warning(parent, 'Åpne logg', 'Åpne filen manuelt: ' + path)
+        from .file_insight_v030_a20 import open_registered
+        open_registered(parent,path,context='Kopilogging')
 
 
 def _h(raw):

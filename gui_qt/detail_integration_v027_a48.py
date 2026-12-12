@@ -369,7 +369,8 @@ def extend_main(base):
                         if not p.is_relative_to(root): raise data.DetailError('Resultat ligger utenfor Work')
                         if not link.is_directory and p.suffix.lower() not in ('.pdf','.html','.htm','.xlsx','.docx','.png','.jpg','.jpeg','.zip','.sqlite'):
                             raise data.DetailError('Filtypen åpnes ikke automatisk. Bruk Work-mappen ved behov.')
-                        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(p))): raise data.DetailError('Kunne ikke åpne resultat')
+                        from .file_insight_v030_a20 import open_registered
+                        open_registered(dialog,p,root=root,context='Registrert resultat')
                 except (OSError,ValueError,RuntimeError) as exc: QMessageBox.warning(dialog,'Resultater',str(exc))
             row=QHBoxLayout(); view=QPushButton('Vis valgt resultat',dialog); view.clicked.connect(show); row.addWidget(view)
             def update_view():

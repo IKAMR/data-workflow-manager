@@ -642,3 +642,24 @@ indeksstatus er forskjellige fakta. En avbrutt dokumentfase presenteres
 ikke som ferdig eller null ressursbehov. Den ordinære sikkerhetskontrollen
 ved indeksstart beholdes. Praktisk verifisering av merking, riktig omfang,
 alle fire resultatruter og tilbakeflyt gjenstår.
+
+
+## A20 – filinnsyn og indeksdekning
+
+Fra indeksstatus velg Dokumentdekning og markerte rader, avkryssede
+A280-jobber eller hele jobblisten. Eksporter hele valgte jobbutvalget eller åpne en jobb for statusfilter,
+verifisert dokumentåpning, forsøkshistorikk og CSV av hele filteret.
+Selektiv klargjøring for nytt forsøk finnes i ordinær dokumentindeks'
+dekningsvindu. Marker en eller flere egnede statusrader, bekreft, lukk
+dekningsvinduet og velg Fortsett. Etter en oppfriskning er tidligere
+fortsatt verifiserbare indekserte filer uendret. Se indeksarkitekturen.
+
+Felles søk har valgt arkivdel og objektnivå, separat treffgruppe per
+kilde og åpning av fysisk fil fra dokumenttreff også uten entydig
+objektkobling når A280-hash finnes. Vis i arkivstruktur og XML-linje
+beholder eksisterende navigasjon. Åpne logg, manifest og støttet rapport
+fra kontekstlogg, kopihistorikk og resultatvalg i intern filviser.
+Eksplisitt ekstern programåpning gjelder lokal kopi. Ukjente typer
+viser egenskaper eller sperre. Full NAV-paritet, intern Office-visning og
+samlings-/A50-historikk står åpne. Test høy DPI, låst tempkopi, endrede
+filer, storfil og samtlige innganger på Windows før sluttakseptanse.

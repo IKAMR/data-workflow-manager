@@ -125,8 +125,20 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='')
     def open_path(field, is_dir):
         row = current()
         path = safe_path(getattr(row,field),directory=is_dir) if row and getattr(row,field) else None
-        if path is None or not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+        if path is None:
             QMessageBox.warning(dialog, 'Kontekstlogg', 'Filen eller mappen er ikke tilgjengelig.')
+            return
+        if is_dir:
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+                QMessageBox.warning(dialog,'Kontekstlogg','Mappen kan ikke åpnes.')
+            return
+        from app.detail_viewer_v027_a48 import work_ref
+        from .detail_viewer_v027_a48 import open_ref
+        try:
+            open_ref(dialog,work_ref(path.parent,path.name,label='Valgt logg-/evidensfil'),
+                     protected=protected,context='Lagret logg; SHA-256 beregnes ved åpning.')
+        except (OSError,ValueError) as exc:
+            QMessageBox.warning(dialog,'Kontekstlogg',str(exc))
 
     def show_preview():
         row = current()

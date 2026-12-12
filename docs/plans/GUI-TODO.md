@@ -543,3 +543,45 @@ at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
   dialogen. Ved valg av én rad skal tidspunkt, rapporthash, indeksrevisjon
   og policymerknad tilhøre valgt jobb selv om den aktive cellen er på en
   annen rad. Null eller flere valgte rader skal tømme detaljfeltet.
+
+
+## v0.3.0-a20 (2026-12-12) – filinnsyn, dekning og felles søk
+
+- GUI-015/016. Felles lesing av registrerte logg-/manifestfiler, tekst og
+  støttede PDF/bilder og ekstern kopiåpning for DOCX/XLSX i Resultater, kopihistorikk og Innsyn. HTML får
+  avgrenset passiv visning. Ekstern åpning krever verifisert lokal kopi,
+  bekreftelse og valgt/systemtilknyttet program for støttet format.
+  Ukjent binærfil får egenskaper og mappeplassering. Praktisk Windows-
+  test av filtilknytninger, låste midlertidige filer og DPI gjenstår.
+- GUI-028/029/030. Dokumenttreff og statusrader kan åpnes via attest fra
+  A280 eller eksakt objekt fra A37 med SHA-256/SHA-512. Valgt arkivdel
+  avgrenser dokumenttreff via eksakte referanser; nivåfilter avgrenser
+  objektkilden. Rot-XML-felt uten sikker kobling får ukjent treffantall
+  ved disse filtrene. Test storfil, delte referanser og tilbakeflyt.
+- GUI-029/033. Dokumentdekning for valgt jobb, avkryssede A280-jobber
+  eller hele jobblisten via indeksstatus. Ukjente jobber og blokkerte
+  oppføringer holdes separate. CSV av alle filtrerte sider per jobb og jobbutvalg
+  uten tekst, eksplisitt mål utenfor Source/Work. Valgte terminale
+  utelatelser med lagret hash kan klargjøres for nytt forsøk;
+  original status/årsak beholdes, ordinær Fortsett kjører A280.
+- GUI-015/028 / NAV-26–29. Direkte og eksakt overordnet A5/A37-
+  merknadshistorikk i Innsyn, uten statusarv. Full samlings-/A50-
+  historikk, komplett PUID-/innsynsparitet og portabel fulltekst/OCR
+  står fortsatt åpne (a21–22, a31, a33).
+- Akseptanse. Syntetiske regresjoner dekker blant annet fullside-CSV,
+  ukjent dekning, endrede bytes, retry og faktisk Qt-utvalg. Full
+  test.bat og praktisk Windows/SMB-akseptanse gjenstår.
+
+
+## v0.3.0-a21 (2026-12-12) – faglig kontrolldekning
+
+- GUI-018/023/026: ny inngang fra Analyse og Kanoniske resultatdata.
+  Én kjøring per visning; filtrer på test-/metadata-ID, navn og
+  utførelsesstatus. Direkte individuelt resultat og SHA-bundet åpning;
+  behold separat kildestatus, faktiske måleverdier og faglig vurdering.
+- Velg referanseversjon eksplisitt og se XSD-fasetter og DWM-register
+  hver for seg. Historiske referanser teller ikke ekstra observasjoner.
+- Åpent: full forekomst-/hierarki-/årsfordeling, samlings- og
+  KS-vurderingsbinding, semantisk overlapp mellom motorene og integrert
+  faktisk Saxon/KDRS-kjøring. Windows/Qt, storfil og nettverksdisk
+  gjenstår som praktisk akseptanse.

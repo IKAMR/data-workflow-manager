@@ -76,6 +76,7 @@ class IndexBatchDialog(QDialog):
         self.mode.setCurrentIndex(max(0,self.mode.findData(settings().value('insight/a19/start_mode',START_REVIEW))))
         layout.addWidget(self.mode)
         row=QHBoxLayout(); self.refresh_btn=_button(self,row,'Oppdater status alle',self.refresh_all); self.inspect_btn=_button(self,row,'Forhåndskontroll valgte',self.inspect); self.start=_button(self,row,'Start / fortsett valgte',self.start_jobs); self.start.setEnabled(False)
+        self.coverage_btn=_button(self,row,'Dokumentdekning…',self.coverage)
         self.stop=_button(self,row,'Avbryt – behold kontrollpunkt',self.pause); self.stop.setEnabled(False); row.addStretch(); self.close_btn=_button(self,row,'Lukk',self.reject); layout.addLayout(row)
         self.table.itemChanged.connect(self.changed); self.table.itemSelectionChanged.connect(self.detail_for_row)
         self.saved_details={}; self.observations={}; self.histories={}
@@ -156,6 +157,30 @@ class IndexBatchDialog(QDialog):
             self.table.setCurrentCell(i,0,QItemSelectionModel.SelectionFlag.ClearAndSelect | QItemSelectionModel.SelectionFlag.Rows)
         self.detail_for_row()
         self.start.setEnabled(self.mode.currentData()!=START_REVIEW or not any(p.blocked for _,p in value)); self.status.setText('Forhåndskontroll ferdig. Se anslag og eventuelle sperrer før start.')
+
+    def coverage(self):
+        if self.worker or not self.valid_basis(): return
+        from PySide6.QtWidgets import QInputDialog
+        from .insight_preparation_v027_a52 import _selection,_idle
+        if not _idle(self.window,self): return
+        labels=('Markert rad / rader','Avkryssede A280-jobber','Hele jobblisten')
+        choice,ok=QInputDialog.getItem(self,'Omfang for dekning','Velg jobbutvalg',labels,0,False)
+        if not ok: return
+        if choice==labels[0]:
+            indices=[x.row() for x in self.table.selectionModel().selectedRows(0)]
+        elif choice==labels[1]:
+            indices=[i for i in range(len(self.jobs)) if self.table.item(i,2).checkState()==Qt.CheckState.Checked]
+        else: indices=range(len(self.jobs))
+        selected=[self.jobs[i] for i in indices]
+        if not selected:
+            QMessageBox.information(self,'Dokumentdekning','Velg minst én jobb.');return
+        jobs=[]; errors=[]
+        for v in selected:
+            try: jobs.append(_selection(self.window,v.job_id))
+            except (OSError,ValueError,RuntimeError,AttributeError) as exc:
+                errors.append((v.job_id,None,None,str(exc)))
+        from .document_coverage_v030_a20 import show_batch
+        show_batch(self,jobs,errors,limits=self.basis.limits)
 
     def refresh_all(self):
         if self.worker or not self.valid_basis(): return
@@ -279,6 +304,7 @@ class IndexBatchDialog(QDialog):
         self.refresh_btn.setEnabled(not running)
         self.inspect_btn.setEnabled(not running)
         self.mode.setEnabled(not running)
+        self.coverage_btn.setEnabled(not running)
         self.start.setEnabled(not running and self.has_selection() and not any(p.blocked for _,p in self.approved))
         self.stop.setEnabled(running)
         self.close_btn.setEnabled(not running)

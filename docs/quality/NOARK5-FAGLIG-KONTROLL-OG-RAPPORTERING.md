@@ -861,3 +861,24 @@ status og faktiske datakontrakter her, utvid tester og referansedokumenter
 ved reelle endringer. Ikke gjenta hele denne planen i CHANGELOG, Wiki eller
 nye alpha-notater. Bevar brukerens faglige arbeidsanalyse som en samlet
 styrende beskrivelse for videre utvikling.
+
+
+### Faglig kontrolldekning (v0.3.0-a21)
+
+I Analyse og Kanoniske resultatdata åpnes **Faglig kontrolldekning…**.
+For en jobb med eksisterende kanonisk resultatindeks vises én eksplisitt
+valgt kjøring om gangen, søk på test-ID, M-ID, kontrollnavn og status.
+Teller/nevner er utførte individuelle DWM-katalograder mot vist
+referansekatalog; arkivdel-/forekomst- og normativ kravdekning kan ikke
+utledes. Velg en rad for lagret måleresultat, definisjon, utfallsstatus
+og direkte evidensfil. Åpning går gjennom felles innsyn med lagret SHA-256.
+Ekstern rapportert status blir ikke automatisk oversatt til utført eller
+godkjent. På individnivå vises faglig vurdering som ikke koblet der
+eksakt binding mangler. Ingen lagring av vurderinger fra dette vinduet.
+
+Eksakt versjonsvalg styrer referansevisning, ikke kontrollresultatets
+Noark-versjon. M051–053, M082, M300, M500 og M502 vises fra
+kildereferansen og separat fra DWM-verdiregisteret; lagrede faktisk målte
+verdier kopieres ikke pr. referanseversjon. Ukjent referanseversjon
+vises uten historisk sammenligning. Se
+[observasjonskontrakten](../reference/noark5/NOARK5-CANONICAL-RESULTS-MODEL.md).

@@ -156,6 +156,9 @@ class CanonicalResultsDialog(QDialog):
         self.outcomes_button = QPushButton('Kontrollutfall / KS...')
         self.outcomes_button.clicked.connect(self.select_outcome_profile)
         self.matrix_button = QPushButton('Dekningsmatrise (utkast)...')
+        self.control_coverage_button = QPushButton('Faglig kontrolldekning…')
+        self.control_coverage_button.clicked.connect(self.open_control_coverage)
+
         self.completion_button = QPushButton('Ferdigstillingsrapport (utkast)...')
         self.completion_button.clicked.connect(self.create_completion_report)
         self.aip_button = QPushButton('Evidenskandidat (Work)...')
@@ -177,7 +180,7 @@ class CanonicalResultsDialog(QDialog):
         self.close_button.clicked.connect(self.reject)
         self._action_buttons = [
             self.refresh_button, self.external_discover_button,
-            self.coverage_button, self.profile_button, self.outcomes_button, self.matrix_button,
+            self.coverage_button, self.profile_button, self.outcomes_button, self.matrix_button, self.control_coverage_button,
             self.qa_button, self.completion_button, self.aip_button, self.dias_link_button,
             self.build_button, self.context_button, self.external_analyze_button, self.close_button,
         ]
@@ -200,6 +203,7 @@ class CanonicalResultsDialog(QDialog):
         self.profile_button.setEnabled(not busy)
         self.outcomes_button.setEnabled(not busy)
         self.matrix_button.setEnabled(not busy)
+        self.control_coverage_button.setEnabled(not busy)
         self.qa_button.setEnabled(not busy)
         self.completion_button.setEnabled(not busy)
         self.aip_button.setEnabled(not busy)
@@ -210,6 +214,11 @@ class CanonicalResultsDialog(QDialog):
         self.tree.setEnabled(not busy)
         if not busy and self._last_view == 'sources':
             self._selection_changed()
+
+    def open_control_coverage(self):
+        if not self._busy:
+            from .control_coverage_v030_a21 import open_coverage
+            open_coverage(self, self.work)
 
     def _start(self, selection: dict | None):
         if self._busy:

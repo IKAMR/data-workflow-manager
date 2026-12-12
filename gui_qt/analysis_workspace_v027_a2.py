@@ -146,6 +146,9 @@ class AnalysisWorkspaceDialog(QDialog):
         refresh = QPushButton('Oppdater fra Work')
         refresh.clicked.connect(self._reload)
         bottom.addWidget(refresh)
+        coverage = QPushButton('Faglig kontrolldekning…')
+        coverage.clicked.connect(self._open_control_coverage)
+        bottom.addWidget(coverage)
         close = QPushButton('Lukk')
         close.clicked.connect(self.close)
         bottom.addWidget(close)
@@ -176,6 +179,10 @@ class AnalysisWorkspaceDialog(QDialog):
             if old in years:
                 self.year.setCurrentIndex(self.year.findData(old))
         self._refresh()
+
+    def _open_control_coverage(self):
+        from .control_coverage_v030_a21 import open_coverage
+        open_coverage(self, self.snapshot.work)
 
     def _reload(self):
         try:
@@ -421,3 +428,4 @@ def install_analysis_workspace(window) -> bool:
         window._analysis_action_v027_a2 = new_action
     window._analysis_v027_a2_installed = True
     return True
+

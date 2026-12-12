@@ -17,7 +17,7 @@ from app import document_index_v027_a53 as data
 from app import insight_preparation_v027_a52 as prep
 from .detail_viewer_v027_a48 import plain
 
-LABELS = {'pending':'Venter','indexed':'Indeksert','limited':'Avgrenset tekst','empty':'Ingen tekst',
+LABELS = {'pending':'Venter','indexed':'Indeksert','limited':'Avgrenset tekst','empty':'Uten søkbar tekst',
           'unsupported':'Ikke støttet','protected':'Kryptert','too_large':'For stor',
           'error':'Ekstraksjonsfeil','timeout':'Tidsgrense','blocked':'Sperret oppføring'}
 STATES = {'not_started':'Ikke startet','running':'Pågår','paused':'Stoppet / kan fortsettes',
@@ -131,6 +131,7 @@ class DocumentIndexDialog(QDialog):
         self.next=_button(self,nav,'Neste side →',lambda:self._page(1))
         self.read=_button(self,nav,'Les indeksert tekst…',self._read_text)
         self.open=_button(self,nav,'Vis dokument via arkivstruktur…',self._open_document)
+        self.physical=_button(self,nav,'Åpne fysisk fil…',lambda:open_physical(self,self.plan,self._chosen()) if self._chosen() else None)
         nav.addStretch(1); _button(self,nav,'Lukk',self.reject); layout.addLayout(nav)
         self.table.itemSelectionChanged.connect(self._selected); self.table.cellDoubleClicked.connect(lambda *_:self._read_text())
         self.query.textChanged.connect(self._invalidate); self.phrase.toggled.connect(self._invalidate)
@@ -158,7 +159,7 @@ class DocumentIndexDialog(QDialog):
         self.coverage.setEnabled(not busy and bool(self.state) and state not in ('not_started','recovery'))
         self.table.setEnabled(can_read); self.prev.setVisible(self.pages>1); self.next.setVisible(self.pages>1)
         self.prev.setEnabled(can_read and self.page>0); self.next.setEnabled(can_read and self.page+1<self.pages)
-        chosen=self._chosen(); self.read.setEnabled(can_read and chosen is not None); self.open.setEnabled(can_read and chosen is not None)
+        chosen=self._chosen(); self.read.setEnabled(can_read and chosen is not None); self.open.setEnabled(can_read and chosen is not None); self.physical.setEnabled(can_read and chosen is not None)
 
     def _refresh(self):
         if self.worker is not None: return
@@ -256,7 +257,9 @@ class DocumentIndexDialog(QDialog):
             self.page+=delta; self._load_hits()
 
     def _chosen(self):
-        i=self.table.currentRow(); return self.rows[i] if 0<=i<len(self.rows) else None
+        selected=self.table.selectionModel().selectedRows(0)
+        i=selected[0].row() if len(selected)==1 else -1
+        return self.rows[i] if 0<=i<len(self.rows) else None
 
     def _selected(self):
         r=self._chosen()
@@ -293,6 +296,7 @@ class DocumentIndexDialog(QDialog):
     def _coverage(self):
         if not self.coverage.isEnabled(): return
         open_index_dialog(CoverageDialog(self.plan,self))
+        self._refresh()
 
     def reject(self):
         if self.worker is not None:
@@ -310,8 +314,8 @@ class DocumentIndexDialog(QDialog):
 
 
 class CoverageDialog(QDialog):
-    def __init__(self,plan,parent=None):
-        super().__init__(parent); self.plan=plan; self.page=0; self.pages=0; self.rows=[]
+    def __init__(self,plan,parent=None,*,read_only=False):
+        super().__init__(parent); self.plan=plan; self.page=0; self.pages=0; self.rows=[]; self.read_only=read_only
         self.setWindowTitle('Dokumentindeks – dekning og utelatelser'); self.resize(1020,590)
         layout=QVBoxLayout(self); layout.addWidget(plain('Fysiske dokumentoppføringer. Behandlet betyr ikke at teksten er indeksert; '
             'blokkerte mapper telles som egne utelatelser, ikke som antall ukjente dokumenter.',self))
@@ -320,13 +324,23 @@ class CoverageDialog(QDialog):
         layout.addWidget(self.filter)
         self.table=QTableWidget(0,5,self); self.table.setHorizontalHeaderLabels(('Fil','Status','Størrelse','Teksttegn','Årsak'))
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers); self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         from .window_layout_v030_a17 import fit_window, fit_table
         fit_window(self,'document_coverage',width=1250,height=590)
         fit_table(self.table,'document_coverage',flexible=4,compact=(1,2,3),numeric=(2,3),limits={0:(240,470)})
         layout.addWidget(self.table,1)
         nav=QHBoxLayout(); self.prev=_button(self,nav,'← Forrige side',lambda:self._step(-1)); self.next=_button(self,nav,'Neste side →',lambda:self._step(1))
         self.label=plain('',self); nav.addWidget(self.label,1); _button(self,nav,'Lukk',self.reject); layout.addLayout(nav)
+        row=QHBoxLayout()
+        self.open_file=_button(self,row,'Åpne verifisert fil…',self._open)
+        self.retry=_button(self,row,'Klargjør nytt forsøk…',self._retry)
+        self.export=_button(self,row,'Eksporter alle filtrerte sider…',self._export)
+        self.history=_button(self,row,'Forsøkshistorikk…',self._history)
+        row.addStretch(); layout.addLayout(row)
+        self.table.itemSelectionChanged.connect(self._selection)
+        self.table.cellDoubleClicked.connect(lambda *_: self._open())
         self.filter.currentIndexChanged.connect(self._reset)
+        self._selection()
         QTimer.singleShot(0,lambda: self._load() if active(self) is self else None)
     def _reset(self,*_): self.page=0; self._load()
     def _step(self,n):
@@ -334,16 +348,88 @@ class CoverageDialog(QDialog):
     def _load(self):
         state=str(self.filter.currentData() or ''); page=self.page
         result=_run(self,'Les dokumentstatus',lambda c,p:data.file_page(self.plan,state=state,page=page,cancelled=c))
-        self.table.setRowCount(0); self.pages=0
+        self.table.setRowCount(0); self.pages=0; self.rows=[]
+        self.export.setEnabled(result is not None)
         if result is not None:
-            self.pages=result['pages']; self.table.setRowCount(len(result['rows']))
+            self.pages=result['pages']; self.rows=result['rows']; self.table.setRowCount(len(self.rows))
             for i,r in enumerate(result['rows']):
                 for col,value in enumerate((r['relative'],LABELS[r['status']],_mib(r['size']),_num(r['chars']),r['detail'])):
                     item=QTableWidgetItem(str(value)); item.setToolTip(str(value)); self.table.setItem(i,col,item)
-            self.label.setText(f"{result['total']:,} oppføringer · side {page+1 if self.pages else 0}/{self.pages}")
+            self.label.setText(f"{result['total']:,} oppføringer i filter · side {page+1 if self.pages else 0}/{self.pages}")
         else: self.label.setText('Status ikke tilgjengelig')
         self.prev.setVisible(self.pages>1); self.next.setVisible(self.pages>1)
         self.prev.setEnabled(page>0); self.next.setEnabled(page+1<self.pages)
+        self._selection()
+
+    def _chosen(self):
+        return [self.rows[item.row()] for item in self.table.selectionModel().selectedRows()
+                if 0<=item.row()<len(self.rows)]
+
+    def _selection(self):
+        from app.document_coverage_v030_a20 import RETRYABLE
+        rows=self._chosen()
+        self.open_file.setEnabled(len(rows)==1 and rows[0]['status']!='blocked')
+        self.history.setEnabled(len(rows)==1)
+        self.retry.setEnabled(not self.read_only and bool(rows) and all(r['status'] in RETRYABLE and r['sha256'] for r in rows))
+
+    def _open(self):
+        rows=self._chosen()
+        if len(rows)!=1: return
+        open_physical(self,self.plan,rows[0])
+
+    def _retry(self):
+        from app.document_coverage_v030_a20 import queue_retry
+        rows=self._chosen()
+        if not rows or not self.retry.isEnabled(): return
+        if QMessageBox.question(self,'Klargjør nytt forsøk',
+            f"Klargjør {len(rows)} valgte filer for nytt forsøk under samme policy? Tidligere utfall beholdes i indeksen. Start deretter Fortsett dokumentindeksering; eventuelle andre ventende oppføringer behandles også.",
+            QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes: return
+        result=_run(self,'Verifiser valgte utelatelser',lambda c,p:queue_retry(self.plan,[r['id'] for r in rows],cancelled=c,progress=p))
+        if result is not None:
+            self._reset()
+            QMessageBox.information(self,'Nytt forsøk',f'{result} valgte oppføringer er satt til Venter. Lukk dekning og velg Fortsett.')
+
+    def _export(self):
+        from PySide6.QtWidgets import QFileDialog
+        from app.document_coverage_v030_a20 import export
+        if QMessageBox.question(self,'Eksporter dokumentdekning','Eksporten inneholder interne filreferanser og feilårsaker, ingen dokumenttekst. Fortsette?',
+            QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes: return
+        target,_=QFileDialog.getSaveFileName(self,'Velg ny CSV utenfor Source og Work','dokumentdekning.csv','CSV (*.csv)')
+        if not target: return
+        state=self.filter.currentData() or ''
+        result=_run(self,'Eksporter hele filteret',lambda c,p:export(self.plan,target,state=state,cancelled=c))
+        if result is not None: QMessageBox.information(self,'Eksport',f'{result} oppføringer eksportert.')
+
+    def _history(self):
+        from app.document_coverage_v030_a20 import retry_history
+        rows=self._chosen()
+        if len(rows)!=1: return
+        value=_run(self,'Les forsøkshistorikk',lambda c,p:retry_history(self.plan,rows[0]['id'],c))
+        if value is None: return
+        dialog=QDialog(self); dialog.setWindowTitle('Tidligere indeksforsøk'); dialog.resize(760,480)
+        layout=QVBoxLayout(dialog); field=QPlainTextEdit(dialog); field.setReadOnly(True)
+        field.setPlainText('\n\n'.join(' · '.join(str(x) for x in row) for row in value) or 'Ingen tidligere forsøk registrert via a20.')
+        layout.addWidget(field); _button(dialog,layout,'Lukk',dialog.reject); open_index_dialog(dialog)
+
+
+def open_physical(parent, plan, row):
+    from app.document_coverage_v030_a20 import prepare_copy
+    from .portable_insight_v027_a52 import show_verified_copy
+    from app.document_coverage_v030_a20 import entry_row
+    def verify(c,p):
+        record=entry_row(plan,row['id'],c)
+        if record['sha256'] or record['status']=='blocked':
+            return prepare_copy(plan,row['id'],c,p)
+        # Preclassified and pending files may lack an A280 digest. Only an
+        # exact registered document reference can supply alternative evidence.
+        from app.insight_search_v027_a54 import document_context,SearchBasis
+        from app.portable_insight_v027_a52 import prepare_document
+        links=document_context(SearchBasis(plan.context,None,plan,{}),record,c)
+        if len(links)!=1:
+            raise ValueError('Mangler lagret filhash og entydig dokumentobjektreferanse.')
+        return prepare_document(plan.context,links[0]['object_id'],cancelled=c,progress=p)
+    copy=_run(parent,'Verifiser dokumentfil',verify)
+    if copy is not None: show_verified_copy(parent,copy,plan.context)
 
 
 def open_context(parent,ctx,live_selection):

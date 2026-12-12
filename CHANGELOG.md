@@ -7,6 +7,18 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a21
+
+- Faglig kontrolldekning per valgt kjøring med hashbundet individuell evidens, eksplisitt ukjent/utelatt/avbrutt/feilet, adskilt kontrollutfall og vurdering.
+- Versjonert, skrivebeskyttet observasjonsprojeksjon over eksisterende kanonisk v1, egne DWM-/Arkade-/eksterne kilder og katalogreferanser uten dobbelttelling.
+- Proveniens for 15 Noark-XSD-er, tre ADDML-eksempler og KDRS Standard/U1/U2; separat XSD- og verdiregistervisning, avgrenset XSD- og motor-QA. Full Saxon-paritet og normativ kravdekning er fortsatt åpne.
+
+## v0.3.0-a20
+
+- Felles skrivebeskyttet filinnsyn fra dokumenttreff, dokumentdekning, resultater, kontekstlogg og kopihistorikk; verifisert lokal kopi før ekstern åpning.
+- Dekning per jobb og jobbutvalg, filtrert CSV over alle sider og eksplisitt nytt forsøk for valgte tekstutelatelser med bevart forsøkshistorikk.
+- Arkivdel-/nivåfilter i felles søk og direkte/overordnet merknadshistorikk med synlig koblingsgrense.
+
 ## v0.3.0-a19
 
 - Rask og full ressursundersøkelse, gjenbruk per jobb og fase, restanslag ved fortsettelse og tydelig ukjent total.
