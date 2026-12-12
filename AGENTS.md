@@ -95,6 +95,16 @@
    Bevar sporbarhet og historiske testutfall. Ikke opprett separate
    engangsnotater for hver alpha, og ikke slett historikk.
 
+## SQLite og midlertidige testfiler
+
+- `with sqlite3.connect(...)` avslutter bare transaksjonen, ikke
+  forbindelsen. Bruk `contextlib.closing`, eksplisitt `close()` i
+  `finally` eller en eksisterende livssyklushjelper i kode og tester.
+  Bevar commit/rollback med separat transaksjonskontekst ved skriving.
+- Lukk alle databaseforbindelser før sletting, erstatning eller opprydding
+  av midlertidige mapper. Regresjonstester skal verifisere lukking, ikke
+  basere seg på garbage collection eller ignorere WinError 32.
+
 ## Publiserbar dokumentasjon og syntetiske eksempler
 
 - Repoet dokumenterer varige funksjonskrav, arkitektur, beslutninger, kjente
@@ -182,3 +192,13 @@
 Eksempel:
 
 `Utvidet Noark-kravregister og XPath-kontroller v0.2.1-a8`
+
+### Varig prinsipp for faglig inngang og KS
+
+- Bruk eksisterende Work- og KS-registre samt eksakt identitet og
+  rapportrevisjon i alle faglige inngangsoversikter. Skille mellom
+  deklarerte og observerte perioder, teknisk status og direkte
+  vurdering; aldri arve depotvedtak eller fordele uentydige funn.
+- Filter, nivåvalg og anbefalt neste handling skal ikke skrive fagdata.
+  Bevar ulagrede vurderinger ved navigasjon og oppdater kildebundet
+  visning etter registrering i etablert editor.

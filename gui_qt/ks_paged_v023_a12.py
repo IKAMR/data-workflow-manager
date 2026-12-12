@@ -121,6 +121,7 @@ class KsWorkshopDialog(_GuidedA4):
         self.a12_review.addItem('Alle', '')
         self.a12_review.addItem('Ikke vurdert', 'pending')
         self.a12_review.addItem('Vurdert', 'reviewed')
+        self.a12_review.addItem('Krever avklaring', 'clarification')
         self.a12_review.currentIndexChanged.connect(self._a12_filter_changed)
         filters.addWidget(self.a12_review)
         self.a12_search = QLineEdit(self.guided_page)
@@ -131,6 +132,14 @@ class KsWorkshopDialog(_GuidedA4):
         self.a12_search.editingFinished.connect(self._a12_filter_changed)
         filters.addWidget(self.a12_search, 2)
         self.guided_page.layout().insertLayout(1, filters)
+        part_row=QHBoxLayout()
+        part_row.addWidget(QLabel('Arkivdel:'))
+        self.a22_part=QComboBox(self.guided_page)
+        self.a22_part.addItem('Hele uttrekket','')
+        self.a22_part.setToolTip('Kun eksakt, entydig arkivdel-ID fra lagret rapport. Funn uten slik ID finnes i Hele uttrekket.')
+        self.a22_part.currentIndexChanged.connect(self._a12_filter_changed)
+        part_row.addWidget(self.a22_part,1)
+        self.guided_page.layout().insertLayout(2,part_row)
 
         navigation = QHBoxLayout()
         self.a12_back = QPushButton('« Forrige side', self.guided_page)
@@ -154,10 +163,10 @@ class KsWorkshopDialog(_GuidedA4):
         self.a12_forward.setObjectName('v023_a12_next_page')
         self.a12_forward.clicked.connect(lambda: self._a12_go_page(1))
         navigation.addWidget(self.a12_forward)
-        self.guided_page.layout().insertLayout(2, navigation)
+        self.guided_page.layout().insertLayout(3, navigation)
         self.a12_status = QLabel('Forbereder kildeverifisert visning av ALLE DWM- og Arkade-funn…')
         self.a12_status.setWordWrap(True)
-        self.guided_page.layout().insertWidget(3, self.a12_status)
+        self.guided_page.layout().insertWidget(4, self.a12_status)
         self.a12_back.setEnabled(False)
         self.a12_forward.setEnabled(False)
         self.a12_jump.setEnabled(False)
@@ -211,6 +220,15 @@ class KsWorkshopDialog(_GuidedA4):
                 self.a12_source.addItem(f'{source} ({count})', source)
             self.a12_source.setCurrentIndex(max(0, self.a12_source.findData(selected)))
             self.a12_source.blockSignals(False)
+            from app.analysis_overview_v030_a22 import exact_parts
+            previous_part=self.a22_part.currentData()
+            self.a22_part.blockSignals(True)
+            self.a22_part.clear();self.a22_part.addItem('Hele uttrekket','')
+            for _,uid,title in exact_parts(self.snapshot.get('archive_parts') or ()):
+                if uid:
+                    self.a22_part.addItem(title+' | '+uid,uid)
+            self.a22_part.setCurrentIndex(max(0,self.a22_part.findData(previous_part)))
+            self.a22_part.blockSignals(False)
             self._a12_page_no = 0
             self._a12_last_filters = self._a12_filter_state()
             preview = len(self.all_findings)
@@ -245,7 +263,7 @@ class KsWorkshopDialog(_GuidedA4):
                 str(self.a12_source.currentData() or ''),
                 str(self.a12_level.currentData() or ''),
                 str(self.a12_review.currentData() or ''),
-                self.a12_search.text())
+                self.a12_search.text(),str(self.a22_part.currentData() or ''))
 
     def _a12_restore_filters(self):
         if self._a12_last_filters is None:
@@ -259,6 +277,9 @@ class KsWorkshopDialog(_GuidedA4):
         self.a12_search.blockSignals(True)
         self.a12_search.setText(values[4])
         self.a12_search.blockSignals(False)
+        self.a22_part.blockSignals(True)
+        self.a22_part.setCurrentIndex(max(0,self.a22_part.findData(values[5])))
+        self.a22_part.blockSignals(False)
 
     def _a12_filter_changed(self, *_):
         if not self._a12_info:
@@ -304,19 +325,19 @@ class KsWorkshopDialog(_GuidedA4):
         if not self._a12_info:
             return
         state = self._a12_filter_state()
-        scope, source, level, review, search = state
+        scope, source, level, review, search, part_id = state
         severity = 'ERROR' if scope == 'errors' else level
         try:
             page = review_page(self.work, self._a12_info,
                                page=self._a12_page_no, page_size=self._a12_page_size,
                                severity=severity, source=source, search=search,
-                               reviewed=review, reviews=self._a12_reviews)
+                               reviewed=review, reviews=self._a12_reviews, archive_part_id=part_id)
             if self._a12_page_no >= page['pages'] and page['pages']:
                 self._a12_page_no = page['pages'] - 1
                 page = review_page(self.work, self._a12_info,
                                    page=self._a12_page_no, page_size=self._a12_page_size,
                                    severity=severity, source=source, search=search,
-                                   reviewed=review, reviews=self._a12_reviews)
+                                   reviewed=review, reviews=self._a12_reviews, archive_part_id=part_id)
         except (OSError, ValueError, RuntimeError) as exc:
             self._a12_failed(str(exc))
             return
@@ -640,7 +661,8 @@ class KsWorkshopDialog(_GuidedA4):
                     if move_next and 0 <= selected < len(self._guided_rows)-1 else '')
         advance_page = (move_next and not next_key and
                         self._a12_page_data and self._a12_page_no+1 < self._a12_page_data['pages']
-                        and self.a12_review.currentData() != 'pending')
+                        and self.a12_review.currentData() != 'pending'
+                        and not (self.a12_review.currentData()=='clarification' and status!='requires_clarification'))
         try:
             event = save_review_for_page(self.work,self.snapshot,self._a12_info,row,
                                          status=status,comment=comment,user=self._get_actor(),
@@ -661,7 +683,8 @@ class KsWorkshopDialog(_GuidedA4):
                     self.guided_choice.setCurrentIndex(i)
             elif advance_page:
                 self._a12_go_page(1)
-            elif move_next and self.a12_review.currentData() == 'pending' and self.guided_choice.count():
+            elif move_next and (self.a12_review.currentData() == 'pending' or
+                    self.a12_review.currentData()=='clarification' and status!='requires_clarification') and self.guided_choice.count():
                 # Saving removes this row from the Pending filter; the next
                 # pending issue shifts into its old position in the same page.
                 self.guided_choice.setCurrentIndex(min(selected, self.guided_choice.count()-1))

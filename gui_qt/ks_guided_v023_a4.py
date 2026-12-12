@@ -9,7 +9,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QHBoxLayout, QLabel, QMessageBox, QPlainTextEdit,
-    QPushButton, QSplitter, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QPushButton, QScrollArea, QSplitter, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from app.ks_guided_v023_a4 import (
@@ -130,7 +130,7 @@ class KsWorkshopDialog(_A3KsDialog):
         sl.addWidget(self.guided_xml_view, 1)
         splitter.addWidget(sources)
 
-        review = QWidget(splitter)
+        review = QWidget()
         rl = QVBoxLayout(review)
         rl.setContentsMargins(3, 3, 3, 3)
         rl.addWidget(QLabel('3. Registrer faglig vurdering før du går videre'))
@@ -173,7 +173,10 @@ class KsWorkshopDialog(_A3KsDialog):
         self.guided_save_note = QLabel('Lagres i eksisterende KS-register i Work, ikke i Source.')
         self.guided_save_note.setWordWrap(True)
         rl.addWidget(self.guided_save_note)
-        splitter.addWidget(review)
+        review_scroll=QScrollArea(splitter)
+        review_scroll.setWidgetResizable(True)
+        review_scroll.setWidget(review)
+        splitter.addWidget(review_scroll)
         splitter.setSizes([510, 235])
         layout.addWidget(splitter, 1)
 

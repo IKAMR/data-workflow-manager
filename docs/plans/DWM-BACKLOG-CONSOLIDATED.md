@@ -1022,3 +1022,20 @@ skal ikke endres av kopier eller faglig klassifisering.
   overlapp/differanse på felles belegg, år/perioder og storfil-QA.
   Eksisterende kontrollmotorer og Work-ledger beholdes. Ikke marker
   samlet a21-faglig akseptanse før de aktuelle delene er demonstrert.
+
+### v0.3.0-a22 – faglig Analyse, arkivstruktur og KS
+
+- Implementert: inngangsoversikt på felles valideringsflate, entydig
+  arkivdelvalg og sammenligning av rapporterte perioder, år, objekter,
+  direkte faglig fremdrift og kildebevis; beholdt nivå 1–9 og tidligere
+  arbeidsflater. Ingen konstruert eller arvet status. Filtre for direkte
+  vurdering, avklaring, sperrede registreringer og uavklart identitet.
+- Implementert: eksakt arkivdel/avklaringsfilter på komplett KS-indeks,
+  ulagret-vakt, rullbar editor og oppdatering etter lukking av KS.
+  49-punkts sjekkliste og dokumentert DAKM-kobling er eksisterende
+  funksjoner, ikke nye kontrollregler.
+- Fortsatt åpent: helhetlig vurderings-/bobletellingsparitet på alle
+  flater, eksplisitte tverrmotor-samlingskoblinger uten dobbeltelling,
+  komplett forekomst/hierarki/år-kobling og større native Qt-/Windows-
+  akseptanse, inkl. DAKM M051–053 fra objekt til KS. A21-restpunkter
+  beholdes. Ikke marker alle GUI-001/002/014/019/021/023–027 ferdige.

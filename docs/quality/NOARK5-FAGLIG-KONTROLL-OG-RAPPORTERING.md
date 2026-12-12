@@ -882,3 +882,33 @@ kildereferansen og separat fra DWM-verdiregisteret; lagrede faktisk målte
 verdier kopieres ikke pr. referanseversjon. Ukjent referanseversjon
 vises uten historisk sammenligning. Se
 [observasjonskontrakten](../reference/noark5/NOARK5-CANONICAL-RESULTS-MODEL.md).
+
+## Faglig inngangsoversikt og KS-avgrensning
+
+Den eksisterende faglige valideringsflaten (A1/A2) har i a22 en felles
+inngangsoversikt. Den benytter samme verifiserte Session, rapportrevisjon
+og A33-registerstatus, ikke ny database. Rapportens tekniske status,
+direkte KS-vurderinger, avklaringspliktige funn, samlingskoblinger,
+sjekkliste og depotvedtak holdes separate. Neste handling er et synlig
+forslag – aldri en automatisk overgang eller godkjenning.
+Samlet arkivdeltabell viser deklarert periode/datoer, medium, observerte
+år for registrering/opprettet og journalpost/journaldato, rapportens
+objekttall og direkte vurderingsstatus. Øvrige årsserier vises separat
+i detaljer. En tom årsserie fra eldre rapporter er ukjent, ikke bevis
+på null daterte objekter. Uentydig system-ID får ingen koblet faglig
+status. Direkte KS- og samlingsstatus summeres ikke som vurderte funn.
+
+Veiledet KS viderefører komplett A12-sideindeks, med SQL-parameterisert
+eksakt arkivdel-ID og filter Krever avklaring fra gjeldende direkte
+KS-hendelser. Hele uttrekket inkluderer funn uten sikker arkivdel; disse
+tilordnes ikke etter tittel, linje eller antatt hierarki. Filteret påvirker
+ikke opprinnelig register, lagring, rapportmottakere eller faglig vedtak.
+Eksisterende ulagret-vakt brukes ved bytte. Vurderingseditoren kan rulles
+på små vinduer. Valideringsflaten leser registeret på nytt etter lukking
+av KS-dialogen. Separate åpne Analyse-vinduer må oppdateres eksplisitt.
+
+Kildegrunnlag: eksisterende A1/A2/A12/A33/A50-kontrakter og verifisert
+kildeinventar i a21 (Noark 5 v3.1/4.0/5.0 og KDRS-query) – ingen ny tolking
+av krav eller ekvivalens. A22 etablerer ikke tverrmotor-sammenslåing av
+funn, helhetlig normative forekomstkoblinger eller fullstendig
+relasjonsstatus på alle visninger. Dette gjenstår i backloggen.

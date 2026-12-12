@@ -149,6 +149,11 @@ class AnalysisWorkspaceDialog(QDialog):
         coverage = QPushButton('Faglig kontrolldekning…')
         coverage.clicked.connect(self._open_control_coverage)
         bottom.addWidget(coverage)
+        entry=getattr(parent,'_a22_open_validation_from_analysis',None)
+        if callable(entry):
+            overview=QPushButton('Faglig inngangsoversikt…')
+            overview.clicked.connect(lambda _checked=False:entry(self.snapshot))
+            bottom.addWidget(overview)
         close = QPushButton('Lukk')
         close.clicked.connect(self.close)
         bottom.addWidget(close)

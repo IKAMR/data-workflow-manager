@@ -7,6 +7,14 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a22
+
+- Faglig inngangsoversikt i felles valideringsflate, fra Enkel, Avansert og Analyse, med ni nivåer, rapportidentitet, arkivdeler, separate periodegrunnlag, faglig fremdrift og anbefalt handling.
+- Veiledet KS: eksakt arkivdel- og avklaringsfilter i eksisterende sideindeks, bevaring av ulagret vurdering ved filterbytte, rullbart vurderingsfelt og ny innlasting etter KS.
+- Ingen ny vurderingsdatabase, statusarv eller normativ godkjenning. Felles samlingskoblinger, forekomstinspeksjon og generell GUI-akseptanse videreføres som åpne der de ikke er verifisert.
+
+- Testretting r01: lukk SQLite-testforbindelsen eksplisitt etter transaksjonen; kontroller at testdatabasen kan slettes på Windows.
+
 ## v0.3.0-a21
 
 - Faglig kontrolldekning per valgt kjøring med hashbundet individuell evidens, eksplisitt ukjent/utelatt/avbrutt/feilet, adskilt kontrollutfall og vurdering.

@@ -171,3 +171,17 @@ akseptanse av P0. Reproduser også original v0.2.8-lukkeforløp.
 Fortsatt gjelder [valideringsstrategien](../plans/NOARK5-VALIDERINGSSTRATEGI.md),
 [GUI-ToDo](../plans/GUI-TODO.md) og [konsolidert backlog](../plans/DWM-BACKLOG-CONSOLIDATED.md).
 Behold åpne eldre punkter til faktisk regresjon og praktisk akseptanse er dokumentert.
+
+### Felles faglig inngangsoversikt (a22)
+
+Fanen Faglig inngangsoversikt er standard ved nivå 0 i eksisterende Faglig
+validering. Samme arbeider, jobbidentitet og rapport brukes i Enkel og
+Avansert; Analyse har eksplisitt inngang, sperret dersom aktiv jobb,
+job_uid eller Work ikke lenger samsvarer. Ingen tidligere faner eller
+rapportfunksjoner fjernes. Nivå 1–9 viser eksisterende måleverdier med
+kilde og SHA, ikke en ny kontroll. Dobbeltklikk navigerer til målenivå
+eller entydig arkivdel. Arkivdelene sammenlignes for hele uttrekket;
+hovedtall og faglig status gjelder valgt omfang. Statusfilter i tabellen
+endrer ikke fagdata. Kildestatus og vurderingsstatus vises separat.
+Ved feil/avbrutt innlasting skjules tidligere inngangsoversikt. Native
+Qt-layout og praktisk arbeid på store uttrekk må verifiseres på Windows.

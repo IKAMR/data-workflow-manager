@@ -585,3 +585,16 @@ at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
   KS-vurderingsbinding, semantisk overlapp mellom motorene og integrert
   faktisk Saxon/KDRS-kjøring. Windows/Qt, storfil og nettverksdisk
   gjenstår som praktisk akseptanse.
+
+### a22 – status for faglig inngangsoversikt / veiledet KS
+
+- Faglig validering i Enkel/Avansert får samme inngangsoversikt med
+  rapportidentitet, prioriteringer, nivå 1–9 og sammenlignbar arkivdel-
+  tabell. Analyse inngang er bundet til eksakt valgt jobb/Work.
+- Arkivdel- og avklaringsfilter i full KS, eksisterende ulagret-vakt
+  og rullbar vurderingseditor. Oppdatering av validering etter lukking
+  av KS; øvrige eldre vinduer skal oppdateres eksplisitt.
+- Akseptanse åpen: små skjermer/DPI, samtidige vinduer, alle tidligere
+  arbeidsflater, store KS-datasett, full relasjons-/bobletellingsparitet
+  og M051–053/DAKM i representative uttrekk. Ingen automatisk
+  godkjenning eller endring i Source.

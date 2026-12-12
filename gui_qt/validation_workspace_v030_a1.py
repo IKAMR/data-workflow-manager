@@ -211,7 +211,10 @@ class ValidationDialog(QDialog):
         self.assess_table=Rows(('Område','Egenskap','Verdi','Status'),assess);asl.addWidget(self.assess_table,1)
         self.assess_button=button('Åpne eksisterende faglige vurderinger ...',asl,assess,self.open_professional)
         self.tabs.addTab(assess,'Vurderinger')
-        self.tabs.setCurrentIndex(2)
+        from .analysis_overview_v030_a22 import OverviewPanel
+        self.entry_overview=OverviewPanel(self)
+        self.entry_tab=self.tabs.addTab(self.entry_overview,'Faglig inngangsoversikt')
+        self.tabs.setCurrentIndex(self.entry_tab)
         self.detail = QPlainTextEdit(right); self.detail.setReadOnly(True); self.detail.setMinimumHeight(90)
         details=QWidget(right);dl=QVBoxLayout(details);dl.setContentsMargins(0,0,0,0)
         self.raw_toggle=QCheckBox('Vis rå funn-/rad-JSON (original evidens åpnes separat)',details);dl.addWidget(self.raw_toggle);dl.addWidget(self.detail,1)
@@ -399,6 +402,7 @@ class ValidationDialog(QDialog):
         self.assess_table.fill([((r.group,r.label,r.value,r.status),r) for r in data.filtered(status_rows,selected)])
         self.meta_note.setText(f'{level}. {data.LEVELS[level]} – valgt omfang. Eksisterende metadataarbeidsflate åpnes med samme nivå og arkivdel.' if 1<=level<=8 else 'Metadata for XML-objektene ligger på nivå 1–8. Dokumentfil/PUID undersøkes i eksisterende Analyse.')
         self.refresh_document_panel()
+        self.entry_overview.refresh(self.session,self.rows,self._part)
         self.show_detail()
         if hasattr(self,'surface_layout'):self.surface_layout.schedule()
 
@@ -407,7 +411,7 @@ class ValidationDialog(QDialog):
         if self._last_level!=level:
             self._tabs_by_level[self._last_level]=self.tabs.currentIndex()
             self._last_level=level
-            with QSignalBlocker(self.tabs):self.tabs.setCurrentIndex(self._tabs_by_level.get(level,2 if level in (0,2,9) else 0))
+            with QSignalBlocker(self.tabs):self.tabs.setCurrentIndex(self._tabs_by_level.get(level,self.entry_tab if level==0 else 2 if level in (2,9) else 0))
         self.refresh_rows()
         if self.tabs.currentIndex()==1 and self.session is not None:self.load_findings(0)
 
@@ -522,6 +526,7 @@ class ValidationDialog(QDialog):
 
     def current(self):
         index=self.tabs.currentIndex()
+        if index==getattr(self,'entry_tab',-1):return None
         return {0:self.table,1:self.findings,2:self.overview,3:self.year_table,4:self.doc_table,5:self.assess_table}.get(index,self.table).selected() if index!=4 or self.level()==9 else None
 
     def current_source(self):
@@ -694,7 +699,7 @@ class ValidationDialog(QDialog):
         from .professional_status_v027_a33 import ProfessionalStatusDialog
         try:
             data.check_revision(self.session)
-            ProfessionalStatusDialog(self, analysis=self.session.snapshot).exec()
+            ProfessionalStatusDialog(self, analysis=self.session.snapshot, initial_scope='part:'+self._part if self._part else 'extract').exec()
         except (OSError, ValueError, RuntimeError) as exc: QMessageBox.warning(self,'Faglig status',str(exc))
 
     def open_legacy(self, key):
@@ -704,7 +709,12 @@ class ValidationDialog(QDialog):
         if QMessageBox.question(self,'Eksisterende arbeidsflate',
             '\u00c5pner eksisterende arbeidsflate for valgt jobb. Omfang/filter og rapportvalg gj\u00f8res der. Fortsette?') == QMessageBox.StandardButton.Yes:
             self.legacy(key)
-            self.status.setText('Bruk Oppdater grunnlag etter endringer i faglige vurderinger.')
+            if key=='ks':
+                # The established KS dialog returns on close. Re-read its
+                # existing Work ledger; never keep the old counts as current.
+                self.reload()
+            else:
+                self.status.setText('Bruk Oppdater grunnlag etter endringer i faglige vurderinger.')
 
     def cancel_load(self):
         if self.worker is not None:
@@ -748,13 +758,16 @@ def install(window):
     from .appearance_v0110_a3 import stylesheet_for
     from .working_surface_layout_v030_a3 import install_setup
     install_setup()
-    def launch(_checked=False):
+    def launch(_checked=False, *, expected=None):
         jid = nav.selected(window)
         if not jid or nav.busy(window):
             return nav.info(window, 'Velg en registrert jobb og avslutt aktiv kj\u00f8ring f\u00f8r faglig validering.')
         try:
             binding = data.validation_target(window.api, jid)
             _, target = binding
+            if expected is not None and (target.job_id != expected.job_id or target.uid != expected.job_uid
+                    or Path(target.work).resolve() != Path(expected.work).resolve()):
+                return nav.info(window, 'Jobbvalget i hovedvinduet samsvarer ikke med Analyse. Velg samme jobb først.')
             def legacy(key):
                 if (not nav.busy(window) and nav.selected(window) == target.job_id
                         and data.same_validation_target(window.api, binding)):
@@ -779,5 +792,6 @@ def install(window):
         entry = QPushButton('Faglig validering ...',overview); entry.setObjectName('v030_a1_validation_basic')
         entry.setAutoDefault(False); entry.clicked.connect(launch)
         overview.layout().addWidget(entry)
+    window._a22_open_validation_from_analysis = lambda snapshot: launch(expected=snapshot)
     window._v030_a1_installed = True
     return True
