@@ -318,3 +318,56 @@ Viktige kontrakter:
 
 Dette gir praktisk verifikasjon av kjeden `testkjøring -> result_id -> råresultatlager`
 før vi senere introduserer eksplisitte brukerhandlinger for vurdering/disposition.
+
+
+## Kontekstlogg v0.3.0-a18 – 2026-12-12
+
+Kontekstlogg i hovedvinduet er en ikke-modal, skrivebeskyttet lesemodell,
+ikke et nytt faglig resultatregister. Velg hele jobblisten, eksakt jobb,
+eller eksplisitt lokal klientdiagnostikk. Søk i sammendrag, filtrer på kilde,
+eksakt kjørings-ID og operasjons-ID. Historikken er begrenset til de nyeste
+500 postene; råloggene beholdes separat. Fristilt vindu låses til jobblistens
+identiteter og må åpnes på nytt ved bytte. Dato vises lokalt; UTC beholdes i
+eksport, og ukjent gammel tidssone merkes.
+
+| Kilde | Identitet/rolle |
+| --- | --- |
+| Work run_logs | Jobb-UID + run-ID. Eldre metadata uten UID vises som eldre Work-logg, ikke ny identifikasjon. |
+| Work operasjonshistorikk | Jobb-UID + run-ID + operation-ID + event-ID. Deljobbstatus er teknisk historikk, ikke nytt kontrollpunkt. |
+| PUID ledger og copy_attempts | Samme output registreres én gang. Jobb-UID + register-SHA; kopilogg, manifest og feilliste åpnes bare ved samsvarende sammendrag. |
+| Lokal run_requests.jsonl | Eksisterende kjøresporing før Work; nye poster har event-ID og jobb-UID der tilgjengelig. Eldre uten UID vises ikke som en bestemt jobb. |
+| Lokal context-*.jsonl | Egen sesjon/event-ID, konkret feil, sentrale API-endringer, pre-Work-hendelse; ikke duplikat av full Work-kjørelogg. |
+
+Rålogg som åpnes fra en deljobb kan gjelde hele kjøringen, og er merket
+som det. Lagret «running» er ikke bekreftet aktiv kjøring uten samsvarende aktiv writer og UID. Feiltelleren på
+Kontekstlogg er siden klientøkten startet, ikke antall arkivfeil; ordinære Qt/
+DPI-meldinger fanges ikke. PREMIS er fortsatt separat proveniens.
+
+Nye klientsegmenter lagres under brukers IKAMR/DWM/diagnostics
+(Windows LOCALAPPDATA; ellers brukerens lokale state). Standard: 2 MiB og
+8 segmenter per sesjon, justerbart via konfigurasjonsfeltene
+context_log_segment_mib (1–16) og context_log_segments_per_session (2–32).
+Eksisterende run_requests beholdes. Det slettes ikke logger fra andre
+sesjoner/klienter automatisk. Ny visning leser inntil 8 nyeste klientsegmenter
+og en begrenset hale av kjøresporingen; åpne lokal loggmappe for eldre filer.
+Endelig felles retensjon/tilgangsstyring, Setup-felter og kuratering for AIP
+er fortsatt egne arbeidsoppgaver. Meldinger kan inneholde interne stier,
+men fullstendige dokumentdata og exception-tracebacks kopieres ikke inn i
+klientloggen. Bruker må eksplisitt velge eksport; ny unik mappe utenfor
+kjente Source-, Work- og arkivrøtter. Valgfri rålogg er hele valgte detaljfil,
+ikke fritekstfiltrerte linjer. Ingen endring av kildeevidens.
+
+PUID-kopihistorikk: nytt forsøk av gjenværende feil krever samme Work-UID,
+Siegfried-run-ID, register-SHA, opprinnelige PUID-er, arkivdel og struktur.
+Eksisterende kopimotor kontrollerer rapport, inventar, feilliste-SHA og hver
+fil. Ny unik eksportmappe, ikke overskriving av tidligere resultat.
+Historisk retry for supplerte formater avventer full historisk
+klassifiseringsbinding; umiddelbar retry i resultatdialog beholdes.
+
+Jobbliste: unik midlertidig søskenfil, flush/fsync, kontroll for endring under
+forberedelse, atomisk replace på samme filsystem. Et prosesskrasj kan etterlate
+en kandidat; Recovery-knapp leser gyldige kandidater og oppretter bare en
+separat, unikt navngitt .n5jobs-kopi. Eksisterende jobbliste/Work endres ikke
+av recovery. Work-manifestets identitetskontroller gjelder fortsatt. Dette
+er ikke en distribuert lås eller garanti mot alle SMB-strømbrudd; parallell
+lagring på tvers av klienter og bred publiserings-/recovery-matrise retestes.

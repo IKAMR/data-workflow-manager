@@ -46,6 +46,14 @@ class DocumentWorkerV7(DocumentWorker):
                     progress=lambda n: self.progress.emit(n, 0))
             self.success.emit(result)
         except Exception as exc:
+            journal = getattr(self, '_a18_journal', None)
+            if journal is not None:
+                meta = self.copy_args.get('meta', {}) if self.copy_args else {}
+                journal.record('puid.copy_error' if self.copy_args else 'puid.index_error',
+                    status='error', job_id=self.snapshot.job_id,
+                    job_uid=meta.get('job_uid') or getattr(self.snapshot,'job_uid',''),
+                    operation_id='PUID_COPY' if self.copy_args else 'PUID_INDEX',
+                    message=str(exc))
             self.failure.emit(str(exc))
 
 
@@ -503,6 +511,12 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
         if copying:
             # Replace only the copy worker, preserving A6's fully-verified copy.
             worker = DocumentWorkerV7(self.snapshot, copy_args=worker.copy_args, parent=self)
+        parent = self
+        while parent is not None:
+            if getattr(parent,'_a18_diagnostic',None) is not None:
+                worker._a18_journal = parent._a18_diagnostic
+                break
+            parent = parent.parentWidget()
         return super()._launch(worker, copying=copying)
 
     def _progress(self, done, total):
@@ -605,9 +619,59 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
             button = QPushButton(title, dialog)
             button.clicked.connect(lambda checked=False, k=kind: show(k))
             controls.addWidget(button); buttons.append((button,kind))
+        from app.context_log_v030_a18 import historical_retry_args
+        retry = QPushButton('Prøv gjenværende feil…', dialog)
+        controls.addWidget(retry)
+        def retry_args():
+            selected = table.selectionModel().selectedRows(0)
+            if len(selected) != 1 or self._worker_running():
+                return None
+            try:
+                return historical_retry_args(records[selected[0].row()], self.meta)
+            except (OSError, ValueError, KeyError, TypeError):
+                return None
+        def retry_selected():
+            args = retry_args()
+            if args is None:
+                return
+            if QMessageBox.question(dialog, 'Nytt forsøk',
+                    'Prøv bare registrerte feilede filer fra valgt eksport? '
+                    'Samme kildegrunnlag kontrolleres; ny resultatmappe opprettes.') != QMessageBox.StandardButton.Yes:
+                return
+            dialog.accept()
+            self._schedule_retry(args)
+        retry.clicked.connect(retry_selected)
+        retry.setToolTip('Krever samme filregister, originalt PUID-utvalg og dokumentert feilliste.')
+        context_button = QPushButton('Kontekstlogg', dialog)
+        controls.addWidget(context_button)
+        def main_for_context():
+            parent = self
+            while parent is not None:
+                if getattr(parent,'_a18_diagnostic',None) is not None and hasattr(parent,'api'):
+                    try:
+                        from app.context_log_v030_a18 import job_uid
+                        if job_uid(parent.api,self.snapshot.job_id) == self.meta['job_uid']:
+                            return parent
+                    except (ValueError,KeyError,RuntimeError):
+                        pass
+                    return None
+                parent = parent.parentWidget()
+            return None
+        def context_selected():
+            main = main_for_context()
+            selected = table.selectionModel().selectedRows(0)
+            if main is not None and len(selected)==1:
+                from .context_log_v030_a18 import open_context_log
+                run_id = Path(records[selected[0].row()]['output']).name
+                dialog.accept()
+                open_context_log(main,main.api,initial_job=self.snapshot.job_id,
+                                 run_id=run_id,operation_id='PUID_COPY')
+        context_button.clicked.connect(context_selected)
         def update():
             for button,kind in buttons:
                 button.setEnabled(target(kind) is not None)
+            retry.setEnabled(retry_args() is not None)
+            context_button.setEnabled(main_for_context() is not None and len(table.selectionModel().selectedRows(0))==1)
         table.itemSelectionChanged.connect(update)
         if records: table.selectRow(0)
         update()

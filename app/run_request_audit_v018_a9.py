@@ -52,11 +52,12 @@ class RunRequestAudit:
             "session_id": self.session_id,
             "process_id": os.getpid(),
             "event": str(event),
+            "event_id": uuid4().hex,
         }
         # Never accept full data structures, exception tracebacks or files.
         # A job list path is required for cross-checking JOB-001 identities.
         allowed = {
-            "request_id", "joblist", "job_id", "status", "message", "progress",
+            "request_id", "joblist", "job_id", "job_uid", "status", "message", "progress",
             "operation_index", "operation_count", "worker_present", "api_running",
             "request_busy", "reason", "decision", "source", "result", "run_count",
         }

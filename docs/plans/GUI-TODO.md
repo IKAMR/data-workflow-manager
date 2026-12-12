@@ -458,7 +458,7 @@ at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
 | ID | Arbeidsflate og krav | Status |
 |---|---|---|
 | GUI-063 | PUID: delvis resultat, verifisert/ønsket/feilet, nytt forsøk og direkte tilgang til kopilogg/feilliste fra sluttdialog. | Implementert; praktisk Windows-test gjenstår |
-| GUI-064 | Felles kontekstuell loggvisning og eksport for alle operasjoner, inkludert tidligere PUID-eksporter og tidlige feil. | Åpen; se konsolidert backlog |
+| GUI-064 | Felles kontekstuell loggvisning og eksport for alle operasjoner, inkludert tidligere PUID-eksporter og tidlige feil. | Delvis implementert a18; Windows og bredere operasjonsdekning gjenstår. |
 
 ## Oppfølging v0.3.0-a16
 
@@ -506,3 +506,21 @@ at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
   Rutetestene skal bestå uten Qt;
   native Qt-tester kjøres separat når PySide6 finnes. Ingen endring i
   produksjonskode eller versjon; ny full Windows-test gjenstår.
+
+
+## Oppfølging v0.3.0-a18 (2026-12-12)
+
+- GUI-064: hovedverktøylinjens Kontekstlogg, eksakt jobb-/run-/operasjonsfilter,
+  lokal klientdiagnostikk og ny eksport; fra Kopihistorikk og kontekstmeny
+  på Kjørelogg i Kjøreløp. Bruk a17-vindus-/tabelltilpasning.
+- GUI-008/050: UTC i data, lokaltid i visning; fristilt kontekstlogg må
+  ikke følge en annen jobbliste eller gjenbrukt jobbnummer.
+- GUI-063: nytt forsøk av gjenværende feil fra tidligere ordinær
+  PUID/UNKNOWN-eksport på samme register. Test ekte delvis/ingen verifiserte
+  kopier, endret SHA, frakoblet mål, avbrudd og omstart.
+- GUI-007/046/047/048/049: eksisterende kjøre-/checkpoint-/livstegnsmekanismer
+  beholdt. Ny kontekstlogg skiller lagret status fra aktiv kjøring; full
+  live- og flerjobbtest samt øvrige fristilte vinduer er fortsatt åpne.
+- Recovery: test lagring med diskfeil, prosessavbrudd, gammelt midlertidig
+  artefakt og nyere data fra annen klient. Ingen automatisk gjenopptak.
+- Praktisk akseptanse før ferdigmarkering; se LOGGING-PROVENANCE og backlog.

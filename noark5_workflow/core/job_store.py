@@ -8,6 +8,8 @@ The authoritative state of a Work-backed job is always read from Work.
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
@@ -187,6 +189,7 @@ def save_job_list(
     if path.suffix.lower() != FILE_EXTENSION:
         path = path.with_suffix(FILE_EXTENSION)
     path.parent.mkdir(parents=True, exist_ok=True)
+    original = _file_revision(path)
     now = _now_iso()
     indexed = work_references is not None
     # Prevent older GUI/CLI clients from silently converting the canonical
@@ -211,7 +214,20 @@ def save_job_list(
             import shutil
             backup = path.with_name(path.name + ".pre-a10.bak")
             if not backup.exists():
-                shutil.copy2(path, backup)
+                created = False
+                try:
+                    with path.open("rb") as source, backup.open("xb") as out:
+                        created = True
+                        shutil.copyfileobj(source, out)
+                        out.flush()
+                        os.fsync(out.fileno())
+                except FileExistsError:
+                    if created:
+                        raise
+                except Exception:
+                    if created:
+                        backup.unlink(missing_ok=True)
+                    raise
     refs = dict(work_references or {})
     valid_ids = {job.job_id for job in batch.jobs()}
     if set(refs) - valid_ids:
@@ -247,17 +263,79 @@ def save_job_list(
         "output_subfolder_rule": str(getattr(batch, "output_subfolder_rule", "") or ""),
         "jobs": jobs,
     }
-    temp_path = path.with_name(path.name + ".tmp")
+    fd, temporary = tempfile.mkstemp(prefix="." + path.name + ".", suffix=".tmp", dir=path.parent)
+    temp_path = Path(temporary)
     try:
-        temp_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        # Detect changes during preparation. This is not a distributed lock:
+        # another client could still race between this check and replacement.
+        if _file_revision(path) != original:
+            raise JobListFormatError("Jobblisten er endret av en annen prosess; lagre under nytt navn.")
         temp_path.replace(path)
     finally:
-        if temp_path.exists():
-            try:
-                temp_path.unlink()
-            except OSError:
-                pass
+        # Only our own temporary file; never delete another save or recovery.
+        try:
+            temp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
     return path
+
+
+def _file_revision(path: Path):
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return None
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def recovery_candidates(path: Path) -> tuple[Path, ...]:
+    """Only sibling temporary files whose complete job-list payload parses.
+    No automatic promotion and no modification of Work or temporary files.
+    """
+    path = Path(path)
+    candidates = []
+    from app.context_log_v030_a18 import safe_path
+    for candidate in (path.with_name(path.name + ".tmp"),
+                      *path.parent.glob("." + path.name + ".*.tmp")):
+        try:
+            if not safe_path(candidate) or candidate.stat().st_size > 64 * 1024 * 1024:
+                continue
+            load_job_list(candidate)
+            candidates.append(candidate)
+        except (OSError, ValueError, TypeError, KeyError, UnicodeError):
+            continue
+    return tuple(sorted(candidates))
+
+
+def recover_job_list(path: Path, candidate: Path) -> Path:
+    """Publish an explicit, distinct recovered copy, retaining every original."""
+    path, candidate = Path(path), Path(candidate)
+    if candidate not in recovery_candidates(path):
+        raise JobListFormatError("Ugyldig recovery-kandidat")
+    revision = _file_revision(candidate)
+    data = candidate.read_bytes()
+    if revision != _file_revision(candidate):
+        raise JobListFormatError("Recovery-kandidaten er endret")
+    # A unique exclusive target is never allowed to overwrite the live index.
+    from uuid import uuid4
+    target = path.with_name(path.stem + "-recovery-" + uuid4().hex[:12] + FILE_EXTENSION)
+    created = False
+    try:
+        with target.open("xb") as stream:
+            created = True
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        load_job_list(target)
+    except Exception:
+        if created:
+            target.unlink(missing_ok=True)
+        raise
+    return target
 
 
 def _offline_placeholder(ref: dict[str, Any]) -> Job:

@@ -2,7 +2,16 @@
 
 Planpunkter oppsummert fra arbeidsdialogene «N5 WF Man 24» (november 2026) og videreføringen «N5 WF Man 25». **Historisk diskutert** er ikke lik **implementert eller ferdig testet**. Behold dette dokumentet som varig oversikt; slett først et punkt etter implementasjon, regresjonstest og oppdatert dokumentasjon.
 
-## Operasjonslogging og robust filutvalg – a15
+## Operasjonslogging, recovery og robust filutvalg – a15–a18
+
+Status a18 (2026-12-12): felles lesemodell og eksport, UID-bundet lokal
+diagnostikk og Work-historikk, tidligere ordinært PUID-retry og separat
+jobbliste-recovery er implementert med avgrenset regresjon. Se
+[loggkontrakten](../LOGGING-PROVENANCE.md). Ikke ferdigmarkert før Windows-
+og nettverksakseptanse. Full operasjonsdekning, Setup for logging,
+retensjon/kuratering, supplert historisk retry, distribuert konfliktlås
+og separat run-outputpolicy per operasjonskontrakt gjenstår. Indeks-/
+ressursplanlegging følger a19-planen.
 
 - [x] Filvis PUID-kopilogging, fortsatt behandling ved filfeil, ett nytt
   forsøk, sluttstatus og separat feilliste. Verifiserte kopier alene
@@ -14,9 +23,10 @@ Planpunkter oppsummert fra arbeidsdialogene «N5 WF Man 24» (november 2026) og 
   tilgang/eksport fra relevante vinduer og samlet kjørelogg. Avklar
   identitet, loggformat, plassering, rotasjon, tilgang og personvern,
   inkludert tidlige feil før sikkert output er identifisert.
-- [ ] Vurder eksplisitt senere omkjøring av kun gjenværende feil fra
-  tidligere eksport uten svekket integritetskontroll. A15 prøver én
-  gang automatisk i samme operasjon.
+- [x] a18: eksplisitt senere omkjøring av gjenværende feil fra tidligere ordinær
+  PUID/UNKNOWN-eksport med samme integritetskontroll.
+- [ ] Retest historisk retry på Windows; supplerte formater krever historisk
+  klassifiseringsbinding.
 
 ## Operativ portabilitet – a14
 

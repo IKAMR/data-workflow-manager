@@ -178,6 +178,9 @@ def main() -> int:
         install_puid_export(window)
         from gui_qt.job_portability_v030_a14 import install as install_job_portability
         install_job_portability(window)
+        if hasattr(api, "run_log_history") and hasattr(api, "operation_history"):
+            from gui_qt.context_log_v030_a18 import install_context_log
+            install_context_log(window, api)
     if features.popup_filter:
         from gui_qt.combobox_popup_v020_a2 import install_dropdown_positioning
         install_dropdown_positioning(application, window)
@@ -200,4 +203,10 @@ def main() -> int:
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        from app.context_log_v030_a18 import ContextJournal
+        ContextJournal().record("startup.exception", status="error",
+                                message=type(exc).__name__ + ": " + str(exc))
+        raise

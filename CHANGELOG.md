@@ -7,6 +7,13 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a18
+
+- Ikke-modal kontekstlogg per jobbliste, jobb, kjøring og deljobb med UID-korrelasjon, fritekstsøk, kildefilter, lokaltid og rå UTC. Gjenbruk Work-kjørelogg, deljobbhistorikk og tidligere PUID-kopihistorikk; åpne detaljlogg, mappe, manifest og feilliste, eller eksporter valgte sammendrag og én rålogg.
+- Separat lokal klientdiagnostikk for tidlige feil, faktiske API-/GUI-feil og ubehandlede Python-unntak; avgrensede nye sesjonssegmenter, ingen endring i PREMIS eller Source. Nytt forsøk fra Kopihistorikk med samme register for ordinære PUID/UNKNOWN.
+- Unike midlertidige jobblistefiler, flush/fsync før publisering, kontroll av endring under lagring og eksplisitt separat recovery-kopi. Ingen automatisk overskriving av recovery-kandidat. Dette er ikke en distribuert lås.
+- Regresjonstester og oppdatert loggkontrakt/backlog. Samlet Windows-/nettverksakseptanse, full loggdekning og generell loggkuratering gjenstår.
+
 ## v0.3.0-a17
 
 - Felles ikke-modal indeks-/ressurskjede for startplan, manuell undersøkelse, separat indeksklargjøring, søk og fremdrift; én aktiv kjede og sperret konkurrerende oppstart.

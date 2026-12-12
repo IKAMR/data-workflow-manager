@@ -117,6 +117,26 @@ class DwmApplication:
             status=job.status.value if job is not None else "",
             progress=progress,
         )
+        # Preserve actual errors and lifecycle decisions independently of the
+        # bounded GUI event queue. Canonical Work run/subjob log stays separate.
+        journal = getattr(self, "_a18_journal", None)
+        audited = (kind in {"run.started", "run.finished", "run.error", "run.cancel_requested",
+                            "subjob.started", "subjob.finished", "subjob.error"}
+                   or kind.startswith(("joblist.", "setup.", "preflight."))
+                   or (kind.startswith("job.") and kind != "job.selected"))
+        if journal is not None and audited:
+            writer = getattr(self, "_a8_run_writer", None)
+            run_id = ""
+            if writer is not None and job is not None and writer.store.job_id == job.job_id:
+                run_id = writer.run_id
+            is_error = kind.endswith((".error","_failed")) or event.status == "Feil"
+            # Work run lifecycle already has its authoritative history. The
+            # local source covers errors and the pre-Work path only.
+            if is_error or not run_id or not kind.startswith(("run.","subjob.")):
+                journal.record(kind, job_uid=getattr(job, "job_uid", "") if job else "",
+                           job_id=event.job_id or "", joblist=str(self._path or ""),
+                           run_id=run_id, status="error" if is_error else event.status,
+                           message=event.message if is_error else "")
         # UI notifications are bounded, not an archival log. Never block a
         # worker on a slow/closed frontend; drop the oldest UI event instead.
         try:
