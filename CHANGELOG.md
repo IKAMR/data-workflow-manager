@@ -7,6 +7,22 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a25
+
+- Fysisk arbeidsområde adskilt fra DWM Work, registrering av eksisterende
+  områder, eksplisitt mål og rolle/profil.
+- Frosset SHA-256-manifest, selektiv overføring med Python/Robocopy,
+  plasskontroll, ingen overskriving, failover og nytt verifisert forsøk.
+- Separate forsøkslogger, manifest, PREMIS og valgfri jobbtilknyttet historikk;
+  antivirus og bevaringsgodkjenning forblir separate.
+
+## v0.3.0-a24
+
+- Lokalt volum- og leveranseregister med eksplisitt identitetsbekreftelse,
+  portabel katalog, historisk filinventar og valgfri SHA-256; behold a14-stasjonsmapping.
+- Global SIARD-lik A−/A+/A0 og Ctrl-snarveier i Qt, husket per bruker.
+  Native Windows/Qt-akseptanse og bred praktisk portabilitet gjenstår.
+
 ## v0.3.0-a23
 
 - Testretting r01: sammenlign faktisk mappeidentitet ved Windows-kortsti, og behold opprinnelig tjenestekall ved ordinær depotvurdering. Formell beslutning bruker eget eksplisitt kall.

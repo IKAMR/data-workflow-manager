@@ -158,6 +158,10 @@ class ProductionStartPage(QWidget):
             detail.setObjectName('v020_a2_detail_' + key)
             detail.setWordWrap(True)
             inner.addWidget(detail)
+            if key == 'workspace':
+                physical = QPushButton('Fysisk arbeidsområde / overføring (Alpha)…', frame)
+                physical.clicked.connect(self._open_physical_workspace)
+                inner.addWidget(physical)
             self.cards.addWidget(frame, index // 2, index % 2)
         self.cards.setColumnStretch(0, 1)
         self.cards.setColumnStretch(1, 1)
@@ -218,6 +222,10 @@ class ProductionStartPage(QWidget):
             self.window.v020_show_antivirus_page()
         elif route == 'legacy_ingest':
             self._legacy_launch('Ingest / mottak')
+
+    def _open_physical_workspace(self):
+        from gui_qt.verified_transfer_v030_a25 import open_workspace
+        open_workspace(self.window)
 
     def _open_existing_work_step(self):
         window = self.window

@@ -219,3 +219,32 @@ Eksempel:
   Formell beslutning krever uttrykkelig valg, myndighet, journalreferanse,
   begrunnelse og vilkår ved forbehold. Bruk eksisterende rapportbundne
   registre; ingen ny teknisk status eller automatisk aksept.
+
+
+### Varige prinsipper for skriftstørrelse og diskregister
+
+- Behold SIARD-lik global A−/A+/A0 og Ctrl-snarveier i begge Qt-modi,
+  per-bruker preferanse uavhengig av jobbliste/Work. Skaler fra opprinnelig
+  størrelse, ikke kumulativt; skill lokal rapportzoom og tema. Test nye
+  og åpne vinduer, DPI, fast dimensjonering og brukerens tabellbredder.
+- Diskbokstav, label og serienummer alene er aldri permanent volumidentitet.
+  Ukjent identitet blokkerer automatisk kobling; klientlokal mapping og
+  fysisk identitet holdes adskilt. Bekreft på tvers av klienter eksplisitt,
+  ikke overskriv eksisterende mapping, Source, Work eller historikk.
+  Inventer/hash bare uttrykkelig, behold resultater og logg feil.
+
+
+### Varig fysisk overføringskontrakt
+
+- Fysisk arbeidsområde er en separat rolle, ikke automatisk DWM Work.
+  Registrering av eksisterende mappe er ikke verifisering eller godkjenning.
+  Bruker velger kilde, formål/profil, mål og utvalg eksplisitt.
+- Lag frosset manifest og kontrollert kapasitet før kopiering. Kontroller
+  kilde/mål/Work og reparse-/aliasforhold og ikke overskriv publiserte
+  filer. Avbrudd og enkeltfilfeil skal ha sporbarhet og nytt forsøk må
+  gjenverifisere før gjenbruk. Robocopy-returkode, kopiert byteinnhold,
+  antivirus, bevaringsgodkjenning og teknisk kontroll er separate.
+- Før operasjonsstatus, faktisk forsøks-ID og integritetsgrunnlag i
+  overføringslogg/manifest og PREMIS etter eksisterende kontrakt.
+  Knytt til varig jobb-UID og Work kun når eksplisitt valgt og verifisert.
+  Ikke endre jobbens kontrollstatus, Source eller tidligere historikk.

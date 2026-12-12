@@ -612,3 +612,40 @@ at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
   er fortsatt åpne. Full METS-/logo-/brevprofil, valgte dokumentvedlegg
   og skjerming/gjennomgang av tekniske rådata videreføres; ingen
   automatisk deling eller journalføring.
+
+
+### a24 – global skriftstørrelse og diskregister
+
+- [ ] GUI-065 (H, 2026-12-12): A−, A+, A0 i Enkel og Avansert,
+  Ctrl+pluss/minus/0 også i åpne Qt-vinduer og dialoger. Gjeninnfør
+  samme trinnvise globale prinsipp som eldre GUI/SIARD FontRegistry
+  (offset -3 til +8), uten å endre farger eller lokale rapportzoomer.
+  Husk offset per bruker i Qt-innstillinger, ikke i jobbliste/Work.
+  Oppdater font, lokale eksplisitte fontstørrelser, QSS og layout; behold
+  manuelle kolonnebredder. Praktisk akseptanse: tabeller, menyer, verktøylinjer,
+  dialoger som allerede er åpne eller åpnes etter endring, tre temaer,
+  lokal zoom, DPI og restart. Faste dimensjoner og native Windows-dialoger
+  kan trenge særskilt tilpasning; gjenstår å verifisere.
+  Status a24: første felles Qt-implementasjon, native akseptanse åpen.
+  DWM_SAFE_MODE omgår den nye globale Qt-hooken.
+- [ ] GUI-066 (H): diskregister fra Eksisterende jobber i begge modi.
+  Status, volumidentitet, kapasitet, leveranser, inventarhistorikk,
+  sidevis fildetalj og eksplisitt katalogimport/eksport. Bekreft samme
+  fysisk volum før kobling av kandidat på annen klient; ingen automatisk
+  endring av bokstav eller historiske stier. Test F/G, offline, nettverk,
+  konflikt, avbrudd, flere jobber og gjenopptatt validering på Windows.
+
+
+### a25 – fysisk arbeidsområde og verifisert overføring
+
+- [ ] GUI-067 (H): egen ikke-modal arbeidsflate fra Start/Arbeidsområde
+  og Eksisterende jobber. Velg eksisterende område/nytt mål, formål/profil
+  og helt eller selektivt utvalg. Planlegg/hash før bekreftelse av start.
+  Tydelig bytes/ledig plass, progresjon, avbrudd, delvis/feilet og nytt
+  forsøk, lokal/mål-logg og målmappe. Ingen endret jobbstatus eller
+  duplisert Work. Bruk a17-mutasjonsvern under aktiv worker.
+- [ ] Praktisk Windows/Qt: små/store filer, Unicode/langsti, de fire
+  formålene, nettverksbrudd, faktisk Robocopy /Z, manglende plass,
+  endret kilde/mål, gjentatt forsøk, to klienter og ingen overskriving.
+  Registrer eksisterende arbeid uten kopiering. Kontroller progress,
+  logg, separate PREMIS-/antivirus-/fagstatus og global skriftstørrelse.

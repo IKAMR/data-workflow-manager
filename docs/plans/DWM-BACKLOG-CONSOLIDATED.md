@@ -1056,3 +1056,39 @@ brevmal, valgte dokumentvedlegg og skjermingspolicy; praktisk
 native Windows/Qt og store autoriserte rapporter. Teknisk Full-
 rapport og 47 Arkade-felt må retestes. AIP-/journalføringsintegrasjon
 og bevaringsgrunnlag videreføres til a29. A21/a22-restpunkter beholdes.
+
+
+### a24 – diskregister, portabilitet og global skriftstørrelse
+
+Implementert: eksplisitt lett voluminventar, klientlokal GUID og logisk
+UNC-identitet, serienummer/filsystem som kandidat (ikke identitetsbevis),
+lokal SQLite-katalog med leveranse-ID og append-only filinventar.
+Importer/eksporter versjonert katalogmetadata uten mapping eller
+filinventardata; konflikt avviser import uten delvis endring. Fra begge
+modi: Eksisterende jobber → Diskregister. A14s manuelle alias og Work-
+gjenoppretting er fortsatt autoritative, ingen ny analyse eller stirevisjon.
+Global SIARD-lik A−/A+/A0 med Ctrl-snarveier og per-bruker offset;
+GUI-065/066. Praktisk test gjenstår på fysisk disk, nettverk og ny klient,
+Areid/Familia-flyt, native Qt/DPI og restart. Ukjent identitet blokkerer
+leveransekobling. Volum-GUID alene er ikke global fysisk identitet.
+Detaljert inventar er lokalt og ikke en ny Noark-kontroll eller AIP-manifest.
+Full Work-migrering ved endret relativ struktur, generell alternativ
+lagringsbackend og felles operasjonslogg for registerhandlinger gjenstår.
+
+
+### a25 – fysisk arbeidsområde og verifisert overføring
+
+Implementert: eksplisitt fysisk område, separat fra DWM Work;
+registrering uten kopiering, rolle/profil-referanse og målvalg på flere
+disker; frosset plan med SHA-256 og kapasitet, eksakt relativt utvalg,
+Python/Robocopy og private mellomfiler, ingen overskriving, feil per fil,
+avbrudd og verifisert nytt forsøk. Lokale og målspeilede manifest/logg/PREMIS,
+kontekstlogg og uttrykkelig jobbtilknyttet Work-historikk (GUI-067).
+Se `docs/storage/CUSTOM-WORK-AREA.md` og STORAGE-ROLES.md.
+
+Åpent: native Windows-test av Robocopy /Z, langsti, nettverk, ekstern disk,
+areid/Familia-flyt og full Qt-akseptanse; tverrklientgjenopptak ved endret
+sti, dynamisk plass-/ytelsesmodell, full ACL/ADS/backup-/restore-policy,
+felles portabel arbeidsområdekatalog og operasjonsloggdekning. Antivirus,
+mottak og frigivelse fra karantene følger a26, bevaringsbeslutning a29.
+Tidligere a24-restpunkter beholdes.

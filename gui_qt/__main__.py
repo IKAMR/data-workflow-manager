@@ -185,6 +185,9 @@ def main() -> int:
         from gui_qt.combobox_popup_v020_a2 import install_dropdown_positioning
         install_dropdown_positioning(application, window)
     _boot_phase("16 Optional popup filter stage complete")
+    from gui_qt.font_scale_v030_a24 import install as install_font_scale
+    if not features.safe_mode:
+        install_font_scale(application, window)
     _boot_phase("17 Before window.show")
     window.show()
     _boot_phase("18 window.show completed")

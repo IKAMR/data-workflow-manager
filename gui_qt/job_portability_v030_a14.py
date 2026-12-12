@@ -133,6 +133,14 @@ def install(window):
     action.triggered.connect(remap)
     action = menu.addAction("Hent jobb fra Work…")
     action.triggered.connect(recover)
+    from .volume_registry_v030_a24 import open_registry
+    action = menu.addAction("Diskregister…")
+    action.triggered.connect(lambda: open_registry(window))
+    def physical_workspace():
+        from .verified_transfer_v030_a25 import open_workspace
+        open_workspace(window)
+    action = menu.addAction("Fysisk arbeidsområde / overføring…")
+    action.triggered.connect(physical_workspace)
     # Advanced has a visible toolbar; Basic hides it, so also use its
     # always-visible header, not the selector that disappears on empty lists.
     toolbar_action = QAction("Eksisterende jobber…", window)

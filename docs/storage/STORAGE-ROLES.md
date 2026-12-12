@@ -104,3 +104,61 @@ applikasjonsinnstillinger forblir sentrale og kopieres ikke inn i prosjektet.
 
 Historikken omfatter både nylig brukte mapper og nylig brukte `.n5jobs`-filer.
 Dialogen dimensjoneres etter de lengste viste stiene innenfor tilgjengelig skjermbredde.
+
+
+## Diskregister og portabilitet (v0.3.0-a24)
+
+Lokalt register i brukerens runtime-data `volume-registry.sqlite`,
+uavhengig av Source, Work og autoritativ jobbliste. Ingen automatisk
+rekursiv skanning ved oppstart. Bruk Eksisterende jobber → Diskregister.
+
+- Volum: Windows klient+volum-GUID, logisk UNC-endepunkt for nettverk,
+  serienummer, label, filsystem, kapasitet/ledig plass, status og aktuell
+  mapping. På annen klient er serienummer/filsystem bare en kandidat;
+  eksplisitt fysisk bekreftelse kreves. Ingen stasjonsbokstav som
+  identitetsnøkkel. Ukjente volumer kan undersøkes men ikke knyttes til
+  leveranser. Frakoblet/ukoblet vises separat fra tilgjengelig.
+- Leveranse: eksplisitt registrert mappe relativt til volumroten, unik ID.
+  Ingen automatisk gjenoppretting av jobb eller endring av historiske stier.
+  A14s verifiserte alias og hent Work-jobb brukes ved behov.
+- Inventar: eksplisitt avgrenset rekursiv metadataundersøkelse; valgfri
+  SHA-256. Lenker/reparse-punkter og andre volum utelates med feiltekst;
+  avbrutt inventar rulles tilbake, ferdig inventar beholdes historisk.
+  Fildetaljer sidevis. Metadata-/hashinventar er ikke attest for hele
+  leveransen eller en Noark-kontroll.
+- Katalogutveksling: JSON `dwm.volume-catalog`, versjon 1, med volum-
+  og leveranse-ID-er og relative stier. Ingen lokale mappings, filinventar,
+  originalfiler eller Work-data i eksporten. Import er eksplisitt,
+  avviser identitets-/leveransekonflikt i én transaksjon. Eksport lagres
+  med unikt navn i registerets runtime-mappe; del kun autorisert.
+- Native Windows-volumoppslag, F/G, offline/nettverk, fysisk bekreftelse,
+  gjenåpning av Work på ny klient og store inventarer må prøves praktisk.
+  Ingen automatisk omskriving av Work eller gjeldende jobbliste.
+
+
+## Fysisk arbeidsområde og overføringsrolle (v0.3.0-a25)
+
+Fysisk depotarbeidsområde er ikke den avledede DWM Work-mappen.
+A25 registrerer eksisterende fysisk mappe med lokal identitet,
+rolle og valgt lagringsprofil uten å kopiere eller godkjenne den.
+Profil-ID er referanse til den eksisterende profilkatalogen, ikke
+automatisk materialisering av en ny DIAS-/AIP-struktur. Jobbens
+lagringsroller endres ikke.
+
+Formål: arbeidskopi, sikkerhetskopi, karantene, kandidat til bevaringskopi
+(ikke endelig bevaringsgodkjenning). Ny overføring oppretter unik mappe
+under eksplisitt valgt, eksisterende målforelder:
+
+```text
+DWM-overforing-<uuid>/
+    transfer.json
+    payload/                 (kopiert innhold i relativ struktur)
+    .pending/                (private mellomfiler, ikke verifiserte kopier)
+    evidence/
+        manifest.jsonl
+        attempt-<uuid>/       (kopilogg, sammendrag, PREMIS, evt. Robocopy-logg)
+```
+
+Lokalt runtime-register og planmappe (se CUSTOM-WORK-AREA.md) beholdes
+også dersom mål forsvinner. Arbeidskopi/status betyr ikke juridisk/faglig
+godkjenning, sikret backup, antivirus eller ferdig bevaringspakke.
