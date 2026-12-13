@@ -75,27 +75,174 @@ def history(selection):
     store=OperationHistoryStore(root,selection.job_uid)
     rows=[]
     for operation,code in ((A270,'A270'),(A280,'A280')):
-        for row in store.list_runs(operation_id=operation,limit=10):
+        entries=store.list_runs(operation_id=operation,limit=10)
+        latest_ok=next((row for row in entries if row.execution_ok is True),None)
+        for row in entries:
             verdict=('OK' if row.execution_ok is True else 'Ikke fullført' if row.execution_ok is False else row.execution_status)
-            rows.append((row.recorded_at,f'{format_run_timestamp(row.recorded_at)} · {code} · {row.run_kind} · {verdict} · {row.run_id}'))
+            note=' · siste vellykkede registrerte kjøring' if row is latest_ok else ''
+            if latest_ok is not None and row.execution_ok is False and row.recorded_at<=latest_ok.recorded_at:
+                note=' · tidligere feil (historisk)'
+            rows.append((row.recorded_at,f'{format_run_timestamp(row.recorded_at)} · {code} · {row.run_kind} · {verdict} · {row.run_id}{note}'))
     return '\n'.join(text for _,text in sorted(rows,reverse=True)) or 'Ingen registrert ordinær indekshistorikk (eldre indeks kan finnes).'
 
 
-def inspect_all(selections,*,limits=None,cancelled=None,progress=None):
+def _artifact_names(work, relative, suffix, cancelled):
+    """Bounded directory inspection only; absence does not require inventorizing Source."""
+    from app import insight_preparation_v027_a52 as prep
+    from app.detail_viewer_v027_a48 import linked
+    folder = prep._folder(work, relative)
+    if folder is None:
+        return ()
+    names = []
+    for n, path in enumerate(folder.iterdir()):
+        access._check(cancelled)
+        if n >= 1000:
+            raise access.AccessError('For mange indeksartefakter i Work')
+        if path.name.endswith(suffix):
+            if linked(path) or not path.is_file():
+                raise access.AccessError('Utrygg indeksartefakt')
+            names.append(path.name)
+    return tuple(names)
+
+
+def _metadata_status(context, work, workflow, *, cancelled, progress):
+    from app import insight_preparation_v027_a52 as prep
+    prefix = 'Lagret kjørestatus: '+workflow+'\n'
+    names = _artifact_names(work, prep.INDEX_DIR, '.json', cancelled)
+    db_names = _artifact_names(work, prep.INDEX_DIR, '.sqlite', cancelled)
+    if context is None:
+        label = 'Ikke verifisert – objektgrunnlag utilgjengelig' if names or db_names else 'Mangler'
+        return Observation(label,prefix+'Ingen lesbar rapportbundet A37-objektindeks.\nKontroller grunnlaget før eventuell klargjøring.',now())
+    report = context.report.digest
+    choices = prep.metadata_choices(context,cancelled)
+    if not choices:
+        label = 'Mangler'
+        if names:
+            label = 'Utdatert – annen binding'
+            for name in names:
+                try:
+                    doc,_=access._read_json(work,prep.INDEX_DIR+'/'+name,128_000,cancelled)
+                except (OSError,ValueError,TypeError):
+                    access._check(cancelled)
+                    label='Skadet / uleselig manifest'
+                    continue
+                if (doc.get('job_uid')==context.job_uid and doc.get('report_sha256')==report
+                        and doc.get('arkivstruktur_sha256')==context.source_sha256):
+                    label=('Ufullstendig artefakt' if doc.get('complete') is not True else 'Skadet / ugyldig manifest')
+                    break
+        elif db_names:
+            label='Ufullstendig artefakt – manifest mangler'
+        elif workflow in ('Ikke valgt','Ikke startet','Feilet','Avbrutt','Pågår'):
+            label=workflow+' – ingen indeks'
+        return Observation(label,prefix+'Ingen komplett rot-XML-indeks med gjeldende rapport-/objektbinding.\nIngen indeks bygges av statuskontrollen.',now(),report)
+    if progress: progress('Kontrollerer rot-XML-fingeravtrykk')
+    sources = prep._source_files(context,cancelled) if context.source is not None else None
+    compatible = [r for r in choices if sources is None or prep._source_identity(r['sources']) == sources]
+    if not compatible:
+        return Observation('Utdatert',prefix+'Rot-XML-fingeravtrykk avviker fra lagret indeks. Tidligere generasjon beholdes.',now(),report)
+    errors = []
+    for row in compatible:
+        access._check(cancelled)
+        try:
+            if progress: progress('Verifiserer rot-XML SQLite og manifest')
+            index = prep.open_metadata(context,row['relative'],cancelled)
+        except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
+            access._check(cancelled)
+            errors.append(str(exc) or type(exc).__name__)
+            continue
+        if sources is not None and prep._source_files(context,cancelled) != sources:
+            return Observation('Utdatert / endring under kontroll',prefix+'Rot-XML-grunnlaget ble endret under lesingen.',now(),report)
+        detail = [prefix+'Rapport, objektindeks, manifest, SQLite-bytes og tabelltall kontrollert.',
+                  f'Objektindeks: {context.row_count:,} objekter · {context.index.signature[0]:,} bytes.',
+                  f'Rot-XML: {index.metrics["rows"]:,} indekserte verdier · {index.metrics["bytes"]:,} bytes.',
+                  'Dekning (indekserte verdier, ikke antall Noark-objekter):']
+        for src in index.sources:
+            detail.append(src['key']+(': mangler i lagret kildegrunnlag' if src['state']=='missing'
+                else f': {src["rows"]:,} verdier · {src["source_bytes"]:,} kildebytes'))
+        detail.extend(['arkivuttrekk.xml inngår ikke i denne indeksen.',
+                       'Tallene beskriver indeksens projeksjon, ikke normativ dekning eller alle XML-verdier. Dokumentfulltekst er separat.',
+                       'Åpne Innsyn for metadataoppslag uten ny hovedkontroll.' if sources is not None else
+                       'Source er ikke tilgjengelig/verifisert nå. Indeksen er lesbar mot lagret grunnlag, ikke bekreftet mot dagens Source.'])
+        return Observation('Tilgjengelig – verifisert' if sources is not None else 'Lesbar – historisk grunnlag',
+                           '\n'.join(detail),now(),report,index.manifest.relative,historical=sources is None)
+    return Observation('Skadet / ikke verifisert',prefix+'Ingen kompatibel indeks bestod kontroll: '+errors[0],now(),report)
+
+
+def _document_status(context, work, workflow, limits, *, cancelled, progress):
+    from app import document_index_v027_a53 as docs
+    from app.index_observation_v030_a19 import policy_key
+    prefix = 'Lagret kjørestatus: '+workflow+'\n'
+    names = _artifact_names(work,docs.INDEX_DIR,'.sqlite',cancelled)
+    if not names:
+        label = workflow+' – ingen indeks' if workflow in ('Ikke valgt','Ikke startet','Feilet','Avbrutt','Pågår') else 'Mangler'
+        return Observation(label,prefix+'Ingen dokumenttekstindeks funnet. Metadatasøk krever ikke A280. Velg A280 som valgfritt etterarbeid ved behov.',now())
+    if context is None or context.source is None:
+        return Observation('Utilgjengelig – grunnlag ikke verifisert',prefix+'Dokumentindeks finnes, men rapportbundet Source/objektgrunnlag mangler.',now())
+    if progress: progress('Kontrollerer inventar for eksisterende dokumentindeks')
+    plan = docs.make_plan(context,limits=limits,cancelled=cancelled,progress=progress)
+    data = docs.status(plan,cancelled=cancelled,deep=True)
+    state = data['state']
+    if state == 'not_started':
+        label = 'Utdatert – annen binding / policy'
+    elif state == 'finished':
+        label = 'Tilgjengelig – verifisert'
+        if data['indexed'] != data['total'] or data['counts'].get('limited',0):
+            label += ' (begrenset dekning)'
+    else:
+        label = {'paused':'Delvis / stoppet','failed':'Feilet','recovery':'Gjenoppretting kreves',
+                 'running':'Pågår'}.get(state,'Ikke verifisert')
+    detail = [prefix+'Dokumentfulltekst (separat fra A270).', 'Status: '+label]
+    if state != 'not_started':
+        for key, title in (('total','Inventar'),('done','Behandlet'),('indexed','Med tekst'),
+                           ('index_bytes','Indeksbytes'),('read_bytes','Leste kildebytes'),('chars','Tegn')):
+            value=data.get(key)
+            detail.append(title+': '+(str(value) if value is not None else 'ukjent'))
+        detail.extend(f'{k}: {v}' for k,v in sorted(data.get('counts',{}).items()))
+    detail.append('Ingen ny dokumenttekst ble lest eller indeks skrevet av statuskontrollen.')
+    return Observation(label,'\n'.join(detail),now(),context.report.digest,data.get('relative',''),policy_key(limits))
+
+
+def inspect_all(selections,*,limits=None,workflow=None,cancelled=None,progress=None):
+    """Only read the current report-bound artifacts, never estimate or build."""
+    from app import insight_preparation_v027_a52 as prep
+    from app.index_policy_v027_a54 import DEFAULT
+    workflow = workflow or {}
     result=[]
     for selection in selections:
         access._check(cancelled)
         observations={}
+        context=None
+        error=''
+        if progress: progress(selection.job_id+' · verifiserer rapport og objektindeks')
+        try:
+            # Ensures current report + persistent Work identity; no builders.
+            prepared=prep.prepare_job(selection,build=False,cancelled=cancelled,progress=progress)
+            context=prepared.context
+            if context is None: error=prepared.message
+        except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
+            access._check(cancelled)
+            error=str(exc) or type(exc).__name__
         for operation in (A270,A280):
             access._check(cancelled)
+            state=workflow.get(selection.job_id,{}).get(operation,'Ikke undersøkt i kjørehistorikk')
             if progress: progress(selection.job_id+' · '+('A270' if operation==A270 else 'A280'))
             try:
-                p=preflight.inspect(selection,metadata=operation==A270,documents=operation==A280,
-                    limits=limits,cancelled=cancelled,progress=progress)
-                observations[operation]=observe(p,operation)
+                # Do not inspect unrelated artifacts when the registered Work
+                # identity is unavailable. A missing A37 with valid identity
+                # still allows detection of absent document afterwork.
+                from app.index_execution_v027_a55 import _identity
+                work,_=_identity(selection,cancelled)
+                if operation==A270:
+                    obs=_metadata_status(context,work,state,cancelled=cancelled,progress=progress)
+                else:
+                    obs=_document_status(context,work,state,limits or DEFAULT,cancelled=cancelled,progress=progress)
+                if error:
+                    from dataclasses import replace
+                    obs=replace(obs,detail=obs.detail+'\nGrunnlag: '+error)
+                observations[operation]=obs
             except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
                 access._check(cancelled)
-                observations[operation]=Observation('Utilgjengelig / sperret',str(exc),now())
+                observations[operation]=Observation('Utilgjengelig / ikke verifisert','Lagret kjørestatus: '+state+'\n'+str(exc),now())
         try: details=history(selection)
         except (OSError,ValueError,RuntimeError) as exc: details='Historikk utilgjengelig: '+str(exc)
         result.append((selection.job_id,observations,details))

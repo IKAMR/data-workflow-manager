@@ -724,9 +724,15 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                 for t in rows:
                     before=t.operations;after=proposed[t.job_id]
                     def codes(ids):return ' + '.join(code for op,code in ((plan.A270,'A270'),(plan.A280,'A280')) if op in ids) or 'ingen indekser'
-                    lines.append(f'{t.job_id}: {codes(after)} · {len(after)} deljobber')
+                    continuing=t.job_id in self.continuing()
+                    remaining=resource.remaining_plan(t,after,continuing)
+                    if continuing:
+                        phase=codes(remaining) if set(remaining).intersection((plan.A270,plan.A280)) else 'ordinære deljobber'
+                        lines.append(f'{t.job_id}: Fortsett med {phase} – {len(remaining)} gjenstående deljobb(er) av {len(after)} totalt')
+                    else:
+                        lines.append(f'{t.job_id}: {codes(after)} · {len(after)} deljobber')
                     if before!=after:changes.append(t.job_id+': '+codes(before)+' → '+codes(after))
-                message='Start ordinær kjøring med denne planen?\n\n'+'\n'.join(lines)
+                message=('Fortsett jobb(er) fra lagret kontrollpunkt?' if all(t.job_id in self.continuing() for t in rows) else 'Start / fortsett ordinær kjøring med denne planen?' if any(t.job_id in self.continuing() for t in rows) else 'Start ordinær kjøring med denne planen?')+'\n\n'+'\n'.join(lines)
                 if self.missing(proposed):message+='\n\nTidlig ressursanslag er ukjent. Obligatorisk kapasitet og sikkerhet kontrolleres ved faktisk indeksstart.'
                 if changes:message+='\n\nFølgende endringer lagres i de valgte jobbene før ordinær preflight (også om denne senere avbrytes):\n'+'\n'.join(changes)
                 message+='\n\nUtelatte indekser kan kjøres senere. Profilmaler, øvrige jobber og historikk endres ikke. Ordinær preflight beholdes.'

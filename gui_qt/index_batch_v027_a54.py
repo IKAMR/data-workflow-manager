@@ -12,6 +12,8 @@ from .detail_viewer_v027_a48 import plain,settings
 from .portable_insight_v027_a52 import _button,_run
 from app.resource_survey_v027_a59 import scope, START_REVIEW, START_AUTO, START_DIRECT
 from .index_windows_v030_a17 import active
+from app.index_session_v030_a31 import changes as binding_changes
+from app.index_workflow_status_v030_a30 import index_states
 
 
 def confirm(parent,title,text):
@@ -43,13 +45,28 @@ class Worker(QThread):
         except Exception as exc: self.error=str(exc) or type(exc).__name__
 
 
+class StatusWorker(QThread):
+    message=Signal(str)
+    def __init__(self,selections,limits,workflow,parent):
+        super().__init__(parent)
+        self.selections=tuple(selections); self.limits=limits; self.workflow=workflow
+        self.value=None; self.error=''
+
+    def run(self):
+        try:
+            self.value=status_data.inspect_all(self.selections,limits=self.limits,workflow=self.workflow,
+                cancelled=self.isInterruptionRequested,progress=self.message.emit)
+        except Exception as exc:
+            self.error=str(exc) or type(exc).__name__
+
+
 class IndexBatchDialog(QDialog):
     def __init__(self,window,selected_ids=(),parent=None):
-        super().__init__(parent or window); self.window=window; self.jobs=tuple(window.api.workspace().jobs); self.approved=(); self.worker=None; self._cancel_requested=False; self._start_error=''; self.basis=scope(window.api)
+        super().__init__(parent or window); self.window=window; self.jobs=tuple(window.api.workspace().jobs); self.approved=(); self.worker=None; self._cancel_requested=False; self._start_error=''; self.basis=scope(window.api); self._status_read=False; self._close_pending=False
         self.setWindowTitle('Indeksstatus og klargjøring – valgfritt etterarbeid'); self.setSizeGripEnabled(True)
         from .window_layout_v030_a17 import fit_window, fit_table
         fit_window(self,'index_batch',width=1320,height=680)
-        layout=QVBoxLayout(self); layout.addWidget(plain('Velg indeksjobb per uttrekk. Forhåndskontroll leser inventar og status, ikke dokumenttekst. Start krever uttrykkelig valg. Ferdige kontroller endres ikke.',self))
+        layout=QVBoxLayout(self); layout.addWidget(plain('Indeksstatus leses automatisk. Radvalg viser detaljer. Kryss bare av for ønsket etterarbeid; forhåndskontroll undersøker planlagt kjøring og bygger ingenting.',self))
         self.table=QTableWidget(len(self.jobs),5,self); self.table.setHorizontalHeaderLabels(('Uttrekk','Velg A270','Velg A280','A270 metadata','A280 dokumentfulltekst'))
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers); self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setColumnWidth(0,245); self.table.setColumnWidth(1,90); self.table.setColumnWidth(2,90); self.table.setColumnWidth(3,245); self.table.horizontalHeader().setStretchLastSection(True)
@@ -58,7 +75,7 @@ class IndexBatchDialog(QDialog):
             self.by_id[v.job_id]=i; self.table.setItem(i,0,QTableWidgetItem(f'{v.job_id} · {v.name or v.job_id}'))
             for j in (1,2):
                 item=QTableWidgetItem(); item.setFlags(Qt.ItemFlag.ItemIsEnabled|Qt.ItemFlag.ItemIsUserCheckable|Qt.ItemFlag.ItemIsSelectable)
-                item.setCheckState(Qt.CheckState.Checked if j==1 and v.job_id in ids else Qt.CheckState.Unchecked); self.table.setItem(i,j,item)
+                item.setCheckState(Qt.CheckState.Unchecked); self.table.setItem(i,j,item)
             for j in (3,4): self.table.setItem(i,j,QTableWidgetItem('Ikke undersøkt'))
         self.table.verticalHeader().hide()
         fit_table(self.table,'index_batch',flexible=0,compact=(1,2),limits={3:(220,450),4:(220,450)})
@@ -67,7 +84,7 @@ class IndexBatchDialog(QDialog):
         state=settings().value('insight/a54/batch_split')
         if isinstance(state,QByteArray): self.split.restoreState(state)
         self.split.splitterMoved.connect(lambda *_:settings().setValue('insight/a54/batch_split',self.split.saveState()))
-        self.status=plain('Velg ett eller flere uttrekk og indeksvalg.',self); layout.addWidget(self.status)
+        self.status=plain('Indeksstatus ikke undersøkt. Ingen etterarbeid valgt.',self); layout.addWidget(self.status)
         self.mode=QComboBox(self)
         for key,label in ((START_REVIEW,'Forhåndskontroll – gjennomgå før start'),
                           (START_AUTO,'Forhåndskontroll alle – start godkjente automatisk'),
@@ -77,6 +94,7 @@ class IndexBatchDialog(QDialog):
         layout.addWidget(self.mode)
         row=QHBoxLayout(); self.refresh_btn=_button(self,row,'Oppdater status alle',self.refresh_all); self.inspect_btn=_button(self,row,'Forhåndskontroll valgte',self.inspect); self.start=_button(self,row,'Start / fortsett valgte',self.start_jobs); self.start.setEnabled(False)
         self.coverage_btn=_button(self,row,'Dokumentdekning…',self.coverage)
+        self.diagnostic_btn=_button(self,row,'Eksporter teknisk diagnostikk…',self.diagnostics)
         self.stop=_button(self,row,'Avbryt – behold kontrollpunkt',self.pause); self.stop.setEnabled(False); row.addStretch(); self.close_btn=_button(self,row,'Lukk',self.reject); layout.addLayout(row)
         self.table.itemChanged.connect(self.changed); self.table.itemSelectionChanged.connect(self.detail_for_row)
         self.saved_details={}; self.observations={}; self.histories={}
@@ -88,7 +106,7 @@ class IndexBatchDialog(QDialog):
                 obs=cache.get((status_data.identity(v),op))
                 if obs: self.update_row(v.job_id,op,obs,save=False)
         if self.jobs:
-            self.table.setCurrentCell(0,0,QItemSelectionModel.SelectionFlag.ClearAndSelect | QItemSelectionModel.SelectionFlag.Rows)
+            self.table.setCurrentCell(next((i for i,v in enumerate(self.jobs) if v.job_id in ids),0),0,QItemSelectionModel.SelectionFlag.ClearAndSelect | QItemSelectionModel.SelectionFlag.Rows)
             self.detail_for_row()
 
     def changed(self,item):
@@ -105,14 +123,54 @@ class IndexBatchDialog(QDialog):
 
     def valid_basis(self):
         try:
-            valid = active(self.window) is self and scope(self.window.api)==self.basis
-        except (OSError,ValueError,RuntimeError,AttributeError):
-            valid = False
-        if not valid:
+            if active(self.window) is not self:
+                reasons=('indeksvinduet er ikke aktivt',)
+            else:
+                reasons=binding_changes(self.basis,scope(self.window.api),writing=True)
+        except (OSError,ValueError,RuntimeError,AttributeError) as exc:
+            reasons=(str(exc) or 'grunnlaget kunne ikke leses',)
+        if reasons:
             self.approved=()
             self.start.setEnabled(False)
-            self.status.setText('Jobbliste, Source, Work, kjøreplan eller policy endret. Lukk og åpne indeksvinduet på nytt.')
-        return valid
+            self.status.setText('Kjøring sperret – endret grunnlag: '+', '.join(reasons)+'. Oppdater status og velg etterarbeid på nytt.')
+        return not reasons
+
+    def _refresh_binding(self):
+        """Snapshot current rows, discarding approval on a real binding change."""
+        latest=scope(self.window.api)
+        reasons=binding_changes(self.basis,latest,writing=True)
+        views=tuple(self.window.api.workspace().jobs)
+        old_ids=[(v.job_id,v.job_uid) for v in self.jobs]
+        new_ids=[(v.job_id,v.job_uid) for v in views]
+        if reasons or old_ids!=new_ids:
+            selected=self.table.selectionModel().selectedRows(0)
+            uid=self.jobs[selected[0].row()].job_uid if len(selected)==1 else None
+            self.observations.clear(); self.histories.clear(); self.details.clear()
+            self.table.blockSignals(True)
+            try:
+                self.jobs=views
+                self.table.clearContents(); self.table.setRowCount(len(views)); self.by_id={}
+                for i,v in enumerate(views):
+                    self.by_id[v.job_id]=i
+                    self.table.setItem(i,0,QTableWidgetItem(f'{v.job_id} · {v.name or v.job_id}'))
+                    for j in (1,2):
+                        item=QTableWidgetItem()
+                        item.setFlags(Qt.ItemFlag.ItemIsEnabled|Qt.ItemFlag.ItemIsUserCheckable|Qt.ItemFlag.ItemIsSelectable)
+                        item.setCheckState(Qt.CheckState.Unchecked); self.table.setItem(i,j,item)
+                    for j in (3,4): self.table.setItem(i,j,QTableWidgetItem('Ikke undersøkt'))
+                if views:
+                    self.table.setCurrentCell(next((i for i,v in enumerate(views) if v.job_uid==uid),0),0,
+                        QItemSelectionModel.SelectionFlag.ClearAndSelect | QItemSelectionModel.SelectionFlag.Rows)
+            finally:
+                self.table.blockSignals(False)
+        else:
+            self.jobs=views
+            for i,v in enumerate(views):
+                item=self.table.item(i,0)
+                label=f'{v.job_id} · {v.name or v.job_id}'
+                if item.text()!=label: item.setText(label)
+        self.basis=latest
+        return reasons
 
     def requests(self):
         if not self.valid_basis(): raise ValueError('Indeksgrunnlaget er endret.')
@@ -182,24 +240,116 @@ class IndexBatchDialog(QDialog):
         from .document_coverage_v030_a20 import show_batch
         show_batch(self,jobs,errors,limits=self.basis.limits)
 
+    def diagnostics(self):
+        if self.worker: return
+        from PySide6.QtWidgets import QInputDialog,QFileDialog
+        from .insight_preparation_v027_a52 import _selection,_idle
+        from app.index_session_v030_a31 import diagnostic_receipts,export_diagnostic
+        if not _idle(self.window,self): return
+        selected=self.table.selectionModel().selectedRows(0)
+        if len(selected)!=1:
+            QMessageBox.information(self,'Teknisk diagnostikk','Velg én rad.');return
+        try:
+            selection=_selection(self.window,self.jobs[selected[0].row()].job_id)
+        except (OSError,ValueError,RuntimeError,AttributeError) as exc:
+            QMessageBox.warning(self,'Teknisk diagnostikk',str(exc));return
+        receipts=_run(self,'Leser tekniske indekskvitteringer',lambda c,p:diagnostic_receipts(selection,cancelled=c))
+        if receipts is None: return
+        if not receipts:
+            QMessageBox.information(self,'Teknisk diagnostikk','Ingen kvittering med a30-diagnostikk for valgt jobb.');return
+        labels=[f'{stamp} · {name}' for stamp,name,_ in receipts]
+        label,ok=QInputDialog.getItem(self,'Velg A270-kvittering','Kjøring',labels,0,False)
+        if not ok: return
+        payload=receipts[labels.index(label)][2]
+        preview=QDialog(self); preview.setWindowTitle('Lokal teknisk diagnostikk – forhåndsvisning')
+        layout=QVBoxLayout(preview)
+        layout.addWidget(plain('Kun tillatte tekniske felt. Ingen automatisk oversending. Velg lagringssted utenfor Source og Work.',preview))
+        editor=QPlainTextEdit(preview);editor.setReadOnly(True);editor.setPlainText(payload);layout.addWidget(editor)
+        row=QHBoxLayout();_button(preview,row,'Lagre som…',preview.accept);_button(preview,row,'Avbryt',preview.reject);layout.addLayout(row)
+        from .window_layout_v030_a17 import fit_window
+        from .index_windows_v030_a17 import open_dialog
+        fit_window(preview,'index_diagnostics',width=760,height=520)
+        if open_dialog(preview)!=QDialog.DialogCode.Accepted:return
+        path,_=QFileDialog.getSaveFileName(self,'Lagre teknisk diagnostikk','DWM-indeksdiagnostikk.json','JSON (*.json)')
+        if not path:return
+        try: export_diagnostic(path,payload,scope(self.window.api).targets)
+        except (OSError,ValueError,RuntimeError,AttributeError) as exc:
+            QMessageBox.warning(self,'Teknisk diagnostikk',str(exc));return
+        QMessageBox.information(self,'Teknisk diagnostikk','Lokal JSON-fil lagret.')
+
     def refresh_all(self):
-        if self.worker or not self.valid_basis(): return
+        if self.worker or active(self.window) is not self: return
         from .insight_preparation_v027_a52 import _idle,_selection
         if not _idle(self.window,self): return
-        selections=[]; self.approved=(); self.saved_details.clear(); self.start.setEnabled(False)
+        self.approved=(); self.saved_details.clear()
+        try:
+            reasons=self._refresh_binding()
+        except (OSError,ValueError,RuntimeError,AttributeError) as exc:
+            self.status.setText('Kan ikke lese aktuelt grunnlag: '+str(exc)); self.start.setEnabled(False); return
+        from dataclasses import replace
+        for (jid,op),obs in tuple(self.observations.items()):
+            self.update_row(jid,op,replace(obs,historical=True),save=False)
+        selections=[]; self.histories.clear(); self.start.setEnabled(False)
         for v in self.jobs:
             try: selections.append(_selection(self.window,v.job_id))
             except (OSError,ValueError,RuntimeError,AttributeError) as exc:
                 for op in (A270,A280): self.update_row(v.job_id,op,status_data.Observation('Utilgjengelig',str(exc),status_data.now()))
-        value=_run(self,'Kontroller indeksstatus for alle jobber',lambda c,p:status_data.inspect_all(selections,limits=self.basis.limits,cancelled=c,progress=p))
-        if not self.valid_basis(): return
-        if value is None:
-            self.start.setEnabled(self.has_selection())
-            return
-        for jid,observations,history in value:
-            self.histories[jid]=history
-            for op,observation in observations.items(): self.update_row(jid,op,observation)
-        self.start.setEnabled(self.has_selection()); self.detail_for_row(); self.status.setText('Status er sist kontrollert nå. Ny forhåndskontroll kreves før start.')
+        self._status_read=True; self._close_pending=False; self._cancel_requested=False
+        workflow={t.job_id:index_states(t) for t in self.basis.targets}
+        worker=StatusWorker(selections,self.basis.limits,workflow,self)
+        self.worker=worker
+        worker.message.connect(self.status_message,Qt.ConnectionType.QueuedConnection)
+        worker.finished.connect(self.on_status_finished,Qt.ConnectionType.QueuedConnection)
+        self._set_running(True); self.close_btn.setEnabled(True)
+        self.status.setText(('Grunnlag oppdatert ('+', '.join(reasons)+'). ' if reasons else '')+
+                          'Leser indeksstatus – ingen ny kjøring…')
+        try: worker.start()
+        except Exception as exc:
+            if worker.isRunning():
+                worker.requestInterruption(); self.status.setText('Oppstartsfeil – avventer sikker avslutning: '+str(exc))
+            else:
+                self.worker=None; self._status_read=False; worker.deleteLater(); self._set_running(False)
+                self.status.setText('Status kunne ikke startes: '+str(exc))
+
+    @Slot(str)
+    def status_message(self,message):
+        if self.sender() is self.worker and self._status_read and not self._cancel_requested:
+            self.status.setText(message)
+
+    @Slot()
+    def on_status_finished(self):
+        worker=self.worker
+        if worker is None or self.sender() is not worker or not self._status_read: return
+        worker.wait()
+        self.worker=None; self._status_read=False
+        try:
+            if self._close_pending:
+                super().reject()
+                return
+            self._set_running(False)
+            if self._cancel_requested:
+                self.status.setText('Statuskontroll avbrutt. Tidligere observasjoner er ikke nyverifisert.')
+                return
+            if worker.error:
+                self.status.setText('Statuskontroll feilet: '+worker.error)
+                return
+            try:
+                latest=scope(self.window.api)
+                reasons=binding_changes(self.basis,latest)
+            except (OSError,ValueError,RuntimeError,AttributeError) as exc:
+                reasons=(str(exc) or 'grunnlaget kunne ikke leses',)
+            if reasons:
+                self.status.setText('Resultat ikke tatt i bruk – endret grunnlag: '+', '.join(reasons)+'. Oppdater status alle.')
+                self.start.setEnabled(False)
+                return
+            self.basis=latest
+            for jid,observations,history in worker.value or ():
+                self.histories[jid]=history
+                for op,observation in observations.items(): self.update_row(jid,op,observation)
+            self.detail_for_row()
+            self.status.setText('Indeksstatus lest nå. Kryss av bare hvis du ønsker etterarbeid.')
+        finally:
+            worker.deleteLater()
 
     def detail_for_row(self):
         selected=self.table.selectionModel().selectedRows(0)
@@ -264,6 +414,13 @@ class IndexBatchDialog(QDialog):
         if not _idle(self.window,self): return
         if not confirm(self,'Start / fortsett valgte indeksjobber?',f'{len(selected)} uttrekk. Metadata og dokumenttekst lagres bare i ordinær Work. Fullførte filer gjenbrukes. {description} Ingen ny kontroll.'): return
         if not self.valid_basis(): return
+        requested=tuple(x[0] for x in selected) if mode==START_REVIEW else selected
+        if any(r.metadata and (obs:=self.observations.get((r.selection.job_id,A270))) is not None
+               and obs.label.startswith(('Tilgjengelig','Klargjort')) for r in requested):
+            if not confirm(self,'A270 er allerede verifisert',
+                'Valgt A270 har en verifisert indeks. Identisk grunnlag gjenbrukes; dersom grunnlaget er nytt, kan en ny indeks bygges. Fortsette?'):
+                return
+        if not self.valid_basis(): return
         worker=None
         self._cancel_requested=False;self._start_error=''
         try:
@@ -305,6 +462,7 @@ class IndexBatchDialog(QDialog):
         self.inspect_btn.setEnabled(not running)
         self.mode.setEnabled(not running)
         self.coverage_btn.setEnabled(not running)
+        self.diagnostic_btn.setEnabled(not running)
         self.start.setEnabled(not running and self.has_selection() and not any(p.blocked for _,p in self.approved))
         self.stop.setEnabled(running)
         self.close_btn.setEnabled(not running)
@@ -353,9 +511,11 @@ class IndexBatchDialog(QDialog):
             worker.deleteLater()
 
     def reject(self):
-        if self.worker: self.pause(); return
+        if self.worker:
+            if self._status_read: self._close_pending=True
+            self.pause(); return
         super().reject()
 
     def closeEvent(self,event):
-        if self.worker: self.pause(); event.ignore(); return
+        if self.worker: self.reject(); event.ignore(); return
         super().closeEvent(event)

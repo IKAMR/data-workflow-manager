@@ -68,16 +68,30 @@ def refresh(window):
     except (AttributeError,RuntimeError,ValueError): return
     cache=window._a55_index_cache
     completed = {}
+    running = {}
     def saved(view):
         if view.job_id not in completed:
             completed[view.job_id] = completed_index_operations(window, view)
+            if view.status=='Kjører':
+                try:
+                    operations=window.api.job_details(view.job_id).operations
+                    next_op=next((o.operation_id for o in operations if not o.completed),None)
+                    if next_op in (A270,A280): running[view.job_id]=next_op
+                except (AttributeError,KeyError,RuntimeError,OSError,ValueError): pass
         return completed[view.job_id]
     policy=current_key(window)
     def text(view,op):
         if not view: return 'Ikke undersøkt',''
         if str(getattr(view,'status','')).startswith('Frakoblet') or view.job_id in getattr(window.api,'_unavailable_work_ids',()): return 'Work frakoblet',''
         obs=cache.get((identity(view),op))
-        label, tip = index_display(op, saved(view), obs, policy)
+        done=saved(view)
+        label, tip = index_display(op, done, obs, policy)
+        if running.get(view.job_id)==op:
+            label='Pågår'
+            tip='Aktuell deljobb kjører. Tidligere observasjoner er historiske.'+('\n'+obs.detail if obs else '')
+        elif op in done and obs and obs.kind=='execution' and ('feil' in obs.label.casefold() or 'avbrutt' in obs.label.casefold()):
+            label='Deljobb fullført · tidligere feil (historisk)'
+            tip='Lagret kjøremarkør; tidligere feil beholdes som historikk. Åpne indeksstatus for å verifisere dagens artefakt.\n'+obs.detail
         if obs:
             tip += '\nRapport SHA-256: '+(obs.report_sha256 or 'ukjent')+' · revisjon: '+(obs.revision or 'ukjent')+' · '+obs.kind+'\nSist kontrollert (lokal tid): '+format_run_timestamp(obs.checked_at)+'\nLagret: '+obs.checked_at
         return label, tip

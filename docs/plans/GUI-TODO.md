@@ -1,5 +1,24 @@
 # DWM – løpende GUI-ToDo
 
+## Indeksstatus og vinduslivssyklus – v0.3.0-a31 (2026-12-13)
+
+- [x] Automatisk asynkron, lesende status ved åpning; radvalg er ikke
+  avkryssing for etterarbeid. Ingen ny A270/A280 fra statuskontrollen.
+- [x] Rapportér konkret endret jobbidentitet, Source, Work, plan,
+  policy eller kontrollpunkt. Løpende fremdrift og autosave er ikke
+  endret indeksgrunnlag. Skriveoperasjoner beholder sikkerhetskravene.
+- [x] Sikre timer/header-livssyklus, avbrudd og lukking. Ny dialog
+  får egen statusarbeider og egne observasjoner.
+- [x] Se indeksdekning, lagret kjørestatus, målegrunnlag og historikk.
+  Eksporter tillatte A270-diagnostikkfelt via lokal forhåndsvisning.
+- [x] Vis faktisk gjenværende deljobber ved fortsettelse, ikke
+  historisk total som ny kjøring.
+- [ ] Praktisk Windows-test: eksisterende ferdig A270 uten A280,
+  metadataoppslag, 10 åpninger/lukkinger og lukking under kontroll;
+  begge hovedmoduser, flere jobber, layout og uendrede kontrollresultater.
+- [ ] a32-kandidat: målte faser, projeksjonsdekning, korrekt kjent/ukjent
+  total og ressursanslag; kontrollerte checkpoints der format støtter det.
+
 ## A270-status og diagnostikk – v0.3.0-a30 (2026-12-13)
 
 - [x] Ved fortsettelse vis bare gjenstående plan, f.eks. A270.
@@ -9,7 +28,7 @@
   kjøremarkør er ikke faglig godkjenning eller integritetsattest.
 - [x] Målt rate ved ukjent total, medgått tid i kjørevisning.
   Forklar ulikt XML-omfang for inventar og indeks.
-- [ ] a31: knapp «Eksporter teknisk diagnostikk …» med lokal forhåndsvisning
+- [x] a31: knapp «Eksporter teknisk diagnostikk …» med lokal forhåndsvisning
   og eksplisitt lagringssted; bruk tillattfeltskjemaet fra a30.
 - [ ] Windows/SMB-akseptanse på eksisterende feilet jobb, status,
   loggdetaljer, livstegn og stabil layout i begge hovedmoduser.

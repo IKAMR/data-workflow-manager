@@ -9,6 +9,19 @@ from __future__ import annotations
 import hashlib
 
 
+def qt_valid(obj):
+    if obj is None:
+        return False
+    try:
+        from shiboken6 import isValid
+    except ImportError:
+        return True  # headless test doubles
+    try:
+        return isValid(obj)
+    except TypeError:
+        return True
+
+
 def distribute(widths, available, flexible):
     values = [max(1, int(width)) for width in widths]
     if values and 0 <= flexible < len(values):
@@ -27,7 +40,7 @@ def fit_window(dialog, key, *, width=1250, height=680):
     if isinstance(saved, QByteArray) and dialog.restoreGeometry(saved):
         if any(s.availableGeometry().contains(dialog.frameGeometry())
                for s in QApplication.screens()):
-            dialog.finished.connect(lambda *_: prefs.setValue(key, dialog.saveGeometry()))
+            dialog.finished.connect(lambda *_: prefs.setValue(key, dialog.saveGeometry()) if qt_valid(dialog) else None)
             return
     if screen:
         area = screen.availableGeometry()
@@ -36,14 +49,19 @@ def fit_window(dialog, key, *, width=1250, height=680):
         dialog.move(area.center() - dialog.rect().center())
     else:
         dialog.resize(width, height)
-    dialog.finished.connect(lambda *_: prefs.setValue(key, dialog.saveGeometry()))
+    dialog.finished.connect(lambda *_: prefs.setValue(key, dialog.saveGeometry()) if qt_valid(dialog) else None)
 
 
 def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None):
     from PySide6.QtCore import QEvent, QObject, QSettings, QSignalBlocker, QTimer, Qt
     from PySide6.QtWidgets import QHeaderView, QMenu
 
+    old = getattr(table, "_a17_fit", None)
+    if qt_valid(old):
+        old.dispose()
+        old.deleteLater()
     header = table.horizontalHeader()
+    viewport = table.viewport()
     names = tuple(table.horizontalHeaderItem(i).text() for i in range(table.columnCount()))
     settings = QSettings('IKAMR', 'DWM-Qt')
     key = 'a17/columns/' + hashlib.sha256(repr((context, names)).encode()).hexdigest()[:24]
@@ -62,6 +80,12 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
             self.manual = bool(previous)
             self.adjusting = False
             self.queued = False
+            self.dead = False
+            self.timer = QTimer(self)
+            self.timer.setSingleShot(True)
+            self.timer.timeout.connect(self.apply)
+            for obj in (table, header, viewport):
+                obj.destroyed.connect(self.dispose)
             with QSignalBlocker(header):
                 header.setStretchLastSection(False)
                 header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
@@ -69,7 +93,7 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
                 if previous:
                     for i,w in enumerate(previous): table.setColumnWidth(i,w)
             header.sectionResized.connect(self.changed)
-            table.viewport().installEventFilter(self)
+            viewport.installEventFilter(self)
             table.installEventFilter(self)
             table.model().dataChanged.connect(self.queue)
             table.model().rowsInserted.connect(self.queue)
@@ -78,29 +102,36 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
             header.customContextMenuRequested.connect(self.menu)
             self.queue()
 
+        def alive(self):
+            return (not self.dead and qt_valid(self) and qt_valid(table)
+                    and qt_valid(header) and qt_valid(viewport)
+                    and table.horizontalHeader() is header)
+
+        def dispose(self, *_):
+            self.dead = True
+            self.queued = False
+            if qt_valid(self.timer):
+                self.timer.stop()
+
         def eventFilter(self, obj,event):
             if event.type() in (QEvent.Type.Show, QEvent.Type.Resize):
                 self.queue()
             return False
 
         def queue(self,*_):
-            if not self.queued and not self.adjusting:
+            if self.alive() and not self.queued and not self.adjusting:
                 self.queued = True
-                # Owned timer avoids a stale callback after the dialog closes.
-                if not hasattr(self,'timer'):
-                    self.timer = QTimer(self); self.timer.setSingleShot(True)
-                    self.timer.timeout.connect(self.apply)
                 self.timer.start(0)
 
         def changed(self,*_):
-            if self.adjusting or not table.isVisible():
+            if not self.alive() or self.adjusting or not table.isVisible():
                 return
             self.manual = True
             settings.setValue(key,[table.columnWidth(i) for i in range(len(names))])
 
         def apply(self):
             self.queued = False
-            if self.adjusting: return
+            if not self.alive() or self.adjusting: return
             self.adjusting = True
             # QTableWidget.itemChanged can be a plan-edit handler; sizing
             # and tooltip updates must never trigger it.
@@ -132,14 +163,16 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
                 self.adjusting=False
 
         def reset(self):
+            if not self.alive(): return
             settings.remove(key)
             self.manual=False
             self.apply()
 
         def menu(self,pos):
+            if not self.alive(): return
             menu=QMenu(header)
             reset=menu.addAction('Tilbakestill kolonnebredder')
-            if menu.exec(header.mapToGlobal(pos)) is reset:self.reset()
+            if menu.exec(header.mapToGlobal(pos)) is reset and self.alive():self.reset()
 
     fit = Fit()
     table._a17_fit = fit

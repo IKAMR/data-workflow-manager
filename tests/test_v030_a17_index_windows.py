@@ -172,6 +172,98 @@ app.setQuitOnLastWindowClosed(False)
                         assert dialog.worker is None
         ''')
 
+    def test_queued_fit_after_replaced_header_and_repeated_destruction(self):
+        self.run_qt("""
+            from PySide6.QtWidgets import QHeaderView
+            from gui_qt.window_layout_v030_a17 import fit_table
+            from shiboken6 import delete
+            import sys
+            main=QMainWindow(); main.show()
+            errors=[]
+            sys.excepthook=lambda *args: errors.append(str(args[1]))
+            for i in range(12):
+                dialog=QDialog(main)
+                table=QTableWidget(1,2,dialog)
+                table.setHorizontalHeaderLabels(['A','B'])
+                fit=fit_table(table,'a31-header')
+                fit.queue()
+                table.setHorizontalHeader(QHeaderView(Qt.Orientation.Horizontal,table))
+                app.processEvents()
+                fit.apply()
+                current=fit_table(table,'a31-header')
+                current.apply()
+                current.queue()
+                delete(dialog)
+                app.processEvents()
+            assert not errors,errors
+        """)
+
+    def test_destroyed_dialog_releases_reservation(self):
+        self.run_qt("""
+            main=QMainWindow(); main.api=object()
+            dialog=QDialog(main)
+            QTimer.singleShot(0,dialog.deleteLater)
+            assert wait_dialog(dialog)==QDialog.DialogCode.Rejected
+            assert active(main) is None
+            again=QDialog(main)
+            QTimer.singleShot(0,again.accept)
+            assert wait_dialog(again)==QDialog.DialogCode.Accepted
+            assert active(main) is None
+        """)
+
+    def test_status_open_close_during_read_and_reopen(self):
+        self.run_qt("""
+            from types import SimpleNamespace as NS
+            from unittest.mock import patch
+            from app.index_session_v030_a31 import changes
+            from app.run_planning_v027_a58 import Target
+            from gui_qt import index_batch_v027_a54 as batch
+            from gui_qt import insight_preparation_v027_a52 as prepare
+            from app.insight_preparation_v027_a52 import JobSelection
+            from pathlib import Path
+            import sys
+            main=QMainWindow()
+            job=NS(job_id='JOB-001',job_uid='uid-a',name='Test',
+                   effective_work_operations=os.environ['A17_PREFS'])
+            target=Target(job.job_id,job.job_uid,job.name,'Source',job.effective_work_operations,
+                          'Ferdig',1,100,(batch.A270,))
+            main.api=NS(settings={},planning_targets=lambda:(None,(target,)),
+                        workspace=lambda:NS(jobs=(job,)),_a59_generation=0)
+            selection=JobSelection(Path(job.effective_work_operations),job.job_id,job.job_uid)
+            errors=[]; calls=[]
+            sys.excepthook=lambda *args: errors.append(str(args[1]))
+            def read(selections,**kw):
+                calls.append('read')
+                while len(calls)==1 and not kw['cancelled'](): QThread.msleep(2)
+                return ((job.job_id,{batch.A270:batch.status_data.Observation('Tilgjengelig','test','2026-01-01T00:00:00+00:00')},'historikk'),)
+            with patch.object(prepare,'_idle',return_value=True),patch.object(prepare,'_selection',return_value=selection),patch.object(batch.status_data,'inspect_all',side_effect=read):
+                first=batch.IndexBatchDialog(main,(job.job_id,))
+                assert not first.has_selection()
+                def start():
+                    first.refresh_all()
+                    QTimer.singleShot(20,first.close)
+                assert wait_dialog(first,started=start)==QDialog.DialogCode.Rejected
+                assert first.worker is None and active(main) is None
+                first.deleteLater()
+                app.processEvents()
+                second=batch.IndexBatchDialog(main,(job.job_id,))
+                def finished():
+                    if second.worker is not None:
+                        QTimer.singleShot(5,finished)
+                    else:
+                        second.reject()
+                def start2():
+                    second.refresh_all()
+                    main.api._a59_generation+=1
+                    QTimer.singleShot(5,finished)
+                wait_dialog(second,started=start2)
+                assert 'Indeksstatus lest nå' in second.status.text()
+                assert not second.has_selection()
+                assert second.table.item(0,3).text()=='Tilgjengelig'
+                assert not errors,errors
+                assert calls==['read','read']
+        """)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -8,10 +8,11 @@ read-only navigation; the existing engine preflight remains authoritative.
 from __future__ import annotations
 
 from functools import wraps
+from .window_layout_v030_a17 import qt_valid
 
 
 def ancestors(widget):
-    while widget is not None:
+    while qt_valid(widget):
         yield widget
         get_parent = getattr(widget, 'parentWidget', None)
         widget = get_parent() if callable(get_parent) else None
@@ -26,11 +27,13 @@ def root(widget):
 def active(widget):
     owner = root(widget)
     stack = getattr(owner, '_a17_index_windows', ())
+    if isinstance(stack, list):
+        stack[:] = [w for w in stack if qt_valid(w)]
     return stack[-1] if stack else None
 
 
 def bring_forward(dialog):
-    if dialog is not None:
+    if qt_valid(dialog):
         if dialog.isMinimized():
             dialog.showNormal()
         else:
@@ -55,7 +58,7 @@ def blocked(window):
 
 def _set_reopen(owner):
     action = getattr(owner, '_a16_reopen', None)
-    if action is not None:
+    if qt_valid(action):
         action.setVisible(bool(getattr(owner, '_a17_index_windows', ())))
 
 
@@ -85,10 +88,10 @@ def wait_dialog(dialog, *, started=None):
             # Do not disable the parent QWidget (which would also disable its
             # child window). Only swallow input/close to the suspended dialog.
             # A main window is deliberately NOT filtered.
-            if origin_window is None or origin_window is owner:
+            if not qt_valid(origin_window) or origin_window is owner:
                 return False
             target = getattr(watched, 'window', None)
-            if callable(target) and target() is origin_window:
+            if qt_valid(watched) and callable(target) and target() is origin_window:
                 if event.type() in (
                     QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease,
                     QEvent.Type.MouseButtonDblClick, QEvent.Type.KeyPress,
@@ -102,13 +105,18 @@ def wait_dialog(dialog, *, started=None):
             return False
 
     app = QApplication.instance()
-    guard = OriginGuard(dialog)
-    loop = QEventLoop(dialog)
+    guard = OriginGuard()
+    loop = QEventLoop()
     result = []
     def finished(code):
         result.append(code)
         loop.quit()
 
+    def destroyed(*_):
+        if not result:
+            finished(QDialog.DialogCode.Rejected)
+
+    dialog.destroyed.connect(destroyed)
     dialog.finished.connect(finished)
     dialog.setWindowModality(Qt.WindowModality.NonModal)
     dialog.setModal(False)
@@ -118,7 +126,7 @@ def wait_dialog(dialog, *, started=None):
     app.installEventFilter(guard)
     try:
         dialog.show()
-        if started is not None and not result:
+        if started is not None and not result and qt_valid(dialog):
             started()
         if not result:
             loop.exec()
@@ -126,22 +134,33 @@ def wait_dialog(dialog, *, started=None):
     finally:
         # Defensive shutdown only: normal reject/finished paths wait for
         # cooperative thread completion before emitting QDialog.finished.
-        worker = getattr(dialog, 'worker', None)
-        if worker is not None and worker.isRunning():
+        worker = getattr(dialog, 'worker', None) if qt_valid(dialog) else None
+        if qt_valid(worker) and worker.isRunning():
             worker.requestInterruption()
             worker.wait()
-        app.removeEventFilter(guard)
-        dialog.finished.disconnect(finished)
-        dialog.hide()
-        stack.remove(dialog)
-        _set_reopen(owner)
+        if qt_valid(app): app.removeEventFilter(guard)
+        if qt_valid(dialog):
+            dialog.finished.disconnect(finished)
+            dialog.destroyed.disconnect(destroyed)
+            dialog.hide()
+        stack[:] = [w for w in stack if w is not dialog and qt_valid(w)]
+        if qt_valid(owner): _set_reopen(owner)
 
 
 def open_dialog(dialog, *, started=None):
+    # Keep legacy headless planner test doubles independent of Qt imports.
+    try:
+        from PySide6.QtWidgets import QDialog
+    except ImportError:
+        if started is not None: started()
+        return dialog.exec()
+    if not isinstance(dialog, QDialog):
+        if started is not None: started()
+        return dialog.exec()
     try:
         return wait_dialog(dialog, started=started)
     finally:
-        dialog.deleteLater()
+        if qt_valid(dialog): dialog.deleteLater()
 
 
 # Public GUI entry points which can change joblist, Work, Source, plan, or

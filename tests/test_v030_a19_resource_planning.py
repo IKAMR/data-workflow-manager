@@ -189,7 +189,7 @@ else:
 from types import SimpleNamespace as NS
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication,QMainWindow
-from PySide6.QtCore import QSettings,QTimer
+from PySide6.QtCore import QSettings,QTimer,Qt
 from gui_qt import index_batch_v027_a54 as gui
 from gui_qt import insight_preparation_v027_a52 as prepare
 from gui_qt.index_windows_v030_a17 import wait_dialog
@@ -217,6 +217,8 @@ for mode in (survey.START_AUTO,survey.START_DIRECT):
         def start():
             try:
                 dialog.mode.setCurrentIndex(dialog.mode.findData(mode))
+                assert not dialog.start.isEnabled()
+                dialog.table.item(0,1).setCheckState(Qt.CheckState.Checked)
                 assert dialog.start.isEnabled()
                 dialog.start.click()
             except BaseException as exc:errors.append(repr(exc))

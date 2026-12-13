@@ -1,5 +1,24 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## Eksisterende indeksgrunnlag og videre plan – v0.3.0-a31 (2026-12-13)
+
+- [x] Verifisering av eksisterende rapportbundet A270 med samme
+  objekt-/metadata-lesere som Innsyn. Ingen ny hovedkjøring.
+- [x] Status for A270/A280 er separert fra lagret kjørestatus og
+  fremtidig ressursvurdering. A280 er fortsatt valgfri, uten scanning
+  av dokumentinventar når ingen A280-artefakt finnes.
+- [x] Stabil indeksbinding og trygg statusarbeider; lagret historikk
+  og ferdig kontrollgrunnlag beholdes. Eksplisitt lokal diagnostikk.
+- [ ] Akseptanse på Windows/SMB med faktisk ferdig A270-jobb: bekreft
+  dekning per rot-XML-type, oppslag, navigasjon, tidligere feilhistorikk,
+  ikke-kjørt A280, gjentatt åpning/lukking, uendret evidens.
+- [ ] a32-kandidat: målte faser, kjent/ukjent total, faktisk dekning,
+  tid/plass og gjenopptakelse når indeksformatet støtter det.
+- [ ] a33-kandidat: multiprosessering etter målt flaskehals, avgrenset
+  RAM/I/O, deterministisk referanse, kontrollert SQLite-publisering.
+- [ ] a34+: A280, faglig validering/innsyn og rapporter. Tidligere åpne
+  punkter beholdes; ingen nye normative Noark-regler foreslås.
+
 ## A270 – kapasitet og videre indeksplan (v0.3.0-a30, 2026-12-13)
 
 - [x] Skille samlet radkapasitet fra sikkerhetsgrenser per verdi, sti og
@@ -16,8 +35,8 @@ Foreslått videre rekkefølge (revideres etter målinger):
 
 | Versjon | Prioritert oppfølging |
 | --- | --- |
-| a31 | Robust indekslivssyklus, verifiserte checkpoints der mulig, integritet, separat indeksstatus og GUI for lokal diagnostikk. |
-| a32 | Mål A130/A190/A270, ressursbruk og flaskehalser. Gjenbruk opptellinger bare ved identisk semantikk og binding; kalibrer anslag mot målinger. |
+| a31 | Implementert indekslivssyklus, integritet, separat indeksstatus og lokal diagnostikk. Praktisk akseptanse gjenstår. |
+| a32 | Mål A130/A190/A270, ressursbruk, dekning, gjenopptakelse der mulig og flaskehalser. Gjenbruk opptellinger bare ved identisk semantikk og binding; kalibrer anslag mot målinger. |
 | a33 | Kontrollert multiprosessering av A270 hvis målt gevinst; avgrensede køer/minne, koordinert SQLite-skriver eller verifisert sammenslåing. |
 | a34+ | A280-ytelse, flerjobbkjøring, varierte uttrekk og regresjon for innsyn/faglig kontroll. |
 

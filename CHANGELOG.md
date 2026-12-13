@@ -7,6 +7,27 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a31
+
+- Testretting: eldre A55-integrasjonstest simulerer nå lesende
+  indeksstatus og kontrollerer uavhengighet mellom A270, A280 og jobber
+  uten å kjøre forhåndskontroll. Produksjonskode er uendret.
+
+- Indeksstatus leses automatisk uten kjørevalg. Kontroller gjeldende
+  rapport, objektindeks, rot-XML-fingeravtrykk, indeksmanifest, SQLite og
+  tabelltall. Vis A270 og A280 separat, gjenstående arbeid, dekning og
+  historikk. Manglende A280 utløser ingen dokumentinventering.
+- Skill faktisk jobb-/Source-/Work-/plan-/policyendring fra autosave,
+  radvalg og progresjon. Behold obligatorisk forhåndskontroll og
+  rapportbundet skrivevern; ingen utilsiktet ny indeksjobb.
+- Livssyklusvern for utsatte Qt-tabelltilpasninger, slettede headere og
+  ikke-modale dialoger. Avbryt lesing sikkert før lukking; gammel
+  statuscallback skal ikke oppdatere ny dialog.
+- Fortsettelsesdialog viser resterende deljobber og historisk total.
+  Aktiv A270 vises som pågående; tidligere feil beholdes som historikk.
+- Lokal, eksplisitt eksport av tillatte tekniske A270-kvitteringsfelt
+  med forhåndsvisning. Ingen overskriving eller automatisk oversending.
+
 ## v0.3.0-a30
 
 - Testretting: behold faktisk stavemåte av rot-XML-filnavn i

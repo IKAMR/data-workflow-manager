@@ -25,6 +25,20 @@
 7. Respekter Source/Work-grensene, og skriv aldri om depotets originaldata.
    Brukeren håndterer Git commit og push; lever deltaer uten å committe.
 
+## Indeksvinduer og status (a31)
+
+- Lesende indeksstatus skal aldri starte indeksbygging eller endre Source,
+  Work-evidens, kjøreplan eller lagret kontrollresultat. Radmarkering er
+  ikke avkryssing for kjøring.
+- Bevar historisk kjøremarkør og feilhistorikk separat fra verifisert
+  artefaktstatus, projeksjonsdekning og ressursanslag. Ukjent grunnlag
+  skal ikke vises som verifisert. Faktisk binding og kontrollpunkt
+  verifiseres før skriving; autosave/progresjon er ikke kildeendring.
+- Utsatte Qt-callbacker skal eies av riktig levende dialog/widget;
+  avbryt og avvent arbeidere før sletting. Test gjentatt åpning/lukking
+  og lukk under asynkront arbeid med native Qt på Windows. Headless
+  tester alene er ikke akseptanse for Qt-livssyklus.
+
 ## ⛔ ABSOLUTTE REGLER FOR DELTA-ZIP (SKAL ALLTID FØLGES)
 
 **EN DELTA SKAL VÆRE FERDIG TIL Å PAKKES UT DIREKTE I REPOROTEN.**

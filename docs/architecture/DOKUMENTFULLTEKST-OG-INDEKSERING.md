@@ -1,5 +1,50 @@
 # Dokumentfulltekst og indeksklargjøring
 
+## Lesende indeksstatus og etterarbeid – v0.3.0-a31
+
+Indeksstatus åpner uten avkryssede etterarbeidsoppgaver. En egen
+avbrytbar Qt-arbeider undersøker hver valgt arbeidsjobbs registrerte
+Work og gjeldende depotrapport. Oppdater status alle krever ikke
+avkryssing. Radvalg viser detaljer; Forhåndskontroll valgte beregner
+ressursbehov separat. Lukk under lesing avbryter og avventer sikker
+arbeideravslutning før dialogen kan slettes eller erstattes.
+
+A270 bruker eksisterende A37-objektgrunnlag og rot-XML-leser: sjekk
+rapport-/jobbidentitet, objektindeks, manifest og fullføringsmarkør,
+SQLite-hash, tabellstruktur og radtall. Kontroller registrerte
+rot-XML-fingeravtrykk før og etter åpning. Vis objekttall adskilt fra
+indekserte verdier, bytes og fravær for arkivstruktur, løpende journal,
+offentlig journal og endringslogg. Arkivuttrekk.xml inngår ikke.
+Dette er teknisk projeksjonsdekning, ikke en garanti om full
+verdidekning eller faglig godkjenning. Dersom Source er frakoblet,
+kan et kompatibelt historisk grunnlag være lesbart, men ikke
+verifisert mot dagens Source. Avvik og skadet/ufullstendig artefakt
+skal ikke presenteres som tilgjengelig.
+
+A280 vurderes separat med sin eksisterende inventar-/rapport-/policy-
+binding og lesende SQLite-kontroll. Dersom ingen dokumentindeks
+finnes, kreves ikke dokumentinventering; A270 kan brukes alene.
+Ingen nye indekser, Source-endringer, eller endringer av lagrede
+kontrollresultater ved statuslesing. Statusobservasjoner kan lagres i
+klientlokal cache, aldri som godkjenningsgrunnlag. Avkryssing og
+eksplisitt bekreftelse er påkrevd for etterarbeid; gjeldende
+forhåndskontroller og skrivesperrer beholdes.
+
+A31 skiller identitet (job-ID, vedvarende UID, Source/Work, plan og
+policy) fra visningsdata (radvalg, autosave, etikett, fremdrift).
+Kontrollpunkt kontrolleres ved skriving. Faktisk endret binding må
+undersøkes på nytt; observasjoner fra gammelt grunnlag forkastes.
+Teknisk A270-diagnostikk eksporteres bare etter forhåndsvisning og
+eksplisitt valg av ny lokal fil utenfor de registrerte Source/Work-
+mappene; bruk a30-tillattfeltskjema. Ingen arkivverdier, ID eller stier
+i eksporterte felt.
+
+Praktisk akseptanse: åpne en allerede fullført A270 og kontroller
+at status er verifisert uten ny hovedkjøring. Test metadataoppslag
+lokalt, med kjent verdi, og at A280 ikke er nødvendig. Kontroller
+Analyse, Resultat og Kvalitetssikring. Gjenta åpning/lukking og lukk
+under statuslesing; kjør native Qt-testene på Windows.
+
 ## A270: kapasitet, publisering og diagnostikk – v0.3.0-a30
 
 Den tidligere grensen på 20 000 000 metadatafeltrader var samlet for
