@@ -191,3 +191,17 @@ Valg av Work må ligge under det tilhørende arbeidsområdet og aldri
 overlappe Source. Gjenbruk av eksisterende Work krever samme registrerte
 Source, UID og kompatibel jobbstatus; remapping til annen klient gjøres
 eksplisitt via eksisterende remap-funksjoner først.
+
+## Enkel – steg 2, «Finn Work-forslag» (v0.3.0-a28)
+
+Profilvelgeren viser effektiv standard fra Setup. Velg en annen profil
+for aktuell Source for å søke på nytt, eller bruk «Finn Work-forslag»
+etter at tilgangen til en disk er gjenopprettet. Bytte av Source
+nullstiller profilvalget til Setup. Søk og profilbytte oppretter ingen mapper,
+endrer ikke Setup og erstatter ikke et manuelt Work-valg.
+
+For et uttrekk i `content/_work/<uttrekk>` eller `content/sip/content`:
+velg «Pakkeorientert – felles pakkerot». Med standard app-undermappe
+undersøkes `repository_operations/dwm` under samme pakkerot. Kontroller
+hele stien før «Bruk valgte forslag». Et profiltreff er ikke en godkjenning
+av eksisterende Work. Uten passende profil kan Work velges manuelt utenfor Source.

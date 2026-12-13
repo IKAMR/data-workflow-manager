@@ -667,13 +667,14 @@ class DwmMainWindow(_StableBasicWindow):
 
     def _a3_accept_work(self, folder):
         """Inspect Work, show contents, then request explicit permission."""
+        from gui_qt.work_registration_v030_a26 import panel_settings
         from app.basic_start_v0111_a1 import prepare_basic_plan, existing_basic_job
         source = self.basic_source_path.text().strip()
         if not source:
             QMessageBox.information(self, 'Work', 'Velg Source før Work.')
             return
         try:
-            plan = prepare_basic_plan(source, str(folder), self.api.settings,
+            plan = prepare_basic_plan(source, str(folder), panel_settings(self),
                                       controls=self._selected_basic_controls())
             inspection = inspect_work(plan.work_operations, plan.source_extraction)
             match = existing_basic_job(self.api, plan)
@@ -1032,6 +1033,7 @@ class DwmMainWindow(_StableBasicWindow):
 
     def _save_as(self) -> bool:
         """Suggest a job-list location for Basic; retain Advanced's Save As."""
+        from gui_qt.work_registration_v030_a26 import panel_settings
         if not getattr(self, '_basic_active', False):
             return super()._save_as()
         workspace = self.api.workspace()
@@ -1043,7 +1045,7 @@ class DwmMainWindow(_StableBasicWindow):
                 source=self.basic_source_path.text().strip(),
                 work=self.basic_work_path.text().strip(),
                 label=self.basic_dias_label.text().strip(),
-                settings=self.api.settings,
+                settings=panel_settings(self),
             )
             initial = str(proposal) if proposal else str(
                 self.config.value('qt/last_job_list', '') or Path.home())
@@ -1345,6 +1347,7 @@ class DwmMainWindow(_StableBasicWindow):
 
     def _start_basic_control(self):
         """Same API and runner as Advanced, with approved Work preflight."""
+        from gui_qt.work_registration_v030_a26 import panel_settings
         from app.basic_start_v0111_a1 import (
             prepare_basic_plan, require_basic_arkade_cli, require_basic_siegfried,
             existing_basic_job, select_or_create_basic_job,
@@ -1362,7 +1365,7 @@ class DwmMainWindow(_StableBasicWindow):
         try:
             plan = prepare_basic_plan(
                 self.basic_source_path.text(), self.basic_work_path.text(),
-                self.api.settings, controls=self._selected_basic_controls())
+                panel_settings(self), controls=self._selected_basic_controls())
             require_basic_arkade_cli(self.api, plan)
             require_basic_siegfried(self.api, plan)
             inspection = inspect_work(plan.work_operations, plan.source_extraction)

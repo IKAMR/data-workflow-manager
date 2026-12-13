@@ -752,3 +752,10 @@ Full verifisering av historiske rapporter og gamle regionale jobbdata gjenstår.
 
 YT-01 delvis: CPU, ledig RAM og Source/Work-kapasitet vises etter undersøkelse.
 Øvrige YT-krav holdes åpne, ingen ny parallell runner.
+
+### GUI-079 – Work-forslag i steg 2 · v0.3.0-a28 (2026-12-13)
+
+- [x] Vis effektiv Setup-profil, tilby lokalt profilbytte og «Finn Work-forslag».
+  Skjul tom tabell og vis årsak og neste handling. Behold manuelt valgt Work.
+- [ ] Windows: prøv feil profil med content/_work, bytt mens søket pågår,
+  sjekk forslag og manuelt valg på laptop. Kontroller også frakoblet disk.

@@ -7,6 +7,12 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a28
+
+- Enkel, steg 2: «Finn Work-forslag» viser aktiv mappestrukturprofil.
+  Bytt profil for valgt Source uten å endre Setup. Ved manglende treff
+  forklarer DWM årsaken og foreslår profil, stikontroll eller manuelt valg.
+
 ## v0.3.0-a27
 
 - Manifesttestene sammenligner faktisk målmappe og filnavn, slik at

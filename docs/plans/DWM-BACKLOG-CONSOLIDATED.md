@@ -1149,3 +1149,10 @@ på Source og Work i eksisterende undersøkelsesworker. Klassifisering av
 medium/transport og eget temp-volum gjenstår. YT-02–08 er ikke implementert
 i a27; beholdes som prioriterte oppfølgingspunkter. Ingen benchmark eller
 automatisk endring av parallellitet, ressursgrenser eller Source.
+
+### v0.3.0-a28 – Work i Enkel (2026-12-13)
+
+- [x] GUI-079: lokal mappestrukturprofil fra steg 2, nytt søk og veiledning
+  uten treff. Samme valg brukes i Work-kontroll, jobblisteforslag og ny plan.
+- [ ] Praktisk akseptanse i Windows, se GUI-079. Tidligere åpne punkter
+  for flerjobber, LABEL, flimring og ressursmåling er ikke lukket av dette.

@@ -163,30 +163,63 @@ def stored_job_status(root):
         return ''
 
 
+def work_settings(settings, override=None):
+    """Apply an explicit Source-local choice without saving Setup."""
+    values = dict(settings)
+    if override is not None:
+        values.update(storage_layout_profile=override, storage_layout_profile_selected=True)
+    return values
+
+
+def mismatch_hint(source, layout):
+    from app.storage_layouts import infer_package_root, load_storage_layouts
+    patterns = [layout.match.get('extraction_relative_prefix', [])]
+    patterns.extend(layout.match.get('extraction_relative_alternatives', []))
+    expected = ' eller '.join('/'.join(parts) for parts in patterns if parts)
+    matches = [item.label for item in load_storage_layouts()
+               if item.roles.get('work_operations') and infer_package_root(source, item)]
+    reason = ('Profilen forventer Source under ' + expected + '.' if expected
+              else 'Profilen gir ingen Work-plassering for denne Source-mappen.')
+    action = ('Prøv «' + matches[0] + '».' if matches
+              else 'Kontroller Source i steg 1 eller bytt profil.')
+    return reason + ' ' + action + ' Du kan også velge Work manuelt.'
+
+
 def propose(source, settings, *, limit=40):
     from app.storage_profiles_v0110_a2 import resolve_storage_profile
     from app.storage_layouts import materialize_storage_roles, storage_layout_by_id
     from app.basic_work_guard_v0113_a3 import inspect_work
     from app.basic_start_v0111_a1 import ensure_separate_source_and_work
+    from app.work_output_layout import validate_app_work_subfolder
     profile = resolve_storage_profile(settings)
     layout = storage_layout_by_id(profile)
-    roles = materialize_storage_roles(Path(source), layout_id=profile)
-    if not roles.get('work_operations'):
-        return layout.label, (), 'Source samsvarer ikke med profilens mappestruktur.'
-    from app.work_output_layout import validate_app_work_subfolder
-    component = validate_app_work_subfolder(settings.get('app_work_subfolder', 'dwm'))
-    base = roles['work_operations'] / component
-    ensure_separate_source_and_work(Path(source), base)
-    # Only inspect a bounded set of directories. Missing parent is not created.
+    if not str(source or '').strip():
+        return layout.label, (), 'Velg Source i steg 1 før du søker etter Work.'
+    if profile == 'none':
+        return layout.label, (), 'Automatiske forslag er slått av. Bytt profil eller velg Work manuelt.'
     try:
         identity(Path(source))
+    except (OSError, ValueError) as exc:
+        return layout.label, (), ('Kan ikke lese eller bekrefte Source. Kontroller stien i steg 1 '
+                                  'og tilgangen til disken. ' + str(exc))
+    roles = materialize_storage_roles(Path(source), layout_id=profile)
+    if not roles.get('work_operations'):
+        return layout.label, (), mismatch_hint(Path(source), layout)
+    try:
+        component = validate_app_work_subfolder(settings.get('app_work_subfolder', 'dwm'))
+    except ValueError as exc:
+        return layout.label, (), str(exc) + ' Rett app-undermappen i Setup eller velg Work manuelt.'
+    base = roles['work_operations'] / component
+    # Only inspect a bounded set of directories. Missing parent is not created.
+    try:
+        ensure_separate_source_and_work(Path(source), base)
         if base.exists():
             identity(base)
             children = entries(base)
         else:
             # Walk backwards to first existing parent and verify it.
             existing = base
-            while not existing.exists():
+            while existing != existing.parent and not existing.exists():
                 existing = existing.parent
             identity(existing)
             children = []
@@ -220,7 +253,7 @@ def propose(source, settings, *, limit=40):
         rows.append(Candidate(base / f'a{number:02d}', 'Neste ledige (forslag)', 'Opprett og velg'))
         return layout.label, tuple(rows), str(base)
     except (OSError, ValueError) as exc:
-        return layout.label, (), 'Work kan ikke undersøkes: ' + str(exc)
+        return layout.label, (), ('Work kan ikke undersøkes. Kontroller mappetilgang eller velg Work manuelt. ' + str(exc))
 
 
 def create_candidate(path, source):
@@ -229,7 +262,7 @@ def create_candidate(path, source):
     ensure_separate_source_and_work(Path(source), path)
     parent = path.parent
     existing = parent
-    while not existing.exists():
+    while existing != existing.parent and not existing.exists():
         existing = existing.parent
     identity(existing)
     parent.mkdir(parents=True, exist_ok=True)

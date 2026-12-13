@@ -4,14 +4,21 @@ from queue import Empty, Queue
 from threading import Thread
 from pathlib import Path
 
-from app.work_registration_v030_a26 import propose, create_candidate
+from app.work_registration_v030_a26 import propose, create_candidate, work_settings
+
+
+def panel_settings(window):
+    panel = getattr(window, '_a26_work_panel', None)
+    return panel.settings() if panel is not None else window.api.settings
 
 
 def install(window):
-    from PySide6.QtCore import QTimer
+    from app.storage_layouts import storage_layout_labels
+    from app.storage_profiles_v0110_a2 import resolve_storage_profile
+    from PySide6.QtCore import QTimer, Qt
     from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
         QPushButton, QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView,
-        QMessageBox)
+        QMessageBox, QComboBox)
 
     class Panel(QWidget):
         def __init__(self):
@@ -22,7 +29,20 @@ def install(window):
             self.queue = Queue()
             layout = QVBoxLayout(self)
             layout.setContentsMargins(0, 0, 0, 0)
-            self.message = QLabel('Profilbaserte Work-forslag. Ingen mapper opprettes ved undersøkelse.')
+            self.profile = QComboBox(self)
+            self.profile.setAccessibleName('Mappestrukturprofil for valgt Source')
+            self.labels = storage_layout_labels()
+            self.profile.addItem('', None)
+            for code, label in self.labels.items():
+                self.profile.addItem(label, code)
+            self.profile.setToolTip('Gjelder valgt Source. Endre standardprofilen i Setup.')
+            self.sync_default()
+            line = QHBoxLayout()
+            line.addWidget(QLabel('Mappestrukturprofil for valgt Source:'))
+            line.addWidget(self.profile, 1)
+            layout.addLayout(line)
+            self.message = QLabel('Velg Source i steg 1. Søket oppretter ingen mapper.')
+            self.message.setTextFormat(Qt.TextFormat.PlainText)
             self.message.setWordWrap(True)
             layout.addWidget(self.message)
             self.table = QTableWidget(0, 3, self)
@@ -38,10 +58,11 @@ def install(window):
             self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
             layout.addWidget(self.table)
             self.detail = QLabel('')
+            self.detail.setTextFormat(Qt.TextFormat.PlainText)
             self.detail.setWordWrap(True)
             layout.addWidget(self.detail)
             row = QHBoxLayout()
-            update = QPushButton('Undersøk Work på nytt')
+            update = QPushButton('Finn Work-forslag')
             update.clicked.connect(lambda: self.refresh(force=True))
             self.choose = QPushButton('Bruk valgte forslag')
             self.choose.clicked.connect(self.accept)
@@ -54,28 +75,57 @@ def install(window):
             self.timer.setInterval(250)
             self.timer.timeout.connect(self.poll)
 
+            self.profile.currentIndexChanged.connect(self.profile_changed)
+
+        def profile_changed(self, index):
+            if not window.basic_work_path.text().strip():
+                window.basic_work_hint.setText('Bruk et forslag eller velg Work manuelt.')
+            self.refresh(force=True)
+
+        def sync_default(self):
+            default = resolve_storage_profile(window.api.settings)
+            title = 'Setup: ' + self.labels[default]
+            if self.profile.itemText(0) != title:
+                self.profile.setItemText(0, title)
+
+        def settings(self):
+            return work_settings(window.api.settings, self.profile.currentData())
+
+        def source_changed(self):
+            blocked = self.profile.blockSignals(True)
+            try:
+                self.profile.setCurrentIndex(0)
+            finally:
+                self.profile.blockSignals(blocked)
+            self.key = None
+            if getattr(window, '_a2_current_step', '') == 'work':
+                self.refresh()
+
         def current(self):
+            settings = self.settings()
             return (window.basic_source_path.text().strip(),
-                    str(window.api.settings.get('storage_layout_profile', '')),
-                    bool(window.api.settings.get('storage_layout_profile_selected', False)),
-                    str(window.api.settings.get('app_work_subfolder', 'dwm')))
+                    settings.get('storage_layout_profile'),
+                    settings.get('storage_layout_profile_selected'),
+                    settings.get('app_work_subfolder', 'dwm'))
 
         def refresh(self, force=False):
+            self.sync_default()
             key = self.current()
             if key == self.key and not force:
                 return
             self.key = key
             self.rows = ()
             self.table.setRowCount(0)
+            self.table.hide()
             self.choose.setEnabled(False)
             self.detail.clear()
             if not key[0]:
-                self.message.setText('Velg Source først.')
+                self.message.setText('Velg Source i steg 1 før du søker etter Work.')
                 return
             if self.pending is not None:
                 self.message.setText('Venter på forrige mappeundersøkelse.')
                 return
-            settings = dict(window.api.settings)
+            settings = self.settings()
             queue = self.queue
             self.pending = key
             self.message.setText('Undersøker profil og eksisterende Work-mapper…')
@@ -84,7 +134,7 @@ def install(window):
                 try:
                     result = propose(key[0], settings)
                 except Exception as exc:
-                    result = ('Work', (), str(exc))
+                    result = ('Work', (), 'Søket feilet. Kontroller Setup eller velg Work manuelt. ' + str(exc))
                 queue.put((key, result))
             Thread(target=read, daemon=True).start()
             self.timer.start()
@@ -96,11 +146,12 @@ def install(window):
                 return
             self.timer.stop()
             self.pending = None
-            if key != self.current():
+            if key != self.key or key != self.current():
                 self.refresh(force=True)
                 return
             self.rows = rows
-            self.message.setText(profile + ' · ' + detail)
+            self.message.setText(('Work: ' if rows else 'Ingen Work-forslag. ') + detail)
+            self.table.setVisible(bool(rows))
             self.table.setRowCount(len(rows))
             for i, item in enumerate(rows):
                 for j, val in enumerate((item.path.name, item.status, item.action)):
@@ -136,5 +187,4 @@ def install(window):
     panel = Panel()
     window._a2_step_groups['work'].layout().addWidget(panel)
     window._a26_work_panel = panel
-    window.basic_source_path.textChanged.connect(lambda *_: panel.refresh()
-        if getattr(window, '_a2_current_step', '') == 'work' else None)
+    window.basic_source_path.textChanged.connect(panel.source_changed)
