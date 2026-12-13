@@ -176,6 +176,46 @@ class SurveyTests(unittest.TestCase):
         self.assertIsNone(s.reusable(self.snapshot,self.rows,saved))
         self.assertFalse(s.survey(self.snapshot,self.rows,cached=saved).reused)
 
+    def test_nested_addition_with_unchanged_directory_signature(self):
+        saved=self.manual()
+        root=Path(self.rows[0].source).resolve()
+        folder=root/'DOKUMENTER'/'empty'
+        old=s._stat(folder)
+        (folder/'new.txt').write_text('new')
+        actual_stat=s._stat
+        with patch.object(s,'_stat',side_effect=lambda path: old if path==folder else actual_stat(path)):
+            self.assertIsNone(s.reusable(self.snapshot,self.rows,saved))
+            partial=s.reusable(self.snapshot,self.rows,saved,require_documents=False)
+            self.assertIsNotNone(partial)
+            self.assertFalse(partial[0].documents_complete)
+
+    def test_new_root_xml_with_unchanged_root_signature(self):
+        saved=self.manual()
+        root=Path(self.rows[0].source).resolve()
+        old=s._stat(root)
+        (root/'loependejournal.xml').write_text('<loependeJournal/>')
+        actual_stat=s._stat
+        with patch.object(s,'_stat',side_effect=lambda path: old if path==root else actual_stat(path)):
+            self.assertIsNone(s.reusable(self.snapshot,self.rows,saved,require_documents=False))
+
+    def test_new_document_root_with_unchanged_root_signature(self):
+        saved=self.manual()
+        root=Path(self.rows[0].source).resolve()
+        old=s._stat(root)
+        (root/'DOKUMENT').mkdir()
+        actual_stat=s._stat
+        with patch.object(s,'_stat',side_effect=lambda path: old if path==root else actual_stat(path)):
+            self.assertIsNone(s.reusable(self.snapshot,self.rows,saved))
+
+    def test_unrelated_root_names_are_not_scanned(self):
+        saved=self.manual()
+        root=Path(self.rows[0].source).resolve()
+        old=s._stat(root)
+        (root/'reports').mkdir()
+        actual_stat=s._stat
+        with patch.object(s,'_stat',side_effect=lambda path: old if path==root else actual_stat(path)):
+            self.assertIsNotNone(s.reusable(self.snapshot,self.rows,saved))
+
     def test_in_place_document_change_invalidates_even_same_size(self):
         saved=self.manual();f=Path(self.rows[0].source)/'DOKUMENTER'/'sub'/'a.txt';stamp=f.stat()
         f.write_bytes(b'omega');os.utime(f,ns=(stamp.st_atime_ns,stamp.st_mtime_ns+2_000_000_000))

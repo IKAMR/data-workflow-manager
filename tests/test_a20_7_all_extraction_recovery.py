@@ -11,6 +11,7 @@ from pathlib import Path
 from threading import Event
 from unittest.mock import patch
 
+from noark5_workflow.core import atomic_publish_v030_a26 as atomic
 from noark5_workflow.reporting.report_job_discovery_a207 import (
     RecoveryCancelled, RecoveryError, discover_available_report_jobs,
     save_available_report_jobs,
@@ -127,6 +128,33 @@ class AllExtractionRecoveryTest(unittest.TestCase):
         self.assertEqual(archive.archive_report_zip,zipped)
         self.assertIn('ZIP',str(archive.evidence))
         self._check_save(plan,archived=True)
+
+    def test_archive_cache_retries_transient_windows_rename_lock(self):
+        self.add_physical_report()
+        zipped=self.extractions['1535_003']/'repository_operations'/'1535_003_v0.1.7-a14-a2_dwm.zip'
+        archived_report(zipped)
+        plan=discover_available_report_jobs(self.root)
+        rename=Path.rename
+        attempts=[]
+        def transient(path,target):
+            if path.name.startswith('.dwm-recovery-'):
+                attempts.append(path)
+                if len(attempts) <= 2:
+                    error=PermissionError('Simulated Windows access denied')
+                    error.winerror=5
+                    raise error
+            return rename(path,target)
+        # Preserve real backoff: Windows can also deny the first native
+        # rename after the two simulated failures. Do not freeze the test
+        # to exactly three attempts on a real filesystem.
+        with patch.object(Path,'rename',transient), patch.object(
+                atomic,'sleep',wraps=atomic.sleep) as wait:
+            self._check_save(plan,archived=True)
+        self.assertGreaterEqual(len(attempts),3)
+        self.assertLessEqual(len(attempts),len(atomic._RETRY_DELAYS)+1)
+        self.assertEqual(wait.call_count,len(attempts)-1)
+        self.assertEqual(len(set(attempts)),1)
+        self.assertFalse(attempts[0].exists())
 
     def _check_save(self,plan,*,archived=False):
         old_data=next((j.report_file.read_bytes() for j in plan.jobs if j.report_file),None)

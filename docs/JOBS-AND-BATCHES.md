@@ -260,3 +260,22 @@ job-state.json; det er ikke en ny kontroll eller garanti for fullført jobb.
 Mottakslogg kan registrere faktisk sammenligning mot oppgitt ekstern
 SHA-256 og tidligere utførte mottaksoperasjoner med evidens. Skill
 registrering fra gjennomført operasjon, kontrollutfall og godkjenning.
+
+
+### Individuelt Work-valg i Finn flere
+
+Felles aNN er et utgangspunkt. Opptatt Work gir neste ledige aNN for den
+enkelte pakken. Dobbeltklikk i Work-kolonnen eller bruk Work-knappen for
+å velge neste forslag, eksisterende Work med jobbdefinisjon og status,
+eller angi en full Work-sti under profilens arbeidsområde. Valget er kun
+en forhåndsvisning. Ved import kontrolleres samme sti, handling og UID på
+nytt; en radfeil stopper ikke øvrige rader. Ved gjenbruk brukes den
+eksisterende Work-registreringen, ikke ny kjøreprofil eller metadataimport.
+Eksisterende jobbliste, kontrollhistorikk og kontrollpunkt bevares.
+Ved flere plausible Source i samme pakke må operatøren velge én.
+
+Ny og tom Work registreres fremdeles direkte på nøyaktig valgt sti,
+med valgt kjøreprofil. Batchdialogen delegerer til register_choice,
+som kontrollerer om valget fortsatt er gyldig før direkte registrering
+eller gjenoppretting. Regresjonstest dekker tre nye direkte registreringer
+med riktig Work-sti og deljobber gjennom denne inngangen.

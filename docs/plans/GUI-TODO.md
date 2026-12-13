@@ -654,12 +654,18 @@ at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
 
 - [ ] GUI-068 (H): unngå periodisk av/på av knapper og avkryssinger.
   Endre bare faktisk tilstand; respekter aktiv kjøring. Implementert for
-  de berørte Enkel-/Avansert-kontrollene og A270/A280. Verifiser øvrige
-  vinduer, flere jobber og nettverkslatens på Windows/Qt.
+  de berørte Enkel-/Avansert-kontrollene og A270/A280. Akseptanse IKKE
+  bestått: på én klient veksler knappene «Kjør kontroll på nytt» og
+  «Fortsett jobb (5/18)» i bredde uten endret jobbstatus; på en annen
+  klient er fenomenet ikke observert. Kodeårsaken er ikke bekreftet.
+  Videreføres som prioritert feil i a27, GUI-077.
 - [ ] GUI-069 (H): LABEL skal følge registrering, jobbliste og Work.
   Ny jobb og godkjent oppdatering føres via eksisterende jobb-API, ikke
   et midlertidig GUI-navn. Test gjenåpning, planlegging, rapport og bytte
   av aktiv jobb. Ikke endre eldre kontrollresultater.
+  Akseptanse fortsatt åpen: eldre jobb viser LABEL «n5-u-dok».
+  Avklar kilden til LABEL og korriger via trygg, eksplisitt jobboppdatering
+  i a27 (GUI-078); ikke gjett riktig LABEL eller overskriv evidens.
 - [ ] GUI-070 (H): profilbasert, kompakt Work-velger med status/handling,
   eksisterende mapper, neste ledige aNN og full sti. Avgrenset lesing i
   bakgrunn; ingen automatisk opprettelse. Vis lagret jobbstatus kun fra
@@ -678,3 +684,71 @@ at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
 
 Alle punktene er implementerte delsteg eller akseptanse/restarbeid – ikke
 merk dem som ferdig testet. Behold den kompakte a23-jobblisteflyten.
+
+### a27 – Finn flere, individuell Work og a26-regresjoner (2026-12-12)
+
+- [ ] GUI-074 (H): «Finn flere Noark 5-uttrekk» skal foreslå neste ledige
+  kjøringsundermappe (aNN) per uttrekk når felles forslag er opptatt.
+  Felles verdi er standardforslag, ikke et krav om samme mappe for alle.
+  Vis kandidat, status, årsak og full faktisk sti. Ingen mapper opprettes
+  ved søk eller valg; kontroller tilgjengelighet på nytt ved bekreftet
+  import. Ikke overskriv en opptatt mappe.
+- [ ] GUI-075 (H): individuell Work-velger per funnet uttrekk, også for
+  rader med opptatt standardforslag. Velg eksisterende Work, neste ledige
+  eller annen gyldig mappe per rad. For eksisterende Work, tilby gjenbruk/
+  registrering av eksisterende jobb når Source- og jobbidentitet er
+  verifisert via ordinær gjenoppretting. Behold UID, LABEL, historikk,
+  resultat, kontrollpunkt og status. Ubundet kildeevidens, annen Source
+  eller uavklart identitet skal ikke godtas som ny/tom Work. Konflikt
+  blokkerer berørt rad, ikke øvrige gyldige uttrekk. Vis korrekt antall
+  valgbare/valgte og støtt blandet import av nye og eksisterende jobber.
+  Bekreft handlingene eksplisitt før import; aldri automatisk ny kjøring.
+- [ ] GUI-076 (H): «Finn flere» bruker samme profilbaserte Source-
+  gjenkjenning som enkeltvalg, også IKAMR content/_work der det er
+  konfigurert som alternativ. Ikke endre normative kildekrav; kontroller
+  forventet uttrekksinnhold og håndter flere plausible Source-mapper
+  som et eksplisitt valg fremfor å gjette.
+- [ ] GUI-077 (H): a26 flimring er fortsatt observert. Knappene
+  «Kjør kontroll på nytt» og «Fortsett jobb (5/18)» veksler i bredde
+  ved uendret jobbstatus. Undersøk konkurrerende oppdateringer, timer/
+  signaler, synlighet, størrelsespolicy, størrelsehint og layoutberegning;
+  etabler stabil geometri og tilstand, også ved gjentatt identisk
+  oppdatering. Feilårsaken er ikke bekreftet. Test samme jobb/status på
+  begge klienter, inkludert ventende kontrollpunkt, aktive/avbrutte jobber,
+  skriftstørrelse, DPI og nettverksdisk. Legg inn regresjonstest for
+  geometri og tilstand, ikke bare enable/disable. Ingen antakelse om at
+  én klient uten symptom beviser retting.
+- [ ] GUI-078 (H): følg opp eldre jobb hvor LABEL fortsatt vises som
+  «n5-u-dok». Spor faktisk DIAS-/jobbgrunnlag og vis korrekt, dokumentert
+  LABEL i Enkel, Avansert, jobbliste, planlegging og rapport. Ved manglende
+  eller motstridende grunnlag tilby eksplisitt korrigering; ikke gjett
+  eller endre historiske resultater. Test gjenåpning og jobbbytte.
+
+Akseptanse a27: syntetisk flerjobbsøk med ledig/opptatt Work, alternativ
+Source, korrekt og feil identitet, individuelle valg og bevaring av
+eksisterende kontrollresultater; praktisk Windows-test på begge klienter.
+Disse punktene er tillegg til planlagt YT-01–08, ikke implementert i a26.
+
+
+### a27 – implementasjonsstatus 2026-12-13
+
+GUI-074–076: forslag og individuelle valg levert. Gjenbruk er eksplisitt,
+begrenset til profilens arbeidsområde og kompatibel job.json/status/UID,
+med revalidering før innhenting. Om samme pakke har flere plausible Source,
+velges én eksplisitt; ikke alle automatisk. Test reell mappedeling og klienter.
+
+GUI-077: A15 skrev synlighet uavhengig av A39/A40; den tidligere A40-løsningen
+gjaldt bare én jobb. A15 skrev også valgt-jobb-status til en etikett som A35
+overskrev. A27 fjerner disse konkurrerende produksjonsoppdateringene,
+bruker eksplisitt isHidden, idempotente settere og fontberegnet stabil bredde.
+A24 eier Continue-tekst/status for valgt jobb, A39 batchsynlighet, A35 lås.
+Avvent praktisk akseptanse på begge klienter; årsak til den konkrete
+Windows-observasjonen er ikke bevist med reproduksjon.
+
+GUI-078: bruk «Bruk lagret LABEL som jobbnavn» dersom lagret DIAS LABEL og
+jobbnavnet avviker. Ved feil i selve LABEL må arkivaren korrigere metadata
+eksplisitt i Info.xml – Les / endre. Nye METS-batchjobber får lagret LABEL.
+Full verifisering av historiske rapporter og gamle regionale jobbdata gjenstår.
+
+YT-01 delvis: CPU, ledig RAM og Source/Work-kapasitet vises etter undersøkelse.
+Øvrige YT-krav holdes åpne, ingen ny parallell runner.

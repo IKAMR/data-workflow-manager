@@ -371,3 +371,35 @@ separat, unikt navngitt .n5jobs-kopi. Eksisterende jobbliste/Work endres ikke
 av recovery. Work-manifestets identitetskontroller gjelder fortsatt. Dette
 er ikke en distribuert lås eller garanti mot alle SMB-strømbrudd; parallell
 lagring på tvers av klienter og bred publiserings-/recovery-matrise retestes.
+
+### Atomisk publisering ved midlertidig Windows-lås
+
+Kjøreloggmetadata, lokal rapportcache, jobbliste og lagringsrotmanifest bruker
+samme avgrensede retry ved WinError 5, 32 eller 33: seks nye forsøk
+med økende pauser (maksimalt 2,55 s samlet venting). Kun selve
+fil-/mappebyttet gjentas, ikke jobbkjøringen eller rapportkopieringen.
+Ingen sletting av eksisterende mål eller ikke-atomisk kopifallback.
+Ny rapportcache nekter eksisterende mål; ved vedvarende feil
+propageres unntaket, og tidligere publisert metadata forblir intakt.
+Dette er ikke en garanti mot varige tilgangsfeil eller en distribuert
+lås. Regresjonstester simulerer både midlertidige og varige låser.
+
+Integrasjonstester med ekte filsystem beholder backoff også etter
+injiserte feil. De krever minst de to simulerte avslagene,
+vellykket publisering innen retry-grensen og korrekt resultat,
+ikke eksakt tre forsøk. Syntetiske Work-/Source-flyttinger i
+jobbkoblings- og rotomkoblingstester bruker samme avgrensede rename-retry.
+Varige feil feiler fortsatt testen; ingen skip eller økt retry-grense.
+
+Jobbliste og storage-roots.json: kontroller målfilens revisjon før hvert
+publiseringsforsøk, også etter venting. Endret mål stopper lagringen i
+stedet for å overskrive en annen klients endringer. Bare den ferdigskrevne
+midlertidige filen brukes på nytt; ingen ny rotomkobling utføres.
+Revisjonskontrollen er ikke en distribuert lås: en samtidig endring mellom
+siste kontroll og filbyttet kan fortsatt forekomme. Tidligere utførte
+Work-oppdateringer rulles ikke automatisk tilbake ved feil i manifestet.
+
+Ved simulering av låst manifest kontrollerer testen filnavn og identiteten
+til den eksisterende foreldremappen, ikke rå stitekst. Målfilen trenger ikke
+finnes. To skrivemåter for samme mappe brukes i både retry- og konflikttesten
+slik at et uteblitt simulert avslag oppdages også uten Windows-kortstier.

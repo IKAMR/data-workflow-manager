@@ -7,6 +7,34 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a27
+
+- Manifesttestene sammenligner faktisk målmappe og filnavn, slik at
+  ulike skrivemåter av samme midlertidige Windows-mappe utløser testlåsen.
+
+- Ressursanslag: verifiser faktiske mappe- og filnavn i tillegg til
+  stat-signaturer, også i tidligere tomme mapper.
+- Atomisk publisering av loggmetadata og rapportcache: avgrenset retry
+  ved WinError 5/32/33; ingen overskriving av eksisterende rapportcache.
+  Jobbliste og lagringsrotmanifest kontrollerer målfilens revisjon på nytt
+  før hvert forsøk og stopper ved endring under ventetiden.
+  Regresjonstester med reell backoff og trygg flytting av testmapper,
+  også ved rotomkobling. Batch-regresjon følger a27s Work-registrering.
+
+- Enkel kjøring: felles valgt-jobb-policy for Continue og ordinær kontroll;
+  batchknappen har én synlighetsansvarlig. Fontavhengige stabile knappespor,
+  idempotente statusoppdateringer og ingen gjentatt layoutveksling mellom
+  A15/A39/A40. Praktisk Windows-/DPI-akseptanse gjenstår.
+- Finn flere: neste ledige aNN per uttrekk, individuelt Work-valg, profilbasert
+  Source inkludert content/_work, eksplisitt valg ved tvetydig Source.
+  Gjenbruk med verifisert Work-UID/Source og eksisterende kontrollpunkt;
+  konflikter per rad, ingen automatisk kontroll eller overskriving.
+- Ny batchjobb får lagret DIAS LABEL som jobbnavn. Eldre avvik kan korrigeres
+  eksplisitt fra gjeldende Work-metadata uten å flytte Work.
+- Ressursplanlegging viser målt CPU/RAM og ledig Source-/Work-kapasitet i
+  bakgrunnsundersøkelsen (YT-01 delvis). Benchmark, adaptive beregninger,
+  profiler, scratch og parallellitet beholdes som restarbeid.
+
 ## v0.3.0-a26
 
 - Testretting r02: isolert Lagre som-regresjon får os og korrekt Qt-flagg;

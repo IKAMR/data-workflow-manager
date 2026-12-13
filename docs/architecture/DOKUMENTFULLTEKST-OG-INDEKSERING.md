@@ -645,11 +645,14 @@ Noark-regel eller indeksrevisjon innføres av denne planleggingskontrakten.
   kjøreplan, API-generasjon og observerte Work-historikkstier må samsvare.
   Komplett fase registrerer tidsstempel og signaturer for rot, besøkte
   mapper (også tomme), ordinære filer og XML. Utrygg eller usikker observasjon
-  kan ikke gjenbrukes. Ved gjenbruk stat-verifiseres kjente signaturer uten
-  ny katalogenumerering, sortering/inventarhash eller dokumenttekstlesing;
+  kan ikke gjenbrukes. Ved gjenbruk verifiseres kjente signaturer **og**
+  direkte mappenavn/filnavn i omfanget, også i tidligere tomme mapper.
+  Windows/nettverksdisk kan beholde mappetidsstemplet ved nye filer;
+  medlemskontrollen avdekker dette uten ny beregning av ressursanslag,
+  sortering/inventarhash eller dokumenttekstlesing;
   ny ledig diskplass hentes. Dette kan fortsatt ta tid på stort/tregt volum,
-  men er avbrytbart. Ingen løfter om deteksjon av endring som beholder alle
-  observerte signaturer; faktisk A270/A280 beholder eksakt rapport-/kildebinding.
+  men er avbrytbart. Ingen løfter om deteksjon av innholdsendring som beholder alle
+  observerte signaturer og navn; faktisk A270/A280 beholder eksakt rapport-/kildebinding.
   Ingen gjenbruk på tvers av omstart uten nytt grunnlag. Etter avbrutt
   dokumentfase er bare ferdige, verifiserbare metadata-/dokumentfaser
   tilgjengelige; ikke-ferdig fase får ukjent anslag og avbrutt-status.

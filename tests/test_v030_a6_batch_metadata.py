@@ -147,8 +147,9 @@ class A6BatchTests(unittest.TestCase):
         poll = ast.get_source_segment(source, methods['_poll'])
         add = ast.get_source_segment(source, methods['_add'])
         self.assertNotIn('_choose_work_folders', poll)
-        self.assertIn('_choose_work_folders(selected)', add)
-        self.assertLess(add.index('create_direct_work_job('), add.index('import_optional_info('))
+        self.assertIn('self._work_plans[candidate.source]', add)
+        self.assertNotIn('_choose_work_folders(selected)', add)
+        self.assertLess(add.index('register_choice('), add.index('import_optional_info('))
         self.assertLess(add.index('created.append(new_id)'), add.index('import_optional_info('))
 
 

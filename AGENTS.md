@@ -171,6 +171,12 @@
   `docs/plans/GUI-TODO.md` beholder sine faste stier i repo/delta.
   Identifiser separat leverte kopier med versjon/dato i leveransenavnet.
 - Ikke lever tidligere filer på nytt bare for å endre navnet.
+- **Én aktuell leveranse om gangen.** Når brukeren har committet og pushet en
+  alpha, er den avsluttet. Rettelser videreføres i den aktive eller neste
+  alpha, ikke som parallelle deltaer for tidligere versjoner. Ved revisjon
+  før commit leveres én samlet delta mot sist bekreftede commit, med alle
+  rettelser inkludert, som erstatter tidligere leveranser av samme alpha.
+  Testutskrift fra en eldre versjon endrer ikke avtalt versjonsgrunnlag.
 
 ## Obligatorisk format for foreslått Git commit-tekst
 
@@ -261,3 +267,18 @@ Eksempel:
 - Eksternt registrert resultat er ikke en DWM-utført operasjon.
   Bruk eksplisitt grunnlag, og behold mottak, karantenefrigivelse,
   AV-kontroll og faglig godkjenning som separate tilstander.
+
+
+### Stabil GUI og individuell flerjobbregistrering
+
+- Én ansvarlig per periodisk knappesynlighet, tekst og sikkerhetsbeslutning.
+  Skille valgt jobb fra batchens samlede kjørbarhet; ikke bruk en annen
+  jobbs tilstand til å beregne knappestatus. Unngå identiske setter-kall,
+  og stabiliser geometri relativt til aktiv skrift/DPI. Regresjoner skal
+  inkludere gjentatt identisk oppdatering og blandet ferdig/ufullført liste.
+- Flerjobbsøk skal vise eksakt Source og Work-valg før bekreftelse.
+  Neste ledige mappe er et forslag, ikke reservasjon. Gjenbruk krever
+  kanonisk Work-identitet og samsvarende Source; sjekk igjen ved import.
+  Ingen automatisk ny kontroll ved gjenbruk eller omskriving av evidens.
+- Profil-/ressursmåling skal aldri automatisk endre kjøregrenser eller
+  godkjenne en preflight. Ubekreftet kapasitet vises som ukjent.

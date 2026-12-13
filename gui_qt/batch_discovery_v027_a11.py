@@ -26,6 +26,8 @@ from app.noark5_batch_discovery_v027_a11 import (
 )
 
 from app.batch_metadata_v030_a6 import choose_info, classify_info, import_optional_info
+from app.batch_work_v030_a27 import inspect_work, next_work, path_key, register_choice
+from app.storage_profiles_v0110_a2 import resolve_storage_profile
 
 KEY_SUFFIX = 'qt/v027_a11_batch_suffix'
 KEY_INFO = 'qt/v027_a11_info_xml_directory'
@@ -235,6 +237,8 @@ class BatchDiscoveryDialog(QDialog):
         self._working = False
         self._candidates: tuple[Candidate, ...] = ()
         self._work_choices: dict[Path, str] = {}
+        self._individual_work = {}
+        self._work_plans = {}
         self._info_choices: dict[Path, Path] = {}
         self._skip_info: set[Path] = set()
         self._shared_info: set[Path] = set()
@@ -287,8 +291,8 @@ class BatchDiscoveryDialog(QDialog):
         layout.addLayout(form)
 
         self.note = QLabel(
-            'DWM-mappen leses fra Setup. Mapper med eksisterende resultater brukes aldri '
-            'uten nytt, ledig kj\u00f8ringsnavn. Dokumentinnhold skannes ikke.'
+            'DWM-mappen leses fra Setup. Neste ledige aNN foreslås per uttrekk. '
+            'Velg eksisterende Work eksplisitt. Dokumentinnhold skannes ikke.'
         )
         self.note.setWordWrap(True)
         layout.addWidget(self.note)
@@ -301,6 +305,9 @@ class BatchDiscoveryDialog(QDialog):
         controls.addWidget(self.select_all_button)
         controls.addWidget(self.select_none_button)
         controls.addWidget(self.selection_label)
+        individual = QPushButton("Velg Work for valgt uttrekk…")
+        individual.clicked.connect(lambda: self._choose_individual_work(self.table.currentRow()))
+        controls.addWidget(individual)
         controls.addStretch(1)
         layout.addLayout(controls)
         self.select_all_button.setEnabled(False)
@@ -377,14 +384,17 @@ class BatchDiscoveryDialog(QDialog):
         self.table.setRowCount(0)
         self._candidates = ()
         self._work_choices.clear()
+        self._individual_work.clear()
+        self._work_plans.clear()
         self._info_choices.clear()
         self._skip_info.clear()
         self._shared_info.clear()
         self._found_root = str(root)
 
+        layout_id = resolve_storage_profile(self.api.settings)
         def task():
             try:
-                candidates = discover(root)
+                candidates = discover(root, layout_id=layout_id)
                 rejected = rejected_sip_packages(root, candidates)
                 self._queue.put(('done', (candidates, rejected)))
             except Exception as exc:
@@ -461,7 +471,10 @@ class BatchDiscoveryDialog(QDialog):
             for row in range(self.table.rowCount()):
                 item = self.table.item(row, 0)
                 if item is not None and (item.flags() & Qt.ItemFlag.ItemIsUserCheckable):
-                    item.setCheckState(Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
+                    candidate = self._candidates[row]
+                    ambiguous = sum(c.package_root == candidate.package_root for c in self._candidates) > 1
+                    if not checked or not ambiguous:
+                        item.setCheckState(Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
         finally:
             self.table.blockSignals(False)
         self._update_selection_count()
@@ -500,6 +513,11 @@ class BatchDiscoveryDialog(QDialog):
                     old_checked[str(source).casefold()] = checked.checkState() == Qt.CheckState.Checked
         existing = {str(Path(job.source_extraction).resolve(strict=False)).casefold()
                     for job in self.api.workspace().jobs if job.source_extraction}
+        self._work_plans = {}
+        used = set()
+        package_counts = {}
+        for candidate in self._candidates:
+            package_counts[candidate.package_root] = package_counts.get(candidate.package_root, 0) + 1
         self.table.blockSignals(True)
         try:
             self.table.setRowCount(len(self._candidates))
@@ -518,14 +536,27 @@ class BatchDiscoveryDialog(QDialog):
                 source = str(candidate.source)
                 already = source.casefold() in existing
                 folder = self._work_choices.get(candidate.source, configured)
-                planned = mapping[candidate.source]
-                state = work_target_state(planned)
-                available = not already and state not in ('blocked', 'occupied')
+                explicit = self._individual_work.get(candidate.source)
+                try:
+                    plan = (inspect_work(candidate, explicit.path, allow_recovery=explicit.action == 'recover') if explicit
+                            else next_work(candidate, mapping[candidate.source], used=used))
+                    if explicit and (plan.uid != explicit.uid or plan.action != explicit.action):
+                        from app.batch_work_v030_a27 import WorkChoice
+                        plan = WorkChoice(explicit.path, 'blocked', 'Work endret – velg på nytt')
+                except (OSError, ValueError) as exc:
+                    from app.batch_work_v030_a27 import WorkChoice
+                    plan = WorkChoice(mapping[candidate.source], 'blocked', str(exc))
+                planned, state = plan.path, plan.action
+                self._work_plans[candidate.source] = plan
+                duplicate = path_key(planned) in used
+                if state != 'blocked':
+                    used.add(path_key(planned))
+                available = not already and not duplicate and state != 'blocked' 
 
                 check = QTableWidgetItem('')
                 if available:
                     check.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled)
-                    check.setCheckState(Qt.CheckState.Checked if old_checked.get(source.casefold(), True)
+                    check.setCheckState(Qt.CheckState.Checked if old_checked.get(source.casefold(), package_counts[candidate.package_root] == 1)
                                         else Qt.CheckState.Unchecked)
                 else:
                     check.setFlags(Qt.ItemFlag.ItemIsEnabled)
@@ -556,21 +587,19 @@ class BatchDiscoveryDialog(QDialog):
 
                 if already:
                     status = 'Finnes allerede i jobblisten'
-                elif state == 'occupied':
-                    status = 'OPPTATT - velg ny kj\u00f8ringsundermappe'
-                elif state == 'blocked':
-                    status = 'BLOKKERT - ulovlig m\u00e5l'
-                elif state == 'empty':
-                    status = 'Ledig, eksisterende mappe'
+                elif duplicate:
+                    status = 'Konflikt med annen Work-rad'
                 else:
-                    status = 'Ny Work (opprettes ved import)'
+                    status = plan.caption
+                    if package_counts[candidate.package_root] > 1:
+                        status += ' – velg Source eksplisitt'
                 work_item = QTableWidgetItem(
                     'Work: ' + self._relative_caption(planned, candidate.package_root)
                     + '\nStatus: ' + status
                 )
                 work_item.setToolTip('DWM-mappe: ' + (folder or '(ingen)')
                                      + '\nFull Work: ' + str(planned)
-                                     + '\nStatus: ' + status)
+                                     + '\nStatus: ' + status + '\nDobbeltklikk for individuelt Work-valg.')
                 work_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                 self.table.setItem(row, 3, work_item)
                 self.table.setRowHeight(row, 68)
@@ -580,12 +609,54 @@ class BatchDiscoveryDialog(QDialog):
         if self._rejected:
             compact = '; '.join(f'{name}: {reason}' for name, reason in self._rejected[:3])
             summary += f' {len(self._rejected)} avvist: {compact}.'
-        summary += ' Velg uttrekk først. Eventuelle Work-mappevalg avklares ved import. Ingen mapper eller jobber er opprettet.'
+        summary += ' Velg uttrekk og eventuelt individuelt Work (dobbeltklikk i Work-kolonnen). Ingen mapper eller jobber er opprettet.'
         self.note.setText(summary)
         self.note.setToolTip('\n'.join(f'{name}: {reason}' for name, reason in self._rejected))
         self._rendered_run = self.run_folder.text().strip()
         self._rendered_info = self.info_root.text().strip()
         self._update_selection_count()
+
+    def _choose_individual_work(self, row):
+        from PySide6.QtWidgets import QInputDialog
+        if self._working or not 0 <= row < len(self._candidates):
+            return
+        candidate = self._candidates[row]
+        current = self._work_plans.get(candidate.source)
+        if current is None:
+            return
+        options = ('Neste ledige kjøringsmappe', 'Velg eksisterende Work', 'Oppgi annen Work-sti')
+        action, ok = QInputDialog.getItem(self, 'Individuelt Work-valg',
+                                          extraction_id(candidate), options, 0, False)
+        if not ok:
+            return
+        if action == options[0]:
+            self._individual_work.pop(candidate.source, None)
+        else:
+            if action == options[1]:
+                base = candidate.work_base or candidate.package_root / 'repository_operations'
+                target = QFileDialog.getExistingDirectory(self, 'Velg eksisterende Work med job.json', str(base))
+            else:
+                target, ok = QInputDialog.getText(self, 'Annen Work-sti', 'Full Work-sti:',
+                                                  text=str(current.path))
+                if not ok:
+                    return
+            if not target:
+                return
+            choice = inspect_work(candidate, Path(target), allow_recovery=True)
+            if choice.action == 'blocked' or (action == options[1] and choice.action != 'recover'):
+                QMessageBox.warning(self, 'Work kan ikke brukes', choice.caption + '\nVelg en Work-mappe med verifisert jobb for gjenbruk.')
+                return
+            if choice.action == 'recover' and QMessageBox.question(
+                    self, 'Gjenbruk eksisterende Work',
+                    choice.caption + '\n\nBehold UID, kontrollpunkt, resultater og historikk?',
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+                return
+            self._individual_work[candidate.source] = choice
+        self._render_candidates()
+        item = self.table.item(row, 0)
+        if item.flags() & Qt.ItemFlag.ItemIsUserCheckable:
+            item.setCheckState(Qt.CheckState.Checked)
 
     def _metadata_choice(self, candidate):
         return choose_info(self._info_matches.get(candidate.source, ()),
@@ -594,6 +665,8 @@ class BatchDiscoveryDialog(QDialog):
                            shared=self._shared_info)
 
     def _select_info_xml(self, row: int, column: int):
+        if column == 3:
+            return self._choose_individual_work(row)
         if column != 2 or row < 0 or row >= len(self._candidates):
             return
         candidate = self._candidates[row]
@@ -662,32 +735,13 @@ class BatchDiscoveryDialog(QDialog):
                 'f\u00f8r du importerer flere jobber.',
             )
             return
-        try:
-            if not self._choose_work_folders(selected):
-                self.note.setText('Work-valg avbrutt. Ingen jobber eller mapper er opprettet.')
-                return
-            # Compute the same Work paths as the preview, including siblings.
-            paths = assign_work(self._candidates, dwm_folder=self._configured_folder(),
-                                run_folder=self.run_folder.text().strip(),
-                                folder_overrides=self._work_choices)
-            active = {str(Path(job.source_extraction).resolve(strict=False)).casefold()
-                      for job in self.api.workspace().jobs if job.source_extraction}
-            work = {str(Path(self.api.job_details(job.job_id).job.effective_work_operations
-                             or self.api.job_details(job.job_id).job.work_operations).resolve(strict=False)).casefold()
-                    for job in self.api.workspace().jobs
-                    if (self.api.job_details(job.job_id).job.effective_work_operations
-                        or self.api.job_details(job.job_id).job.work_operations)}
-            for candidate in selected:
-                planned = paths[candidate.source]
-                if str(candidate.source).casefold() in active:
-                    raise ValueError('Source er allerede registrert: ' + str(candidate.source))
-                if str(planned).casefold() in work:
-                    raise ValueError('Work er allerede registrert: ' + str(planned))
-                if work_target_state(planned) in ('occupied', 'blocked'):
-                    raise ValueError('Work kan ikke overskrives: ' + str(planned)
-                                     + '. Velg en annen kj\u00f8ringsundermappe.')
-        except (ValueError, OSError) as exc:
-            QMessageBox.warning(self, 'Kan ikke importere', str(exc))
+        # Use the EXACT paths/actions presented in the table. No hidden
+        # replacement at import, and errors are isolated per selected row.
+        plans = {candidate.source: self._work_plans[candidate.source] for candidate in selected}
+        paths = {source: plan.path for source, plan in plans.items()}
+        if len({candidate.package_root for candidate in selected}) != len(selected):
+            QMessageBox.warning(self, 'Tvetydig Source',
+                                'Velg bare ett Source-uttrekk per pakke i denne importen.')
             return
         from app.run_profiles_v022_a8 import available_profiles
         profile = next((p for p in available_profiles(self.api.settings)
@@ -697,13 +751,13 @@ class BatchDiscoveryDialog(QDialog):
             return
         lines = [f'{extraction_id(candidate)}: '
                  + self._relative_caption(paths[candidate.source], candidate.package_root)
-                 for candidate in selected]
+                 + ' – ' + plans[candidate.source].caption for candidate in selected]
         question = QMessageBox(self)
         question.setWindowTitle('Legg til Noark 5-jobber')
         question.setIcon(QMessageBox.Icon.Question)
         question.setText(
             f'Legge til {len(selected)} jobber i den eksisterende jobblisten?\n'
-            f'Kjøreprofil: {profile.name} ({len(profile.operation_ids)} deljobber)\n\n'
+            f'Kjøreprofil for nye jobber: {profile.name} ({len(profile.operation_ids)} deljobber)\n\n'
             + '\n'.join(lines[:8]) + '\n\n'
             'Ingen dokumentfiler flyttes, og ingen analyse starter.\n'
             'DIAS-metadata: ' + ('utsatt for alle.' if self.defer_info.isChecked() else
@@ -720,14 +774,21 @@ class BatchDiscoveryDialog(QDialog):
                 target = paths[candidate.source]
                 choice = self._metadata_choice(candidate)
                 # Register first: optional metadata must never roll back a valid job.
-                new_id = create_direct_work_job(self.api, candidate, target,
-                                                workflow_ids=profile.operation_ids)
+                plan = plans[candidate.source]
+                new_id = register_choice(self.api, candidate, plan, workflow_ids=profile.operation_ids)
                 created.append(new_id)
+                if plan.action == 'recover':
+                    continue  # Never import metadata or apply a new run profile.
                 if choice.path is not None:
-                    job = self.api.job_details(new_id).job
+                    job = self.api._require_job(new_id)
                     warning = import_optional_info(job, target, choice)
                     if warning:
                         errors.append(extraction_id(candidate) + ': ' + warning)
+                    elif choice.kind == 'mets':
+                        from app.dias_info_v0113_a2 import current_values
+                        label = str(current_values(job).get('label') or '').strip()
+                        if label:
+                            self.api.rename_job(new_id, label)
                 elif choice.kind == 'ambiguous':
                     errors.append(extraction_id(candidate) + ': ' + choice.caption)
             except Exception as exc:

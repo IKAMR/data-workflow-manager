@@ -19,6 +19,7 @@ from app.job_connections_v019_a3 import (
     _same_path, apply_source_link, apply_work_link, inspect_job_locations,
     preview_source_link, preview_work_link,
 )
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 from noark5_workflow.core.job import Job, JobBatch, JobStatus
 from noark5_workflow.core.work_job_store import WorkJobStore
 
@@ -112,7 +113,7 @@ class A3JobConnectionTests(unittest.TestCase):
     def _move_work(self):
         new_base = self.root / "new-volume" / "repository_operations"
         new_base.parent.mkdir(parents=True, exist_ok=True)
-        self.work.parent.rename(new_base)
+        publish_atomic(self.work.parent, new_base, replace_existing=False)
         self.new_work = new_base / "dwm"
         return self.new_work
 
@@ -192,7 +193,7 @@ class A3JobConnectionTests(unittest.TestCase):
     def test_wrong_work_structure_cannot_be_guessed(self):
         new_work = self._move_work()
         wrong = new_work.parent / "renamed-subfolder"
-        new_work.rename(wrong)
+        publish_atomic(new_work, wrong, replace_existing=False)
         with self.assertRaisesRegex(DwmApiError, "interne struktur"):
             preview_work_link(self.api, "JOB-001", wrong)
 
@@ -208,7 +209,7 @@ class A3JobConnectionTests(unittest.TestCase):
     def test_source_preview_and_relink_preserve_job_identity(self):
         new_source = self.root / "new-source" / "extract-001"
         new_source.parent.mkdir()
-        self.source.rename(new_source)
+        publish_atomic(self.source, new_source, replace_existing=False)
         preview = preview_source_link(self.api, "JOB-001", new_source)
         self.assertEqual(preview.info_check, "Ikke sammenlignbar")
         self.assertIn("source_extraction", dict(preview.updates))

@@ -121,9 +121,12 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             self.cached, self.mode, self.reuse = cached, mode, reuse
             self.result = None
             self.error = ''
+            self.host_observation = None
 
         def run(self):
             try:
+                from app.resource_host_v030_a27 import observe
+                self.host_observation = observe(self.rows, self.isInterruptionRequested)
                 self.result = resource.investigate(self.scope, self.rows, self.plans,
                     cache=self.cached, mode=self.mode, reuse=self.reuse,
                     cancelled=self.isInterruptionRequested, progress=self.progress.emit,
@@ -170,6 +173,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             self.start_mode = START_REVIEW
             self.survey_complete = False
             self.survey_records = ()
+            self.host_observation = None
             self.last_progress = 0.
             self.closed = False
             self.confirming = False
@@ -510,6 +514,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                     self.inventories.clear();self.clear_rows()
                     self.progress_label.setText('Undersøkelse feilet: '+error)
                 elif result is not None:
+                    self.host_observation = getattr(worker, "host_observation", None)
                     window._a19_resource_cache=result.cache
                     if not hasattr(window,'_a58_estimates'):
                         window._a58_estimates={}
@@ -597,6 +602,9 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             if 0<=i<len(self.targets):
                 t=self.targets[i];inv=self.inventories.get(t.job_id)
                 detail=plan.format_inventory(inv) if inv else t.job_id+' · Ressursbehov ikke undersøkt.'
+                if self.host_observation is not None:
+                    from app.resource_host_v030_a27 import format_observation
+                    detail += '\n\n' + format_observation(self.host_observation, t.job_id)
                 detail+='\n\nForhåndskontroll: ressursanslag er ikke kjøre- eller skrivetillatelse. Obligatorisk preflight kontrollerer Source, Work og valgt plan ved start.'
                 detail+='\n\nKjøreplan ('+str(len(self.proposals[t.job_id]))+' deljobber):\n'+'\n'.join(dependency_label(op)+' · '+short_name(op,op)+' ('+op+')' for op in self.proposals[t.job_id])
                 if self.editable[t.job_id]:detail+='\n\n'+self.editable[t.job_id]

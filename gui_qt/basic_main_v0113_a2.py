@@ -266,6 +266,10 @@ class DwmMainWindow(_StableBasicWindow):
         self.basic_dias_note = QLabel('Original info.xml bevares; endringene lagres i Work.')
         self.basic_dias_note.setWordWrap(True)
         layout.addWidget(self.basic_dias_note)
+        self._a27_sync_label_button = QPushButton('Bruk lagret LABEL som jobbnavn', group)
+        self._a27_sync_label_button.clicked.connect(self._a27_sync_label)
+        self._a27_sync_label_button.hide()
+        layout.addWidget(self._a27_sync_label_button)
         self.basic_dias_label.editingFinished.connect(self._a2_label_committed)
         self.basic_source_path.textChanged.connect(self._a2_source_changed)
 
@@ -1174,7 +1178,12 @@ class DwmMainWindow(_StableBasicWindow):
         if work and not selected:
             return None
         if work and Path(work).resolve(strict=False) != Path(selected).resolve(strict=False):
-            return None
+            try:
+                effective = self.api.job_details(job.job_id).job.effective_work_operations
+            except (AttributeError, KeyError, ValueError, RuntimeError):
+                return None
+            if not effective or Path(effective).resolve(strict=False) != Path(selected).resolve(strict=False):
+                return None
         return job
 
     def _a2_source_changed(self, source):
@@ -1194,6 +1203,9 @@ class DwmMainWindow(_StableBasicWindow):
             return
         self._a2_pending_values = {}
         self._a2_pending_dirty = False
+        sync = getattr(self, '_a27_sync_label_button', None)
+        if sync is not None:
+            sync.hide()
         self._a2_original = candidate_info_xml(source) if source and Path(source).is_dir() else None
         self._a2_original_fields = {}
         if self._a2_original:
@@ -1226,9 +1238,35 @@ class DwmMainWindow(_StableBasicWindow):
         self._a2_pending_values = values
         label = values.get('label') or ''
         self.basic_dias_label.setText(label)
+        sync = getattr(self, '_a27_sync_label_button', None)
+        if sync is not None:
+            sync.setVisible(bool(label and label != str(getattr(job, 'name', ''))))
         self.basic_dias_note.setText(
             'Gjeldende DIAS-metadata i Work. ' +
             ('Original: ' + str(self._a2_original) if self._a2_original else 'Ingen importert original.'))
+
+    def _a27_sync_label(self):
+        if self._worker is not None or self.api.running or self._a2_pending_dirty:
+            return
+        job = self._a2_matching_job()
+        if job is None:
+            return
+        label = str(current_values(job).get('label') or '').strip()
+        if not label or label == job.name:
+            return
+        if QMessageBox.question(self, 'Oppdater jobbnavn',
+                f'{job.job_id}: {job.name} → {label}\n\nBehold Work, kontrollpunkt og historikk?',
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            if self._a2_matching_job() is not job:
+                return
+            self.api.rename_job(job.job_id, label)
+            self._a2_load_existing_metadata()
+            self._refresh(force=True)
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, 'Jobbnavn kunne ikke oppdateres', str(exc))
 
     def _load_basic_active_job(self):
         super()._load_basic_active_job()
@@ -1297,12 +1335,10 @@ class DwmMainWindow(_StableBasicWindow):
                 and isinstance(layout, dict) and layout.get('mode') == 'selected'):
             establish_registration(job.source_extraction, job.work_operations, original)
         label = values.get('label', '').strip()
-        # The API refuses renaming if it would change effective Work.
-        if (label and label != str(getattr(job, 'name', ''))
-                and isinstance(layout, dict) and layout.get('mode') == 'selected'
-                and hasattr(self.api, 'rename_job')):
-            self.api.rename_job(job.job_id, label)
         json_path, xml_path = persist_metadata(job, values, original)
+        # The API refuses renaming if it would change effective Work.
+        if label and label != str(getattr(job, 'name', '')) and hasattr(self.api, 'rename_job'):
+            self.api.rename_job(job.job_id, label)
         self._a2_pending_values = current_values(job)
         self._a2_pending_dirty = False
         self.basic_dias_note.setText(f'Lagret i Work: {json_path.name} og {xml_path.name}')

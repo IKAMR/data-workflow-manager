@@ -835,11 +835,12 @@ class DwmMainWindow(_AdvancedMainWindow):
         busy = self._worker is not None or self.api.running or self._basic_starting
         self.basic_choose_source.setEnabled(not busy)
         self.basic_choose_work.setEnabled(not busy and bool(self.basic_source_path.text()))
-        self.basic_run_button.setEnabled(
-            not busy and bool(self._selected_basic_controls())
+        from gui_qt.run_buttons_v030_a27 import primary_allowed, set_changed
+        requested = (not busy and bool(self._selected_basic_controls())
             and not getattr(self, '_basic_legacy_layout', False)
-            and bool(self.basic_source_path.text()) and bool(self.basic_work_path.text())
-        )
+            and bool(self.basic_source_path.text()) and bool(self.basic_work_path.text()))
+        set_changed(self.basic_run_button, 'isEnabled', 'setEnabled',
+                    primary_allowed(self, requested))
         self.basic_stop_button.setEnabled(busy)
         # The running status is pinned above the scrollable three-step form.
         # Legacy status controls remain for completed/idle jobs and tests.
@@ -875,18 +876,18 @@ class DwmMainWindow(_AdvancedMainWindow):
                 self.basic_status.setText('Velg Work-mappe for å fortsette.')
             else:
                 self.basic_status.setText('Velg uttrekksmappe og Work-mappe for å begynne.')
-            self.basic_run_button.setText('Start kontroll')
+            set_changed(self.basic_run_button, 'text', 'setText', 'Start kontroll')
             return
         self.basic_progress.setValue(max(0, min(100, round(job.progress * 100))))
         if hasattr(self, 'basic_details_button'):
             self.basic_details_button.setEnabled(True)
         self.basic_results_button.setEnabled(job.status in ('Ferdig', 'Feil', 'Hoppet over'))
         if job.status == 'Venter ved kontrollpunkt':
-            self.basic_run_button.setText('Fortsett kontroll')
+            set_changed(self.basic_run_button, 'text', 'setText', 'Fortsett kontroll')
         elif job.status in ('Ferdig', 'Feil', 'Hoppet over'):
-            self.basic_run_button.setText('Kjør kontroll på nytt')
+            set_changed(self.basic_run_button, 'text', 'setText', 'Kjør kontroll på nytt')
         else:
-            self.basic_run_button.setText('Start kontroll')
+            set_changed(self.basic_run_button, 'text', 'setText', 'Start kontroll')
         status = job.status
         if busy and status == 'Klar':
             status = 'Starter – venter på første kjøremelding' if self._basic_last_run_signal is None else 'Starter – klargjøring'

@@ -2,7 +2,7 @@
 
 A completed manual inventory can be reused only for its unchanged job-list
 scope and verified file/directory signatures. Revalidation is cancellable
-stat-only work, not a second directory traversal or text extraction.
+name and signature checks, not a new resource estimate or text extraction.
 """
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from pathlib import Path
 from datetime import datetime
 from time import monotonic
 import re
+import os
 from app import run_planning_v027_a58 as plan
 from app.index_policy_v027_a54 import from_settings
 
@@ -154,29 +155,76 @@ class Result:
 
 
 def verify_proof(target, proof, *, cancelled=None, progress=None):
-    """Stat known entries and directory signatures without re-enumeration.
+    """Verify scoped directory membership as well as known signatures.
 
-    Directory changes detect additions/removals (including empty dirs);
-    file signatures detect in-place edits. No content is read. On uncertain
-    or inaccessible metadata (including excluded links) do not reuse.
+    Windows and network filesystems may retain directory timestamps after
+    additions. Compare names even for empty directories. No file content or
+    unrelated root subtree is read, and no estimate is recalculated.
     """
     if not proof or proof[0][0] != '.':
         return False
-    from app.portable_insight_v027_a52 import _root
+    from app.portable_insight_v027_a52 import _root, _component
+    from app.insight_preparation_v027_a52 import ROOTS
+    from app.document_scope_v027_a29 import DOCUMENT_NAMES
     try:
         root = _root(Path(target.source))
-        last = monotonic()
-        for i, (relative, expected) in enumerate(proof, 1):
+        signatures = {}
+        children = {}
+        for relative, expected in proof:
             check_cancel(cancelled)
-            if expected is None:
+            if expected is None or relative in signatures:
                 return False
+            if relative != '.':
+                if not all(_component(part) for part in relative.split('/')):
+                    return False
+                parent, _, name = relative.rpartition('/')
+                children.setdefault(parent or '.', set()).add(name)
+            signatures[relative] = expected
+        if not children.keys() <= signatures.keys():
+            return False
+        top = children.get('.', set())
+        if top and all(name.casefold() in ROOTS for name in top):
+            root_names = ROOTS
+            metadata = True
+            if len(signatures) != len(top) + 1:
+                return False
+        elif len(top) == 1 and next(iter(top)).casefold() in DOCUMENT_NAMES:
+            root_names = DOCUMENT_NAMES
+            metadata = False
+        else:
+            return False
+
+        last = monotonic()
+        pending = ['.']
+        i = 0
+        while pending:
+            check_cancel(cancelled)
+            relative = pending.pop()
             p = root / relative
+            expected = signatures[relative]
             if _stat(p) != expected:
                 return False
+            expected_names = children.get(relative, set())
+            if p.is_dir():
+                if metadata and relative != '.':
+                    return False
+                actual = set()
+                with os.scandir(p) as entries:
+                    for entry in entries:
+                        check_cancel(cancelled)
+                        if relative != '.' or entry.name.casefold() in root_names:
+                            actual.add(entry.name)
+                if actual != expected_names or _stat(p) != expected:
+                    return False
+                for name in expected_names:
+                    pending.append(name if relative == '.' else relative + '/' + name)
+            elif expected_names or relative == '.' or (not metadata and relative in top):
+                return False
+            i += 1
             if progress and monotonic() - last >= .2:
                 progress(f'{target.job_id}: verifiserer manuelt grunnlag, {i:,} av {len(proof):,} signaturer')
                 last = monotonic()
-        return True
+        return i == len(signatures)
     except (OSError, ValueError, RuntimeError):
         check_cancel(cancelled)
         return False

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .job import Job, JobBatch, JobStatus
+from .atomic_publish_v030_a26 import publish_atomic
 
 FILE_TYPE = "noark5-workflow-manager-job-list"
 FORMAT_VERSION = 4  # Legacy full-job file format for existing direct callers.
@@ -272,9 +273,10 @@ def save_job_list(
             os.fsync(stream.fileno())
         # Detect changes during preparation. This is not a distributed lock:
         # another client could still race between this check and replacement.
-        if _file_revision(path) != original:
-            raise JobListFormatError("Jobblisten er endret av en annen prosess; lagre under nytt navn.")
-        temp_path.replace(path)
+        def check_revision():
+            if _file_revision(path) != original:
+                raise JobListFormatError("Jobblisten er endret av en annen prosess; lagre under nytt navn.")
+        publish_atomic(temp_path, path, before_attempt=check_revision)
     finally:
         # Only our own temporary file; never delete another save or recovery.
         try:

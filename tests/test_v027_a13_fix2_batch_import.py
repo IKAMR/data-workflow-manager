@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+from app.batch_work_v030_a27 import inspect_work, register_choice
 from app.noark5_batch_discovery_v027_a11 import (
     assign_work, create_direct_work_job, discover, work_target_state,
 )
@@ -149,6 +150,31 @@ class BasicBatchImportFixTests(unittest.TestCase):
         self.assertEqual(api.jobs, {})
         self.assertFalse(target.exists())
 
+    def test_a27_new_registration_preserves_exact_work_and_workflow(self):
+        class ModernAPI(FakeBasicAPI):
+            def workspace(self):
+                return SimpleNamespace(jobs=[
+                    SimpleNamespace(job_id=job_id, source_extraction=job.source_extraction)
+                    for job_id, job in self.jobs.items()
+                ])
+
+            def set_workflow(self, job_id, workflow_ids):
+                self.jobs[job_id].workflow_ids = tuple(workflow_ids)
+
+        api = ModernAPI()
+        workflow = ('metadata_inventory', 'validate_xml_schema')
+        for candidate in self.found:
+            target = candidate.package_root / 'repository_operations' / 'dwm' / 'a01'
+            choice = inspect_work(candidate, target)
+            self.assertEqual(choice.action, 'new')
+            job_id = register_choice(api, candidate, choice, workflow_ids=workflow)
+            job = api.jobs[job_id]
+            self.assertEqual(job.work_root, target)
+            self.assertEqual(job.work_operations, target)
+            self.assertEqual(job.workflow_ids, workflow)
+            self.assertTrue(target.is_dir())
+        self.assertEqual(len(api.jobs), 3)
+
     def test_gui_has_compact_multiline_rows_and_selection_buttons(self):
         gui = (ROOT / 'gui_qt' / 'batch_discovery_v027_a11.py').read_text(encoding='utf-8')
         self.assertIn('QTableWidget(0, 4)', gui)
@@ -157,7 +183,11 @@ class BasicBatchImportFixTests(unittest.TestCase):
         self.assertIn("QPushButton('Fjern alle')", gui)
         self.assertIn('self.table.setRowHeight(row, 68)', gui)
         self.assertIn("'work_root': str(target)", (ROOT / 'app' / 'noark5_batch_discovery_v027_a11.py').read_text(encoding='utf-8'))
-        self.assertIn('create_direct_work_job(self.api, candidate, target', gui)
+        # a27 delegates registration to an identity-bound Work choice;
+        # the direct registration helper is retained for new/empty Work.
+        self.assertIn('register_choice(self.api, candidate, plan, workflow_ids=profile.operation_ids)', gui)
+        service = (ROOT / 'app' / 'batch_work_v030_a27.py').read_text(encoding='utf-8')
+        self.assertIn('create_direct_work_job(api, candidate, choice.path, workflow_ids=workflow_ids)', service)
 
 
 if __name__ == '__main__':

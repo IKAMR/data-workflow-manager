@@ -180,3 +180,14 @@ klassifiseres som uverifisert, ikke tom. Velg annen Work; ikke slett den
 gamle. Eksisterende jobbstatus, resultater og manifest overskrives ikke
 av ny registrering. Flytting som endrer fysisk identitet krever egen
 eksplisitt identitetsavklaring. Markøren erstatter ikke kanonisk job.json.
+
+
+### Profilbasert flerjobbsøk
+
+Batch-søk gjenbruker profilens Source-prefiks/alternativer, herunder
+IKAMR content/_work, og profilens work_operations-rolle. Dokumentmapper
+og kjente Work-/repository_operations-mapper gjennomgås ikke som Source.
+Valg av Work må ligge under det tilhørende arbeidsområdet og aldri
+overlappe Source. Gjenbruk av eksisterende Work krever samme registrerte
+Source, UID og kompatibel jobbstatus; remapping til annen klient gjøres
+eksplisitt via eksisterende remap-funksjoner først.

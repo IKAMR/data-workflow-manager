@@ -7,6 +7,8 @@ The inherited worker still performs normal storage preflight/consent.
 from __future__ import annotations
 
 from app.job_run_actions_v024_a2 import can_reset, resume_option
+from app.basic_status_v027_a39 import single_continue_label
+from gui_qt.run_buttons_v030_a27 import set_changed, reserve_run_geometry
 from gui_qt.main_v024_a1 import DwmMainWindow as _A1Window
 
 
@@ -130,12 +132,14 @@ class DwmMainWindow(_A1Window):
                       'Source, Work, resultater og historikk beholdes.')
         for control in (self.continue_action, self.overview_continue,
                         self.basic_continue_button):
-            control.setEnabled(can_continue)
-            control.setToolTip(explanation)
+            set_changed(control, 'isEnabled', 'setEnabled', can_continue)
+            set_changed(control, 'text', 'setText', single_continue_label(option))
+            set_changed(control, 'toolTip', 'setToolTip', explanation)
         for control in (self.reset_action, self.overview_reset,
                         self.basic_reset_button):
-            control.setEnabled(can_restart)
-            control.setToolTip(reset_help)
+            set_changed(control, 'isEnabled', 'setEnabled', can_restart)
+            set_changed(control, 'toolTip', 'setToolTip', reset_help)
+        reserve_run_geometry(self)
         if can_continue:
             # For partial/failed jobs a regular rerun would clear the cursor.
             # Require an explicit Continue or Reset instead.
@@ -271,3 +275,4 @@ class DwmMainWindow(_A1Window):
         warning = str(getattr(self.api, '_v024_a2_reset_index_warning', '') or '')
         if warning:
             QMessageBox.warning(self, 'Jobb nullstilt i Work', warning)
+

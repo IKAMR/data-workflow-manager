@@ -1095,7 +1095,7 @@ Tidligere a24-restpunkter beholdes.
 
 ### a26 – status etter praktiske Work-/GUI-observasjoner
 
-Implementert første trinn: stabil knappestatus, LABEL ved registrering,
+Implementert første trinn: tiltak for stabil knappestatus, LABEL ved registrering,
 profilbasert avgrenset Work-undersøkelse, eksplisitt trygg gjenbruk,
 resultatvisning uten automatisk filsystemovervåking, forklarende
 planleggingsnavn og mottaksevidens. Se GUI-068–073 og STORAGE-ROLES.
@@ -1113,3 +1113,39 @@ planleggingsnavn og mottaksevidens. Se GUI-068–073 og STORAGE-ROLES.
   via eksplisitt godkjent identitetsprosess; aldri godta gammel ubundet
   XML-kopi som bevis på samme Source. Fullført/eksisterende jobb åpnes
   via eksisterende jobbregister, ikke som ny registrering.
+
+### a27 – individuell Work i flerjobbsøk og a26-akseptanse (2026-12-12)
+
+- [ ] GUI-074–076: profilbasert flerjobbsøk, inklusive alternativ
+  content/_work; forslag om neste ledige aNN per uttrekk. Individuelt
+  valg av eksisterende eller ny Work i samme import. Verifiser identitet
+  før gjenbruk, behold jobb-UID, kontrollpunkt, historikk og resultater;
+  ingen automatisk kontrollkjøring. Ny/eksisterende/konflikt skal være
+  synlig før bekreftelse. Ingen skriverett ved søk.
+- [ ] GUI-077: a26 GUI-akseptanse ikke bestått. På én klient veksler
+  bredden til Kjør kontroll på nytt/Fortsett jobb uten statusendring,
+  ikke observert på en annen klient. Undersøk konkurrerende
+  oppdateringer, synlighet og layout; verifiser stabil geometri med
+  faktisk Qt-regresjonstest og praktisk flerklienttest.
+- [ ] GUI-078: gammel jobb viser fortsatt LABEL «n5-u-dok». Spor grunnlag
+  og oppdater eksplisitt via korrekt jobbidentitet ved behov, uten
+  ny kontroll eller omskriving av historisk evidens.
+- [ ] Behold a27 YT-01–08 (ressursmåling, profil og parallellitet),
+  men prioriter de rapporterte GUI-/Work-regresjonene i a27.
+
+
+### a27 – leveransestatus (2026-12-13)
+
+GUI-074–076 implementert første funksjonsløp: individuelle, kollisjonssikre
+Work-forslag og eksplisitt gjenbruk gjennom eksisterende Work-register;
+Source-profiler gjenbrukes i søk. GUI-077: identifisert konkurrerende
+A15/A39/A40-synlighet og A15/A35-status; én aktiv eier per projeksjon,
+stabil fontrelativ bredde og idempotent setter. GUI-078: eksplisitt
+synkronisering av dokumentert LABEL. Punktene holdes åpne for praktisk
+Windows-/SMB-test og eldre data.
+
+YT-01 delvis: målt tilgjengelig klient-RAM, logiske CPU-er, ledig kapasitet
+på Source og Work i eksisterende undersøkelsesworker. Klassifisering av
+medium/transport og eget temp-volum gjenstår. YT-02–08 er ikke implementert
+i a27; beholdes som prioriterte oppfølgingspunkter. Ingen benchmark eller
+automatisk endring av parallellitet, ressursgrenser eller Source.
