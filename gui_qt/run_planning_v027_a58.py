@@ -632,10 +632,17 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                 selected_indices = set().union(*(set(self.proposals[t.job_id]).intersection((plan.A270,plan.A280)) for t in rows))
                 if len(rows) == 1:
                     ids = self.proposals[rows[0].job_id]
+                    continuing = rows[0].job_id in self.continuing()
+                    if continuing:
+                        ids = resource.remaining_plan(rows[0], ids, True)
                     codes = ' + '.join(code for op,code in ((plan.A270,'A270'),(plan.A280,'A280')) if op in ids)
-                    self.accept_button.setText('Start kontroll' + (' med '+codes if codes else '') + f' ({len(ids)} deljobber)')
-                    self.metadata_button.setVisible(plan.A270 in selected_indices and plan.A280 in selected_indices)
-                    self.without_button.setVisible(bool(selected_indices))
+                    if continuing:
+                        self.accept_button.setText('Fortsett jobb' + (' med '+codes if codes else '') +
+                            f' ({len(ids)} gjenstående deljobb' + ('er' if len(ids)!=1 else '') + ')')
+                    else:
+                        self.accept_button.setText('Start kontroll' + (' med '+codes if codes else '') + f' ({len(ids)} deljobber)')
+                    self.metadata_button.setVisible(not continuing and plan.A270 in selected_indices and plan.A280 in selected_indices)
+                    self.without_button.setVisible(not continuing and bool(selected_indices))
                     try:
                         without = self.candidate('without')[rows[0].job_id]
                         self.without_button.setText(f'Kjør uten indeksering ({len(without)} deljobber)')
@@ -938,13 +945,24 @@ def refresh(window):
         estimate = ('Sist undersøkt (anslag): A270 '+plan.estimate_text(inv.metadata)+' · A280 '+plan.estimate_text(inv.documents)) if inv else 'Ressursanslag ikke tilgjengelig.'
         if not done and not inv:
             estimate += ' '+('Automatikk av i Setup.' if snapshot.policy==survey.NEVER else 'Kontrolleres før start.')
-        label.setText((completed+' (lagret deljobbstatus). ' if completed else '')+estimate)
-        label.setToolTip(plan.format_inventory(inv) if inv else dict(survey.POLICY_CHOICES)[snapshot.policy])
+        from app.index_workflow_status_v030_a30 import summary
+        workflow = summary(selected)
+        text = ' '.join(x for x in (workflow, (completed+' (lagret deljobbstatus).') if completed else '', estimate) if x)
+        if label.text()!=text: label.setText(text)
+        tooltip = plan.format_inventory(inv) if inv else dict(survey.POLICY_CHOICES)[snapshot.policy]
+        if selected and selected.status in ('Feil','Avbrutt') and selected.cursor < len(selected.operations) and selected.operations[selected.cursor] in (plan.A270,plan.A280):
+            try:
+                msg = window.api.job_details(selected.job_id).message
+                if msg: tooltip = str(msg)+'\n'+tooltip
+            except (AttributeError,KeyError,ValueError,RuntimeError): pass
+        label.setToolTip(tooltip)
     tree=window.jobs_tree
     for i in range(tree.topLevelItemCount()):
         item=tree.topLevelItem(i);t=views.get(item.data(0,Qt.ItemDataRole.UserRole))
         inv=window._a58_estimates.get(_key(t,limits)) if t else None
-        values=[('Valgt' if op in t.operations else 'Ikke valgt') if t else '' for op in (plan.A270,plan.A280)]
+        from app.index_workflow_status_v030_a30 import index_states
+        states=index_states(t)
+        values=[states.get(op,'') for op in (plan.A270,plan.A280)]
         values.append(('A270 '+plan.estimate_text(inv.metadata)+' | A280 '+plan.estimate_text(inv.documents)) if inv else 'Ikke undersøkt')
         for col,value in zip(window._a58_columns,values):
             if item.text(col)!=value:item.setText(col,value)
@@ -959,7 +977,7 @@ def install(window):
     tree=window.jobs_tree
     first=tree.columnCount();tree.setColumnCount(first+3)
     window._a58_columns=(first,first+1,first+2)
-    for col,title,width in zip(window._a58_columns,('A270 plan','A280 plan','Indeksanslag – sist undersøkt'),(105,105,315)):
+    for col,title,width in zip(window._a58_columns,('A270 status','A280 status','Indeksanslag – sist undersøkt'),(150,150,315)):
         tree.headerItem().setText(col,title);tree.header().setSectionResizeMode(col,QHeaderView.ResizeMode.Interactive);tree.setColumnWidth(col,width)
     window._a58_estimates={};window._a59_manual=None;window._a59_estimate_scope=None;window._a58_checks=[];window._a58_actions=[];window._a58_label=None
     action=QAction('Kjøreplan og indekser…',window);action.setToolTip('Endre deljobber og profil for valgte jobber; undersøk indeksressurser.')

@@ -421,7 +421,7 @@ def estimate_text(e):
 
 def format_inventory(inv):
     return '\n'.join((inv.target.job_id + ' · ' + inv.target.name,
-        f'Rot-XML: {inv.xml_count} filer · {size_text(inv.xml_bytes)}' if not inv.metadata_error else 'XML: '+inv.metadata_error,
+        f'Rot-XML: {inv.xml_count} filer · {size_text(inv.xml_bytes)} (indeksgrunnlag uten arkivuttrekk.xml)' if not inv.metadata_error else 'XML: '+inv.metadata_error,
         f'Dokumenter: {inv.files:,} filer · {size_text(inv.file_bytes)}; {inv.candidates:,} kandidater · {size_text(inv.candidate_bytes)}, {inv.excluded:,} utelatelser' if not inv.document_error else 'Dokumentinventar: '+inv.document_error,
         *(('Dokumentinventar: '+inv.document_notice,) if inv.document_notice else ()),
         'Filendelser: '+(', '.join(f'{n}: {c}' for n,c in inv.formats) or 'ingen registrert'),

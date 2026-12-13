@@ -1,5 +1,54 @@
 # Dokumentfulltekst og indeksklargjøring
 
+## A270: kapasitet, publisering og diagnostikk – v0.3.0-a30
+
+Den tidligere grensen på 20 000 000 metadatafeltrader var samlet for
+fire rot-XML-typer, ikke per fil. Radkapasitet følger nå SQLite INTEGER
+PRIMARY KEY (2^63−1), og reell kapasitet begrenses blant annet av plass,
+SQLite-versjon og filsystem. Feltstier (32 768 tegn), enkeltverdier
+(2 000 000 tegn), XML-dybde (128), objekttype (250 tegn) og sikker
+parserkonfigurasjon beholdes. Objektindeksen har fortsatt sin eksisterende
+avgrensede, markerte visningsprojeksjon; rot-XML-indeksen avkorter ikke
+verdier for å komme under en grense. Ingen normative Noark-regler endres.
+
+SQLite-cache er avgrenset til ca. 32 MiB, midlertidige SQLite-tabeller
+legges på disk, og inntil 10 000 nye rader per fase inngår i en
+staging-transaksjon (sluttindeksbygging kommer i tillegg). En
+generasjon blir tilgjengelig først med ferdig database og komplett
+manifest. Kontroller skjema, radantall, feltstikobling, SQLite quick_check
+og SHA-256. Behold gammel komplett generasjon og ordinære kontrollresultater.
+Arbeidsflytfortsettelse fra feilet A270 innebærer bare A270 og eventuelt
+senere valgte deljobber. Verifisert ferdig objekt-/rot-XML-indeks kan
+gjenbrukes; staging-batcher er ikke checkpoint for ny prosess. A31
+følger opp robust livssyklus og gjenopptak. Ingen Source-skriving.
+
+Kjent rot-XML-omfang er arkivstruktur.xml, loependejournal.xml,
+offentligjournal.xml og endringslogg.xml. Kontrollinventar kan omfatte
+flere XML-typer, blant annet arkivuttrekk.xml. Tallene har ulike omfang
+og objekter og metadatafelt er ulike telleenheter. Ved ukjent total:
+vis målt antall, rate og tid; ikke konstruer prosent eller ETA.
+
+Grensefeil angir kode, fase, numerisk grense, målt teller og kjent
+XML-type. Ny A270-kvittering i Work (noark5_evidence/insight_index_runs)
+inneholder separat teknisk diagnostikk. Forhåndsvis lokalt:
+
+```bat
+py -m app.index_diagnostics_v030_a30 "sti-til-indekskvittering.json"
+```
+
+Legg eventuelt til `> teknisk-diagnostikk-a30.json` for å lagre en ny fil
+utenfor Source. Tillattfeltskjemaet ekskluderer fritekst, dynamiske stier,
+identifikatorer, arkivinnhold og ukjente/nøstede verdier. Bare eksplisitt
+valgte tekniske data eksporteres; vurder resultatet før deling.
+Ingen automatisk oversending. Vanlig intern Work-kvittering skal ikke
+forveksles med denne delbare varianten. GUI-eksport er planlagt i a31.
+
+Test: grenseverdier på/over, flere filer, tidligere generasjoner,
+disk-/minnefeil, avbrudd, nytt forsøk med bevart A260-grunnlag og
+sensitive syntetiske markører. Stor syntetisk test kan kjøres med
+`DWM_A30_LARGE_ROWS=20000001` som miljøvariabel; vanlig regresjon
+bruker 200 000 rader. Praktisk Windows/SMB-akseptanse gjenstår.
+
 ## Ressursplan og indeksstatus i v0.3.0-a19
 
 A270 og A280 er registrerte, valgfrie deljobber. De historiske a53-avsnittene

@@ -193,7 +193,7 @@ def format_estimate(p):
     def mib(n): return f'{n/MIB:,.2f} MiB'.replace(',', ' ')
     def duration(n):
         return f'{n:.1f} s' if n<60 else f'{n/60:.1f} min' if n<3600 else f'{n/3600:.1f} t'
-    lines = ['XML-filer:']
+    lines = ['XML-filer:', 'Indeksgrunnlag: fire kjente rot-XML-typer; arkivuttrekk.xml inngår ikke.']
     lines.extend(f'  {key}: {mib(sig[0]) if sig else "mangler"}' for key,_,sig in p.xml)
     if p.documents is not None:
         lines.append(f'Dokumentinventar: {len(p.entries):,} oppføringer · {mib(sum(e.size for e in p.entries))}')

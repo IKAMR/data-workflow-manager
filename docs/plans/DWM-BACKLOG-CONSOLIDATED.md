@@ -1,5 +1,29 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## A270 – kapasitet og videre indeksplan (v0.3.0-a30, 2026-12-13)
+
+- [x] Skille samlet radkapasitet fra sikkerhetsgrenser per verdi, sti og
+  XML-dybde. Presis grensefeil, batchvis staging og integritetskontroll.
+- [x] Viderefør låst jobbplan fra feilet deljobb; behold kontrollgrunnlag
+  og tidligere gyldig indeksevidens. Ingen ny A100–A260.
+- [x] Lokal strukturert diagnostikk og separat indeksstatus; mål rate
+  uten ukjent ETA. Ingen arkivinnhold i teknisk eksport.
+- [ ] Praktisk akseptanse: fortsett eksisterende 17/18-jobb med A270,
+  bekreft 18/18, søkbart innsyn, uendret Source og kontrollresultater,
+  bevart feilhistorikk og mål tid/indeksstørrelse. Test avbrudd separat.
+
+Foreslått videre rekkefølge (revideres etter målinger):
+
+| Versjon | Prioritert oppfølging |
+| --- | --- |
+| a31 | Robust indekslivssyklus, verifiserte checkpoints der mulig, integritet, separat indeksstatus og GUI for lokal diagnostikk. |
+| a32 | Mål A130/A190/A270, ressursbruk og flaskehalser. Gjenbruk opptellinger bare ved identisk semantikk og binding; kalibrer anslag mot målinger. |
+| a33 | Kontrollert multiprosessering av A270 hvis målt gevinst; avgrensede køer/minne, koordinert SQLite-skriver eller verifisert sammenslåing. |
+| a34+ | A280-ytelse, flerjobbkjøring, varierte uttrekk og regresjon for innsyn/faglig kontroll. |
+
+Dette supplerer tidligere backlog; ingen utestående punkter lukkes bare
+fordi et relatert increment er levert.
+
 Planpunkter oppsummert fra arbeidsdialogene «N5 WF Man 24» (november 2026) og videreføringen «N5 WF Man 25». **Historisk diskutert** er ikke lik **implementert eller ferdig testet**. Behold dette dokumentet som varig oversikt; slett først et punkt etter implementasjon, regresjonstest og oppdatert dokumentasjon.
 
 ## Felles filinnsyn og dokumentdekning – v0.3.0-a20 (2026-12-12)

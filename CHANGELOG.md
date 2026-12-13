@@ -7,6 +7,22 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a30
+
+- Testretting: behold faktisk stavemåte av rot-XML-filnavn i
+  oppstartsmeldingen; kontroller avbrudd også rett etter fremdriftsmeldinger.
+
+- A270: fjern vilkårlig samlet tak på 20 millioner metadatafelt; behold
+  sikkerhetsgrenser for enkeltverdier, stier, dybde og sikker XML-parser.
+  Avgrenset SQLite-cache, batchvis transaksjon i privat staging og
+  integritetskontroll før publisering. Leser og objektindeks har samme
+  tekniske radkapasitet.
+- Presis grense-/fasediagnostikk, separat indeksstatus ved teknisk
+  gjennomført kontrollplan, målt rate uten ukjent ETA, og fortsettelse
+  av lagret plan fra neste deljobb uten ny ordinær kontroll.
+- Lokal, eksplisitt tillattfeltsbasert teknisk JSON-eksport fra A270-kvittering
+  uten arkivinnhold. Ingen automatisk oversending. GUI-eksport følger a31.
+
 ## v0.3.0-a29
 
 - Testretting r02: normaliser opprinnelig metadatafil til samme faktiske

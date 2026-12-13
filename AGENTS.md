@@ -178,6 +178,20 @@
   rettelser inkludert, som erstatter tidligere leveranser av samme alpha.
   Testutskrift fra en eldre versjon endrer ikke avtalt versjonsgrunnlag.
 
+## Store indeksgrunnlag og delbar teknisk diagnostikk
+
+- Skill samlet kapasitetsgrense fra sikkerhetsgrense per verdi, sti og
+  dybde. Ikke omgå ressurs- eller integritetskontroller for store uttrekk.
+  Bruk avgrenset staging, verifiser fullstendighet før publisering og
+  bevar tidligere gyldig evidens. Delvis staging er ikke et verifisert
+  checkpoint. Skille mellom teknisk kjørestatus og faglig godkjenning.
+- Teknisk diagnostikk som kan deles utenfor Work skal rekonstrueres fra
+  et eksplisitt tillattfeltskjema med validerte verdityper og faste
+  kategorier, ikke anonymisering av rå logger. Ikke inkluder arkivinnhold,
+  rå unntak, dynamiske stier eller jobb-/objektidentifikatorer. Syntetiske
+  markørtester skal kontrollere også nøstede felt. Eksport må være lokal
+  med brukerens kontroll før deling, aldri automatisk oversending.
+
 ## Obligatorisk format for foreslått Git commit-tekst
 
 - Foreslå alltid **én kort, konkret og innholdsrik beskrivende setning på norsk**.

@@ -18,6 +18,7 @@ OBJECT_PATTERN = re.compile(rf'Indekserer arkivstruktur: ({COUNT}) objekter')
 METADATA_PATTERN = re.compile(rf'(arkivstruktur\.xml|arkivuttrekk\.xml|loependeJournal\.xml|offentligJournal\.xml|endringslogg\.xml): ({COUNT}) metadatafelt', re.IGNORECASE)
 PREPARING = 'Dokumentindeks - klargjøring (antall ennå ukjent)'
 VERIFYING = 'Dokumentindeks - avsluttende inventarkontroll'
+METADATA_VERIFYING = 'Rot-XML: bygger søkeindekser og verifiserer'
 MILESTONE_PREFIX = 'Indeksmilepæl: '
 
 
@@ -139,8 +140,8 @@ class ProgressMeasure:
                 self.reset()
                 self.phase = PREPARING
             return
-        if message == VERIFYING:
-            self.phase = VERIFYING
+        if message in (VERIFYING, METADATA_VERIFYING):
+            self.phase = message
             return
         count = parse_count(message)
         if count is not None:
@@ -193,7 +194,16 @@ class ProgressMeasure:
         count = self.count
         if count is None:
             return self.phase or ''
-        if ended or count.total is None:
+        if ended:
+            return count.message
+        if self.phase == METADATA_VERIFYING:
+            return count.message + ' | ' + self.phase
+        if count.total is None:
+            elapsed = now - self.baseline_at
+            moved = count.done - self.baseline_done
+            if self.advances >= 2 and elapsed >= 3 and moved > 0 and self.last_advance is not None and now-self.last_advance < 60:
+                unit = 'objekter/s' if count.kind == 'objects' else 'metadatafelt/s'
+                return count.message + f' | {moved/elapsed:.1f} {unit} | Måleperiode {elapsed:.0f} s'.replace('.', ',')
             return count.message
         rate, eta = self.estimate(now)
         if rate is None:

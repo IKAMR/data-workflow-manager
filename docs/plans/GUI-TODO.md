@@ -1,5 +1,19 @@
 # DWM – løpende GUI-ToDo
 
+## A270-status og diagnostikk – v0.3.0-a30 (2026-12-13)
+
+- [x] Ved fortsettelse vis bare gjenstående plan, f.eks. A270.
+  Ikke tilby konkurrerende endring av historisk plan.
+- [x] Skill kjøremarkør for ordinære kontroller fra valgfrie indeksfaser.
+  Vis feilet, avbrutt, ikke valgt/ikke startet og fullført; en passert
+  kjøremarkør er ikke faglig godkjenning eller integritetsattest.
+- [x] Målt rate ved ukjent total, medgått tid i kjørevisning.
+  Forklar ulikt XML-omfang for inventar og indeks.
+- [ ] a31: knapp «Eksporter teknisk diagnostikk …» med lokal forhåndsvisning
+  og eksplisitt lagringssted; bruk tillattfeltskjemaet fra a30.
+- [ ] Windows/SMB-akseptanse på eksisterende feilet jobb, status,
+  loggdetaljer, livstegn og stabil layout i begge hovedmoduser.
+
 Midlertidig, levende arbeidsliste for kosmetikk, ergonomi, lesbarhet og
 mindre navigasjonsfeil funnet under praktisk testing. Fast filsti slik at
 nye punkter kan registreres og committes fortløpende uten nytt alpha-notat.

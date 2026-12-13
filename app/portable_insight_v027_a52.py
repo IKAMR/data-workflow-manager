@@ -32,7 +32,9 @@ KINDS = ('arkiv', 'arkivdel', 'klassifikasjonssystem', 'klasse', 'mappe',
 COLUMNS = ('id', 'parent_id', 'part_id', 'kind', 'xml_tag', 'xsi_type',
            'native_id', 'title', 'status', 'line', 'fields', 'search_blob')
 MAX_PAGE = 250
-MAX_ROWS = 20_000_000
+from app.index_diagnostics_v030_a30 import SQLITE_MAX_ROWS
+
+MAX_ROWS = SQLITE_MAX_ROWS
 MAX_PARTS = 10_000
 MAX_DEPTH = 128
 MAX_JSON = 64 * 1024 * 1024
