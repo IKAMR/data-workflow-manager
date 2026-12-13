@@ -128,6 +128,15 @@ Tidligere kopihistorikk omskrives ikke. Effektiv samlet gruppeeksport,
 kopihistorikk og øvrige rapporter følges opp separat.
 
 
+### Atomisk publisering ved Windows-lås (v0.3.0-a34)
+
+- Ved WinError 5, 32 eller 33 forsøkes samme ferdigverifiserte
+  stagingmappe publisert igjen med avgrenset ventetid. Ingen ny kopiering,
+  overskriving eller svekket SHA-256-kontroll. Sjekk mål og avbrudd før
+  hvert forsøk; GUI-kopiloggen registrerer publish_retry.
+- Ved varig feil eller avbrudd publiseres ikke resultatet. Regresjoner
+  dekker midlertidig og varig lås, avbrudd og konkurrerende målmappe.
+
 ### Robust PUID-kopiering og operasjonslogg (a15)
 
 - Original UNKNOWN kan eksporteres direkte; lokal eller felles

@@ -101,6 +101,10 @@ def wait_dialog(dialog, *, started=None, cleanup=None):
                 ):
                     if event.type() == QEvent.Type.Close:
                         event.ignore()
+                    elif event.type() in (QEvent.Type.MouseButtonPress, QEvent.Type.KeyPress, QEvent.Type.Shortcut):
+                        # A click while an owned child is still open must
+                        # not appear to do nothing: restore the topmost child.
+                        bring_forward(active(owner))
                     return True
             return False
 

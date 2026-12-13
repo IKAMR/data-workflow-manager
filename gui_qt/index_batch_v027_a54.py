@@ -121,6 +121,8 @@ class IndexBatchDialog(QDialog):
         row=QHBoxLayout()
         self.diagnostic_btn=_button(self,row,'Indekskvitteringer…',self.diagnostics)
         self.session_btn=_button(self,row,'Eksporter øktdiagnostikk…',self.session_diagnostics)
+        self.app_log_btn=_button(self,row,'Applogg',self.open_app_log)
+        self.diagnostic_btn.setToolTip('Les historiske A270-kvitteringer. Ved aktiv indeksarbeider vises hvorfor lesing er sperret.')
         self.stop=_button(self,row,'Avbryt – behold kontrollpunkt',self.pause); self.stop.setEnabled(False); row.addStretch(); self.close_btn=_button(self,row,'Lukk',self.reject); layout.addLayout(row)
         self.table.itemChanged.connect(self.changed); self.table.itemSelectionChanged.connect(self.detail_for_row)
         self.saved_details={}; self.observations={}; self.histories={}
@@ -363,40 +365,97 @@ class IndexBatchDialog(QDialog):
         from .document_coverage_v030_a20 import show_batch
         show_batch(self,jobs,errors,limits=self.basis.limits)
 
+    def open_app_log(self):
+        from .context_log_v030_a18 import open_app_log
+        open_app_log(self.window,self.window.api,parent=self,operation_id='INDEX_RECEIPTS')
+
+    @Slot()
     def diagnostics(self):
-        if self.worker: return
-        from PySide6.QtWidgets import QInputDialog,QFileDialog
-        from .insight_preparation_v027_a52 import _idle
-        from app.index_session_v030_a31 import export_diagnostic
-        from .index_receipts_v030_a33 import read_dialog
-        if not _idle(self.window,self): return
-        selected=self.table.selectionModel().selectedRows(0)
-        if len(selected)!=1:
-            QMessageBox.information(self,'Teknisk diagnostikk','Velg én rad.');return
+        # Make each click observable, including lazy-import errors and gates.
+        # Do not invalidate existing approved A280 requests for a read.
+        self.status.setText('Åpner indekskvitteringer…')
+        title='Indekskvitteringer'
+        journal=getattr(self.window,'_a18_diagnostic',None)
         try:
-            # All path resolution and Work binding reads belong to the child.
+            from app.index_receipt_feedback_v030_a34 import ReceiptTrace, exception_fields, describe_error
+        except Exception as exc:
+            message='Kunne ikke laste kvitteringsdiagnostikk: '+type(exc).__name__
+            try:
+                logged=journal is not None and journal.record('index_receipts.import_error',status='error',
+                    operation_id='INDEX_RECEIPTS',message=message)
+            except Exception:
+                logged=False
+            if not logged: message+=' Lokal applogg kunne ikke skrives.'
+            self.status.setText(message)
+            QMessageBox.warning(self,title,message+'\n'+str(exc)[:500]); return
+        trace=ReceiptTrace(journal)
+        trace.event('clicked','started','Knappen ble trykket')
+        try:
+            trace.phase='guard'
+            if self.worker is not None:
+                self.status.setText(trace.finish('blocked','Indekskvitteringer er sperret mens indeksarbeideren kjører. Avvent avslutning.'))
+                return
+            from .insight_preparation_v027_a52 import _idle
+            if not _idle(self.window,self):
+                self.status.setText(trace.finish('blocked','Indekskvitteringer er sperret av pågående operasjon eller et åpent undervindu.'))
+                return
+            selected=self.table.selectionModel().selectedRows(0)
+            if len(selected)!=1:
+                message=trace.finish('blocked','Marker nøyaktig én jobbrad for indekskvitteringer.')
+                self.status.setText(message)
+                QMessageBox.information(self,title,message)
+                return
+            trace.phase='selection'
             selection=self._selection_snapshot(self.jobs[selected[0].row()])
-            history,error=read_dialog(self,selection)
-        except (OSError,ValueError,RuntimeError,AttributeError) as exc:
-            QMessageBox.warning(self,'Teknisk diagnostikk',str(exc));return
-        if error:
-            QMessageBox.warning(self,'Teknisk diagnostikk',error);return
-        if history is None: return
+            trace.bind(selection)
+            trace.event('selected','started','Valgt registrert jobb; ingen Source-kontroll')
+            trace.phase='import'
+            from .index_receipts_v030_a33 import read_dialog
+            trace.phase='reader_dialog'
+            self.status.setText('Starter isolert kvitteringsleser…')
+            history,error=read_dialog(self,selection,trace=trace)
+            if error:
+                message=trace.finish('error',error)
+                self.status.setText(message)
+                QMessageBox.warning(self,title,message+'\nSe Applogg for detaljer.')
+                return
+            if history is None:
+                self.status.setText(trace.finish('cancelled','Lesing av indekskvitteringer avbrutt.'))
+                return
+            trace.phase='history'
+            self._receipt_history_dialog(history,trace)
+        except Exception as exc:
+            technical=describe_error(exception_fields(exc))
+            message=trace.finish('error','Feil i fase '+trace.phase+': '+technical+'.')
+            self.status.setText(message)
+            QMessageBox.warning(self,title,message+'\n'+(str(exc) or type(exc).__name__)[:500]+
+                                '\nSe Applogg for detaljer.')
+
+    def _receipt_history_dialog(self,history,trace):
+        from PySide6.QtWidgets import QInputDialog,QFileDialog
+        from app.index_session_v030_a31 import export_diagnostic
         receipts=history['receipts']
         counts=history['issues']
         reasons=' · '.join(f'{counts.get(k,0)} {label}' for k,label in (
             ('invalid','uleselige/ugyldige'),('legacy','uten a30-diagnostikk'),
             ('other_operation','andre indeksoperasjoner'),('foreign','annen jobb'),
             ('other_revision','annen rapportrevisjon')) if counts.get(k,0))
+        trace.event('history_read','finished',f'Historiske kvitteringer: {len(receipts)}. {reasons}')
         if not receipts:
             message=('Ingen mappe for lagrede indekskvitteringer i valgt Work.' if history['folder_missing']
                      else 'Ingen lesbar A270-kvittering med a30-diagnostikk for valgt jobb.')
-            QMessageBox.information(self,'Teknisk diagnostikk',message+('\n'+reasons if reasons else '')+'\nIngen ny indeks ble startet.');return
+            message=trace.finish('finished',message+('\n'+reasons if reasons else ''))
+            self.status.setText(message)
+            QMessageBox.information(self,'Indekskvitteringer',message+'\nIngen ny indeks ble startet.');return
+        self.status.setText(trace.notice(f'{len(receipts)} historiske A270-kvitteringer lest. Velg kvittering.'))
+        trace.phase='choose_receipt'
         labels=[f'{stamp or "Ukjent tidspunkt"} · {name}' for stamp,name,_,_ in receipts]
         label,ok=QInputDialog.getItem(self,'Historiske A270-kvitteringer',
             'Velg lagret kjøring (ikke nyverifisert status). '+reasons,labels,0,False)
-        if not ok: return
+        if not ok:
+            self.status.setText(trace.finish('finished','Historiske indekskvitteringer lest; visning lukket.')); return
         _,_,payload,report=receipts[labels.index(label)]
+        trace.phase='preview'
         preview=QDialog(self); preview.setWindowTitle('Lokal teknisk diagnostikk – forhåndsvisning')
         layout=QVBoxLayout(preview)
         layout.addWidget(plain('Historisk kvittering – ikke nyverifisert status. Rapport SHA-256 i lagret kvittering: '+(report or 'ikke oppgitt')+'. Kun tillatte tekniske felt eksporteres. Ingen automatisk oversending. Velg lagringssted utenfor Source og Work.',preview))
@@ -405,13 +464,16 @@ class IndexBatchDialog(QDialog):
         from .window_layout_v030_a17 import fit_window
         from .index_windows_v030_a17 import open_dialog
         fit_window(preview,'index_diagnostics',width=760,height=520)
-        if open_dialog(preview)!=QDialog.DialogCode.Accepted:return
+        if open_dialog(preview)!=QDialog.DialogCode.Accepted:
+            self.status.setText(trace.finish('finished','Historisk kvittering vist; ingen eksport.')); return
+        trace.phase='export'
         path,_=QFileDialog.getSaveFileName(self,'Lagre teknisk diagnostikk','DWM-indeksdiagnostikk.json','JSON (*.json)')
-        if not path:return
-        try: export_diagnostic(path,payload,scope(self.window.api).targets)
-        except (OSError,ValueError,RuntimeError,AttributeError) as exc:
-            QMessageBox.warning(self,'Teknisk diagnostikk',str(exc));return
-        QMessageBox.information(self,'Teknisk diagnostikk','Lokal JSON-fil lagret.')
+        if not path:
+            self.status.setText(trace.finish('finished','Historisk kvittering vist; eksport avbrutt.')); return
+        export_diagnostic(path,payload,scope(self.window.api).targets)
+        message=trace.finish('finished','Lokal JSON-fil lagret.')
+        self.status.setText(message)
+        QMessageBox.information(self,'Indekskvitteringer',message)
 
     def refresh_all(self):
         if self.worker or active(self.window) is not self: return
@@ -637,7 +699,9 @@ class IndexBatchDialog(QDialog):
         self.inspect_btn.setEnabled(not running)
         self.mode.setEnabled(not running)
         self.coverage_btn.setEnabled(not running)
-        self.diagnostic_btn.setEnabled(not running)
+        # The button remains clickable for explicit busy feedback only.
+        # diagnostics() never launches a reader while a worker is owned.
+        self.diagnostic_btn.setEnabled(True)
         self.insight_btn.setEnabled(not running)
         self.start.setEnabled(not running and self.has_selection() and not self._preflight_failed and not any(p.blocked for _,p in self.approved))
         self.stop.setEnabled(running)

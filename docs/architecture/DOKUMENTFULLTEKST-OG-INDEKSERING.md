@@ -1,5 +1,19 @@
 # Dokumentfulltekst og indeksklargjøring
 
+## Kvitteringsoppstart og feildiagnostikk (v0.3.0-a34)
+
+Alle behandlede kvitteringsklikk får en lokal forsøks-ID. Loggen skiller
+sperret, startet, faktisk prosessignal, avbrutt, ferdig og feil. Import
+og oppstart håndteres før lesing, og gjenstående oppstarts-/IPC-feil
+vises med konkret fase og unntakstype, eventuelt modul/errno/WinError
+eller exitkode. IPC inneholder ikke rå unntak, stier eller dokumentinnhold.
+Ved manglende lesersvar skilles mislykket prosessstart, protokollfeil og
+bekreftet avbrudd; prosessreservasjon beholdes til NotRunning.
+Isolert, avgrenset Work-lesing, obligatorisk preflight og Source-/Work-
+integritetskontrakter er uendret. Ingen ny indeks ved kvitteringsklikk.
+Native Qt-regresjon simulerer faktisk klikk og mislykket prosessstart;
+praktisk Windows-test og årsaken til den rapporterte a33-feilen gjenstår.
+
 ## Indekskvitteringer og kontrollpunkt (v0.3.0-a33)
 
 Kvitteringsvisningen er avgrenset lesing av autoritativ job.json og

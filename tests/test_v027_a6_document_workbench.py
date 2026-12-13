@@ -298,6 +298,91 @@ class DocumentTest(unittest.TestCase):
                                    destination=self.output,part_id='part-A')
         self.assertEqual(output['files_copied'],1)
 
+    def test_copy_directory_publish_retries_transient_windows_lock(self):
+        from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+        from test_v030_a26_atomic_publish import windows_error
+        meta = self.build()
+        rename = Path.rename
+        calls = []
+        def transient(stage, target):
+            if stage.name.startswith('.dwm-filutvalg-'):
+                calls.append((stage, target))
+                if len(calls) <= 2:
+                    raise windows_error(5 if len(calls) == 1 else 32)
+            return rename(stage, target)
+        with patch.object(Path, 'rename', transient), patch.object(atomic, 'sleep', wraps=atomic.sleep):
+            output = copy_selected_files(self.snapshot, meta, selected_puids=['fmt/14'],
+                destination=self.output, part_id='part-A', continue_on_error=True)
+        self.assertGreaterEqual(len(calls),3)
+        self.assertEqual(output['files_copied'], 1)
+        root = Path(output['path'])
+        summary = json.loads((root/'sammendrag.json').read_text(encoding='utf-8'))
+        self.assertEqual(summary['file_manifest_sha256'], digest(root/'kopimanifest.jsonl'))
+        events = [json.loads(line) for line in Path(output['audit_log']).read_text(encoding='utf-8').splitlines()]
+        self.assertGreaterEqual(sum(r['event']=='publish_retry' for r in events), 2)
+        self.assertEqual(events[-1]['event'], 'published')
+        self.assertFalse(list(self.output.glob('.dwm-filutvalg-*.tmp')))
+
+    def test_copy_directory_publish_cancellation_during_retry(self):
+        from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+        from test_v030_a26_atomic_publish import windows_error
+        meta = self.build()
+        rename = Path.rename
+        calls = []
+        stop = [False]
+        def locked(stage, target):
+            if stage.name.startswith('.dwm-filutvalg-'):
+                calls.append((stage,target))
+                raise windows_error(5)
+            return rename(stage,target)
+        with patch.object(Path, 'rename', locked), patch.object(atomic, 'sleep', side_effect=lambda _: stop.__setitem__(0,True)):
+            with self.assertRaisesRegex(DocumentWorkbenchError,'avbrutt'):
+                copy_selected_files(self.snapshot,meta,selected_puids=['fmt/14'],
+                    destination=self.output,part_id='part-A',cancelled=lambda:stop[0])
+        self.assertEqual(len(calls),1)
+        self.assertFalse(list(self.output.iterdir()))
+
+    def test_copy_directory_publish_never_overwrites_competing_target(self):
+        from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+        from test_v030_a26_atomic_publish import windows_error
+        meta = self.build()
+        rename = Path.rename
+        calls = []
+        def locked(stage, target):
+            if stage.name.startswith('.dwm-filutvalg-'):
+                calls.append((stage,Path(target)))
+                raise windows_error(5)
+            return rename(stage,target)
+        def competing_publish(_):
+            target=calls[-1][1]
+            target.mkdir()
+            (target/'existing.txt').write_text('keep',encoding='utf-8')
+        with patch.object(Path, 'rename', locked), patch.object(atomic, 'sleep', side_effect=competing_publish):
+            with self.assertRaisesRegex(DocumentWorkbenchError,'Publiseringsmål finnes allerede'):
+                copy_selected_files(self.snapshot,meta,selected_puids=['fmt/14'],
+                    destination=self.output,part_id='part-A')
+        self.assertEqual(len(calls),1)
+        self.assertEqual((calls[0][1]/'existing.txt').read_text(encoding='utf-8'),'keep')
+        self.assertFalse(list(self.output.glob('.dwm-filutvalg-*.tmp')))
+
+    def test_copy_directory_publish_permanent_windows_lock_fails(self):
+        from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+        from test_v030_a26_atomic_publish import windows_error
+        meta=self.build()
+        rename=Path.rename
+        calls=[]
+        def locked(stage,target):
+            if stage.name.startswith('.dwm-filutvalg-'):
+                calls.append((stage,target))
+                raise windows_error(5)
+            return rename(stage,target)
+        with patch.object(Path,'rename',locked), patch.object(atomic,'sleep',return_value=None):
+            with self.assertRaisesRegex(DocumentWorkbenchError,'Filkopiering feilet'):
+                copy_selected_files(self.snapshot,meta,selected_puids=['fmt/14'],
+                    destination=self.output,part_id='part-A')
+        self.assertEqual(len(calls), len(atomic._RETRY_DELAYS)+1)
+        self.assertFalse(list(self.output.iterdir()))
+
     def test_changed_xml_blocks_part_scoped_copy(self):
         meta = self.build()
         self.xml.write_text(self.xml.read_text().replace('part-A','part-Z'),encoding='utf-8')

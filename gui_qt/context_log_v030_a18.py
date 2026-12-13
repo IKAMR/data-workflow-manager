@@ -9,7 +9,7 @@ from app.context_log_v030_a18 import (ContextJournal, collect, filter_entries,
     export_summary, job_uid, preview, protected_roots, safe_path)
 
 
-def open_context_log(window, api, *, initial_job='', run_id='', operation_id=''):
+def open_context_log(window, api, *, initial_job='', run_id='', operation_id='', local_only=False):
     from PySide6.QtCore import Qt, QUrl
     from PySide6.QtGui import QDesktopServices
     from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog,
@@ -17,33 +17,44 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='')
         QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
     from .window_layout_v030_a17 import fit_window, fit_table
 
-    workspace = api.workspace()
-    captured_list = workspace.job_list_path
-    captured_jobs = {j.job_id: job_uid(api, j.job_id) for j in workspace.jobs}
-    protected = protected_roots(api)
+    # The application log is not a Work/history query. It must remain
+    # accessible even when the active joblist or a mapped drive is unavailable.
+    workspace = None if local_only else api.workspace()
+    captured_list = workspace.job_list_path if workspace is not None else None
+    jobs = tuple(workspace.jobs) if workspace is not None else ()
+    captured_jobs = {j.job_id: job_uid(api, j.job_id) for j in jobs}
+    protected = () if local_only else protected_roots(api)
+    journal = getattr(window,'_a18_diagnostic',None)
+    diagnostic_dir = journal.directory if journal is not None else ContextJournal().directory
     dialog = QDialog(window)
-    dialog.setWindowTitle('Kontekstlogg – ' + str(captured_list or 'Ikke lagret jobbliste'))
+    dialog.setWindowTitle('Applogg – lokal klientdiagnostikk' if local_only else
+                          'Kontekstlogg – ' + str(captured_list or 'Ikke lagret jobbliste'))
     dialog.setWindowModality(Qt.WindowModality.NonModal)
     dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-    fit_window(dialog, 'context_log', width=1550, height=800)
+    fit_window(dialog, 'app_log' if local_only else 'context_log', width=1550, height=800)
     layout = QVBoxLayout(dialog)
-    label = QLabel('Historikk i valgt kontekst. Lagret status er ikke bevis på aktiv kjøring. '
+    label = QLabel('Lokale apphendelser og feilmeldinger. Ingen Source-/Work-lesing. '
+                   'Loggen kan inneholde interne opplysninger; vurder før deling.' if local_only else
+                   'Historikk i valgt kontekst. Lagret status er ikke bevis på aktiv kjøring. '
                    'Detaljlogger og PREMIS er separate kilder.')
     label.setWordWrap(True)
     layout.addWidget(label)
     bar = QHBoxLayout()
     layout.addLayout(bar)
     scope = QComboBox()
-    scope.addItem('Hele denne jobblisten', (False, ''))
-    for j in workspace.jobs:
-        scope.addItem(j.job_id + ' – ' + j.name, (False, j.job_id))
+    if not local_only:
+        scope.addItem('Hele denne jobblisten', (False, ''))
+        for j in jobs:
+            scope.addItem(j.job_id + ' – ' + j.name, (False, j.job_id))
     scope.addItem('Lokal klientdiagnostikk – alle viste økter', (True, ''))
     if initial_job in captured_jobs:
         scope.setCurrentIndex(list(captured_jobs).index(initial_job)+1)
     bar.addWidget(scope)
+    scope.setVisible(not local_only)
     source = QComboBox()
     source.addItems(('Alle kilder', 'Kjøring', 'Deljobb', 'PUID-kopi', 'Lokal diagnostikk'))
     bar.addWidget(source)
+    source.setVisible(not local_only)
     run = QLineEdit(run_id); run.setPlaceholderText('Kjørings-ID (eksakt)')
     op = QLineEdit(operation_id); op.setPlaceholderText('Operasjons-ID (eksakt)')
     search = QLineEdit(); search.setPlaceholderText('Søk i sammendrag / status / ID')
@@ -64,7 +75,8 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='')
     notices = ()
 
     def current():
-        i = table.currentRow()
+        selected = table.selectionModel().selectedRows()
+        i = selected[0].row() if len(selected)==1 else -1
         return visible[i] if 0 <= i < len(visible) else None
 
     def populate():
@@ -84,6 +96,8 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='')
                 item.setToolTip(row.utc if c == 0 else value)
                 table.setItem(i,c,item)
         info.setText(f'{len(visible)} av {len(all_rows)} viste poster (maks 500 nyeste). ' + ' | '.join(notices))
+        if journal is not None and journal.last_error:
+            info.setText(info.text()+' | Lokal loggskriving feilet: '+journal.last_error)
         if visible:
             table.selectRow(0)
         selection()
@@ -100,8 +114,8 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='')
             return
         try:
             all_rows, notices = collect(api, job_id=jid, expected_uid=captured_jobs.get(jid,''),
-                local=local, diagnostic_dir=getattr(window,'_a18_diagnostic').directory)
-        except (OSError, ValueError, RuntimeError) as exc:
+                local=local, diagnostic_dir=diagnostic_dir)
+        except (OSError, ValueError, RuntimeError, AttributeError) as exc:
             info.setText('Kan ikke oppdatere: '+str(exc))
             return
         populate()
@@ -195,9 +209,10 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='')
                 QMessageBox.warning(dialog,'Recovery',str(exc))
     recovery_button.clicked.connect(recover)
     actions.addWidget(recovery_button)
+    recovery_button.setVisible(not local_only)
     diagnostics_button=QPushButton('Lokal loggmappe')
     def show_diagnostics():
-        path=safe_path(window._a18_diagnostic.directory,directory=True)
+        path=safe_path(diagnostic_dir,directory=True)
         if path is None or not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
             QMessageBox.information(dialog,'Kontekstlogg','Lokal loggmappe er ikke tilgjengelig.')
     diagnostics_button.clicked.connect(show_diagnostics)
@@ -210,8 +225,28 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='')
     for edit in (run,op,search):
         edit.textChanged.connect(populate)
     refresh.clicked.connect(reload)
+    if local_only:
+        dialog._a34_operation_filter = op
+        dialog._a34_refresh = reload
     reload()
     dialog.show()
+    return dialog
+
+
+def open_app_log(window, api, *, parent=None, operation_id=''):
+    # Independent main-owned read-only window survives closure of an index
+    # dialog or a receipt reader. No operation reservation or Work scan.
+    from .window_layout_v030_a17 import qt_valid
+    dialog=getattr(window,'_a34_app_log',None)
+    if qt_valid(dialog):
+        dialog._a34_operation_filter.setText(operation_id)
+        dialog._a34_refresh()
+        if dialog.isMinimized(): dialog.showNormal()
+        else: dialog.show()
+        dialog.raise_(); dialog.activateWindow()
+        return dialog
+    dialog=open_context_log(window,api,operation_id=operation_id,local_only=True)
+    window._a34_app_log=dialog
     return dialog
 
 
@@ -234,17 +269,23 @@ def install_context_log(window, api):
         original(kind,value,trace)
     sys.excepthook = report_exception
     action = QAction('Kontekstlogg',window)
+    app_action = QAction('Applogg',window)
+    app_action.setToolTip('Åpne lokal klientdiagnostikk og appfeil, uavhengig av Source og Work.')
+    app_action.triggered.connect(lambda _=False: open_app_log(window,api))
     window._toolbar.addAction(action)
+    window._toolbar.addAction(app_action)
+    window._a34_app_action=app_action
     if hasattr(window,'menuBar'):
         for menu_action in window.menuBar().actions():
             if menu_action.text().replace('&','') == 'Vis' and menu_action.menu():
                 menu_action.menu().addAction(action)
+                menu_action.menu().addAction(app_action)
                 break
     action.triggered.connect(lambda _=False: open_context_log(window,api,initial_job=getattr(window,'_active_id','') or ''))
     timer = QTimer(window); timer.setInterval(1000)
     def update():
-        action.setText('Kontekstlogg' + (f' ⚠ {journal.errors}' if journal.errors else '') +
-                       (' (loggfeil)' if journal.last_error else ''))
+        label='Kontekstlogg' + (f' ⚠ {journal.errors}' if journal.errors else '') + (' (loggfeil)' if journal.last_error else '')
+        if action.text()!=label: action.setText(label)
     timer.timeout.connect(update);timer.start()
     window._a18_log_timer=timer
     window._a18_context_action=action

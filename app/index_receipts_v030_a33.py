@@ -107,9 +107,15 @@ def request_bytes(selection):
 
 def serve(stdin, send):
     """Exactly one request; all file access occurs after the first signal."""
-    from app.index_activity_v030_a32 import emit
+    from app.index_activity_v030_a32 import emit, MARKER
+    from app.index_receipt_feedback_v030_a34 import exception_fields
+    phase = 'receipt_request'
     try:
         def progress(message):
+            nonlocal phase
+            match = MARKER.search(message)
+            if match:
+                phase = match[1]
             send({'type': 'progress', 'message': message})
         emit(progress, 'receipt_request')
         from app.insight_preparation_v027_a52 import JobSelection
@@ -124,10 +130,13 @@ def serve(stdin, send):
         history = read_history(JobSelection(**data), progress=progress)
         send({'type': 'result', 'history': history})
         return 0
-    except (OSError, ValueError, TypeError, RuntimeError) as exc:
+    except Exception as exc:
         # Fixed categories only. No raw paths or archive content on IPC/error.
-        code = 'limit' if isinstance(exc, ReceiptLimit) else 'io' if isinstance(exc, OSError) else 'invalid'
-        send({'type': 'error', 'code': code})
+        code = ('limit' if isinstance(exc, ReceiptLimit) else
+                'io' if isinstance(exc, OSError) else
+                'import' if isinstance(exc, ImportError) else
+                'invalid' if isinstance(exc, (ValueError,TypeError)) else 'internal')
+        send({'type': 'error', 'code': code, 'phase': phase, **exception_fields(exc)})
         return 1
 
 

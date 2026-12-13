@@ -1,5 +1,15 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## Synlig indekskvitteringsrespons og Applogg – v0.3.0-a34 (2026-12-13)
+
+- [x] Avgrenset leser beholdes; spor knappetrykk, sperre, valg,
+  prosessoppstart, første signal og avslutning i eksisterende klientlogg
+  med forsøks-ID. Vis konkret feilfase og teknisk årsak uten rå IPC/traceback.
+- [x] Lokal applogg direkte tilgjengelig også før jobbliste-/Work-tilgang.
+  Ingen ny kobling til PREMIS eller endring av arkivkontroll.
+- [ ] Praktisk Windows-akseptanse for klikk-til-leser og applogg;
+  konkret a33-feilårsak, A280-ytelse og øvrige indeksakseptanser gjenstår.
+
 ## Indekskvitteringer og sikker A280-fortsettelse – v0.3.0-a33 (2026-12-13)
 
 - [x] Separat, avgrenset og avbrytbar lesing av historiske tekniske
@@ -70,7 +80,8 @@ Foreslått videre rekkefølge (revideres etter målinger):
 | a31 | Implementert indekslivssyklus, integritet, separat indeksstatus og lokal diagnostikk. Praktisk akseptanse gjenstår. |
 | a32 | Observerbar A280-forhåndskontroll, tids-/fasespor, avbrudd og historisk hurtigvisning. Praktisk måling og akseptanse gjenstår. |
 | a33 | Responsiv historisk indekskvittering og checkpoint-regresjoner for A280. Praktisk akseptanse gjenstår; vurder indeksparallelisering først etter målt flaskehals. |
-| a34+ | A280-ytelse, flerjobbkjøring, varierte uttrekk og regresjon for innsyn/faglig kontroll. |
+| a34 | Indekskvittering: klikk-/oppstartsfeil, korrelert applogg og direkte lokal loggvisning. Praktisk akseptanse gjenstår. |
+| a35+ | A280-ytelse, flerjobbkjøring, varierte uttrekk og regresjon for innsyn/faglig kontroll. |
 
 Dette supplerer tidligere backlog; ingen utestående punkter lukkes bare
 fordi et relatert increment er levert.

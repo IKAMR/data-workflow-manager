@@ -104,7 +104,7 @@ class ReceiptHistoryTests(unittest.TestCase):
                 reader.read_history(self.selection)
             frames=[]
             self.assertEqual(reader.serve(BytesIO(reader.request_bytes(self.selection)),frames.append),1)
-            self.assertEqual(frames[-1],{'type':'error','code':'limit'})
+            self.assertEqual(frames[-1],{'type':'error','code':'limit','phase':'receipt_scan','error_type':'ReceiptLimit'})
         for file in self.folder.iterdir(): file.unlink()
         self.folder.rmdir()
         h=reader.read_history(self.selection)

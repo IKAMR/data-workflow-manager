@@ -1,5 +1,17 @@
 # DWM – løpende GUI-ToDo
 
+## Indekskvitteringer og Applogg – v0.3.0-a34 (2026-12-13)
+
+- [x] Synlig klikkrespons, forklaring ved sperre og konkret feilmelding ved
+  import, oppstart, prosess- eller svarfeil. Et åpent undervindu hentes frem
+  ved klikk på sperret opphav. Ingen stille retur uten status.
+- [x] Applogg i Vis/hovedverktøylinje og indeks-/lesevindu; sistnevnte
+  åpner med operasjonsfilter INDEX_RECEIPTS. Lokal logg uten Work-oppslag.
+- [ ] Praktisk Windows-test: faktisk knappetrykk, synlig lesedialog,
+  feilmelding, åpne applogg, gjentatt åpning/lukking og A280-preflight.
+  Den konkrete årsaken til a33s rapporterte manglende klikkrespons er ikke
+  bekreftet. Native Qt-regresjoner må kjøres der.
+
 ## Responsiv indekskvittering – v0.3.0-a33 (2026-12-13)
 
 - [x] Isolert historisk A270-kvitteringsleser, avgrensede Work-oppslag,

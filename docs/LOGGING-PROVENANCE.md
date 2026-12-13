@@ -320,6 +320,20 @@ Dette gir praktisk verifikasjon av kjeden `testkjøring -> result_id -> råresul
 før vi senere introduserer eksplisitte brukerhandlinger for vurdering/disposition.
 
 
+## Applogg og indekskvitteringer v0.3.0-a34 – 2026-12-13
+
+Direkte Applogg i Vis/hovedverktøylinje og indeksdialoger viser lokale
+klienthendelser fra eksisterende ContextJournal/run_requests. Ved åpning
+leses ikke jobbliste, Source eller Work; eksplisitt eksport beholder
+beskyttelse mot skriving i disse røttene. Indeksinngang setter filter
+INDEX_RECEIPTS; ett forsøks-ID (run-ID) korrelerer alle hendelser fra
+klikk til utfall. Loggen viser fase, sperrer, prosessoppstart, første
+lesersignal, feilkategori og validerte tekniske feildetaljer. Manglende
+loggskriving vises i brukerresponsen. Ingen automatisk oversending,
+ny arkivevidens, rå traceback eller dokumentinnhold. Applogg er lokal
+diagnostikk, ikke den allowlistede delbare kvitteringseksporten. Native
+Windows-akseptanse gjenstår.
+
 ## Kontekstlogg v0.3.0-a18 – 2026-12-12
 
 Kontekstlogg i hovedvinduet er en ikke-modal, skrivebeskyttet lesemodell,
@@ -403,3 +417,9 @@ Ved simulering av låst manifest kontrollerer testen filnavn og identiteten
 til den eksisterende foreldremappen, ikke rå stitekst. Målfilen trenger ikke
 finnes. To skrivemåter for samme mappe brukes i både retry- og konflikttesten
 slik at et uteblitt simulert avslag oppdages også uten Windows-kortstier.
+
+Evidensoversiktens CSV-, HTML- og JSON-eksport bruker samme avgrensede
+retry ved eksplisitt bekreftet overskriving. Målsti og beskyttede
+Source-/Work-/AIP-områder kontrolleres før hvert forsøk. Uten
+overskrivingsbekreftelse beholdes eksklusiv filopprettelse. Ved varig
+lås forblir eksisterende eksportfil intakt, og feilen rapporteres.

@@ -933,7 +933,22 @@ def _copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[
                 os.fsync(handle.fileno())
             append_copy_event(audit_path, 'ready_to_publish', files_requested=total,
                               files_copied=completed, files_failed=failed_count, status=status)
-            os.replace(stage, result)
+            # Windows scanners can briefly lock a fully closed staging
+            # directory. Retry the same atomic rename, never recopy or
+            # replace an existing export, and honor cancellation on retry.
+            from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+            publication_attempt = 0
+            def check_publication():
+                nonlocal publication_attempt
+                if cancelled and cancelled():
+                    raise _CopyCancelled('Kopiering avbrutt')
+                if (_safe_destination(dest, run['work'], run['source']) != dest
+                        or _linked(stage) or not stage.is_dir()):
+                    raise DocumentWorkbenchError('Publiseringsgrunnlaget er endret')
+                publication_attempt += 1
+                if publication_attempt > 1:
+                    append_copy_event(audit_path, 'publish_retry', attempt=publication_attempt)
+            publish_atomic(stage, result, replace_existing=False, before_attempt=check_publication)
             return {'path': str(result), 'files_copied': completed, 'files_requested': total,
                     'files_failed': failed_count, 'status': status, 'failure_preview': preview,
                     'failures': str(result / 'kopifeil.jsonl'), 'audit_log': str(audit_path or ''),

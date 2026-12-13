@@ -55,6 +55,13 @@
   operasjonsreservasjon til avslutning er bekreftet, og eksisterende
   kontrollpunkter og verifiseringskrav før indeksstart.
 
+- GUI-handlinger skal gi synlig respons også ved en sperre, mislykket
+  import/oppstart eller avbrudd. Ikke skjul feil i stille retur fra en
+  aktiv knapp. Korreler tekniske forsøk i eksisterende lokal applogg;
+  loggskrivingsfeil skal være synlig. Direkte Applogg skal kunne åpnes
+  uten Work-/Source-oppslag eller jobblisteregistrering. Ikke bland
+  lokal klientdiagnostikk med arkivresultater/PREMIS.
+
 ## ⛔ ABSOLUTTE REGLER FOR DELTA-ZIP (SKAL ALLTID FØLGES)
 
 **EN DELTA SKAL VÆRE FERDIG TIL Å PAKKES UT DIREKTE I REPOROTEN.**

@@ -196,8 +196,10 @@ def _copy_entries(work, uid, jid):
 
 def collect(api, *, job_id='', expected_uid='', local=False, diagnostic_dir=None):
     """Snapshot of real historical entries; separate run and operation levels."""
-    workspace = api.workspace()
-    path = str(workspace.job_list_path or '')
+    # Local diagnostics remain available before registration, while a
+    # joblist/Work lookup is blocked, or without an API at all.
+    workspace = None if local else api.workspace()
+    path = str(workspace.job_list_path or '') if workspace is not None else ''
     rows = []
     notices = []
     identities = {}

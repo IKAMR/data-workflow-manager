@@ -7,6 +7,20 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a34
+
+- Testretting: evidensoversiktens eksplisitte overskriving bruker avgrenset
+  atomisk publiseringsretry ved Windows-lås. Beskyttede mål kontrolleres
+  på nytt før hvert forsøk; eksklusiv opprettelse beholdes.
+
+- Testretting: PUID-kopiering bruker avgrenset atomisk publiseringsretry
+  ved kortvarig Windows-lås, med avbruddskontroll og uten overskriving.
+- Indekskvitteringer gir synlig klikk-, sperre- og feilrespons også ved
+  manglende modul, prosessoppstart eller protokollfeil. Korrelert lokal logg
+  med fase og tekniske feilkoder; tidligere godkjent preflight beholdes.
+- Direkte **Applogg** fra hovedvindu og indeks-/lesevindu uten Work-oppslag.
+  Behold Kontekstlogg og lokal loggmappe. Native Windows-akseptanse gjenstår.
+
 ## v0.3.0-a33
 
 - Isoler historisk A270-kvitteringslesing i avbrytbar leserprosess med

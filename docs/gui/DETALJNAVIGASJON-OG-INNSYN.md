@@ -1,5 +1,23 @@
 # DWM – detaljnavigasjon og innsyn
 
+## Indekskvitteringer og lokal Applogg (v0.3.0-a34)
+
+Indekskvitteringer viser status straks knappen behandles. Ved opptatt
+indeksarbeider gir knappen en synlig sperreforklaring, ikke ny lesing.
+Klikk på et sperret opphavsvindu henter det eide undervinduet frem.
+Ved import-, oppstarts-, protokoll- eller annen programfeil vises feilmelding
+med fase; avbrudd er et eget utfall, ikke programfeil. En godkjent
+A280-forhåndskontroll endres ikke ved lesing eller avbrudd.
+
+**Applogg** finnes i hovedverktøylinjen og under Vis samt i indeksvinduet
+og kvitteringsleseren. De to siste inngangene filtrerer på INDEX_RECEIPTS;
+fjern operasjonsfilteret for alle lokale apphendelser. Vinduet er
+ikke-modalt og hovedvindueid, kan oppdateres uten Work-/Source-oppslag,
+viser nyeste 500 poster og gir tilgang til lokal loggmappe. Kontekstlogg
+for kjøringer og deljobber er fortsatt separat inngang til samme
+logggrensesnitt. Lokale logger kan inneholde interne opplysninger.
+Praktisk Windows-akseptanse gjenstår.
+
 ## Historiske indekskvitteringer (v0.3.0-a33)
 
 Indekskvitteringer åpner separat, ikke-modal lesedialog med de samme
