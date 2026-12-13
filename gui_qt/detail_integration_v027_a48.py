@@ -229,13 +229,30 @@ def extend_main(base):
                 if getattr(self, '_a58_installed', False):
                     jobs = list(jobs)
                     from .run_planning_v027_a58 import before_start
+                    if jobs and callable(getattr(getattr(self, 'api', None), 'planning_targets', None)):
+                        from .start_registration_v030_a29 import prepare_start
+                        if not prepare_start(self, jobs):
+                            return None
                     if jobs and not before_start(self, jobs):
                         return None
-                if request_id is None:
-                    return super()._start_worker(jobs)
-                return super()._start_worker(jobs, request_id=request_id)
+                self._a29_reinspect = False
+                self._a29_reinspect_offered = False
+                while True:
+                    result = (super()._start_worker(jobs) if request_id is None
+                              else super()._start_worker(jobs, request_id=request_id))
+                    if not self._a29_reinspect:
+                        return result
+                    self._a29_reinspect = False
+                    self._a29_reinspect_offered = True
+                    self._a58_approved = None
+                    if not before_start(self, jobs):
+                        return None
             finally:
                 self._a58_approved = None
+                self._a29_save_checked = False
+                self._a29_reinspect = False
+                self._a29_reinspect_offered = False
+                self._a3_run_without_joblist = False
                 self._a59_start_pending = False
 
         def _review_preflight(self, job_ids, *, operation_id=None):
@@ -248,10 +265,18 @@ def extend_main(base):
             result=(super()._review_preflight(job_ids) if operation_id is None
                     else super()._review_preflight(job_ids, operation_id=operation_id))
             if result is not None and operation_id is None and getattr(self,'_a58_approved',None):
-                from .run_planning_v027_a58 import still_approved, _warning
+                from .run_planning_v027_a58 import approval_issues, _warning
                 try:
-                    if not still_approved(self):
-                        _warning(self,'Source, Work, jobbliste eller plan ble endret. Start på nytt for nytt ressursanslag.')
+                    issues = approval_issues(self)
+                    if issues:
+                        from .start_registration_v030_a29 import offer_reinspection
+                        if (getattr(self, '_a29_save_checked', False)
+                                and not getattr(self, '_a29_reinspect_offered', False)
+                                and offer_reinspection(self, issues)):
+                            self._a29_reinspect = True
+                        else:
+                            _warning(self, '\n'.join(issues) +
+                                     '\nIngen kjøring startet. Kontroller endringen og velg Start kontroll for nytt ressursanslag.')
                         return None
                 except (OSError,ValueError,RuntimeError) as exc:
                     _warning(self,exc);return None

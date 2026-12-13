@@ -960,3 +960,29 @@ Akseptanse omfatter avbrudd, atomisk avvisning av uegnet flervalg,
 ny behandling uten reekstraksjon av ferdige filer og bevart historikk,
 samt CSV over flere sider og kildemutasjon. Full Windows, nettverkslås
 og praktisk storfil-/multijobbtest gjenstår.
+
+## Tidlig ressursgrunnlag og oppstartsbeslutning (v0.3.0-a29)
+
+Ressursanslag er ikke integritetsattest eller kjøre-/skrivetillatelse.
+For avgrenset inventar er et endret rotmappetidsstempel alene ikke
+tilstrekkelig til å forkaste målingen: fysisk rotidentitet må stemme,
+relevante rotnavn må samsvare, og hver registrert filsignatur og
+dokumentundermappes signatur/medlemskap verifiseres. Ved manglende
+identitet beholdes konservativ signatursjekk. Ingen ny hashattest
+for originalinnhold hevdes. Endrede relevante filer, rotnavn eller
+mappeidentitet kasserer anslaget; tilby ny undersøkelse før godkjenning.
+
+I Enkel standardoppstart for én jobb kan rask undersøkelse kjøres
+automatisk når Setup tillater det. Gyldig komplett delanslag for valgte
+faser er tilstrekkelig for å tilby eksplisitt start. Det gjelder også
+A270 uten A280 etter rask XML-/plassvurdering. Ukjent A280-anslag krever
+full undersøkelse eller uttrykkelig direkte oppstart med uendret
+obligatorisk preflight. Beregningsmodell og rapportbundet indekskontroll
+er uendret.
+
+Revisjon a29-r02: innledende og avsluttende kontroll av valgt
+dokumentmappe bruker uavhengig fysisk mappeidentitet. Inventarets egne
+før-/etter-signaturer forblir separate; nye filer under omkontroll
+skal fortsatt forkaste dokumentfasen uten å forkaste gyldig XML-fase.
+Regresjonen for utskifting av dokumentmappe bruker avgrenset retry ved
+midlertidig Windows-lås, uten å omgå selve utskiftingen.

@@ -479,7 +479,8 @@ class DwmMainWindow(_ExistingDwmWindow):
             return False
         from app.basic_start_v0111_a1 import prepare_basic_plan
         try:
-            plan = prepare_basic_plan(source, work, self.api.settings,
+            from gui_qt.work_registration_v030_a26 import panel_settings
+            plan = prepare_basic_plan(source, work, panel_settings(self),
                                       controls=self._selected_basic_controls())
             approved = getattr(self, '_a3_work_approval', None)
             explicitly_approved = bool(approved and len(approved) >= 3 and
@@ -540,6 +541,9 @@ class DwmMainWindow(_ExistingDwmWindow):
         self._refresh(force=True)
         self._v022_refresh_selector(force=True)
         self._sync_basic_status()
+        panel = getattr(self, '_a26_work_panel', None)
+        if panel is not None and getattr(self, '_a2_current_step', '') == 'work':
+            panel.refresh(force=True)
         return True
 
     def _v022_save_selected_job(self, _checked=False):
@@ -821,7 +825,8 @@ class DwmMainWindow(_ExistingDwmWindow):
         return super()._leave_basic()
 
     def _save(self) -> bool:
-        if (getattr(self, '_basic_active', False) and
+        if (not getattr(self, '_a29_save_checked', False) and
+                getattr(self, '_basic_active', False) and
                 not getattr(self, '_v022_loading_job', False) and
                 (not self._v022_draft or self.basic_source_path.text() or
                  self.basic_work_path.text())):
@@ -832,7 +837,8 @@ class DwmMainWindow(_ExistingDwmWindow):
         return result
 
     def _save_as(self) -> bool:
-        if (getattr(self, '_basic_active', False) and
+        if (not getattr(self, '_a29_save_checked', False) and
+                getattr(self, '_basic_active', False) and
                 not getattr(self, '_v022_loading_job', False) and
                 (not self._v022_draft or self.basic_source_path.text() or
                  self.basic_work_path.text())):

@@ -137,6 +137,107 @@ class Candidate:
     action: str
 
 
+def verified_saved_registration(work, source, job_id):
+    """Verify a saved draft with DWM's actual metadata-only layout.
+
+    Unlike inspect_registration, this is ONLY for a job already explicitly
+    opened from a joblist. The original proof and evidence are still required.
+    No result files, incomplete imports, foreign identities or links qualify.
+    """
+    root = Path(work)
+    try:
+        files = {p.name: p for p in entries(root)}
+        if set(files) - {MARKER, 'metadata', 'jobblister'} or MARKER not in files:
+            return False
+        if 'jobblister' in files:
+            if any(p.suffix.casefold() != '.n5jobs' or not p.is_file()
+                   for p in entries(files['jobblister'])):
+                return False
+        def read_json(p):
+            if not p.is_file() or p.stat().st_size > MAX_XML:
+                raise ValueError('Ugyldig registreringsfil')
+            return json.loads(p.read_text(encoding='utf-8'))
+        record = read_json(files[MARKER])
+        if record != registration_proof(source, root, record['original']):
+            return False
+        def same_original(value):
+            # The import manifest may retain a Windows short path while the
+            # registration marker stores the canonical resolved path. Require
+            # that the absolute path still resolves to the same marked file.
+            if not isinstance(value, str) or not value:
+                return False
+            path = Path(value)
+            return (path.is_absolute()
+                    and path.resolve(strict=True) == Path(record['original']))
+
+        if 'metadata' not in files:
+            return True
+        meta = {p.name: p for p in entries(files['metadata'])}
+        if set(meta) - {'source_evidence', 'depot_metadata.json', 'info-working.xml'}:
+            return False
+        if 'source_evidence' not in meta:
+            return False
+        if 'info-working.xml' in meta and not meta['info-working.xml'].is_file():
+            return False
+        evidence = entries(meta['source_evidence'])
+        if len(evidence) != 1 or not re.fullmatch(r'info-[0-9a-f]{16}', evidence[0].name):
+            return False
+        per = {p.name: p for p in entries(evidence[0])}
+        if set(per) != {'source', 'manifest.json'}:
+            return False
+        preserved = entries(per['source'])
+        if len(preserved) != 1 or digest(preserved[0]) != record['sha256']:
+            return False
+        manifest = read_json(per['manifest.json'])
+        if (manifest.get('job_id') != job_id or manifest.get('preservation_status') != 'preserved'
+                or manifest.get('evidence_import_id') != evidence[0].name
+                or not same_original(manifest.get('original_path'))
+                or manifest.get('sha256') != record['sha256']
+                or Path(manifest.get('preserved_file') or '') != preserved[0].relative_to(root)):
+            return False
+        if 'depot_metadata.json' in meta:
+            stored = read_json(meta['depot_metadata.json'])
+            imports = stored.get('source_imports', [])
+            if (len(imports) != 1 or imports[0].get('sha256') != record['sha256']
+                    or not same_original(imports[0].get('path'))):
+                return False
+        return True
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+
+
+def selected_work_row(rows, source, work, targets, active_id, approval=None):
+    """Decorate the live selection only; never infer ownership from aNN.
+
+    This is display state, not permission to reuse Work. On restart or if
+    there is no exact binding, keep the original inspection/guard status.
+    """
+    from dataclasses import replace
+    def same_path(left, right):
+        return bool(left and right and os.path.normcase(os.path.abspath(left))
+                    == os.path.normcase(os.path.abspath(right)))
+    rows = tuple(rows)
+    i = next((i for i, row in enumerate(rows) if same_path(row.path, work)), None)
+    if i is None:
+        return rows, None
+    row = rows[i]
+    t = next((t for t in targets if t.job_id == active_id
+              and same_path(t.source, source) and same_path(t.work, work)), None)
+    # Session-approved registration or the canonical Work format identified
+    # by the original guard. Don't claim historical/unknown foreign Work.
+    approved = bool(approval and len(approval) >= 3
+        and same_path(approval[0], source) and same_path(approval[1], work)
+        and approval[2] in ('same_job', 'registration', 'empty'))
+    if t is not None and row.action not in ('Opprett og velg', 'Velg annen Work', 'Undersøk manuelt'):
+        if t.fresh and t.uid.startswith('draft:') and approved and row.action in ('Velg', 'Bekreft gjenbruk', 'Undersøk jobbliste', 'Åpne riktig jobbliste'):
+            row = replace(row, status='Valgt Work – registrering pågår ('+t.job_id+')',
+                          action='Allerede valgt')
+        elif row.action == 'Åpne riktig jobbliste' and approved:
+            row = replace(row, status='Valgt Work · '+row.status, action='Allerede valgt')
+        rows = rows[:i] + (row,) + rows[i+1:]
+    return rows, i
+
+
 def stored_job_status(root):
     """Read only matching canonical snapshots; never infer status from filenames."""
     from noark5_workflow.core.job import JobStatus

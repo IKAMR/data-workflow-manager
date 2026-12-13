@@ -1098,34 +1098,24 @@ class DwmMainWindow(_StableBasicWindow):
             return False
         self._remember_joblist(str(output))
         self._refresh(force=True)
+        panel = getattr(self, '_a26_work_panel', None)
+        if panel is not None and getattr(self, '_a2_current_step', '') == 'work':
+            panel.refresh(force=True)
         return True
 
     def _start_worker(self, jobs, *, request_id=None):
         """Basic: a job list is optional; Advanced keeps mandatory save."""
         if not getattr(self, '_basic_active', False):
             return super()._start_worker(jobs, request_id=request_id)
+        # The shared planner handles the optional Save As BEFORE its snapshot.
+        # Retain the same prompt for callers without that planner.
+        if getattr(self, '_a29_save_checked', False):
+            return super()._start_worker(jobs, request_id=request_id)
+        from gui_qt.start_registration_v030_a29 import basic_choice
         self._a3_run_without_joblist = False
-        if not self.api.workspace().job_list_path:
-            decision = QMessageBox.question(
-                self, 'Lagre jobbliste?',
-                'Vil du lagre jobblisten før kontrollen starter?\n\n'
-                'Ja: Velg fil og lagre.\n'
-                'Nei: Kjør uten jobblistefil; Work-resultatene lagres likevel.\n'
-                'Avbryt: Ikke start kontrollen.',
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-                | QMessageBox.StandardButton.Cancel,
-                QMessageBox.StandardButton.Yes,
-            )
-            if decision == QMessageBox.StandardButton.Cancel:
-                return
-            if decision == QMessageBox.StandardButton.Yes:
-                if not self._save_as():
-                    return
-            elif decision == QMessageBox.StandardButton.No:
-                self._a3_run_without_joblist = True
-            else:
-                return
         try:
+            if not self.api.workspace().job_list_path and not basic_choice(self, QMessageBox):
+                return
             return super()._start_worker(jobs, request_id=request_id)
         finally:
             self._a3_run_without_joblist = False
@@ -1138,7 +1128,15 @@ class DwmMainWindow(_StableBasicWindow):
                 and getattr(self, '_a3_run_without_joblist', False)
                 and not self.api.workspace().job_list_path):
             return True
-        return super()._save()
+        saved = super()._save()
+        if saved and getattr(self, '_a58_approved', None) is not None:
+            from gui_qt.run_planning_v027_a58 import approval_issues, _warning
+            issues = approval_issues(self)
+            if issues:
+                _warning(self, '\n'.join(issues) +
+                    '\nIngen kjøring startet. Kontroller jobben og velg Start kontroll på nytt.')
+                return False
+        return saved
 
     def _a2_save_joblist_as(self):
         if self._worker is not None or self.api.running:
@@ -1160,7 +1158,8 @@ class DwmMainWindow(_StableBasicWindow):
                 status = ''
             if status in ('Ferdig', 'Feil', 'Hoppet over'):
                 self._a3_auto_results_pending = False
-                QTimer.singleShot(0, self._open_basic_results)
+                if status == 'Ferdig':
+                    QTimer.singleShot(0, self._open_basic_results)
         return result
 
     def _a2_matching_job(self):
@@ -1378,10 +1377,29 @@ class DwmMainWindow(_StableBasicWindow):
                 raise ValueError('Åpne den eksisterende jobblisten før Work gjenbrukes.')
             if kind != 'empty':
                 token = getattr(self, '_a3_work_approval', None)
-                if (token is None or not _same(token[0], plan.source_extraction)
-                        or not _same(token[1], plan.work_operations)
-                        or token[2] != kind):
-                    raise ValueError('Velg og bekreft denne Work-mappen i Work-steget først.')
+                approved = (token is not None and _same(token[0], plan.source_extraction)
+                            and _same(token[1], plan.work_operations) and token[2] == kind)
+                if not approved and match is not None and self.api.workspace().job_list_path:
+                    from app.work_registration_v030_a26 import verified_saved_registration
+                    _, targets = self.api.planning_targets()
+                    current = next((t for t in targets if t.job_id == match), None)
+                    if current and current.fresh and current.uid.startswith('draft:'):
+                        # A saved metadata-only registration is not a completed
+                        # Work job, and cannot be adopted into an unrelated list.
+                        approved = (inspection.kind in ('registration', 'evidence_only', 'unknown_job')
+                            and (inspection.kind == 'registration' or
+                                 verified_saved_registration(plan.work_operations, plan.source_extraction, match)))
+                    elif current and inspection.kind == 'same_job':
+                        from noark5_workflow.core.work_job_store import WorkJobStore
+                        try:
+                            stored = WorkJobStore(Path(plan.work_operations)).load()
+                            approved = (stored.job_uid == current.uid and _same(
+                                stored.source_extraction, plan.source_extraction))
+                        except (OSError, ValueError, RuntimeError):
+                            approved = False
+                if not approved:
+                    raise ValueError('Velg og bekreft denne Work-mappen i Work-steget først. '
+                                     'Den lagrede jobbidentiteten må kunne verifiseres.')
             if match is None and self.api.workspace().jobs:
                 answer = QMessageBox.question(
                     self, 'Ny kontroll',

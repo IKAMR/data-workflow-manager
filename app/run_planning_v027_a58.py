@@ -230,6 +230,17 @@ def refresh_volumes(result):
         return replace(result, work=None, temp=None, volume_error=str(exc))
 
 
+def same_inventory_root(previous, current):
+    """Root timestamp alone is not an input-file change.
+
+    Equal root identity is necessary when signatures differ. Membership and
+    individual file signatures are checked separately by the scoped survey.
+    Unknown filesystem identity remains conservative.
+    """
+    return (previous == current or bool(previous and current and previous[3]
+            and previous[2:4] == current[2:4]))
+
+
 def inspect_metadata(target, *, limits=None, cancelled=None, progress=None, observe=None, measure=None):
     """Only stat registered root XMLs. No report or document traversal."""
     from app import portable_insight_v027_a52 as access
@@ -241,6 +252,7 @@ def inspect_metadata(target, *, limits=None, cancelled=None, progress=None, obse
         root, _ = _source(target)
         result = refresh_volumes(result)
         before = access._signature(root) if observe else None
+        proof = [('.', before)] if observe else []
         if observe: observe('.', before)
         names = {}
         for p in root.iterdir():
@@ -255,13 +267,18 @@ def inspect_metadata(target, *, limits=None, cancelled=None, progress=None, obse
             if len(matches) != 1:
                 raise ValueError('Flertydig rot-XML: '+key)
             sig = access._signature(access._file(root, matches[0]))
-            if observe: observe(matches[0], sig)
+            if observe:
+                observe(matches[0], sig)
+                proof.append((matches[0], sig))
             size += sig[0]; files += 1
             if measure: measure(files, size, files)
         if observe:
-            after = access._signature(root)
-            if after != before:
-                raise ValueError(f'Source endret under XML-inventering: {root}; rotmappesignatur før={before}, etter={after} (størrelse, mtime_ns, dev, ino, ctime_ns). Ikke bevis på endret XML-innhold.')
+            # Verify the scoped membership and every measured XML stat even
+            # if a root timestamp has changed on a network share.
+            from app.resource_survey_v027_a59 import verify_proof
+            if not verify_proof(target, tuple(proof), cancelled=cancelled):
+                raise ValueError('XML-grunnlaget kunne ikke bekreftes etter ressursmålingen. '
+                                 'Kontroller tilgang, filnavn og filsignaturer; undersøk på nytt.')
         access._check(cancelled)
         return replace(result, xml_count=files, xml_bytes=size,
                        metadata=estimate.metadata_estimate(size, 0),
@@ -280,7 +297,13 @@ def inspect_documents(result, *, limits=None, cancelled=None, progress=None, obs
     try:
         root, _ = _source(result.target)
         before = access._signature(root) if observe else None
-        if observe: observe('.', before)
+        if observe:
+            from app.document_scope_v027_a29 import document_root
+            folder_before = document_root(root)
+            # Independent directory identity; do not consume one of the
+            # scanner's before/after signature observations.
+            folder_identity = docs._directory_identity(folder_before)
+            observe('.', before)
         notices = []
         entries, _, _ = docs.scan_inventory(root, limits=limits, cancelled=cancelled,
                                             progress=progress, observe=observe, measure=measure,
@@ -297,8 +320,11 @@ def inspect_documents(result, *, limits=None, cancelled=None, progress=None, obs
         access._check(cancelled)
         if observe:
             after = access._signature(root)
-            if after != before:
-                raise ValueError(f'Source endret under dokumentinventering: {root}; rotmappesignatur før={before}, etter={after}')
+            folder_after = document_root(root)
+            if (not same_inventory_root(before, after) or folder_before != folder_after
+                    or folder_identity != docs._directory_identity(folder_after)):
+                raise ValueError('Dokumentmappen eller rotidentiteten ble endret under ressursmålingen. '
+                                 'Kontroller valgt uttrekk og undersøk på nytt.')
         return replace(result, files=files, file_bytes=file_bytes, candidates=candidates,
                        candidate_bytes=candidate_bytes, excluded=len(entries)-candidates,
                        formats=tuple(sorted(counts.items())), documents=de, document_error='',

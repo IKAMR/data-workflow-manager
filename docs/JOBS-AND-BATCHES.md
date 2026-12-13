@@ -279,3 +279,20 @@ med valgt kjøreprofil. Batchdialogen delegerer til register_choice,
 som kontrollerer om valget fortsatt er gyldig før direkte registrering
 eller gjenoppretting. Regresjonstest dekker tre nye direkte registreringer
 med riktig Work-sti og deljobber gjennom denne inngangen.
+
+## Første lagring og startforespørsel (v0.3.0-a29)
+
+Før felles plan-/ressursdialog velges lagring av en ny jobbliste.
+Enkel modus tillater fortsatt eksplisitt kjøring uten fil; Avansert krever
+lagring. Avbryt (og avbrutt filvalg) starter ingen jobb. Oppstart sammenligner
+alle jobb-ID-er, identiteter, Source-/Work-stier, status, plan og policy;
+ved første, eksplisitte lagring tillates bare egen overgang til lagringssti.
+En ny/annen jobbliste eller andre endringer forkaster godkjenningen.
+
+Lagring er ikke kjøreautorisasjon. Etter planvalg gjelder fortsatt ordinær
+preflight, individuell godkjenning av mappehandlinger/avvik, lagringskontroll
+og engine-preflight. Første varige Work-ID tillates bare for samme utkastobjekt
+med verifiserbar Work-referanse. Ved endring kan brukeren få tilbud om ny
+ressursvurdering av samme jobber; aldri automatisk kjøring av annen jobb.
+Endelig lagring reevaluerer godkjent grunnlag før worker. Et jobbskifte
+skal ikke omdirigere den frosne listen over kjøreforespørsler.

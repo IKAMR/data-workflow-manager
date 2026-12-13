@@ -170,6 +170,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             self.phase = ''
             self.survey_attempted = False
             self.auto_pending = False
+            self.simple_start = self.starting and len(self.targets) == 1 and bool(getattr(window, '_basic_active', False))
             self.start_mode = START_REVIEW
             self.survey_complete = False
             self.survey_records = ()
@@ -266,6 +267,9 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             fit_table(self.table,'start_plan' if self.starting else 'manual_plan',flexible=1,
                       compact=(0,2,3,4,5,6,9),numeric=(9,),limits={1:(200,380),7:(185,370),8:(185,370)})
             self.table.verticalHeader().hide()
+            if self.simple_start:
+                self.table.setMaximumHeight(self.table.horizontalHeader().height() +
+                    self.table.verticalHeader().defaultSectionSize() + 28)
             split.addWidget(self.table)
             self.detail=QPlainTextEdit(self); self.detail.setReadOnly(True); split.addWidget(self.detail); split.setSizes([340,300])
             self.summary=plain('',self); layout.addWidget(self.summary)
@@ -281,7 +285,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             self.metadata_button=None; self.without_button=None
             if self.starting:
                 self.accept_button=button(bottom,'Kjør med indeksering',lambda:self.request_start('with'))
-                self.metadata_button=button(bottom,'Kjør kun valgt A270',lambda:self.request_start('metadata'))
+                self.metadata_button=button(bottom,'Start kontroll med A270 (uten A280)',lambda:self.request_start('metadata'))
                 self.without_button=button(bottom,'Kjør uten indeksering',lambda:self.request_start('without'))
             else:
                 self.accept_button=button(bottom,'Lagre kjøreplan for valgte',self.finish)
@@ -296,6 +300,11 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                 self.table.selectRow(next((i for i,t in enumerate(self.targets)
                                            if t.job_id in ids),0))
             self._update_view()
+            if (self.simple_start and self.start_mode == START_REVIEW and self.policy != survey.NEVER
+                    and set(self.targets[0].operations).intersection((plan.A270, plan.A280))):
+                self.auto_pending = True
+                self._update_view()
+                QTimer.singleShot(0, self.begin_automatic)
 
         def change_start_mode(self, *_):
             self.start_mode = self.start_choice.currentData()
@@ -442,7 +451,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
         def begin_automatic(self):
             if self.closed or not self.auto_pending:return
             self.auto_pending=False
-            self.start_survey(manual=False)
+            self.start_survey(manual=False, mode=resource.QUICK if self.simple_start else resource.FULL)
 
         def inspect(self):
             self.auto_pending=False
@@ -573,8 +582,6 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             missing=self.missing(proposed)
             c=self.cap(proposed)
             if c.blocked:return False
-            if self.starting and self.start_mode != START_DIRECT and not self.survey_complete and self.worker is None and action=='with' and any(set(ids).intersection((plan.A270,plan.A280)) for ids in resource.selected_plans(self.selected(),proposed,self.continuing()).values()):
-                return False
             if missing:
                 # Only direct start can proceed with unknown planning totals.
                 # Exact report-bound preflight remains mandatory.
@@ -622,7 +629,22 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             self.stop_button.setEnabled(self.worker is not None and not stopping and self.pending is None)
             self.cancel_button.setEnabled(not self.confirming and self.pending!='reject')
             if self.starting:
-                self.accept_button.setText('Kjør med valgte indekser' if any(set(self.proposals[t.job_id]).intersection((plan.A270,plan.A280)) for t in rows) else 'Kjør valgt plan')
+                selected_indices = set().union(*(set(self.proposals[t.job_id]).intersection((plan.A270,plan.A280)) for t in rows))
+                if len(rows) == 1:
+                    ids = self.proposals[rows[0].job_id]
+                    codes = ' + '.join(code for op,code in ((plan.A270,'A270'),(plan.A280,'A280')) if op in ids)
+                    self.accept_button.setText('Start kontroll' + (' med '+codes if codes else '') + f' ({len(ids)} deljobber)')
+                    self.metadata_button.setVisible(plan.A270 in selected_indices and plan.A280 in selected_indices)
+                    self.without_button.setVisible(bool(selected_indices))
+                    try:
+                        without = self.candidate('without')[rows[0].job_id]
+                        self.without_button.setText(f'Kjør uten indeksering ({len(without)} deljobber)')
+                    except ValueError:
+                        self.without_button.setText('Kjør uten indeksering')
+                else:
+                    self.accept_button.setText('Start kontroll med valgte indekser' if selected_indices else 'Start valgt kjøreplan')
+                    self.metadata_button.setVisible(True)
+                    self.without_button.setVisible(True)
                 self.accept_button.setEnabled(not stopping and self.permitted('with',working=working))
                 self.metadata_button.setEnabled(not stopping and self.permitted('metadata',working=working))
                 self.without_button.setEnabled(not stopping and self.permitted('without',working=working))
@@ -630,8 +652,15 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
 
         def validate_scope(self):
             from .index_windows_v030_a17 import active
-            if active(window) is not self or _busy(window) or survey.scope(window.api)!=self.scope:
-                raise ValueError('Jobbliste, kjøreplan, kjøregenerasjon eller indekspolicy er endret. Åpne dialogen på nytt.')
+            if active(window) is not self or _busy(window):
+                raise ValueError('Denne ressursvurderingen er ikke lenger aktiv. Ingen kontroll er startet.')
+            current = survey.scope(window.api)
+            if current != self.scope:
+                changes = approval_changes(self.scope.path, self.scope.targets, self.scope.limits, self.scope.policy,
+                                           current.path, current.targets, current.limits, current.policy)
+                if self.scope.generation != current.generation:
+                    changes.append('Jobbgrunnlaget ble oppdatert i denne økten.')
+                raise ValueError('\n'.join(changes) + '\nÅpne kjøreplanen for en ny ressursvurdering.')
 
         def request_start(self, action):
             working=self.worker is not None or self.auto_pending
@@ -658,7 +687,18 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                             self.inventories.clear()
                             self.clear_rows()
                             self._update_view()
-                            raise ValueError('Source endret etter ressursundersøkelsen – undersøk på nytt.')
+                            self.survey_records=()
+                            self.progress_label.setText(record.inventory.target.job_id +
+                                ': Fil- eller mappesignatur i XML-grunnlaget avviker. Dette er ikke bevis på endret filinnhold.')
+                            if QMessageBox.question(self, 'Ressursgrunnlaget må kontrolleres',
+                                record.inventory.target.job_id + ': XML-grunnlagets fil- eller mappesignatur avviker. '
+                                'Ingen kjøring startet. Gjør en ny ressursundersøkelse nå?',
+                                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                QMessageBox.StandardButton.Yes) == QMessageBox.StandardButton.Yes:
+                                if self.start_mode == START_AUTO:
+                                    self.start_choice.setCurrentIndex(self.start_choice.findData(START_REVIEW))
+                                self.start_survey(manual=True, mode=resource.FULL)
+                            return
                 if self.start_mode == START_DIRECT:
                     for t in rows:
                         if not set(resource.remaining_plan(t,proposed[t.job_id],t.job_id in self.continuing())).intersection((plan.A270,plan.A280)):
@@ -806,22 +846,63 @@ def before_start(window, jobs):
         _warning(window,exc);return False
 
 
-def still_approved(window):
-    approval=getattr(window,'_a58_approved',None)
-    if approval is None:return True
-    path,targets,limits,policy=approval
-    current_path,current=window.api.planning_targets()
-    lookup={t.job_id:t for t in current}
-    if path!=current_path or limits!=from_settings(window.api.settings) or policy!=survey.auto_policy(window.api.settings):return False
-    if tuple(t.job_id for t in targets)!=tuple(t.job_id for t in current):return False
+def approval_changes(path, targets, limits, policy, current_path, current, current_limits,
+                     current_policy, *, allow_path=False, bound_draft=None):
+    """Describe actual differences; never equate a changed path with Source bytes."""
+    changes = []
+    if path != current_path and not allow_path:
+        changes.append(f'Jobblistesti: {path or "(ikke lagret)"} → {current_path or "(ikke lagret)"}')
+    if limits != current_limits or policy != current_policy:
+        changes.append('Indekspolicy eller ressursinnstillinger er endret i Setup.')
+    if tuple(t.job_id for t in targets) != tuple(t.job_id for t in current):
+        changes.append('Jobbene eller rekkefølgen i jobblisten er endret.')
+    lookup = {t.job_id: t for t in current}
     for t in targets:
-        now=lookup.get(t.job_id)
-        if now is None:return False
-        # Provisioning can bind a new draft to its first real Work UUID.
-        # All execution/resource inputs must otherwise remain unchanged.
-        if (not t.uid.startswith('draft:') and now.uid!=t.uid) or (now.source,now.work,now.operations,now.status,now.cursor,now.progress)!=(t.source,t.work,t.operations,t.status,t.cursor,t.progress):
+        now = lookup.get(t.job_id)
+        if now is None:
+            changes.append(t.job_id + ': jobben finnes ikke lenger.')
+            continue
+        if t.uid != now.uid and not (bound_draft and bound_draft(t, now)):
+            changes.append(t.job_id + ': jobbidentiteten er endret.')
+        for field, label in (('source', 'Source-sti'), ('work', 'Work-sti'),
+                             ('name', 'Jobbnavn'), ('profile', 'Jobbprofil'),
+                             ('status', 'Status'), ('cursor', 'Kontrollpunkt'),
+                             ('progress', 'Fremdrift')):
+            old, new = getattr(t, field), getattr(now, field)
+            if old != new:
+                changes.append(f'{t.job_id}: {label}: {old or "(tom)"} → {new or "(tom)"}')
+        if t.operations != now.operations:
+            changes.append(t.job_id + ': kjøreplan: ' + ', '.join(t.operations) +
+                           ' → ' + ', '.join(now.operations))
+    return changes
+
+
+def approval_issues(window):
+    approval = getattr(window, '_a58_approved', None)
+    if approval is None:
+        return []
+    path, targets, limits, policy = approval
+    current_path, current = window.api.planning_targets()
+
+    def bound_draft(old, new):
+        # Only the originally approved in-memory object may gain its first
+        # persistent Work identity through obligatory provisioning.
+        require = getattr(window.api, '_require_job', None)
+        if not old.uid.startswith('draft:') or not callable(require):
             return False
-    return True
+        job = require(old.job_id)
+        ref = getattr(window.api, '_work_references', {}).get(old.job_id)
+        return (old.uid == f'draft:{id(job)}' and bool(new.uid)
+                and str(getattr(job, 'job_uid', '')) == new.uid and ref is not None
+                and str(ref.parent) == new.work)
+
+    return approval_changes(path, targets, limits, policy, current_path, current,
+        from_settings(window.api.settings), survey.auto_policy(window.api.settings),
+        bound_draft=bound_draft)
+
+
+def still_approved(window):
+    return not approval_issues(window)
 
 
 def refresh(window):

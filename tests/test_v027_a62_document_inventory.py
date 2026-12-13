@@ -14,6 +14,7 @@ from app import run_planning_v027_a58 as plan
 from app import resource_survey_v027_a59 as survey
 from app.index_policy_v027_a54 import Limits
 from app.run_profiles_v022_a8 import builtin_profiles
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 
 
 class DocumentInventoryTests(unittest.TestCase):
@@ -139,7 +140,9 @@ class DocumentInventoryTests(unittest.TestCase):
     def test_directory_replacement_blocks_even_with_same_names(self):
         self.hits = 0
         def replace_dir():
-            self.folder.rename(self.root.parent / 'retired')
+            # Windows scanners/AV can briefly lock the test directory.
+            # Retry only transient rename errors; never bypass the mutation.
+            publish_atomic(self.folder, self.root.parent / 'retired', replace_existing=False)
             self.folder.mkdir(); self.file.write_bytes(b'alpha')
             self.sub.mkdir(); (self.sub / 'b.txt').write_bytes(b'beta'); self.empty.mkdir()
         with patch.object(docs.access, '_signature', side_effect=lambda path: self.noisy(path, change=replace_dir)):

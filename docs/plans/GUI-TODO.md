@@ -759,3 +759,38 @@ YT-01 delvis: CPU, ledig RAM og Source/Work-kapasitet vises etter undersøkelse.
   Skjul tom tabell og vis årsak og neste handling. Behold manuelt valgt Work.
 - [ ] Windows: prøv feil profil med content/_work, bytt mens søket pågår,
   sjekk forslag og manuelt valg på laptop. Kontroller også frakoblet disk.
+
+### GUI-080–084 – stabil oppstart og Work · v0.3.0-a29 (2026-12-13)
+
+- [x] GUI-080: første lagringsvalg før ressursvurdering (ja/nei/avbryt
+  i Enkel; påkrevd første lagring i Avansert). Skill lagringssti fra
+  Source/Work-/jobb-/planidentitet. Én startkjede, ordinær preflight og
+  ny godkjenning ved nytt ressursgrunnlag. Vis konkrete avvik; gi direkte
+  tilbud om én ny vurdering for samme jobber uten endret status/kontrollpunkt.
+- [x] GUI-081: behold valgt Work ved oppdaterte forslag. Vis aktivt
+  godkjent utkast som registrering, ikke som fremmed Work. Verifiser
+  eksplisitt åpnet metadatautkast mot fysisk mappeidentitet og kildebevis;
+  ukjent eller annen Source forblir sperret. Oppdater etter registrering.
+- [x] GUI-082 delvis: rask automatisk vurdering ved én jobb i Enkel under
+  ordinær undersøk-og-godkjenn-modus når Setup tillater den; hovedknapp
+  med valgte indekser og faktisk deljobbantall. A270 med gyldig rask
+  vurdering er kjørbar etter godkjenning og preflight; A280 krever fortsatt
+  sine faser eller eksplisitt direkte start. Begrens høyden på énrads tabell.
+  Ikke åpne Analyse automatisk etter feil/hoppet over; eksplisitt åpning beholdes.
+- [ ] GUI-082: ytterligere kompakt ressursvisning, norske deljobbnavn og
+  optimal kolonne-/splittergeometri ved høy DPI og liten skjerm.
+- [ ] GUI-083: stabil knappgeometri i steg 3, alle standarddialogknapper
+  på norsk og korrekt skille mellom anvendt kjøreprofil og lagret fil.
+  Retest nettverksmappeovervåking, LABEL og flimring på ulike klienter.
+- [ ] GUI-084: mål omfang og forklar forskjellen mellom A100-inventar og
+  indeksens rot-XML, kontroller faktorer, vurder RAM-varsel og tidlig
+  dokumentmappe-preflight for eksakt operasjon. Nåværende generelle
+  preflight kontrollerer uttrekkskjennetegn, ikke alle dokumentmapper.
+  Ingen endring i Noark-regler eller produksjonsanslag er gjort her.
+
+Akseptanse på Windows: ny ulagret og eksisterende jobbliste, Ja/Nei/Avbryt,
+avbrutt filvalg, endret Source/Work/plan, bytte av jobb, flere jobber og
+gjentatt startklikk. Test gjenåpnet, verifiserbart metadatautkast med
+ordinær preflight uten å overskrive tidligere Work. Test A270 uten A280,
+A280 med manglende anslag, og avvik i relevante filsignaturer. Syntetiske
+regresjoner er lagt til; praktisk Windows-/Qt-akseptanse gjenstår.

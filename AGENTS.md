@@ -282,3 +282,17 @@ Eksempel:
   Ingen automatisk ny kontroll ved gjenbruk eller omskriving av evidens.
 - Profil-/ressursmåling skal aldri automatisk endre kjøregrenser eller
   godkjenne en preflight. Ubekreftet kapasitet vises som ukjent.
+
+### Stabil oppstart og ressursgrunnlag (a29)
+
+- Avklar den første jobblistelagringen før ressursgodkjenning. Egen
+  kontrollert lagring skal ikke feilrapporteres som endret Source.
+  Sammenlign konkrete felt, hold jobb-UID/utkastidentitet og kjøreplan
+  adskilt fra lagringssti, og la aldri tidligere anslag erstatte preflight.
+- En mappes tidsstempel alene er ikke bevis på endret filinnhold.
+  Ressursanslag kan gjenbrukes ved bekreftet fysisk rotidentitet,
+  relevant medlemskap og uendrede individuelle signaturer.
+  Ikke svekk evidens-, kopierings-, rapport- eller indeksintegritetskontroller.
+- Godkjenn nytt grunnlag eksplisitt etter reell endring; ikke send ulike
+  jobber gjennom en tidligere startforespørsel. Vis valgt Work fremfor
+  nytt forslag; en visningsetikett er ikke godkjenning av Work.

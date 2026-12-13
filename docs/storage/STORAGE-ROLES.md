@@ -205,3 +205,24 @@ velg «Pakkeorientert – felles pakkerot». Med standard app-undermappe
 undersøkes `repository_operations/dwm` under samme pakkerot. Kontroller
 hele stien før «Bruk valgte forslag». Et profiltreff er ikke en godkjenning
 av eksisterende Work. Uten passende profil kan Work velges manuelt utenfor Source.
+
+## Valgt Work og påbegynt registrering (v0.3.0-a29)
+
+Finn Work-forslag beholder markeringen av den aktuelle Work-stien.
+En aktiv godkjent nyregistrering med samsvarende Source/Work og jobb i
+minnet vises separat fra uverifisert historisk Work. Dette er visning,
+ikke gjenbrukstillatelse. Nye aNN forblir alternative forslag.
+
+Ved eksplisitt gjenåpnet lagret utkast kan DWM verifisere et foreløpig
+Work-område med registreringsbevis, fysisk Source-/Work-identitet og
+kildemetadataens SHA-256. Kun forventet registreringsinnhold (metadata,
+evidensmanifest, arbeids-XML, eventuelle jobblistefiler) tillates.
+Manifest og bevart kildekopi må samsvare med registreringen. En annen
+Source, ukjent historikk, fremmed Work-ID eller manglende bevis skal ikke
+adopteres automatisk. Eksisterende kanonisk Work kontrolleres mot UID.
+Den ordinære Work-/preflight-kontrollen og originaldataenes vern beholdes.
+
+Revisjon a29-r02: ved gjenåpning av lagret metadatautkast må manifestets
+og metadataregisterets absolutte originalsti fortsatt løses til samme
+originalfil som registreringsbeviset. Windows kort-/langsti alene er
+ikke avvik. Fysisk Source-/Work-identitet og SHA-256 er uendret.

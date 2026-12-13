@@ -1156,3 +1156,19 @@ automatisk endring av parallellitet, ressursgrenser eller Source.
   uten treff. Samme valg brukes i Work-kontroll, jobblisteforslag og ny plan.
 - [ ] Praktisk akseptanse i Windows, se GUI-079. Tidligere åpne punkter
   for flerjobber, LABEL, flimring og ressursmåling er ikke lukket av dette.
+
+### v0.3.0-a29 – oppstartsidentitet og valgfri jobbliste (2026-12-13)
+
+- [x] Lagringssekvens, verifisert Source/Work/plan og startkjede (GUI-080).
+  Normal lagring er ikke grunnlagsendring. Ingen hopp over preflight.
+- [x] Bevar aktiv Work-registrering og verifiserbart metadatautkast (GUI-081).
+- [x] Rask vurdering for valgt A270, tydelig starttekst, rotidentitet og
+  faktisk relevant mappe-/filmedlemskap; ingen automatisk Analyse etter feil.
+- [ ] Full akseptanse på Windows og nettverksdisk. GUI-082–084 har
+  restarbeid: ressursvisning, norsk språk, stabil layout, RAM-varsel,
+  avstemming av estimatgrunnlag og operasjonsspesifikk dokumentmappe-preflight.
+  Tidligere backlogpunkter videreføres uendret.
+
+- [x] a29-r02: regresjon for Windows kort-/langsti i registreringsbevis
+  og dokumentinventarets signaturavgrensning; reell mappeutskifting
+  testes fortsatt. Full Windows-test.bat avventes.

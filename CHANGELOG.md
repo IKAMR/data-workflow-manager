@@ -7,6 +7,21 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a29
+
+- Testretting r02: normaliser opprinnelig metadatafil til samme faktiske
+  sti ved verifisering (Windows kort-/langsti), behold SHA-256 og
+  registreringsidentitet. Uavhengig mappeidentitet før dokumentinventaret
+  forbruker ikke inventarets signaturmålinger. Robust testflytting med
+  avgrenset retry av midlertidig Windows-lås; reelle endringer avvises.
+
+- Lagringsvalget før ressursvurdering hindrer falsk «Source endret»-stopp
+  ved første jobblistelagring. Eksakte endringer og ny vurdering ved behov;
+  obligatorisk preflight beholdes.
+- Verifiser avgrenset ressursgrunnlag fremfor rotmappetidsstempel alene.
+  Behold valgt Work, verifiser lagret metadatautkast og tydeliggjør
+  indeksvalg/antall deljobber ved start i Enkel modus.
+
 ## v0.3.0-a28
 
 - Enkel, steg 2: «Finn Work-forslag» viser aktiv mappestrukturprofil.

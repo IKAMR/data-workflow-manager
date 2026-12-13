@@ -4,7 +4,7 @@ from queue import Empty, Queue
 from threading import Thread
 from pathlib import Path
 
-from app.work_registration_v030_a26 import propose, create_candidate, work_settings
+from app.work_registration_v030_a26 import propose, create_candidate, work_settings, selected_work_row
 
 
 def panel_settings(window):
@@ -25,6 +25,7 @@ def install(window):
             super().__init__(window._a2_step_groups['work'])
             self.key = None
             self.pending = None
+            self.revision = 0
             self.rows = ()
             self.queue = Queue()
             layout = QVBoxLayout(self)
@@ -114,6 +115,7 @@ def install(window):
             if key == self.key and not force:
                 return
             self.key = key
+            self.revision += 1
             self.rows = ()
             self.table.setRowCount(0)
             self.table.hide()
@@ -128,6 +130,7 @@ def install(window):
             settings = self.settings()
             queue = self.queue
             self.pending = key
+            revision = self.revision
             self.message.setText('Undersøker profil og eksisterende Work-mapper…')
             # Only bounded reads. No widget or API mutation in worker thread.
             def read():
@@ -135,20 +138,28 @@ def install(window):
                     result = propose(key[0], settings)
                 except Exception as exc:
                     result = ('Work', (), 'Søket feilet. Kontroller Setup eller velg Work manuelt. ' + str(exc))
-                queue.put((key, result))
+                queue.put((revision, key, result))
             Thread(target=read, daemon=True).start()
             self.timer.start()
 
         def poll(self):
             try:
-                key, (profile, rows, detail) = self.queue.get_nowait()
+                revision, key, (profile, rows, detail) = self.queue.get_nowait()
             except Empty:
                 return
             self.timer.stop()
             self.pending = None
-            if key != self.key or key != self.current():
+            if revision != self.revision or key != self.key or key != self.current():
                 self.refresh(force=True)
                 return
+            selected = None
+            try:
+                _, targets = window.api.planning_targets()
+                rows, selected = selected_work_row(rows, key[0],
+                    window.basic_work_path.text().strip(), targets,
+                    getattr(window, '_active_id', None), getattr(window, '_a3_work_approval', None))
+            except (AttributeError, OSError, ValueError, RuntimeError):
+                pass
             self.rows = rows
             self.message.setText(('Work: ' if rows else 'Ingen Work-forslag. ') + detail)
             self.table.setVisible(bool(rows))
@@ -159,22 +170,25 @@ def install(window):
                     cell.setToolTip(str(item.path) + '\n' + item.status)
                     self.table.setItem(i, j, cell)
             if rows:
-                self.table.selectRow(next((i for i,r in enumerate(rows)
+                self.table.selectRow(selected if selected is not None else next((i for i,r in enumerate(rows)
                     if r.action in ('Velg','Bekreft gjenbruk')), len(rows)-1))
 
         def selection(self):
             i = self.table.currentRow()
             item = self.rows[i] if 0 <= i < len(self.rows) else None
             self.detail.setText(str(item.path)+' · '+item.action if item else '')
-            self.choose.setEnabled(bool(item and item.action not in ('Velg annen Work','Undersøk manuelt')))
+            self.choose.setEnabled(bool(item and item.action not in ('Velg annen Work','Undersøk manuelt','Allerede valgt')))
 
         def accept(self):
+            from .index_windows_v030_a17 import blocked
+            if blocked(window) or getattr(window, '_a59_start_pending', False):
+                return
             i = self.table.currentRow()
             if (not 0 <= i < len(self.rows) or self.current() != self.key
                     or window.api.running or window._worker is not None):
                 return
             item = self.rows[i]
-            if item.action in ('Velg annen Work','Undersøk manuelt'):
+            if item.action in ('Velg annen Work','Undersøk manuelt','Allerede valgt'):
                 return
             try:
                 if item.action == 'Opprett og velg':

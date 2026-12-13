@@ -202,7 +202,11 @@ def verify_proof(target, proof, *, cancelled=None, progress=None):
             relative = pending.pop()
             p = root / relative
             expected = signatures[relative]
-            if _stat(p) != expected:
+            actual_sig = _stat(p)
+            if relative == '.':
+                if not plan.same_inventory_root(expected, actual_sig):
+                    return False
+            elif actual_sig != expected:
                 return False
             expected_names = children.get(relative, set())
             if p.is_dir():
@@ -214,7 +218,13 @@ def verify_proof(target, proof, *, cancelled=None, progress=None):
                         check_cancel(cancelled)
                         if relative != '.' or entry.name.casefold() in root_names:
                             actual.add(entry.name)
-                if actual != expected_names or _stat(p) != expected:
+                final_sig = _stat(p)
+                if actual != expected_names:
+                    return False
+                if relative == '.':
+                    if not plan.same_inventory_root(expected, final_sig):
+                        return False
+                elif final_sig != expected:
                     return False
                 for name in expected_names:
                     pending.append(name if relative == '.' else relative + '/' + name)
@@ -224,7 +234,16 @@ def verify_proof(target, proof, *, cancelled=None, progress=None):
             if progress and monotonic() - last >= .2:
                 progress(f'{target.job_id}: verifiserer manuelt grunnlag, {i:,} av {len(proof):,} signaturer')
                 last = monotonic()
-        return i == len(signatures)
+        # The root stamp can legitimately change, but the scoped names and
+        # root identity must still be exact after the complete traversal.
+        final_names = set()
+        with os.scandir(root) as root_entries:
+            for entry in root_entries:
+                check_cancel(cancelled)
+                if entry.name.casefold() in root_names:
+                    final_names.add(entry.name)
+        return (i == len(signatures) and final_names == top
+                and plan.same_inventory_root(signatures['.'], _stat(root)))
     except (OSError, ValueError, RuntimeError):
         check_cancel(cancelled)
         return False
