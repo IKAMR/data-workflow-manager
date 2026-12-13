@@ -1,5 +1,16 @@
 # DWM – løpende GUI-ToDo
 
+## Responsiv indekskvittering – v0.3.0-a33 (2026-12-13)
+
+- [x] Isolert historisk A270-kvitteringsleser, avgrensede Work-oppslag,
+  lesefaser, feilårsaker og nøytral status ved manglende målt fremdrift.
+- [x] Avbryt/X stopper kun leserprosessen og avventer faktisk avslutning
+  uten å avslutte hovedvinduet. Behold preflight, avkrysning og historikk.
+- [ ] Praktisk Windows/SMB: kvittering på eksisterende A270, gjentatt
+  åpning/lukking, treg I/O før og etter signal, QHeaderView, A280-start
+  og avbrudd/fortsettelse. Faktisk rotårsak til tidligere treghet
+  ikke bekreftet; native regresjoner må kjøres på testklient.
+
 
 ## Observerbart indeksarbeid – v0.3.0-a32 (2026-12-13)
 

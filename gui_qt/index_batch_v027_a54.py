@@ -366,27 +366,40 @@ class IndexBatchDialog(QDialog):
     def diagnostics(self):
         if self.worker: return
         from PySide6.QtWidgets import QInputDialog,QFileDialog
-        from .insight_preparation_v027_a52 import _selection,_idle
-        from app.index_session_v030_a31 import diagnostic_receipts,export_diagnostic
+        from .insight_preparation_v027_a52 import _idle
+        from app.index_session_v030_a31 import export_diagnostic
+        from .index_receipts_v030_a33 import read_dialog
         if not _idle(self.window,self): return
         selected=self.table.selectionModel().selectedRows(0)
         if len(selected)!=1:
             QMessageBox.information(self,'Teknisk diagnostikk','Velg én rad.');return
         try:
-            selection=_selection(self.window,self.jobs[selected[0].row()].job_id)
+            # All path resolution and Work binding reads belong to the child.
+            selection=self._selection_snapshot(self.jobs[selected[0].row()])
+            history,error=read_dialog(self,selection)
         except (OSError,ValueError,RuntimeError,AttributeError) as exc:
             QMessageBox.warning(self,'Teknisk diagnostikk',str(exc));return
-        receipts=_run(self,'Leser tekniske indekskvitteringer',lambda c,p:diagnostic_receipts(selection,cancelled=c))
-        if receipts is None: return
+        if error:
+            QMessageBox.warning(self,'Teknisk diagnostikk',error);return
+        if history is None: return
+        receipts=history['receipts']
+        counts=history['issues']
+        reasons=' · '.join(f'{counts.get(k,0)} {label}' for k,label in (
+            ('invalid','uleselige/ugyldige'),('legacy','uten a30-diagnostikk'),
+            ('other_operation','andre indeksoperasjoner'),('foreign','annen jobb'),
+            ('other_revision','annen rapportrevisjon')) if counts.get(k,0))
         if not receipts:
-            QMessageBox.information(self,'Teknisk diagnostikk','Ingen kvittering med a30-diagnostikk for valgt jobb.');return
-        labels=[f'{stamp} · {name}' for stamp,name,_ in receipts]
-        label,ok=QInputDialog.getItem(self,'Velg A270-kvittering','Kjøring',labels,0,False)
+            message=('Ingen mappe for lagrede indekskvitteringer i valgt Work.' if history['folder_missing']
+                     else 'Ingen lesbar A270-kvittering med a30-diagnostikk for valgt jobb.')
+            QMessageBox.information(self,'Teknisk diagnostikk',message+('\n'+reasons if reasons else '')+'\nIngen ny indeks ble startet.');return
+        labels=[f'{stamp or "Ukjent tidspunkt"} · {name}' for stamp,name,_,_ in receipts]
+        label,ok=QInputDialog.getItem(self,'Historiske A270-kvitteringer',
+            'Velg lagret kjøring (ikke nyverifisert status). '+reasons,labels,0,False)
         if not ok: return
-        payload=receipts[labels.index(label)][2]
+        _,_,payload,report=receipts[labels.index(label)]
         preview=QDialog(self); preview.setWindowTitle('Lokal teknisk diagnostikk – forhåndsvisning')
         layout=QVBoxLayout(preview)
-        layout.addWidget(plain('Kun tillatte tekniske felt. Ingen automatisk oversending. Velg lagringssted utenfor Source og Work.',preview))
+        layout.addWidget(plain('Historisk kvittering – ikke nyverifisert status. Rapport SHA-256 i lagret kvittering: '+(report or 'ikke oppgitt')+'. Kun tillatte tekniske felt eksporteres. Ingen automatisk oversending. Velg lagringssted utenfor Source og Work.',preview))
         editor=QPlainTextEdit(preview);editor.setReadOnly(True);editor.setPlainText(payload);layout.addWidget(editor)
         row=QHBoxLayout();_button(preview,row,'Lagre som…',preview.accept);_button(preview,row,'Avbryt',preview.reject);layout.addLayout(row)
         from .window_layout_v030_a17 import fit_window

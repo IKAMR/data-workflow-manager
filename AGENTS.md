@@ -25,7 +25,7 @@
 7. Respekter Source/Work-grensene, og skriv aldri om depotets originaldata.
    Brukeren håndterer Git commit og push; lever deltaer uten å committe.
 
-## Indeksvinduer og status (a31–a32)
+## Indeksvinduer og status (a31–a33)
 
 - Lesende indeksstatus skal aldri starte indeksbygging eller endre Source,
   Work-evidens, kjøreplan eller lagret kontrollresultat. Radmarkering er
@@ -48,6 +48,12 @@
   verifisering ved faktisk bruk/kjøring og nødvendige integritetskrav.
   Del kun allowlistede tekniske aggregater, aldri arkivverdier eller
   interne caseopplysninger i repo, tester eller diagnostikkeksport.
+
+- Kvitteringshistorikk leses avgrenset i eksakt Work, ikke ved full
+  indeks-/Source-verifisering. Isoler blokkerbar, rent lesende I/O når
+  nødvendig; bare en slik leserprosess kan stoppes tvungent. Behold
+  operasjonsreservasjon til avslutning er bekreftet, og eksisterende
+  kontrollpunkter og verifiseringskrav før indeksstart.
 
 ## ⛔ ABSOLUTTE REGLER FOR DELTA-ZIP (SKAL ALLTID FØLGES)
 

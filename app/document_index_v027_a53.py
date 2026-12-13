@@ -410,17 +410,22 @@ def _create(plan, path, cancelled):
                     batch.append((ident,entry.relative,entry.size,_json(entry.signature),state,detail))
                 conn.executemany('INSERT INTO files(id,relative,size,signature,status,detail) VALUES (?,?,?,?,?,?)',batch)
             conn.commit()
-        _check(cancelled)
-        _assert_plan(plan)
-        if path.exists():
-            raise IndexError('Indeks ble opprettet av en annen prosess')
-        os.replace(stage,path)
+        from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+        def check_publication():
+            _check(cancelled)
+            _assert_plan(plan)
+            if path.exists() or linked(path):
+                raise IndexError('Indeks ble opprettet av en annen prosess')
+        publish_atomic(stage,path,replace_existing=False,before_attempt=check_publication)
     except sqlite3.OperationalError as exc:
         if 'fts5' in str(exc).lower():
             raise IndexError('Denne Python/SQLite-installasjonen mangler FTS5') from exc
         raise
     finally:
-        stage.unlink(missing_ok=True)
+        from app.index_diagnostics_v030_a30 import discard_staging
+        # A permanently locked, unpublished staging file is never a usable
+        # checkpoint. Do not mask the original cancellation/exception.
+        discard_staging(stage)
 
 
 def _meta(conn):

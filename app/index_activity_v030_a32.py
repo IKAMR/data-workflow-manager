@@ -5,6 +5,14 @@ import re
 from time import monotonic
 
 PHASES = {
+    'receipt_start': 'Starter isolert kvitteringsleser',
+    'receipt_request': 'Leser kvitteringsforespørsel',
+    'receipt_work': 'Kontrollerer registrert Work-mappe',
+    'receipt_job': 'Leser autoritativ Work-identitet (job.json)',
+    'receipt_folder': 'Åpner mappe for lagrede indekskvitteringer',
+    'receipt_scan': 'Lister kvitteringsoppføringer',
+    'receipt_read': 'Leser avgrenset kvitteringsfil',
+    'receipt_verify': 'Kontrollerer uendret Work-identitet',
     'request': 'Leser forespørsel og Work-binding',
     'source': 'Kontrollerer arkivstruktur / Source',
     'hash': 'SHA-256-verifisering',
@@ -55,11 +63,11 @@ def sqlite_handler(cancelled, progress, phase):
 
 class Activity:
     def __init__(self, kind, clock=monotonic):
-        self.kind = kind if kind in ('status', 'preflight', 'execution', 'insight') else 'insight'
+        self.kind = kind if kind in ('status', 'preflight', 'execution', 'insight', 'receipts') else 'insight'
         self.clock = clock
         self.started_at = datetime.now(timezone.utc).isoformat(timespec='seconds')
         self.start = self.last_signal = self.last_progress = self.phase_start = clock()
-        self.phase = 'request'
+        self.phase = 'receipt_start' if self.kind == 'receipts' else 'request'
         self.done = self.total = self.unit = None
         self.phases = {}
         self.signals = 0

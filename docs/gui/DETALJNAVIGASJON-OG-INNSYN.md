@@ -1,5 +1,24 @@
 # DWM – detaljnavigasjon og innsyn
 
+## Historiske indekskvitteringer (v0.3.0-a33)
+
+Indekskvitteringer åpner separat, ikke-modal lesedialog med de samme
+tidskortene som andre indeksoperasjoner. Oppstart, Work-binding,
+listing og kvitteringslesing har egne faser. Ved lang stillstand eller
+ingen målte enheter er målekort/fremdriftsmarkering nøytral. Avbryt og
+lukk stopper bare den isolerte leseren; lukkingen bekreftes først ved
+faktisk prosessavslutning. Ingen ny statuskontroll, endring av
+avkrysning/godkjent preflight eller kjøreplan. A280-start må fortsatt
+revalidere grunnlaget; A270 skal ikke velges automatisk.
+
+Velg eksplisitt lagret A270-kvittering; rapportrevisjonen vises lokalt
+i forhåndsvisningen, tydelig merket historisk. Manglende mappe eller
+diagnostikk og ugyldige/utelatte oppføringer forklares. Eksport
+reproduserer bare a30s tillatte tekniske felt. Øktdiagnostikk inkluderer
+lesefasenes tid og utfall, også ved avbrudd før første signal.
+Gjentatt åpning/lukking og blokkert leser inngår i native Qt-regresjon;
+praktisk Windows-akseptanse gjenstår.
+
 
 ## Indeksstatus, preflight og øktdiagnostikk (v0.3.0-a32)
 

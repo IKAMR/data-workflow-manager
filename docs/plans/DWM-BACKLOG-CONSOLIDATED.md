@@ -1,5 +1,20 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## Indekskvitteringer og sikker A280-fortsettelse – v0.3.0-a33 (2026-12-13)
+
+- [x] Separat, avgrenset og avbrytbar lesing av historiske tekniske
+  A270-kvitteringer med eksakt valgt Work-UID, tydelige faser og
+  tillattfeltbasert lokal eksport. Ingen full indeksverifisering ved
+  kvitteringsvisning; obligatorisk verifisering ved bruk/start beholdes.
+- [x] Syntetiske checkpointregresjoner: avbrudd under filbehandling og
+  lagring, rollback, samme revisjon uten dobbelt ekstrahert dokument,
+  ny revisjon ved endret Source/policy, trygg initial SQLite-publisering.
+- [ ] Praktisk Windows-test før lang A280-kjøring; verifiser status og
+  avbrudd/fortsettelse på samme klient. Kartlegg virkelig I/O-flaskehals,
+  målt ytelse og dokumentdekning. Flytting til annen klient gjenstår.
+- [ ] Utsett multiprosessering av indeksbygging til måling dokumenterer
+  gevinst; a33 isolerer bare den skrivebeskyttede kvitteringsleseren.
+
 
 ## Observerbar og avbrytbar indeksforhåndskontroll – v0.3.0-a32 (2026-12-13)
 
@@ -54,7 +69,7 @@ Foreslått videre rekkefølge (revideres etter målinger):
 | --- | --- |
 | a31 | Implementert indekslivssyklus, integritet, separat indeksstatus og lokal diagnostikk. Praktisk akseptanse gjenstår. |
 | a32 | Observerbar A280-forhåndskontroll, tids-/fasespor, avbrudd og historisk hurtigvisning. Praktisk måling og akseptanse gjenstår. |
-| a33 | Mål også A130/A190/A270, ressursbruk, dekning og gjenopptakelse. Kontrollert multiprosessering av A270 hvis målt gevinst; avgrensede køer/minne, koordinert SQLite-skriver eller verifisert sammenslåing. |
+| a33 | Responsiv historisk indekskvittering og checkpoint-regresjoner for A280. Praktisk akseptanse gjenstår; vurder indeksparallelisering først etter målt flaskehals. |
 | a34+ | A280-ytelse, flerjobbkjøring, varierte uttrekk og regresjon for innsyn/faglig kontroll. |
 
 Dette supplerer tidligere backlog; ingen utestående punkter lukkes bare

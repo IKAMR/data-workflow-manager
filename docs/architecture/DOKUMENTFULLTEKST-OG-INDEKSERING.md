@@ -1,5 +1,35 @@
 # Dokumentfulltekst og indeksklargjøring
 
+## Indekskvitteringer og kontrollpunkt (v0.3.0-a33)
+
+Kvitteringsvisningen er avgrenset lesing av autoritativ job.json og
+noark5_evidence/insight_index_runs (maks. 1000 oppføringer, 1 MB per
+JSON-fil), uten rekursiv gjennomgang, Source, rapport-/indeksdatabase
+eller indekslås. Lesefaser instrumenteres før potensielt blokkerende
+Work-oppslag, jobbidentitet, kataloglisting, kvitteringslesing og
+sluttkontroll. Bare valgt UID og eventuell eksplisitt rapportbinding
+godtas; lagrede ulike rapportrevisjoner er historikk, ikke nyverifisert
+status. Eldre kvitteringer uten a30-diagnostikk, fremmede, ugyldige eller
+uleselige kvitteringer telles separat. Ingen automatisk bygging.
+
+a32-sporet hadde avgrenset kvitteringslesing, men gjentatte
+Work-oppslag uten fremdriftssignaler og en kooperativ ventetråd.
+Eksakt årsak på nettverksdisk er ikke bekreftet. a33 isolerer denne
+lesingen i en egen QProcess, som kan stoppes uten å avbryte en
+indeksskriver; operasjonskjeden beholdes til prosessen faktisk er
+avsluttet. Ingen tvungen QThread-terminering.
+
+A280s eksisterende per-fil SQLite-transaksjon binder filstatus, FTS-rad
+og kontrollpunkt atomisk. Avbrudd inne i en fil lar den stå pending;
+avbrudd under commit observeres ved neste sikre grense. Ved
+transaksjonsfeil rulles filstatus og FTS tilbake. Første publisering
+bruker avgrenset Windows-retry med avbrudds-/bindingskontroll og uten
+overskriving. Uferdig staging er ikke et kontrollpunkt. Syntetiske
+tester kontrollerer samme-klient-fortsettelse, ingen duplikater,
+endret Source/policy, feil/avbrudd ved lagring og uendret ordinært
+kontrollgrunnlag. Full revalidering før A280 beholdes. Flytting til
+annen klient og praktisk ytelse på store uttrekk må verifiseres senere.
+
 
 ## Forhåndskontroll og fremdrift (v0.3.0-a32)
 

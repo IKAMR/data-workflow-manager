@@ -33,30 +33,11 @@ def changes(before, after, *, writing=False):
     return tuple(reasons)
 
 
-def diagnostic_receipts(selection, *, cancelled=None):
-    """Read only bounded A270 receipts from this job's authoritative Work."""
-    from app import portable_insight_v027_a52 as access
-    from app import insight_preparation_v027_a52 as prep
-    from app.index_execution_v027_a55 import _identity,A270
-    from app.index_diagnostics_v030_a30 import render_receipt
-    root,stamp=_identity(selection,cancelled)
-    folder=prep._folder(root,'noark5_evidence/insight_index_runs')
-    result=[]
-    if folder is not None:
-        for n,path in enumerate(folder.iterdir()):
-            access._check(cancelled)
-            if n>=1000: raise ValueError('For mange indekskvitteringer i Work')
-            if not path.name.endswith('.json'): continue
-            try:
-                doc,_=access._read_json(root,path.relative_to(root).as_posix(),1_000_000,cancelled)
-                if doc.get('job_uid')!=selection.job_uid or doc.get('operation_id')!=A270:
-                    continue
-                payload=render_receipt(doc)
-                result.append((str(doc.get('recorded_at','')),path.name,payload))
-            except (OSError,ValueError,TypeError):
-                access._check(cancelled)
-    stamp.checked(root)
-    return tuple(sorted(result,reverse=True))
+def diagnostic_receipts(selection, *, cancelled=None, progress=None):
+    """Compatibility projection of bounded historical receipt reading."""
+    from app.index_receipts_v030_a33 import read_history
+    result=read_history(selection,cancelled=cancelled,progress=progress)
+    return tuple(tuple(row[:3]) for row in result['receipts'])
 
 
 def export_diagnostic(path, payload, targets):

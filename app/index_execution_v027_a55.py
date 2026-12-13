@@ -23,8 +23,11 @@ A270 = 'prepare_noark5_metadata_index'
 A280 = 'prepare_noark5_document_index'
 
 
-def _identity(selection, cancelled=None):
+def _identity(selection, cancelled=None, *, progress=None):
     root=prep.registered_work(selection,cancelled)
+    if progress is not None:
+        from app.index_activity_v030_a32 import emit
+        emit(progress,'receipt_job')
     doc,stamp=access._read_json(root,'job.json',2_000_000,cancelled)
     uid=doc.get('job_uid'); info=doc.get('job')
     aliases=doc.get('job_list_aliases') or []

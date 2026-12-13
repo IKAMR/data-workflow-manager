@@ -7,6 +7,15 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a33
+
+- Isoler historisk A270-kvitteringslesing i avbrytbar leserprosess med
+  avgrenset Work-binding, lesefaser og nøytral stillstandsindikator.
+  Behold preflight og full integritetskontroll før bruk/kjøring.
+- Test A280-kontrollpunkt ved avbrudd/rollback/fortsettelse. Avgrenset
+  Windows-retry og avbruddssjekk ved første SQLite-publisering.
+  Praktisk Windows/SMB-test og ytelsesmåling gjenstår.
+
 ## v0.3.0-a32
 
 - Testretting: A260 bruker avgrenset atomisk publiseringsretry ved

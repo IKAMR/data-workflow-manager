@@ -62,7 +62,7 @@ def _set_reopen(owner):
         action.setVisible(bool(getattr(owner, '_a17_index_windows', ())))
 
 
-def wait_dialog(dialog, *, started=None):
+def wait_dialog(dialog, *, started=None, cleanup=None):
     """Return QDialog result, without exec/open (both enter modal Qt paths).
 
     One chain per main window; children may run within their own chain.
@@ -134,6 +134,7 @@ def wait_dialog(dialog, *, started=None):
             loop.exec()
         return result[-1] if result else QDialog.DialogCode.Rejected
     finally:
+        if cleanup is not None and qt_valid(dialog): cleanup()
         # Defensive shutdown only: normal reject/finished paths wait for
         # cooperative thread completion before emitting QDialog.finished.
         worker = getattr(dialog, 'worker', None) if qt_valid(dialog) else None

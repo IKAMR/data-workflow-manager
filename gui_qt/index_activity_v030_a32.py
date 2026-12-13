@@ -25,7 +25,7 @@ class ActivityPanel(QWidget):
         self.bar = QProgressBar(self); self.bar.setTextVisible(True); layout.addWidget(self.bar)
         cards = QHBoxLayout()
         self.elapsed = plain('',self); self.signal = plain('',self); self.measured = plain('',self)
-        for widget,color in ((self.elapsed,"#174575"),(self.signal,"#334155"),(self.measured,"#176236")):
+        for widget,color in ((self.elapsed,"#174575"),(self.signal,"#334155"),(self.measured,"#334155")):
             widget.setProperty('dwmProgressCard', True)
             widget.setStyleSheet('QLabel {background-color: '+color+'; color: white; padding: 8px; border-radius: 8px; font-weight: bold;}')
             cards.addWidget(widget,1)
@@ -60,9 +60,18 @@ class ActivityPanel(QWidget):
         self.elapsed.setText('Start: '+started+' · Medgått: '+duration(s['elapsed_seconds']))
         self.signal.setText('Siden arbeidersignal: '+duration(s['since_worker_signal_seconds']))
         self.measured.setText('Siden målt fremdrift: '+duration(s['since_measured_progress_seconds']) if r.last_progress != r.start else 'Ingen målt fremdrift ennå')
+        # No green activity indication before a real measure or after a
+        # prolonged lack of progress; the timer is not a worker heartbeat.
+        measured_active=(r.end is None and r.cancel_at is None and r.last_progress != r.start
+                         and s['since_measured_progress_seconds'] < 10 and s['since_worker_signal_seconds'] < 10)
+        color='#176236' if measured_active else '#334155'
+        if self.measured.property('dwmMeasureColor') != color:
+            self.measured.setProperty('dwmMeasureColor',color)
+            self.bar.setStyleSheet('' if measured_active else 'QProgressBar::chunk {background-color: #64748b;}')
+            self.measured.setStyleSheet('QLabel {background-color: '+color+'; color: white; padding: 8px; border-radius: 8px; font-weight: bold;}')
         message = r.message
         if r.cancel_at is not None and r.end is None:
-            message = 'Avbrudd bedt om – avventer sikkert kontrollpunkt ('+duration(s['cancel_wait_seconds'])+'). '+message
+            message = ('Avbrudd bedt om – avventer avslutning av leser (' if r.kind=='receipts' else 'Avbrudd bedt om – avventer sikkert kontrollpunkt (')+duration(s['cancel_wait_seconds'])+'). '+message
         elif r.end is not None:
             message = {'finished':'Ferdig','cancelled':'Avbrutt','failed':'Feilet','blocked':'Sperret','incomplete':'Ufullstendig'}[r.outcome]+' · '+message
         elif s['since_worker_signal_seconds'] >= 10:
