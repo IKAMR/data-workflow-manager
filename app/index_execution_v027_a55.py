@@ -24,7 +24,7 @@ A280 = 'prepare_noark5_document_index'
 
 
 def _identity(selection, cancelled=None):
-    root=access._root(selection.work)
+    root=prep.registered_work(selection,cancelled)
     doc,stamp=access._read_json(root,'job.json',2_000_000,cancelled)
     uid=doc.get('job_uid'); info=doc.get('job')
     aliases=doc.get('job_list_aliases') or []

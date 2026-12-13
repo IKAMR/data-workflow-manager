@@ -1,5 +1,25 @@
 # DWM – løpende GUI-ToDo
 
+
+## Observerbart indeksarbeid – v0.3.0-a32 (2026-12-13)
+
+- [x] Egen preflight-arbeider med tidskort, fase, målt/ukjent total og
+  arbeidersignaler; avbrudd ventende til faktisk avslutning. Radvalg
+  tilgjengelig, kjørevalg låst mens arbeid pågår. Feil sperrer start til
+  ny kontroll/nytt valg.
+- [x] Historisk hurtigvisning ved gjenåpning, eksplisitt Oppdater status alle,
+  A270 Metadatasøk / A280 Dokumentfulltekst, direkte Innsyn med verifisert
+  grunnlag. Ressursanslag vises separat fra artefaktstatus og historikk.
+- [x] Øktdiagnostikk fra siste 20 indeksoperasjoner i appøkten: aggregert
+  fase/tid/måling/utfall, også avbrutt/feilet preflight uten kvittering.
+  Eksport er lokal og uten fritekst, stier eller arkivverdier.
+- [ ] Akseptanse Windows/SMB: lang A280 alene, avbrudd i alle faser, X,
+  gjenåpning, feil, statusoppdatering, hovedmodusbytte, stor indeks,
+  lite vindu, QHeaderView, reell endring og bevart historikk.
+- [ ] Videre: felles statuskomponent i alle lange arbeidsflater,
+  strukturert teknisk detaljtabell med ekspanderbare seksjoner,
+  sikker kryptografisk verifikasjonscache dersom egnet.
+
 ## Indeksstatus og vinduslivssyklus – v0.3.0-a31 (2026-12-13)
 
 - [x] Automatisk asynkron, lesende status ved åpning; radvalg er ikke

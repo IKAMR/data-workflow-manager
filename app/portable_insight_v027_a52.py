@@ -140,8 +140,15 @@ def _read_json(root, relative, limit, cancelled=None):
     before = _signature(path)
     if before[0] > limit:
         raise AccessError('JSON-grunnlaget overskrider leserens grense: ' + relative)
+    chunks=[]; size=0
     with path.open('rb') as source:
-        raw = source.read(limit + 1)
+        while size <= limit:
+            _check(cancelled)
+            chunk=source.read(min(BLOCK,limit+1-size))
+            if not chunk: break
+            chunks.append(chunk); size+=len(chunk)
+    raw=b''.join(chunks)
+    _check(cancelled)
     if len(raw) > limit or len(raw) != before[0] or _signature(path) != before:
         raise AccessError('JSON-grunnlaget ble endret under lesing')
     def unique(pairs):
@@ -159,18 +166,31 @@ def _read_json(root, relative, limit, cancelled=None):
 
 
 def _fingerprint(root, relative, cancelled=None, progress=None):
+    from app.index_activity_v030_a32 import emit
+    _check(cancelled)
+    emit(progress,'hash',detail=Path(relative).name)
+    _check(cancelled)
     path = _file(root, relative)
     before = _signature(path)
-    h = sha256(); size = 0
+    from time import monotonic
+    h = sha256(); size = 0; last = monotonic()
+    emit(progress,'hash',done=0,total=before[0],unit='byte',detail=Path(relative).name)
+    _check(cancelled)
     with path.open('rb') as source:
-        for block in iter(lambda: source.read(BLOCK), b''):
+        while True:
+            _check(cancelled)
+            block = source.read(BLOCK)
+            if not block: break
             _check(cancelled)
             h.update(block); size += len(block)
-            if progress and size % (32 * BLOCK) == 0:
-                progress(f'Kontrollerer {Path(relative).name}: {size:,} byte')
+            if progress and (size % (32 * BLOCK) == 0 or monotonic()-last >= .5):
+                emit(progress,'hash',done=size,total=before[0],unit='byte',detail=Path(relative).name)
+                last=monotonic()
     _check(cancelled)
     if size != before[0] or _signature(path) != before:
         raise AccessError('Kilde ble endret under integritetskontroll: ' + relative)
+    emit(progress,'hash',done=size,total=before[0],unit='byte',detail=Path(relative).name)
+    _check(cancelled)
     return FileStamp(relative, h.hexdigest(), before)
 
 
@@ -230,7 +250,7 @@ class AccessContext:
 
 
 @contextmanager
-def _connection(ctx, cancelled=None):
+def _connection(ctx, cancelled=None, progress=None):
     _check(cancelled)
     db = ctx.checked()
     # immutable avoids WAL/shm and locks/writes even on read-only mounts. We
@@ -240,8 +260,9 @@ def _connection(ctx, cancelled=None):
             conn.execute('PRAGMA query_only=ON')
             conn.execute('PRAGMA trusted_schema=OFF')
             conn.create_function('dwm_fold', 1, lambda value: str(value or '').casefold(), deterministic=True)
-            if cancelled:
-                conn.set_progress_handler(lambda: int(bool(cancelled())), 2000)
+            if cancelled or progress:
+                from app.index_activity_v030_a32 import sqlite_handler
+                conn.set_progress_handler(sqlite_handler(cancelled,progress,'object_sql'), 2000)
             yield conn
     except sqlite3.Error as exc:
         _check(cancelled)
@@ -309,9 +330,9 @@ def open_context(work, report_relative, index_manifest_relative, *, cancelled=No
     ctx = AccessContext(work, uid, str(artifact.get('job_id') or info.get('job_id') or ''),
                         str(info.get('name') or info.get('job_name') or ''), job_stamp, report_stamp,
                         artifact_stamp, manifest_stamp, stamp, source_sha, attested, meta['row_count'])
-    if progress:
-        progress('Kontrollerer indeksformat og lagrede objekttall…')
-    with _connection(ctx, cancelled) as conn:
+    from app.index_activity_v030_a32 import emit
+    emit(progress,'object_sql')
+    with _connection(ctx, cancelled, progress) as conn:
         schema = conn.execute("SELECT type,sql FROM sqlite_master WHERE name='objects'").fetchall()
         if len(schema) != 1 or schema[0][0] != 'table' or not str(schema[0][1]).lstrip().upper().startswith('CREATE TABLE'):
             raise AccessError('Objektindeksen mangler ordinær objekttabell')

@@ -136,7 +136,7 @@ def _metadata_status(context, work, workflow, *, cancelled, progress):
             label=workflow+' – ingen indeks'
         return Observation(label,prefix+'Ingen komplett rot-XML-indeks med gjeldende rapport-/objektbinding.\nIngen indeks bygges av statuskontrollen.',now(),report)
     if progress: progress('Kontrollerer rot-XML-fingeravtrykk')
-    sources = prep._source_files(context,cancelled) if context.source is not None else None
+    sources = prep._source_files(context,cancelled,progress) if context.source is not None else None
     compatible = [r for r in choices if sources is None or prep._source_identity(r['sources']) == sources]
     if not compatible:
         return Observation('Utdatert',prefix+'Rot-XML-fingeravtrykk avviker fra lagret indeks. Tidligere generasjon beholdes.',now(),report)
@@ -145,20 +145,23 @@ def _metadata_status(context, work, workflow, *, cancelled, progress):
         access._check(cancelled)
         try:
             if progress: progress('Verifiserer rot-XML SQLite og manifest')
-            index = prep.open_metadata(context,row['relative'],cancelled)
+            index = prep.open_metadata(context,row['relative'],cancelled,progress)
         except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
             access._check(cancelled)
             errors.append(str(exc) or type(exc).__name__)
             continue
-        if sources is not None and prep._source_files(context,cancelled) != sources:
+        if sources is not None and prep._source_files(context,cancelled,progress) != sources:
             return Observation('Utdatert / endring under kontroll',prefix+'Rot-XML-grunnlaget ble endret under lesingen.',now(),report)
+        def number(n): return f'{n:,}'.replace(',', ' ')
+        def size(n): return f'{n/1048576:,.2f} MiB ({number(n)} byte)'.replace(',', ' ')
         detail = [prefix+'Rapport, objektindeks, manifest, SQLite-bytes og tabelltall kontrollert.',
-                  f'Objektindeks: {context.row_count:,} objekter · {context.index.signature[0]:,} bytes.',
-                  f'Rot-XML: {index.metrics["rows"]:,} indekserte verdier · {index.metrics["bytes"]:,} bytes.',
-                  'Dekning (indekserte verdier, ikke antall Noark-objekter):']
+                  f'Objektindeks: {number(context.row_count)} objekter · {size(context.index.signature[0])}.',
+                  f'Rot-XML: {number(index.metrics["rows"])} indekserte verdier · {size(index.metrics["bytes"])}.',
+                  'Dekning (indekserte verdier, ikke antall Noark-objekter):',
+                  f'{"XML-kilde":24} {"Verdier":>15}  {"Kildestørrelse":>20}']
         for src in index.sources:
-            detail.append(src['key']+(': mangler i lagret kildegrunnlag' if src['state']=='missing'
-                else f': {src["rows"]:,} verdier · {src["source_bytes"]:,} kildebytes'))
+            detail.append(f'{src["key"]:24} '+('mangler i lagret kildegrunnlag' if src['state']=='missing'
+                else f'{number(src["rows"]):>15}  {size(src["source_bytes"])}'))
         detail.extend(['arkivuttrekk.xml inngår ikke i denne indeksen.',
                        'Tallene beskriver indeksens projeksjon, ikke normativ dekning eller alle XML-verdier. Dokumentfulltekst er separat.',
                        'Åpne Innsyn for metadataoppslag uten ny hovedkontroll.' if sources is not None else
@@ -180,7 +183,7 @@ def _document_status(context, work, workflow, limits, *, cancelled, progress):
         return Observation('Utilgjengelig – grunnlag ikke verifisert',prefix+'Dokumentindeks finnes, men rapportbundet Source/objektgrunnlag mangler.',now())
     if progress: progress('Kontrollerer inventar for eksisterende dokumentindeks')
     plan = docs.make_plan(context,limits=limits,cancelled=cancelled,progress=progress)
-    data = docs.status(plan,cancelled=cancelled,deep=True)
+    data = docs.status(plan,cancelled=cancelled,deep=True,progress=progress)
     state = data['state']
     if state == 'not_started':
         label = 'Utdatert – annen binding / policy'
@@ -214,9 +217,10 @@ def inspect_all(selections,*,limits=None,workflow=None,cancelled=None,progress=N
         context=None
         error=''
         if progress: progress(selection.job_id+' · verifiserer rapport og objektindeks')
+        job_progress=(lambda message:progress(selection.job_id+' · '+message)) if progress else None
         try:
             # Ensures current report + persistent Work identity; no builders.
-            prepared=prep.prepare_job(selection,build=False,cancelled=cancelled,progress=progress)
+            prepared=prep.prepare_job(selection,build=False,cancelled=cancelled,progress=job_progress)
             context=prepared.context
             if context is None: error=prepared.message
         except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
@@ -233,9 +237,9 @@ def inspect_all(selections,*,limits=None,workflow=None,cancelled=None,progress=N
                 from app.index_execution_v027_a55 import _identity
                 work,_=_identity(selection,cancelled)
                 if operation==A270:
-                    obs=_metadata_status(context,work,state,cancelled=cancelled,progress=progress)
+                    obs=_metadata_status(context,work,state,cancelled=cancelled,progress=job_progress)
                 else:
-                    obs=_document_status(context,work,state,limits or DEFAULT,cancelled=cancelled,progress=progress)
+                    obs=_document_status(context,work,state,limits or DEFAULT,cancelled=cancelled,progress=job_progress)
                 if error:
                     from dataclasses import replace
                     obs=replace(obs,detail=obs.detail+'\nGrunnlag: '+error)
@@ -243,7 +247,11 @@ def inspect_all(selections,*,limits=None,workflow=None,cancelled=None,progress=N
             except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
                 access._check(cancelled)
                 observations[operation]=Observation('Utilgjengelig / ikke verifisert','Lagret kjørestatus: '+state+'\n'+str(exc),now())
+        from app.index_activity_v030_a32 import emit
+        emit(job_progress,'history')
+        access._check(cancelled)
         try: details=history(selection)
         except (OSError,ValueError,RuntimeError) as exc: details='Historikk utilgjengelig: '+str(exc)
+        access._check(cancelled)
         result.append((selection.job_id,observations,details))
     return tuple(result)

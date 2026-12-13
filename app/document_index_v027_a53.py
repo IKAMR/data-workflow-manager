@@ -211,6 +211,9 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=
     re-enumeration; such observations are not eligible for manual cache reuse.
     Actual index planning retains its independent file fingerprints.
     """
+    from app.index_activity_v030_a32 import emit
+    emit(progress,'inventory')
+    _check(cancelled)
     root = access._root(root)
     folder = document_root(root)
     if not access._component(folder.name):
@@ -225,7 +228,7 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=
     entries = []
     stack = [(folder, 0)]
     visited = files = file_bytes = 0
-    last_measure = monotonic()
+    last_measure = last_progress = monotonic()
     unstable = 0
     unstable_fields = set()
     while stack:
@@ -255,8 +258,9 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=
                     if not entry.blocked:
                         files += 1
                         file_bytes += entry.size
-                if progress and visited % 500 == 0:
-                    progress(f'Kartlegger dokumentinventar: {visited:,} oppføringer')
+                if progress and (visited % 500 == 0 or monotonic()-last_progress>=.5):
+                    emit(progress,'inventory',done=visited,unit='oppføringer')
+                    last_progress=monotonic()
                 if measure and monotonic() - last_measure >= .20:
                     measure(files, file_bytes, visited)
                     last_measure = monotonic()
@@ -287,10 +291,13 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=
                     observe(rel, None if entry.blocked else entry.signature)
     if measure: measure(files, file_bytes, visited)
     _check(cancelled)
+    emit(progress,'inventory',done=visited,unit='oppføringer')
+    emit(progress,'inventory_hash',done=0,total=len(entries),unit='oppføringer')
     entries.sort(key=lambda e: (e.relative.casefold(), e.relative))
     seen = set(); h = sha256()
-    for entry in entries:
+    for n,entry in enumerate(entries,1):
         _check(cancelled)
+        if n % 500 == 0: emit(progress,'inventory_hash',done=n,total=len(entries),unit='oppføringer')
         key = entry.relative.casefold() if os.name == 'nt' else entry.relative
         if key in seen:
             raise IndexError('Tvetydige dokumentstier i inventaret')
@@ -299,6 +306,8 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=
     if unstable and notice:
         notice(f'{unstable} mappe(r) med ustabil signatur ({", ".join(sorted(unstable_fields))}), '
                'likt filinventar ved ny kontroll. Ferskt anslag; dokumentgrunnlaget kan ikke gjenbrukes automatisk.')
+    emit(progress,'inventory_hash',done=len(entries),total=len(entries),unit='oppføringer')
+    _check(cancelled)
     return tuple(entries), folder, h.hexdigest()
 
 
@@ -480,7 +489,7 @@ def _status(plan,path,meta,counts,chars,read,*,running=False,elapsed=None,curren
 
 
 @contextmanager
-def _read(plan, cancelled=None, *, deep=False):
+def _read(plan, cancelled=None, *, deep=False, progress=None):
     path=_path(plan)
     if path is None or not path.is_file():
         raise IndexError('Dokumentindeks er ikke klargjort')
@@ -489,13 +498,14 @@ def _read(plan, cancelled=None, *, deep=False):
     access._no_sqlite_sidecars(path)
     with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=0)) as conn:
         conn.execute('PRAGMA query_only=ON'); conn.execute('PRAGMA trusted_schema=OFF')
-        if cancelled:
-            conn.set_progress_handler(lambda:int(bool(cancelled())),2000)
+        if cancelled or progress:
+            from app.index_activity_v030_a32 import sqlite_handler
+            conn.set_progress_handler(sqlite_handler(cancelled,progress,'document_sql'),2000)
         meta=_validate(conn,plan,deep=deep,cancelled=cancelled)
         yield conn,path,meta
 
 
-def status(plan, *, cancelled=None, deep=False):
+def status(plan, *, cancelled=None, deep=False, progress=None):
     _check(cancelled)
     path=_path(plan)
     if path is None or not path.is_file():
@@ -506,7 +516,9 @@ def status(plan, *, cancelled=None, deep=False):
         # query or invent checkpoint counts; the next explicit run recovers it.
         return {**_status(plan,path,{'state':'recovery','message':'SQLite-journal finnes. Fortsett for sikker gjenoppretting; eventuell annen aktiv skriver sperres.'},Counter({'pending':len(plan.entries)}),0,0),
                 'done':None,'pending':None,'indexed':None,'percent':None,'counts':{},'chars':None,'read_bytes':None,'seconds':None}
-    with _read(plan,cancelled,deep=deep) as (conn,path,meta):
+    from app.index_activity_v030_a32 import emit
+    emit(progress,'document_sql')
+    with _read(plan,cancelled,deep=deep,progress=progress) as (conn,path,meta):
         counts,chars,read=_counts(conn)
         return _status(plan,path,meta,counts,chars,read)
 

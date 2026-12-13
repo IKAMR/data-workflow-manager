@@ -7,6 +7,29 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0-a32
+
+- Testretting: A260 bruker avgrenset atomisk publiseringsretry ved
+  kortvarig Windows-lås, uten overskriving av tidligere eksport.
+  Indeksvinduer beholder den native Qt-metoden done og håndterer
+  brukeravbrudd via reject/closeEvent.
+
+- Egen eid, avbrytbar arbeider for A280/A270-forhåndskontroll i indeksvinduet.
+  Lesing, anslag og kjøring har synlige faser, lokal starttid, medgått tid,
+  arbeidersignaler og faktisk målbar fremdrift. Ukjent total vises eksplisitt.
+- Ved avbrudd/lukking avventes faktisk arbeideravslutning uten blokkerende
+  venting på GUI-tråden. Radvalg og detaljer beholdes under kontroll.
+- Gjenåpning viser tidligere status som historisk; full verifisering kreves
+  ved eksplisitt kontroll/bruk/kjøring. Ingen ny indeks ved ren statuslesing.
+  Reduser unødvendig dobbel preflight-inventering; behold ny uavhengig
+  revalidering før kjøring og opprinnelige SHA-256/SQLite-krav.
+- A270 Metadatasøk og A280 Dokumentfulltekst, direkte skrivebeskyttet Innsyn,
+  tekniske detaljer og separat preflight-anslag. Lokal eksport av avgrenset
+  fase-/tidsdiagnostikk også før det finnes en kjørekvittering.
+- Syntetiske regresjonstester for A280 alene, avbrudd, feil, uendret
+  Work/Source, historisk status og vinduslivssyklus. Praktisk Windows/SMB-
+  akseptanse og måling av I/O-flaskehals gjenstår.
+
 ## v0.3.0-a31
 
 - Testretting: eldre A55-integrasjonstest simulerer nå lesende

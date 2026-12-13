@@ -1,5 +1,17 @@
 # DWM – portabelt arkivinnsyn og bevaring av innsynsgrunnlag
 
+
+## Innsynsstatus og ventetilstand (v0.3.0-a32)
+
+Tidligere registrert status er alltid historisk ved gjenåpning; ny
+verifisering kreves før påstand om aktuell tilgjengelighet. Ordinær
+direkte Innsyn fra indeksstatus bruker registrert jobb-/Work-binding og
+byteverifisering, ikke historisk status som tilgangsbevis. Ingen
+automatisk klargjøring. Eksisterende skrivebeskyttet historisk innsyn
+kan åpnes uten dokumenttilgang. Ventearbeider viser fase og tid, og
+lukking/avbrudd avventer faktisk avslutning. Se også
+[DOKUMENTFULLTEKST-OG-INDEKSERING.md](DOKUMENTFULLTEKST-OG-INDEKSERING.md).
+
 **Status:** Styrende krav og historisk a44-kodekartlegging, med implementasjonsstatus etter a53 nedenfor. Full portabilitet og mottakeravgrensning er fortsatt ikke ferdig.  
 **Dato:** 2026-12-04.  
 **Kodegrunnlag:** DWM v0.2.7-a44, `dev-0.2.7-alpha`, commit `ec9b16567226a36bccea5e452c77584c8dd09350` (dokumentasjonscommit over a44-koden `ae2c2c40043925026a2ee4d80e690974372988bb`).

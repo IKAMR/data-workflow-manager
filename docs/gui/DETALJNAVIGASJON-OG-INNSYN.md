@@ -1,5 +1,30 @@
 # DWM – detaljnavigasjon og innsyn
 
+
+## Indeksstatus, preflight og øktdiagnostikk (v0.3.0-a32)
+
+Åpne indeksstatus uten avkryssing. Dersom alle jobbene har tidligere
+observasjoner vises disse straks, tydelig merket historisk; ellers
+starter full lesende statuskontroll. Oppdater status alle utfører ny
+verifisering. Radvalg viser detaljer, avkryssing velger etterarbeid.
+A270 Metadatasøk er uavhengig av A280 Dokumentfulltekst; Åpne Innsyn
+verifiserer registrert grunnlag og åpner skrivebeskyttet, aldri automatisk
+indeksbygging.
+
+Forhåndskontroll valgte beregner ressursanslag i en egen eid arbeider i
+samme vindu. Den leser ikke dokumenttekst og starter ingen indeks.
+Tidskort øverst skiller arbeidersignaler fra nye målbare arbeidsenheter;
+total/prosent gjelder aktuell fase, ikke hele jobben. Ved avbrudd
+eller X forblir vinduet i ventetilstand frem til arbeideren er avsluttet.
+En blokkert operativsystemlesing kan forlenge ventetiden. Når den har
+sluttet, er ny forhåndskontroll mulig uten å starte hovedkontroll.
+
+Eksporter øktdiagnostikk gir lokalt JSON med allowlistede fasekoder,
+tidsmålinger, aggregater og utfall fra de siste 20 operasjonene i
+appøkten; ingen fritekst, filsti, jobb-ID, hash eller arkivinnhold.
+Indekskvitteringer er den eksisterende separate eksporten. Gjennomgå
+diagnostikk før eventuell ekstern deling. Lagres ikke automatisk.
+
 **Arbeidsgrunnlag:** v0.2.7-a44, `dev-0.2.7-alpha`, commit
 `ae2c2c40043925026a2ee4d80e690974372988bb`. 2026-12-04.
 Dette dokumentet er et tillegg til dokumentasjonsdelta rev3 og et varig

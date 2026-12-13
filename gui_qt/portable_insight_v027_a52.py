@@ -34,28 +34,40 @@ def _button(parent, row, text, callback):
     return button
 
 
+class IndexWaitTask(Task):
+    """Expected cooperative cancellation is not an uncaught console traceback."""
+    def run(self):
+        try:
+            self.result=self.task(self.isInterruptionRequested,self.progress.emit)
+        except Exception as exc:
+            self.error=str(exc) or type(exc).__name__
+
+
 class WaitDialog(QDialog):
     """One cancellable task with a protected origin, not a modal main window."""
     def __init__(self, parent, title, task):
         super().__init__(parent)
         self.setWindowTitle(title)
-        self.resize(550, 125)
+        self.resize(760, 235)
         self.result_value = None
         self.error = ''
         self.cancelled = False
         self._done = False
         outer = QVBoxLayout(self)
-        self.label = plain('Kontrollerer valgt grunnlag…', self)
-        outer.addWidget(self.label, 1)
+        from .index_activity_v030_a32 import ActivityPanel
+        self.activity=ActivityPanel(self); outer.addWidget(self.activity)
+        self.activity.begin('insight')
         self.cancel_button = _button(self, outer, 'Avbryt', self.reject)
-        self.worker = Task(task, self)
-        self.worker.progress.connect(self.label.setText)
+        self.worker = IndexWaitTask(task, self)
+        self.worker.progress.connect(self.activity.update_message,Qt.ConnectionType.QueuedConnection)
         self.worker.finished.connect(self._ready)
         # Start only after the non-modal ownership reservation is established.
 
     def _ready(self):
-        self.worker.wait()
+        if not self.worker.wait(0):
+            QTimer.singleShot(25,self,self._ready); return
         self._done = True
+        self.activity.finish('cancelled' if self.cancelled else 'failed' if self.worker.error else 'finished')
         self.error = self.worker.error or ''
         self.result_value = self.worker.result
         if self.cancelled and isinstance(self.result_value, access.DocumentCopy):
@@ -73,7 +85,12 @@ class WaitDialog(QDialog):
             self.cancelled = True
             self.worker.requestInterruption()
             self.cancel_button.setEnabled(False)
-            self.label.setText('Avbryter ved neste sikre kontrollpunkt…')
+            self.activity.cancel()
+
+    def accept(self):
+        if not self._done:
+            self.reject(); return
+        super().accept()
 
     def closeEvent(self, event):
         if not self._done:

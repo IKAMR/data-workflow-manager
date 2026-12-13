@@ -25,7 +25,7 @@
 7. Respekter Source/Work-grensene, og skriv aldri om depotets originaldata.
    Brukeren håndterer Git commit og push; lever deltaer uten å committe.
 
-## Indeksvinduer og status (a31)
+## Indeksvinduer og status (a31–a32)
 
 - Lesende indeksstatus skal aldri starte indeksbygging eller endre Source,
   Work-evidens, kjøreplan eller lagret kontrollresultat. Radmarkering er
@@ -38,6 +38,16 @@
   avbryt og avvent arbeidere før sletting. Test gjentatt åpning/lukking
   og lukk under asynkront arbeid med native Qt på Windows. Headless
   tester alene er ikke akseptanse for Qt-livssyklus.
+
+- Lange indeksoperasjoner skal ha eid arbeider, synlig fase, starttid,
+  medgått tid, tid siden arbeidersignal og separat målt fremdrift.
+  Ikke fabriker prosent, ETA eller heartbeat fra GUI-timeren. Avbrudd
+  er forespurt inntil faktisk avslutning; håndter sakte OS-I/O uten
+  ubegrenset blokkering på GUI-tråden.
+- Historisk status er ikke kryptografisk bevis. Behold ny komplett
+  verifisering ved faktisk bruk/kjøring og nødvendige integritetskrav.
+  Del kun allowlistede tekniske aggregater, aldri arkivverdier eller
+  interne caseopplysninger i repo, tester eller diagnostikkeksport.
 
 ## ⛔ ABSOLUTTE REGLER FOR DELTA-ZIP (SKAL ALLTID FØLGES)
 

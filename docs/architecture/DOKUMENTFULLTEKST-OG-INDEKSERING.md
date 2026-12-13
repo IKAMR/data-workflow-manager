@@ -1,5 +1,24 @@
 # Dokumentfulltekst og indeksklargjøring
 
+
+## Forhåndskontroll og fremdrift (v0.3.0-a32)
+
+Preflight binder rapport og Work-jobb med eksisterende verifikasjonsregler.
+Gjenbruk den allerede fullt verifiserte Source-bindingen fra samme
+leseoperasjon; ikke en cache fra forrige åpning. Ved manglende A37
+kreves fortsatt verifisert Source. A280 alene bruker inventaret fra
+dokumentplanen til anslaget, ikke to like inventeringsløp. Et anslag er
+ingen skriveautorisasjon: før faktisk start kontrolleres godkjent
+rapport, XML, policy, inventar, diskplass og kontrollpunkt på nytt.
+Post-bind SHA-256-verifisering i ordinær Innsyn beholdes.
+
+Hashing rapporterer reelle byte mot filstørrelse, inventar oppføringer
+mot ukjent total, SQLite gir avgrensede progress-handler-signaler og
+kooperativ avbruddssjekk, ressursberegning sjekker hvert element.
+Enkelte OS-kall på nettverksdisk kan ikke avbrytes fra Python; ingen
+falsk avbruddsbekreftelse eller destruktiv tvangsavslutning. Full
+kryptografisk cache over operasjoner er ikke implementert.
+
 ## Lesende indeksstatus og etterarbeid – v0.3.0-a31
 
 Indeksstatus åpner uten avkryssede etterarbeidsoppgaver. En egen

@@ -54,6 +54,7 @@ class JobSelection:
     name: str = ''
     report_relative: str = ''
     report_sha256: str = ''
+    work_reference: str = ''  # registered job.json reference, checked on worker
 
 
 @dataclass(frozen=True)
@@ -90,11 +91,21 @@ def selection_from_view(view):
                         str(getattr(view, 'job_uid', '') or ''), str(getattr(view, 'name', '') or ''))
 
 
+def registered_work(selection, cancelled=None):
+    access._check(cancelled)
+    work=access._root(selection.work)
+    ref=getattr(selection,'work_reference','')
+    if ref and Path(ref).parent.resolve(strict=False)!=work:
+        raise access.AccessError('Work-identiteten stemmer ikke med valgt jobb')
+    access._check(cancelled)
+    return work
+
+
 def snapshot_for_job(selection, cancelled=None):
     # Use the established ordinary Analyse report-selection policy. Portable
     # access retains its explicit historic report selection and never calls this.
     from app.analysis_workspace_v027_a2 import AnalysisSnapshot, find_report
-    work = access._root(selection.work)
+    work = registered_work(selection,cancelled)
     job, stamp = access._read_json(work, 'job.json', 2_000_000, cancelled)
     uid = job.get('job_uid')
     info = job.get('job')
@@ -166,8 +177,11 @@ def prepare_job(selection, *, build=False, metadata=False, cancelled=None, progr
     """Explicit operational mode; a read-only lookup never calls a builder."""
     if metadata and not build:
         raise access.AccessError('Metadataindeksering krever uttrykkelig valg av bygging')
+    from app.index_activity_v030_a32 import emit
+    emit(progress,'request')
     started = monotonic()
     snapshot, rel, report_stamp, job_stamp = snapshot_for_job(selection, cancelled)
+    emit(progress,'source')
     try:
         xml, source_stamp = _source_stamp(snapshot, cancelled, progress)
         source_error = '' if xml is not None else 'Registrert Source er ikke tilgjengelig.'
@@ -233,7 +247,7 @@ def prepare_job(selection, *, build=False, metadata=False, cancelled=None, progr
     return Preparation(ctx, source_error or 'Registrert Source er tilkoblet.', object_metrics)
 
 
-def _source_files(ctx, cancelled=None):
+def _source_files(ctx, cancelled=None, progress=None):
     ctx.checked()
     if ctx.source is None or ctx.source_root is None:
         raise access.AccessError('Klargjøring krever eksplisitt tilkoblet Source')
@@ -254,7 +268,7 @@ def _source_files(ctx, cancelled=None):
             files.append({'key': key, 'state': 'missing'})
             continue
         name = names[0]
-        stamp = access._fingerprint(ctx.source_root, name, cancelled)
+        stamp = access._fingerprint(ctx.source_root, name, cancelled, progress)
         if key == 'arkivstruktur.xml' and stamp.digest != ctx.source_sha256:
             raise access.AccessError('Arkivstruktur er endret etter objektindeksering')
         files.append({'key': key, 'state': 'observed', 'relative': name,
@@ -309,7 +323,7 @@ def metadata_choices(ctx, cancelled=None):
 
 
 @contextmanager
-def _connection(index, cancelled=None):
+def _connection(index, cancelled=None, progress=None):
     db = index.checked()
     access._check(cancelled)
     try:
@@ -317,8 +331,9 @@ def _connection(index, cancelled=None):
             conn.execute('PRAGMA query_only=ON')
             conn.execute('PRAGMA trusted_schema=OFF')
             conn.create_function('dwm_fold', 1, lambda v: str(v or '').casefold(), deterministic=True)
-            if cancelled:
-                conn.set_progress_handler(lambda: int(bool(cancelled())), 2000)
+            if cancelled or progress:
+                from app.index_activity_v030_a32 import sqlite_handler
+                conn.set_progress_handler(sqlite_handler(cancelled,progress,'metadata_sql'), 2000)
             yield conn
     except sqlite3.Error as exc:
         access._check(cancelled)
@@ -326,7 +341,7 @@ def _connection(index, cancelled=None):
     index.checked(); access._check(cancelled)
 
 
-def open_metadata(ctx, relative, cancelled=None):
+def open_metadata(ctx, relative, cancelled=None, progress=None):
     ctx.checked()
     if not re.fullmatch(INDEX_DIR+r'/[a-f0-9]{32}\.json', relative):
         raise access.AccessError('Ugyldig rot-XML-indeksreferanse')
@@ -339,7 +354,7 @@ def open_metadata(ctx, relative, cancelled=None):
             or not access._hash(doc.get('database_sha256'))):
         raise access.AccessError('Rot-XML-indeksen gjelder en annen rapport eller XML-revisjon')
     access._no_sqlite_sidecars(access._file(ctx.work, db_rel))
-    db = access._fingerprint(ctx.work, db_rel, cancelled)
+    db = access._fingerprint(ctx.work, db_rel, cancelled, progress)
     if db.digest != doc['database_sha256'] or db.signature[0] != doc.get('database_bytes'):
         raise access.AccessError('Rot-XML-indeksens bytes er endret')
     metrics = doc.get('metrics')
@@ -349,7 +364,9 @@ def open_metadata(ctx, relative, cancelled=None):
             or doc.get('document_fulltext') is not False or doc.get('automatic_approval') is not False):
         raise access.AccessError('Rot-XML-indeksens målegrunnlag er ugyldig')
     index = MetadataIndex(ctx, stamp, db, tuple(rows), metrics)
-    with _connection(index, cancelled) as conn:
+    from app.index_activity_v030_a32 import emit
+    emit(progress,'metadata_sql')
+    with _connection(index, cancelled, progress) as conn:
         _validate_database(conn, rows)
     return index
 
@@ -443,11 +460,11 @@ def _index_file(conn, path_id, ctx, row, remaining, cancelled, progress):
 def prepare_metadata(ctx, *, object_metrics=None, cancelled=None, progress=None):
     """Explicit optional Work afterwork; immutable successful generations only."""
     started = monotonic()
-    files = _source_files(ctx, cancelled)
+    files = _source_files(ctx, cancelled, progress)
     for candidate in metadata_choices(ctx, cancelled):
         if _source_identity(candidate['sources']) == files:
             try:
-                index = open_metadata(ctx, candidate['relative'], cancelled)
+                index = open_metadata(ctx, candidate['relative'], cancelled, progress)
                 return index, {**index.metrics, 'reused': True, 'lookup_seconds': round(monotonic()-started, 3),
                                'relative': index.database.relative}
             except (OSError, ValueError, RuntimeError):
@@ -490,7 +507,7 @@ def prepare_metadata(ctx, *, object_metrics=None, cancelled=None, progress=None)
             conn.commit(); path_id.cache_clear()
             _validate_database(conn, rows)
         # Include absence/presence of every supported XML in the identity.
-        if _source_files(ctx, cancelled) != files:
+        if _source_files(ctx, cancelled, progress) != files:
             raise access.AccessError('Metadatafilene ble endret under klargjøring')
         ctx.checked(); access._check(cancelled)
         h = sha256()
@@ -513,7 +530,7 @@ def prepare_metadata(ctx, *, object_metrics=None, cancelled=None, progress=None)
         owned_db = True
         publish_atomic(meta_stage, manifest, replace_existing=False)
         owned_manifest = True
-        index = open_metadata(ctx, INDEX_DIR+'/'+manifest.name, cancelled)
+        index = open_metadata(ctx, INDEX_DIR+'/'+manifest.name, cancelled, progress)
         published = True
         return index, {**metrics, 'reused': False, 'relative': doc['database']}
     except access.AccessError as exc:

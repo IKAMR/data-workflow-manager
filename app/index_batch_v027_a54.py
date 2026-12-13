@@ -24,8 +24,9 @@ def estimate_batch(requests, *, limits=None, cancelled=None, progress=None):
         if key in seen: raise ValueError('Samme Work er valgt flere ganger')
         seen.add(key)
         if progress: progress('Forhåndskontroll: '+request.selection.job_id)
+        job_progress=(lambda message:progress(request.selection.job_id+' · '+message)) if progress else None
         results.append((request,resources.inspect(request.selection,metadata=request.metadata,documents=request.documents,
-                                                   limits=limits,cancelled=cancelled,progress=progress)))
+                                                   limits=limits,cancelled=cancelled,progress=job_progress)))
     return tuple(results)
 
 

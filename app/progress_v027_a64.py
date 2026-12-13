@@ -231,7 +231,12 @@ class DocumentProgressReporter:
         self.last_phase = None
 
     def preparing(self, _message=''):
-        self._emit(None, PREPARING, None, force=False)
+        from app.index_activity_v030_a32 import MARKER
+        if MARKER.search(_message):
+            # a32 reports actual preparation stages, not document percent.
+            self.progress(0,_message)
+        else:
+            self._emit(None, PREPARING, None, force=False)
 
     def _emit(self, count, message, status, *, force):
         now = self.clock()

@@ -21,6 +21,8 @@ import tempfile
 from typing import Any, Iterable, Iterator
 from uuid import uuid4
 
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+
 MODEL = 'dwm.noark5.a260.complete-findings.a6.v1'
 PREVIEW_LIMIT = 250
 MAX_TESTS_INLINE = 250
@@ -643,7 +645,7 @@ def build_qa_basis_a6(work: str | Path, *, job_id: str = '') -> dict:
         (stage / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False,
                                                  indent=2) + '\n', encoding='utf-8')
         # Destination is a uniquely named new directory, never overwrite an old export.
-        os.replace(stage, out)
+        publish_atomic(stage, out, replace_existing=False)
         published = True
         doc = {'model_id': 'dwm.noark5.qa-basis.draft.a7.v1',
                'dependency_no': 260, 'job_uid': identity['job_uid'],
@@ -679,7 +681,10 @@ def _atomic_replace(path: Path, data: str) -> None:
             file.write(data)
             file.flush()
             os.fsync(file.fileno())
-        os.replace(temp, path)
+        def check_target():
+            if path.is_symlink():
+                raise A260CapacityError('Utrygg A260-utdatafil')
+        publish_atomic(Path(temp), path, before_attempt=check_target)
     finally:
         if os.path.exists(temp):
             os.unlink(temp)

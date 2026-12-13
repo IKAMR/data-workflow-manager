@@ -1,5 +1,22 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+
+## Observerbar og avbrytbar indeksforhåndskontroll – v0.3.0-a32 (2026-12-13)
+
+- [x] A280 alene: lesende preflight med én planbundet dokumentinventering,
+  fase- og tidssignaler rundt SHA-256, SQLite, inventar, anslag, diskplass
+  og historikk. Eksisterende Source- og Work-binding og uavhengig ny
+  kontroll før skriving beholdes. Ingen automatisk ny hovedkontroll.
+- [x] Historiske observasjoner vises uten å hevde ny verifisering. Aktuell
+  fullintegritet kontrolleres eksplisitt eller ved faktisk bruk/kjøring.
+- [x] Avbrudd modelleres som forespurt frem til tråden har sluttet;
+  ingen ubegrenset GUI-trådventing. Lokal øktdiagnostikk uten arkivinnhold.
+- [ ] Praktiske målinger og akseptanse av A280 preflight, eksisterende
+  A270, nettverksdisk, store indekser, avbrudd og Qt-livssyklus. OS-I/O
+  kan blokkere kooperativ kansellering; diagnose skal vise ventetid.
+- [ ] a33+: profilér kalde/varme lesinger og faktisk sekvensiell
+  bygging; vurder trygg gjenbruk og multiprosessering først etter måling.
+
 ## Eksisterende indeksgrunnlag og videre plan – v0.3.0-a31 (2026-12-13)
 
 - [x] Verifisering av eksisterende rapportbundet A270 med samme
@@ -36,8 +53,8 @@ Foreslått videre rekkefølge (revideres etter målinger):
 | Versjon | Prioritert oppfølging |
 | --- | --- |
 | a31 | Implementert indekslivssyklus, integritet, separat indeksstatus og lokal diagnostikk. Praktisk akseptanse gjenstår. |
-| a32 | Mål A130/A190/A270, ressursbruk, dekning, gjenopptakelse der mulig og flaskehalser. Gjenbruk opptellinger bare ved identisk semantikk og binding; kalibrer anslag mot målinger. |
-| a33 | Kontrollert multiprosessering av A270 hvis målt gevinst; avgrensede køer/minne, koordinert SQLite-skriver eller verifisert sammenslåing. |
+| a32 | Observerbar A280-forhåndskontroll, tids-/fasespor, avbrudd og historisk hurtigvisning. Praktisk måling og akseptanse gjenstår. |
+| a33 | Mål også A130/A190/A270, ressursbruk, dekning og gjenopptakelse. Kontrollert multiprosessering av A270 hvis målt gevinst; avgrensede køer/minne, koordinert SQLite-skriver eller verifisert sammenslåing. |
 | a34+ | A280-ytelse, flerjobbkjøring, varierte uttrekk og regresjon for innsyn/faglig kontroll. |
 
 Dette supplerer tidligere backlog; ingen utestående punkter lukkes bare

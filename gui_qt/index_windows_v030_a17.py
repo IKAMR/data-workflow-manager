@@ -69,7 +69,7 @@ def wait_dialog(dialog, *, started=None):
     Closing the main window while a chain is alive is refused by extend_main.
     The origin dialog is kept stable for callbacks that use its selection.
     """
-    from PySide6.QtCore import Qt, QEvent, QObject, QEventLoop
+    from PySide6.QtCore import Qt, QEvent, QObject, QEventLoop, QTimer
     from PySide6.QtWidgets import QApplication, QDialog
     origin = dialog.parentWidget()
     owner = root(origin) or dialog
@@ -126,6 +126,8 @@ def wait_dialog(dialog, *, started=None):
     app.installEventFilter(guard)
     try:
         dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
         if started is not None and not result and qt_valid(dialog):
             started()
         if not result:
@@ -135,9 +137,14 @@ def wait_dialog(dialog, *, started=None):
         # Defensive shutdown only: normal reject/finished paths wait for
         # cooperative thread completion before emitting QDialog.finished.
         worker = getattr(dialog, 'worker', None) if qt_valid(dialog) else None
-        if qt_valid(worker) and worker.isRunning():
+        if qt_valid(worker) and not worker.wait(0):
             worker.requestInterruption()
-            worker.wait()
+            # Keep processing GUI events while a defensive shutdown awaits I/O.
+            drain=QEventLoop(); timer=QTimer(); timer.setInterval(50)
+            timer.timeout.connect(lambda: drain.quit() if not qt_valid(worker) or worker.wait(0) else None)
+            timer.start()
+            if qt_valid(worker) and not worker.wait(0): drain.exec()
+            timer.stop()
         if qt_valid(app): app.removeEventFilter(guard)
         if qt_valid(dialog):
             dialog.finished.disconnect(finished)

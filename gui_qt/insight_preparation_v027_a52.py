@@ -243,7 +243,7 @@ def open_prepare(window,selected_ids=None,parent=None):
         ident=_selected(window); selected_ids=(ident,) if ident else ()
     from .index_batch_v027_a54 import IndexBatchDialog
     dialog=IndexBatchDialog(window,selected_ids,parent)
-    open_index_dialog(dialog,started=dialog.refresh_all)
+    open_index_dialog(dialog,started=dialog.initial_status)
 
 
 class MetadataDialog(QDialog):
