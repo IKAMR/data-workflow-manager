@@ -7,6 +7,15 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0
+
+- Samlet release av a1–a35: faglig validering, PUID-klassifisering og
+  verifisert filkopi, Work-gjenbruk, ressurs- og indeksarbeid, GUI,
+  kontekstlogg/Applogg og rapportering.
+- Ren app- og distribusjonsversjon uten alpha-suffiks. Tidligere
+  alpha-historikk og utestående akseptanse beholdes. Se
+  [releasenotatene](docs/RELEASE-v0.3.0.md) for testgrunnlag og releasekrav.
+
 ## v0.3.0-a35
 
 - Testretting: avgrenset atomisk retry for Siegfried-kontrollfiler og

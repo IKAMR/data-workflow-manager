@@ -1,5 +1,12 @@
 # DWM – løpende GUI-ToDo
 
+## Releaseovergang v0.3.0 (2026-12-14)
+
+- [x] Samle a1–a35 i ordinær release med uendret funksjonalitet ved
+  selve versjonsbyttet. Se [releasenotater](../RELEASE-v0.3.0.md).
+- [ ] Full `test.bat` på sluttversjon og praktisk Windows-akseptanse.
+  Utestående punkter nedenfor videreføres uten automatisk lukking.
+
 ## Indeksdialog og feildiagnostikk – v0.3.0-a35 (2026-12-14)
 
 - [x] Rett konkret window()-kollisjon, synlig markert jobb og loggfilter

@@ -1,5 +1,12 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## Releaseovergang v0.3.0 (2026-12-14)
+
+- [x] Samle a1–a35 i ordinær release med uendret funksjonalitet ved
+  selve versjonsbyttet. Se [releasenotater](../RELEASE-v0.3.0.md).
+- [ ] Full `test.bat` på sluttversjon og praktisk Windows-akseptanse.
+  Utestående punkter nedenfor videreføres uten automatisk lukking.
+
 ## Rettet dialogkontrakt og lokal feilstakk – v0.3.0-a35 (2026-12-14)
 
 - [x] Konkret Qt-kollisjon i wait_dialog identifisert i a34-koden.
