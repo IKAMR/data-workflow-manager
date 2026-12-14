@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import Counter
 from contextlib import closing, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -27,7 +27,7 @@ from time import monotonic, sleep
 from app import portable_insight_v027_a52 as access
 from app import insight_preparation_v027_a52 as prep
 from app import document_text_v027_a53 as extractor
-from app.index_policy_v027_a54 import Limits
+from app.index_policy_v027_a54 import DEFAULT, Limits
 from app.document_scope_v027_a29 import document_root, linked, reference_key
 
 MODEL = 'dwm.noark5.document-text.v027-a53.v1'
@@ -314,6 +314,10 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=
 def make_plan(ctx, *, limits=None, cancelled=None, progress=None):
     if limits is not None and not isinstance(limits, Limits):
         raise IndexError('Ugyldig ressursgrense')
+    # None and an explicit default are the same effective policy. Preserve the
+    # original A53 key (used by ordinary execution), not a new schema/version.
+    if limits == DEFAULT:
+        limits = None
     root = _source(ctx)
     entries, folder, inventory_hash = scan_inventory(root, limits=limits, cancelled=cancelled, progress=progress)
     binding_doc = {'model_id':MODEL,'job_uid':ctx.job_uid,'report_sha256':ctx.report.digest,
@@ -328,7 +332,28 @@ def make_plan(ctx, *, limits=None, cancelled=None, progress=None):
         binding_doc['policy']['configured_policy'] = 'a54-v1'
     binding = _json(binding_doc)
     _source(ctx)
-    return Plan(ctx, entries, binding, sha256(binding.encode('utf-8')).hexdigest(), limits)
+    plan = Plan(ctx, entries, binding, sha256(binding.encode('utf-8')).hexdigest(), limits)
+    if limits is None:
+        # A previously explicit DEFAULT produced a second, deterministic key.
+        # Only consider that exact serialization, never a newest-file guess.
+        # The normal status/run validators still require the entire binding,
+        # inventory, SQLite integrity and FTS/file correspondence.
+        alternate = json.loads(binding)
+        alternate['policy'].update(DEFAULT.as_dict())
+        alternate['policy']['configured_policy'] = 'a54-v1'
+        # Do not equate genuinely different legacy extractor defaults.
+        if any(binding_doc['policy'].get(k) != DEFAULT.as_dict()[k]
+               for k in binding_doc['policy'] if k in DEFAULT.as_dict()):
+            return plan
+        legacy_binding = _json(alternate)
+        legacy = replace(plan, binding=legacy_binding,
+                         key=sha256(legacy_binding.encode('utf-8')).hexdigest(), limits=DEFAULT)
+        old_path, current_path = _path(legacy), _path(plan)
+        if old_path is not None and old_path.exists():
+            if current_path is not None and current_path.exists():
+                raise IndexError('To dokumentindekser med likeverdig standardpolicy; avklar kontrollpunkt før start')
+            return legacy
+    return plan
 
 
 def _assert_plan(plan):
@@ -528,6 +553,96 @@ def status(plan, *, cancelled=None, deep=False, progress=None):
         return _status(plan,path,meta,counts,chars,read)
 
 
+def checkpoint_conflict(plan, *, cancelled=None):
+    """An absent expected revision must not silently replace an earlier Work DB.
+
+    Inspect only bounded, exact job/report receipts. A receipt is historical,
+    not proof of compatibility. The filename and stored binding are checked
+    before reporting field names; no document text or raw paths are read out.
+    """
+    path = _path(plan)
+    if path is not None and path.exists():
+        return ''
+    folder = path.parent if path is not None else None
+    names = []
+    for n, item in enumerate(folder.iterdir() if folder is not None else ()):
+        _check(cancelled)
+        if n >= 1000:
+            raise IndexError('For mange dokumentindeksartefakter i Work')
+        if re.fullmatch(r'[0-9a-f]{64}\.sqlite', item.name):
+            if linked(item) or not item.is_file():
+                raise IndexError('Utrygg dokumentindeksartefakt')
+            names.append(item.name)
+    receipts = prep._folder(plan.context.work, 'noark5_evidence/insight_index_runs')
+    candidates = set()
+    if receipts is not None:
+        for n, item in enumerate(receipts.iterdir()):
+            _check(cancelled)
+            if n >= 1000:
+                raise IndexError('For mange indekskvitteringer i Work')
+            if item.suffix != '.json':
+                continue
+            try:
+                doc, _ = access._read_json(plan.context.work,
+                    item.relative_to(plan.context.work).as_posix(), 1_000_000, cancelled)
+            except (OSError, ValueError, TypeError):
+                _check(cancelled)
+                continue
+            revision = doc.get('index_revision')
+            if (doc.get('format') == 'dwm.insight-index-run.v1'
+                    and doc.get('operation_id') == 'prepare_noark5_document_index'
+                    and doc.get('job_uid') == plan.context.job_uid
+                    and doc.get('report_sha256') == plan.context.report.digest
+                    and doc.get('report_relative') == plan.context.report.relative
+                    and isinstance(revision, str)
+                    and re.fullmatch(re.escape(INDEX_DIR) + r'/[0-9a-f]{64}\.sqlite', revision)):
+                candidates.add(revision)
+    if not names and not candidates:
+        return ''
+    lines = ['Start sperret – tidligere dokumentindeks/kontrollpunkt finnes eller er registrert.',
+             'Forventet revisjon: ' + plan.relative]
+    expected = json.loads(plan.binding)
+    for revision in sorted(candidates):
+        _check(cancelled)
+        lines.append('Registrert revisjon (kvittering): ' + revision)
+        if revision.rsplit('/', 1)[-1] not in names:
+            lines.append('Registrert SQLite mangler; ingen automatisk nybygging.')
+            continue
+        old = folder / revision.rsplit('/', 1)[-1]
+        try:
+            access._no_sqlite_sidecars(old)
+            with closing(sqlite3.connect(old.as_uri()+'?mode=ro', uri=True, timeout=0)) as conn:
+                conn.execute('PRAGMA query_only=ON')
+                conn.execute('PRAGMA trusted_schema=OFF')
+                row = conn.execute("SELECT value FROM meta WHERE key='binding' AND length(value)<=65536").fetchone()
+                if not row or sha256(row[0].encode('utf-8')).hexdigest()+'.sqlite' != old.name:
+                    raise IndexError('Ugyldig lagret binding')
+                actual = json.loads(row[0])
+                if not isinstance(actual, dict):
+                    raise IndexError('Ugyldig lagret binding')
+                if any(actual.get(k) != expected.get(k) for k in ('job_uid','report_sha256','report_relative')):
+                    raise IndexError('Annen jobb-/rapportbinding')
+                fields = [k for k in expected if k != 'policy' and actual.get(k) != expected[k]]
+                actual_policy = actual.get('policy')
+                if isinstance(actual_policy, dict):
+                    fields.extend('policy.'+k for k in expected['policy']
+                                  if actual_policy.get(k) != expected['policy'][k])
+                    if actual_policy.keys() != expected['policy'].keys():
+                        fields.append('policy (feltskjema)')
+                else:
+                    fields.append('policy')
+                if actual.keys() != expected.keys():
+                    fields.append('bindingsskjema')
+                lines.append('Avvikende felt: ' + (', '.join(fields) or 'serialisering / ukjent'))
+        except (OSError, ValueError, TypeError, sqlite3.Error):
+            _check(cancelled)
+            lines.append('Lagret binding ikke lesbar/verifisert; kontrollpunkt beholdes.')
+    if not candidates:
+        lines.append('Ingen eksakt jobb-/rapportbundet kvittering; eksisterende SQLite beholdes.')
+        lines.extend('Ikke verifisert artefakt: '+INDEX_DIR+'/'+name for name in sorted(names))
+    return '\n'.join(lines)
+
+
 def _check_space(path, limits=None):
     import shutil
     if shutil.disk_usage(path).free < (limits.reserve if limits else MIN_FREE):
@@ -605,7 +720,7 @@ def _copy_extract(ctx,entry,cancelled,heartbeat, *, limits=None):
             process.wait()
 
 
-def run(plan, *, cancelled=None, progress=None, extract=None):
+def run(plan, *, cancelled=None, progress=None, extract=None, protect_checkpoint=False):
     """Start or resume the same revision. Commit each file and checkpoint atomically.
 
     `extract` is a private dependency injection point for regression tests.
@@ -637,6 +752,10 @@ def run(plan, *, cancelled=None, progress=None, extract=None):
     if extract is None:
         extract = _copy_extract if plan.limits is None else (lambda ctx,e,c,h: _copy_extract(ctx,e,c,h,limits=plan.limits))
     with _lock(path.parent):
+        if protect_checkpoint:
+            conflict = checkpoint_conflict(plan, cancelled=cancelled)
+            if conflict:
+                raise IndexError(conflict)
         if not path.exists():
             preparing('Oppretter kontrollpunkt og fulltekstindeks…')
             _create(plan,path,cancelled)

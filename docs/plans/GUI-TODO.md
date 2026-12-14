@@ -1,5 +1,13 @@
 # DWM – løpende GUI-ToDo
 
+## A280-kontrollpunkt – v0.3.1-a1 (2026-12-14)
+
+- [x] Skill hovedjobbens kjøremarkør fra verifisert A280-kontrollpunkt;
+  vis kumulativ dekning, gjenstående, revisjon og sperre ved avvik.
+- [ ] Praktisk Windows-test: åpne eksisterende jobbliste, kun lesende
+  status, A280-preflight, fortsett kumulativt, avbryt og gjenåpne.
+  Verifiser også Applogg og A270 uendret.
+
 ## Releaseovergang v0.3.0 (2026-12-14)
 
 - [x] Samle a1–a35 i ordinær release med uendret funksjonalitet ved

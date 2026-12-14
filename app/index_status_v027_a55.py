@@ -174,7 +174,7 @@ def _metadata_status(context, work, workflow, *, cancelled, progress):
 def _document_status(context, work, workflow, limits, *, cancelled, progress):
     from app import document_index_v027_a53 as docs
     from app.index_observation_v030_a19 import policy_key
-    prefix = 'Lagret kjørestatus: '+workflow+'\n'
+    prefix = 'Hovedjobbens kjøremarkør: '+workflow+'\n'
     names = _artifact_names(work,docs.INDEX_DIR,'.sqlite',cancelled)
     if not names:
         label = workflow+' – ingen indeks' if workflow in ('Ikke valgt','Ikke startet','Feilet','Avbrutt','Pågår') else 'Mangler'
@@ -194,21 +194,30 @@ def _document_status(context, work, workflow, limits, *, cancelled, progress):
     else:
         label = {'paused':'Delvis / stoppet','failed':'Feilet','recovery':'Gjenoppretting kreves',
                  'running':'Pågår'}.get(state,'Ikke verifisert')
-    detail = [prefix+'Dokumentfulltekst (separat fra A270).', 'Status: '+label]
+    detail = [prefix+'Dokumentfulltekst (separat fra A270).', 'Status: '+label,
+              ('Forventet revisjon: ' if state in ('not_started','recovery') else 'Verifisert revisjon: ')+plan.relative]
+    if state == 'not_started':
+        conflict=docs.checkpoint_conflict(plan,cancelled=cancelled)
+        if conflict:
+            detail.append(conflict)
+    else:
+        detail.append('Lagret SQLite-kontrollpunkt: '+state)
+        detail.append('Gjenopptakelse: '+('mulig etter forhåndskontroll' if state in ('paused','failed') else
+            'gjenoppretting kreves' if state=='recovery' else 'ikke nødvendig' if state=='finished' else 'ikke verifisert'))
     if state != 'not_started':
-        for key, title in (('total','Inventar'),('done','Behandlet'),('indexed','Med tekst'),
+        for key, title in (('total','Inventar'),('done','Behandlet'),('indexed','Med tekst'),('pending','Gjenstående'),
                            ('index_bytes','Indeksbytes'),('read_bytes','Leste kildebytes'),('chars','Tegn')):
             value=data.get(key)
             detail.append(title+': '+(str(value) if value is not None else 'ukjent'))
         detail.extend(f'{k}: {v}' for k,v in sorted(data.get('counts',{}).items()))
     detail.append('Ingen ny dokumenttekst ble lest eller indeks skrevet av statuskontrollen.')
-    return Observation(label,'\n'.join(detail),now(),context.report.digest,data.get('relative',''),policy_key(limits))
+    return Observation(label,'\n'.join(detail),now(),context.report.digest,
+                       '' if state=='not_started' else data.get('relative',''),policy_key(limits))
 
 
 def inspect_all(selections,*,limits=None,workflow=None,cancelled=None,progress=None):
     """Only read the current report-bound artifacts, never estimate or build."""
     from app import insight_preparation_v027_a52 as prep
-    from app.index_policy_v027_a54 import DEFAULT
     workflow = workflow or {}
     result=[]
     for selection in selections:
@@ -239,7 +248,7 @@ def inspect_all(selections,*,limits=None,workflow=None,cancelled=None,progress=N
                 if operation==A270:
                     obs=_metadata_status(context,work,state,cancelled=cancelled,progress=job_progress)
                 else:
-                    obs=_document_status(context,work,state,limits or DEFAULT,cancelled=cancelled,progress=job_progress)
+                    obs=_document_status(context,work,state,limits,cancelled=cancelled,progress=job_progress)
                 if error:
                     from dataclasses import replace
                     obs=replace(obs,detail=obs.detail+'\nGrunnlag: '+error)

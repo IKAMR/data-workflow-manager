@@ -1,5 +1,14 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## A280-kontrollpunkt – v0.3.1-a1 (2026-12-14)
+
+- [x] Samme effektive standardpolicy gir samme A280-revisjon.
+  Beregn eksakt eldre alternativ og behold kontrollpunkt etter verifisering.
+  Sperr automatisk nybygging ved uforenlig eller ukjent eksisterende indeks.
+- [ ] Verifiser faktisk klientkontrollpunkt på konsistent Work-kopi.
+  Test Windows, SQLite-sidefiler og flytting separat; ikke anta portabilitet.
+  Utvid felles indeksdiagnostikk og revisjonsvalg ved flere generasjoner.
+
 ## Releaseovergang v0.3.0 (2026-12-14)
 
 - [x] Samle a1–a35 i ordinær release med uendret funksjonalitet ved

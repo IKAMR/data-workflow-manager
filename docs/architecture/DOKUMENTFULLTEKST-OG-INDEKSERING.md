@@ -1,5 +1,43 @@
 # Dokumentfulltekst og indeksklargjøring
 
+## A280 – stabil standardpolicy og kontrollpunkt (v0.3.1-a1)
+
+Statusleseren sendte eksplisitt DEFAULT når konfigurert policy var None,
+mens ordinær kjøring brukte None. make_plan serialiserte eksplisitt policy
+med ekstra felter og a54-v1-markør selv ved samme effektive grenser;
+dermed fikk identisk grunnlag to SHA-256-identiteter. Kodefeilen er
+reproduserbar med syntetisk grunnlag; konkret klientdatabase må fremdeles
+kontrolleres.
+
+- Status, preflight og kjøring bruker kanonisk standardrepresentasjon
+  (opprinnelig A53-bindingsformat). Andre reelle policyvalg beholder sin
+  identitet. Inventar er fremdeles deterministisk sortert med eksakte
+  relative stier og individuelle signaturer; ingen endret Source-regel.
+- Ved eksplisitt standardpolicy fra tidligere kode beregnes kun den ene
+  eksakte alternative bindingsidentiteten. Finnes akkurat denne og ikke
+  kanonisk revisjon, brukes dens opprinnelige bytes og identitet. Full
+  binding og dybdevalidering av SQLite, filinventar og FTS-koblinger kreves
+  før gjenbruk. To eksisterende likeverdige revisjoner gir sperre, ikke
+  automatisk valg, omdøping eller migrasjon.
+- Hvis forventet indeks mangler og tidligere indeks/rapportbundet
+  kvittering finnes, sperres ordinær preflight og nybygging under
+  skrivelås. Eksakt jobb-/rapportkvittering brukes til å sammenligne
+  lagret binding, med feltnavn for avvik, ikke dokumenttekst. Ukjent
+  eller skadet grunnlag må avklares eksplisitt; den eksisterende,
+  lavnivåkontrakten for separate revisjoner beholdes.
+- Nåværende verifiserte SQLite-status og kumulativ dekning skilles fra
+  hovedjobbens kjøremarkør. Behandlet inkluderer terminale utelatelser;
+  med tekst og gjenstående vises separat. Status/forhåndskontroll
+  endrer verken Source, indeks eller historikk. Ingen A270- eller
+  hovedkontrollomstart. Eksisterende per-fil transaksjon beholdes.
+- Syntetisk regressjon: avbrudd, ny åpning, standardpolicy fra begge
+  veier, eldre eksplisitt revisjon, korrupt binding, reell policyendring,
+  lesende status og fortsatt unike FTS-rader. Test på native Windows
+  med eksisterende konsistent Work-kopi er nødvendig før praktisk
+  akseptanse. Ingen bekreftet klientportabilitet eller faktisk
+  gjenoppretting av den berørte produksjonsindeksen ennå.
+
+
 ## Indekskvitteringskontrakt og lokal feildiagnostikk (v0.3.0-a35)
 
 Syntetisk rotårsak: IndexBatchDialog lagrer MainWindow som attributtet

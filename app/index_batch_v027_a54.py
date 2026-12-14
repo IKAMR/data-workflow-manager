@@ -62,7 +62,7 @@ def execute(request, approved, *, cancelled=None, progress=None, on_status=None)
     if request.documents:
         plan=docs.make_plan(result.context,limits=p.limits,cancelled=cancelled,progress=progress)
         if plan.entries!=p.entries: raise ValueError('Dokumentinventar endret etter forhåndskontroll')
-        s=docs.run(plan,cancelled=cancelled,progress=(lambda s:on_status(status_label(s))) if on_status else None)
+        s=docs.run(plan,cancelled=cancelled,progress=(lambda s:on_status(status_label(s))) if on_status else None,protect_checkpoint=True)
         return status_label(s)
     return 'Metadata ferdig'
 

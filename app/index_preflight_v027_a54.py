@@ -122,6 +122,8 @@ class Preflight:
 def inspect(selection, *, metadata=True, documents=False, limits=None, cancelled=None, progress=None):
     if not metadata and not documents:
         raise ValueError('Velg metadata eller dokumentindeksering')
+    if limits == DEFAULT:
+        limits = None
     policy = limits or DEFAULT
     from app.index_activity_v030_a32 import emit
     emit(progress,'request')
@@ -181,9 +183,15 @@ def inspect(selection, *, metadata=True, documents=False, limits=None, cancelled
             import json
             plan=docs.make_plan(ctx,limits=limits,cancelled=cancelled,progress=progress)
             entries=plan.entries; inventory_hash=json.loads(plan.binding)['inventory_sha256']
-            ds=docs.status(plan,cancelled=cancelled,progress=progress)
+            ds=docs.status(plan,cancelled=cancelled,deep=True,progress=progress)
+            conflict=docs.checkpoint_conflict(plan,cancelled=cancelled)
+            if conflict:
+                blocked.append(conflict)
         else:
             entries,_,inventory_hash=docs.scan_inventory(root,limits=limits,cancelled=cancelled,progress=progress)
+            folder=prep._folder(snap.work,docs.INDEX_DIR)
+            if folder is not None and any(p.suffix=='.sqlite' for p in folder.iterdir()):
+                blocked.append('Tidligere dokumentindeks finnes, men objektgrunnlaget er ikke verifisert. Ingen automatisk nybygging.')
             notes.append('Dokumentindeksering trenger arkivstrukturindeks; den klargjøres etter eksplisitt start.')
     # A280 without A270 still needs A37 when missing. Conservatively include
     # the XML estimate in this case, with no claim that root XML will be built.
@@ -232,6 +240,7 @@ def format_estimate(p, *, cancelled=None, progress=None):
         lines.append('Filendelser: '+', '.join(f'{name}: {n}' for name,n in sorted(counts.items())))
         if p.document_status:
             s=p.document_status; lines.append(f"Dokumentstatus: {s.get('done')} av {s['total']} behandlet, {s.get('indexed')} med søkbar tekst")
+            lines.append(f"Dokumentrevisjon: {s.get('relative','')} · status {s.get('state','ukjent')} · gjenstående {s.get('pending')}")
     for label,e in (('Metadata',p.metadata),('Dokumentfulltekst',p.documents)):
         if e is None: continue
         lines += [label+': '+e.basis,

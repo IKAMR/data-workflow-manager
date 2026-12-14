@@ -7,6 +7,12 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a1
+
+- Stabil A280-binding for standardpolicy ved status, preflight og fortsettelse.
+  Eksakt eldre kontrollpunkt beholdes og verifiseres; reelle avvik sperrer
+  automatisk nybygging. Tydelig separat kjøremarkør og SQLite-dekning.
+
 ## v0.3.0
 
 - Samlet release av a1–a35: faglig validering, PUID-klassifisering og

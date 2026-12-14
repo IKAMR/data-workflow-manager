@@ -176,7 +176,7 @@ class _IndexOperation(BaseOperation):
             if plan.entries!=p.entries or (p.document_status is not None and p.document_status.get('relative')!=plan.relative):
                 raise ValueError('Dokumentinventar endret etter ressurskontroll')
             previous=docs.status(plan,cancelled=ctx.cancelled)
-            s=docs.run(plan,cancelled=ctx.cancelled,progress=reporter.report)
+            s=docs.run(plan,cancelled=ctx.cancelled,progress=reporter.report,protect_checkpoint=True)
             reporter.finish(s)
             clean={k:v for k,v in s.items() if k not in ('current','message')}
             clean.update(report_sha256=prepared.context.report.digest,index_scope='documents',automatic_approval=False,
