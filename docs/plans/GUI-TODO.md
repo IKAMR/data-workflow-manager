@@ -1,5 +1,12 @@
 # DWM – løpende GUI-ToDo
 
+## Integrert avviksvisning – v0.3.1-a4
+
+- Implementert: kildeposttall i inngangsoversikt og nivåvalg, filter per nivå,
+  alle-hovedområder-valg, A29 som separat observasjonsgruppe, direkte KS-vurdering.
+- Gjenstår: Windows-akseptanse av navigasjon, eksisterende Arkade-import,
+  vurderingslagring og oppdatering, storindeksytelse, skjerm/DPI og kolonnevalg.
+
 ## Dokumentreferanser – v0.3.1-a3 (2026-12-14)
 
 - Ny knapp Dokumentreferanser på 0/8/9 med filtrering, paging, XML-kontekst

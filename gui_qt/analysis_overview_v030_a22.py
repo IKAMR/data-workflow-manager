@@ -70,7 +70,7 @@ class OverviewPanel(QWidget):
         self.part_filter.currentIndexChanged.connect(self.show_parts);actions.addWidget(self.part_filter,1)
         layout.addLayout(actions)
         split=QSplitter(Qt.Orientation.Vertical,self);layout.addWidget(split,1)
-        self.levels=table(('Nivå','Antall / verdi','Grunnlag'),split)
+        self.levels=table(('Nivå','Antall / verdi','Feil','Advarsler','Merknad/info','Uavklart','A29 obs.','Grunnlag'),split)
         self.levels.cellDoubleClicked.connect(self.open_level)
         self.levels.itemSelectionChanged.connect(self.level_detail)
         self.parts=table(('Arkivdel','Medium','Deklarert fra','Deklarert til','Opprettet','Avsluttet',
@@ -82,7 +82,7 @@ class OverviewPanel(QWidget):
         for w in (self.levels,self.parts,self.detail):split.addWidget(w)
         split.setStretchFactor(0,2);split.setStretchFactor(1,3);split.setStretchFactor(2,2)
         self.level_widths=TableWidths(self.levels);self.part_widths=TableWidths(self.parts)
-        layout.addWidget(plain('Dobbeltklikk nivå eller entydig arkivdel. Arkivdeltabellen sammenligner hele uttrekket; nivå og faglig fremdrift gjelder valgt omfang.',self))
+        layout.addWidget(plain('KS-funn kan tilhøre flere nivåer; A29-observasjoner er separate. Dobbeltklikk nivå eller entydig arkivdel. Arkivdeltabellen sammenligner hele uttrekket; nivå og faglig fremdrift gjelder valgt omfang.',self))
         self.clear()
 
     def clear(self):
@@ -105,7 +105,7 @@ class OverviewPanel(QWidget):
                            f"Direkte sjekklistestatus: {display(r['checklist_direct_control_count'])} / {display(r['checklist_total'])}")
         self.priority.setText('\n'.join('• '+text for _,text in m['priorities'])+
                               ('\nKS-grunnlag: '+m['qa_error'] if m['qa_error'] else ''))
-        fill(self.levels,[(r['level'],(f"{r['level']}. {LEVELS[r['level']]}",r['value'],r['status'])) for r in m['levels']])
+        fill(self.levels,[(r['level'],(f"{r['level']}. {LEVELS[r['level']]}",r['value'],r['errors'],r['warnings'],r['notes'],r['unresolved'],r['a29'] if r['level'] in (8,9) else '–',r['status'])) for r in m['levels']])
         self.level_widths.apply('a22_overview_levels')
         self.show_parts()
         self.next_action.setEnabled(True);self.coverage.setEnabled(True)

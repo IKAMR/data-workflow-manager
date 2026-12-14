@@ -114,7 +114,17 @@ def build_overview(session, rows, part_id=''):
     for level in range(1,10):
         candidates=[r for r in rows.get(0,()) if r.group=='Hovedtall' and r.target==level]
         r=candidates[0] if len(candidates)==1 else None
+        from app.validation_findings_v031_a4 import GROUP
+        def measured(label):
+            item=next((x for x in rows.get(level,()) if x.group==GROUP and x.label==label),None)
+            return int(item.value) if item and item.value.isdigit() else None
+        a29=[x for x in rows.get(level,()) if x.group=='Dokumentreferanser (A29)']
+        a29_total=(sum(int(x.value.replace(' ','')) for x in a29)
+                   if a29 and all(x.value.replace(' ','').isdigit() for x in a29) else None)
         levels.append({'level':level,'value':r.value if r else 'Ukjent',
+                       'errors':measured('Feil'),'warnings':measured('Advarsler'),
+                       'notes':measured('Merknader / info'),'unresolved':measured('Uavklarte / ikke vurderte'),
+                       'a29':a29_total,
                        'status':r.status if r else 'Ikke dokumentert',
                        'source':r.source if r else '', 'sha256':r.sha if r else ''})
     return {'job_id':snapshot.job_id,'job_name':snapshot.job_name,'version':session.version or None,

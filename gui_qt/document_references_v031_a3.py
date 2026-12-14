@@ -75,7 +75,12 @@ class ReferenceDialog(QDialog):
         row=self.selected()
         self.register.setEnabled(row is not None)
         if not row:self.detail.clear();return
-        self.detail.setPlainText(
+        from app.validation_findings_v031_a4 import field_reference
+        ctx=field_reference('referanseDokumentfil',getattr(self.session,'version',''))
+        metadata=('Kontrollfelt: referanseDokumentfil / '+ctx['field_metadata_id']+
+                  ' (Noark '+ctx['version']+'; XSD '+ctx['schema_path']+' @ '+ctx['schema_commit']+')\n'
+                  if ctx['field_metadata_id'] else 'Kontrollfelt: referanseDokumentfil (versjonskobling ikke verifisert)\n')
+        self.detail.setPlainText(metadata+
             f"{REFERENCE_LABELS[row['category']]}\n"
             f"Arkivdel: {row['part_id'] or '(ukjent)'}\nDokumentbeskrivelse: {row['description_id'] or '(ukjent)'}\n"
             f"Dokumentobjekt: {row['object_id'] or '(ukjent)'}\narkivstruktur.xml, linje {row['line']}\n"

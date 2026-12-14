@@ -242,7 +242,7 @@ def finding_detail(row, status_labels):
         'Evidens: '+str(row.get('source_ref') or '')))
 
 
-def scoped_db(db, part_id, selected, known, *, page=0, page_size=100, group=None, cancelled=None, reviews=None):
+def scoped_db(db, part_id, selected, known, *, page=0, page_size=100, group=None, cancelled=None, reviews=None, level=0, mapping=None, version=""):
     """Full-population counts and bounded rows on the existing verified index.
 
     Groups keep source, test, M-ID, value and severity. Group count is a count
@@ -254,6 +254,8 @@ def scoped_db(db, part_id, selected, known, *, page=0, page_size=100, group=None
     conditions=[]; args=[]
     if part_id:
         conditions.append('scope_id(payload)=?');args.append(part_id)
+    if level:
+        conditions.append('at_level(payload)=1')
     if selected!='all':
         severities=[s for s,c in SEVERITY.items() if matches(c,selected)]
         clause='severity IN ('+','.join('?' for _ in severities)+')' if severities else '0'
@@ -266,6 +268,9 @@ def scoped_db(db, part_id, selected, known, *, page=0, page_size=100, group=None
     where=' WHERE '+' AND '.join(conditions) if conditions else ''
     with closing(sqlite3.connect(Path(db).resolve().as_uri()+'?mode=ro',uri=True)) as conn:
         conn.execute('PRAGMA query_only=ON')
+        if level:
+            from app.validation_findings_v031_a4 import levels
+            conn.create_function('at_level',1,lambda raw:int(level in levels(json.loads(raw),mapping or {},version)),deterministic=True)
         conn.create_function('scope_id',1,lambda raw:scope_binding(json.loads(raw),known)[0],deterministic=True)
         conn.create_function('scope_kind',1,lambda raw:scope_binding(json.loads(raw),known)[1],deterministic=True)
         conn.create_function('group_id',1,lambda raw:json.dumps(finding_group(json.loads(raw)),ensure_ascii=False,separators=(',',':')),deterministic=True)
@@ -299,13 +304,13 @@ def overview_rows(rows, level):
     from app.validation_workspace_v030_a1 import Row
     if level == 9:
         groups={'Hovedtall','Dokumentregister (A29)','Siegfried – PUID-fordeling','Siegfried – PUID-fordeling (A29)',
-                'Dokumentavstemming (A29)','Dokumentreferanser (A29)','Siegfried – A210','U1/U2-dekning'}
+                'Dokumentavstemming (A29)','Dokumentreferanser (A29)','Avvik og funn per hovedområde','Siegfried – A210','U1/U2-dekning'}
         return [r for r in rows if r.group in groups or r.category in ('error','warning','review','missing')
                 or (r.test_id=='siegfried.inventory' and r.label in ('Antall PUID-grupper','Filer i A29-register (valgt omfang)'))]
     if level != 0:
         # Prefer identity and headline counts. All metric rows stay in their
         # original tab, including duplicate independent source observations.
-        return [r for r in rows if r.group in ('Hovedtall','Arkivdeler','U1/U2-dekning','Dokumentreferanser (A29)') or r.category in ('error','warning','review','missing')]
+        return [r for r in rows if r.group in ('Hovedtall','Arkivdeler','U1/U2-dekning','Dokumentreferanser (A29)','Avvik og funn per hovedområde') or r.category in ('error','warning','review','missing')]
     result=[]
     for engine in ('DWM XPath','Arkade 5 Noark'):
         engine_rows=[r for r in rows if r.group==engine]
@@ -327,7 +332,7 @@ def overview_rows(rows, level):
                               '\n'.join(f'{r.label}: {r.value}' for r in engine_rows)))
         else:result.extend(engine_rows)
     base_groups={'Hovedtall','Kontrollstatus','Kontrollgrunnlag','Faglig grunnlag','Faglig status','KS-funn',
-                 'KS-funn (direkte binding)','KS-funn (inkl. kildekontekst)','Arkivdelgrunnlag','Dokumentavstemming (A29)','Dokumentregister (A29)','Dokumentreferanser (A29)'}
+                 'KS-funn (direkte binding)','KS-funn (inkl. kildekontekst)','Arkivdelgrunnlag','Dokumentavstemming (A29)','Dokumentregister (A29)','Dokumentreferanser (A29)','Avvik og funn per hovedområde'}
     result.extend(r for r in rows if r.group in base_groups)
     # Distinct report-level reconciliation comparisons only. The full A46
     # per-test reconciliation collection remains in Måleverdier.

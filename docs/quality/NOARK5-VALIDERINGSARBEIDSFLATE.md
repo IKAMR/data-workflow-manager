@@ -222,3 +222,37 @@ rad, objektkontekst, valgt nivå og egen kommentar. Funnene vises under hele utt
 KS; automatiske A29-observasjoner er ikke automatisk A260/KS-funn.
 Praktisk Windows-akseptanse, bredere M-ID-dekningsmatrise og systematisk
 automatisk integrasjon av normative funn gjenstår.
+
+
+## v0.3.1-a4 – integrert avviksvisning
+
+Kildepostene i eksisterende verifisert KS-sideindeks (A12) er autoritative.
+Avledet nivåvisning er skrivebeskyttet og bruker eksakt kilde + test-ID.
+Arkade-rutene omfatter de 54 ID-ene i den eksisterende 2.13.0-katalogen
+(`config/noark5/external/arkade5_test_catalog.json`, kildecommit
+`40a32ee0ae84ddf44d1f3c35f1860567ca262733`). Ruting er tematisk,
+ikke ekvivalens, normativ konklusjon eller verifisering av andre Arkade-versjoner.
+N5.32 vises på nivå 8 og 9 selv uten A29. Tverrgående/ukjente funn beholdes
+på nivå 0. DWM XPath bruker eksisterende A46-nivåkart; DWM-avleveringsfunn
+bruker etablerte M051–M054-ruter. Hver kildepost telles én gang i Oversikt;
+nivåvisninger kan overlappe. Null kildeposter er ikke dokumentert kravdekning.
+
+Kilde-QA: Noark XSD per 3.1, 4.0, 5.0 fra IKAMR/digital-archive-workflow
+`8d28e312e1e38af8cb93bfe05cecef11e09af34f` under
+`docs/kilder/noark/noark5/<versjon>/schemas/{arkivstruktur,metadatakatalog}.xsd`.
+M218 referanseDokumentfil er separat bekreftet i hver versjon; v5.0
+har minLength, tidligere versjoner ikke. XSD-kontrollfeltet vises separat
+fra M-ID faktisk rapportert av motoren. KDRS Query Standard/U1/U2 fra
+`a68d809ee04c8aceb75976c668bf9746e26d67cb` og eksisterende nivåregister
+brukes som historisk rutinggrunnlag; ingen nye normative regler.
+Objekt-ID, linje, XPath og arkivdel vises kun fra lagret evidens, ingen
+syntetisk XML-forekomst fra et testnummer. A29 vises separat i samme
+arbeidsflate; operativ avstemming er ikke en ny KS-kilde og summeres ikke
+med KS-funn. Utvalgt A29-observasjon kan fortsatt registreres manuelt.
+
+Tellere, sidefilter og grupper gjelder valgt uttrekk/entydig arkivdel,
+og bruker full KS-indeks, ikke forhåndsvisningen. Direkte faglig vurdering
+lagres med eksisterende A12/A13-skriver og opprinnelig funnnøkkel; samme
+vurdering er synlig på begge nivåer og i KS. Ingen duplisering av funn
+eller endring av kontrollstatus. Ukjent/manglende register vises som ukjent.
+Windows-akseptanse, konkret Work, storindeksytelse og videre kravdekning gjenstår.

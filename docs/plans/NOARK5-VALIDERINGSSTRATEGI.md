@@ -381,3 +381,8 @@ faglig kobling og innholds-/relasjonsdekning videreføres i
 [faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md)
 og backlog. Ingen endring av arkivuttrekk eller kontrollmotorenes
 historiske testdefinisjoner.
+
+
+## Videreføring etter v0.3.1-a4
+
+Se [roadmap](../TODO-ROADMAP.md) og [backlog](DWM-BACKLOG-CONSOLIDATED.md) for milepælsplan a5–a10. A4 ruter lagrede funn til hovedområder uten å innføre nye normative regler.

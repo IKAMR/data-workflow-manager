@@ -574,11 +574,25 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
                   presentation.display_status(status), cat, detail=presentation.readable(cov))
         for level in set(cov.get('levels', ())) & set(rows):
             rows[level].append(row)
+    # Integrated counts are distinct from A29 and control test counts.
+    from app.validation_findings_v031_a4 import GROUP, summarize, summary_rows
+    try:
+        from noark5_workflow.reporting.qa_paged_review_v023_a12 import _open_index, load_review_events
+        if not session.qa_index: raise ValueError('KS-indeks ikke tilgjengelig')
+        if progress: progress('Kartlegger eksisterende KS-funn per hovedområde')
+        root,db=_open_index(session.snapshot.work,session.qa_index,digest=True)
+        reviews=load_review_events(root,session.qa_index)
+        counts=summarize(db,part_id,set(dict(session.choices)),session.mapping,session.version,reviews,cancelled=cancelled)
+        for n,items in summary_rows(counts).items(): rows[n].extend(items)
+    except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
+        a46.check_cancel(cancelled)
+        for n in rows:
+            rows[n].append(Row(GROUP,'Funnregister','Ukjent','Ikke verifisert','missing',detail=str(exc)))
     check_revision(session, cancelled)
     return rows
 
 
-def finding_page(session, part_id='', selected='all', page=0, *, cancelled=None, page_size=100, group=None, grouped=False):
+def finding_page(session, part_id='', selected='all', page=0, *, cancelled=None, page_size=100, group=None, grouped=False, level=0):
     """Page existing KS index; same exact archive_part_id rule as A33.
 
     No heuristic mapping from title, line or test name. Findings without a
@@ -593,10 +607,12 @@ def finding_page(session, part_id='', selected='all', page=0, *, cancelled=None,
         raise ValueError('Arkivdel er ikke entydig')
     if selected not in dict((v,k) for k,v in FILTERS) or type(page) is not int or page < 0 or type(page_size) is not int or not 1 <= page_size <= 100:
         raise ValueError('Ugyldig KS-filter eller side')
+    if type(level) is not int or not 0 <= level <= 9: raise ValueError('Ugyldig hovedområde')
     root, db = _open_index(session.snapshot.work, session.qa_index, digest=True)
     reviews = load_review_events(root, session.qa_index)
     projection = presentation.scoped_db(db, part_id, selected, set(dict(session.choices)), page=page,
-        page_size=page_size, group=group, cancelled=cancelled, reviews=reviews)
+        page_size=page_size, group=group, cancelled=cancelled, reviews=reviews,
+        level=level, mapping=session.mapping, version=session.version)
     total, rows = projection['total'], projection['rows']
     if grouped:
         return {'total':projection['group_total'], 'rows':[{'_validation_group':g,'count':n} for g,n in projection['groups']],
@@ -614,6 +630,10 @@ def finding_page(session, part_id='', selected='all', page=0, *, cancelled=None,
         value['_validation_part_id'] = binding
         value['review_status'] = event.get('status') or ''
         value['review_comment'] = event.get('comment') or ''
+        value['include_in_ks'] = event.get('include_in_ks', True)
+        value['include_in_depot'] = event.get('include_in_depot', True)
+        from app.validation_findings_v031_a4 import context
+        value['_a4_context'] = context(value,session.version,session.mapping)
         output.append(value)
     return {'total': total, 'rows': output, 'page': page, 'page_size': page_size}
 

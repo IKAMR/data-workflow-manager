@@ -7,6 +7,14 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a4
+
+- Kildebundne Arkade- og DWM-funn rutes til faglige hovedområder; per-nivå
+  tellere og sidefiltrering, A29-observasjoner separat, uentydige funn i Oversikt.
+- Direkte vurdering av eksisterende KS-funn med original funnnøkkel og
+  kontekst; kildeutfall, operativ observasjon og faglig status holdes adskilt.
+- Roadmap og backlog prioritert for a5–a10.
+
 ## v0.3.1-a3
 
 - A29: objektnære referanseobservasjoner for hardkodede/absolutte, manglende,

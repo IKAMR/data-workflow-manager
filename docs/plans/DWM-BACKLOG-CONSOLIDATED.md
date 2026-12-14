@@ -1,5 +1,22 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## Prioritert valideringsløp – v0.3.1-a4 og videre
+
+- a4: Integrert avviksvisning per Noark-hovedområde, kildebasert ruting, separate A29-observasjoner og direkte eksisterende KS-vurdering. Praktisk Windows-akseptanse gjenstår.
+- a5–a10 er planlagt, ikke implementert. Juster etter praktisk akseptanse.
+- A280: kontrollert avbrudd og verifisering av bevart kontrollpunkt rapportert bestått; gjenopptakelse etter ny oppstart, fullføring og nytt forsøk gjenstår.
+- 18 kjente baseline-testfeil følges opp separat, uten å erklære grønn preflight.
+
+| Milepæl | Planlagt hovedleveranse | Akseptanse / avgrensning |
+|---|---|---|
+| a5 | Versjonsavhengig krav- og kontrolldekningsmatrise for Noark 5 v3.1/4.0/5.0 | Kildecommit, krav/M-ID, kontrollmotor, faktisk utførelse, ikke relevant/ikke kjørt/ukjent; ingen falsk full dekning. |
+| a6 | Utvidede dokumentbeskrivelse-, dokumentobjekt- og dokumentfilkontroller | Dokumentkjede, manglende objekt, referanser, unike filer, deklarert mot verifisert format/størrelse/hash; bevar Source. |
+| a7 | Metadata, obligatoriske felt, kardinalitet og standardverdier | Versjons- og betingelsesriktig evidens; XSD og normativ/faglig vurdering adskilt. |
+| a8 | Referanseintegritet, hierarki og relasjoner mellom arkivobjekter | Sidevis konkrete forekomster, system-ID, relasjoner, uentydig/manglende identitet synlig. |
+| a9 | Løpende journal, offentlig journal og endringslogg | Avstemming av faktiske metadata, journalpostrelasjoner, skjerming og historikk; ikke bare telling. |
+| a10 | Samlet faglig vurdering, KS-rapport og beslutningsgrunnlag | Gjenbruk KS og rapportmotor; ingen dobbeltregistrering eller automatisk depotvedtak. |
+
+
 ## Dokumentreferanser – v0.3.1-a3 (2026-12-14)
 
 - Implementert A29-detaljer for dokumentreferanser, synlig under 0/8/9 med
