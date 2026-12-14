@@ -322,13 +322,14 @@ def _dwm_unfinished_or_failed(work: Path, snapshot: dict) -> list[dict]:
     return found
 
 
-def attach_a3_findings(work: str | Path, snapshot: dict) -> dict:
+def attach_a3_findings(work: str | Path, snapshot: dict, *, format_source=None) -> dict:
     """Augment, don't modify original DWM/Arkade results."""
     merged = dict(snapshot)
     existing = list(snapshot.get("findings") or [])
     added = (manual_findings(work, snapshot)
              + _dwm_unfinished_or_failed(Path(work), snapshot)
-             + _verified_raf_candidates(Path(work), snapshot))
+             + ([] if format_source == "nasjonalarkivet_2026_11_10"
+                else _verified_raf_candidates(Path(work), snapshot)))
     keys = {finding_key(f) for f in existing}
     for finding in added:
         key = finding_key(finding)
@@ -346,12 +347,13 @@ def attach_a3_findings(work: str | Path, snapshot: dict) -> dict:
         "total_findings": len(existing),
         "note": "Funn inkluderer manuelle observasjoner og eventuelle kildebelagte historiske RAF-vurderingspunkter; ingen automatisk godkjenning.",
     }
-    return merged
+    from .qa_format_profile_v031_a5 import apply_profile
+    return apply_profile(work, merged, format_source)
 
 
 def build_review_snapshot_v022_a3(*, work: str | Path, depot_report: str | None = None,
                                    kdrs_qa: str | Path | None = None,
-                                   arkade_evidence: str | None = None) -> dict:
+                                   arkade_evidence: str | None = None, format_source=None) -> dict:
     """Use the established a12/a13/a14/a15 reporting and review models."""
     from .qa_context_v021_a14 import enrich_snapshot
     from .qa_checklist_v021_a15 import attach_checklist
@@ -364,7 +366,7 @@ def build_review_snapshot_v022_a3(*, work: str | Path, depot_report: str | None 
     base = builder(work=work, depot_report=depot_report,
                    kdrs_qa=Path(kdrs_qa) if kdrs_qa else None,
                    arkade_evidence=arkade_evidence)
-    extended = attach_a3_findings(work, attach_delivery_to_snapshot(work, base))
+    extended = attach_a3_findings(work, attach_delivery_to_snapshot(work, base), format_source=format_source)
     reviewed = with_selected_reviews(work, extended)
     enriched = enrich_snapshot(work, reviewed)
     return attach_checklist(work, enriched)

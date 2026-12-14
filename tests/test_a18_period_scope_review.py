@@ -87,6 +87,42 @@ class TestA18PeriodScopes(TestCase):
             self.assertEqual('undersokes', load_part_assessment(job, 'part-02')['status'])
             self.assertEqual('ikke_vurdert', load_assessment(job)['status'])
 
+    def test_transient_windows_access_denied_retries_atomic_save(self):
+        with TemporaryDirectory() as root:
+            job, data = _job(root), _data(2)
+            save_part_assessment(job, data, 'part-02', status='undersokes')
+            replace = Path.replace
+            calls = []
+            def transient(source, target):
+                calls.append(target)
+                if len(calls) <= 2:
+                    exc = PermissionError(13, 'Simulated transient Windows lock')
+                    exc.winerror = 5
+                    raise exc
+                return replace(source, target)
+            with patch.object(Path, 'replace', transient), patch(
+                    'noark5_workflow.core.atomic_publish_v030_a26.sleep'):
+                save_part_assessment(job, data, 'part-01', status='godkjent', years=[1993, 2020])
+            self.assertEqual(3, len(calls))
+            self.assertEqual([1993, 2020], load_part_assessment(job, 'part-01')['selected_years'])
+            self.assertEqual('undersokes', load_part_assessment(job, 'part-02')['status'])
+            self.assertFalse(list(Path(root).rglob('*.tmp')))
+
+    def test_permanent_windows_access_denied_preserves_previous_assessment(self):
+        with TemporaryDirectory() as root:
+            job, data = _job(root), _data(2)
+            path = save_assessment(job, data, status='godkjent', years=[1993, 2019])
+            prior = path.read_bytes()
+            error = PermissionError(13, 'Simulated permanent Windows lock')
+            error.winerror = 5
+            with patch.object(Path, 'replace', side_effect=error) as replace, patch(
+                    'noark5_workflow.core.atomic_publish_v030_a26.sleep'):
+                with self.assertRaises(PermissionError):
+                    save_assessment(job, data, years=[1993, 2020])
+            self.assertEqual(7, replace.call_count)
+            self.assertEqual(prior, path.read_bytes())
+            self.assertFalse(list(Path(root).rglob('*.tmp')))
+
     def test_invalid_years_or_unknown_archive_part_rejected(self):
         with TemporaryDirectory() as root:
             job, data = _job(root), _data(1)

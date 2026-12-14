@@ -95,10 +95,14 @@ class Rows(QTreeWidget):
 
 class ValidationDialog(QDialog):
     """One pinned job/Work session, all filters and scope remain in this window."""
-    def __init__(self, work, job_id, job_name, uid, parent=None, *, legacy=None):
+    def __init__(self, work, job_id, job_name, uid, parent=None, *, legacy=None, format_source=None):
         super().__init__(parent, Qt.WindowType.Window)
         self.args = (Path(work), str(job_id), str(job_name), str(uid))
         self.legacy = legacy
+        if format_source is None and hasattr(getattr(parent,"api",None),"settings"):
+            from app.format_assessment_v0111_a2 import chosen_format_source
+            format_source=chosen_format_source(parent.api.settings)
+        self.format_source = format_source
         self.session = None
         self.rows = {}
         self.worker = None
@@ -340,7 +344,8 @@ class ValidationDialog(QDialog):
         self.session = None; self.rows = {}; self._part = ''; self._group=None; self.clear_findings(); self.refresh_rows()
         self.status.setText('Leser valgt jobb og lagret rapport ...')
         def operation(cancelled, progress):
-            session = data.load_session(*self.args, cancelled=cancelled, progress=progress)
+            session = data.load_session(*self.args, cancelled=cancelled, progress=progress,
+                                        **({"format_source": self.format_source} if self.format_source else {}))
             chosen = previous if previous in dict(session.choices) else ''
             return session, chosen, data.load_scope(session, chosen, cancelled=cancelled, progress=progress)
         self._run(operation, self.loaded)
@@ -358,6 +363,10 @@ class ValidationDialog(QDialog):
                 self.scope.setItemData(self.scope.count()-1,ident,Qt.ItemDataRole.ToolTipRole)
             self.scope.setCurrentIndex(max(0, self.scope.findData(self._part)))
         self.identity.setText(f'{self.args[1]} | {self.args[2]} | Noark {s.version or "ukjent"}')
+        profile = (s.qa_index or {}).get("format_assessment") or {}
+        if profile:
+            self.identity.setText(self.identity.text() + " | Formatprofil: " + profile["label"] +
+                                  (" (PRONOM-grunnlag mangler)" if not profile.get("available") else ""))
         self.identity.setToolTip(f'Rapport: {s.report_rel}\nSHA-256: {s.report_sha}')
         # Explicitly accessible, not removed from the workspace.
         self.notice.setToolTip(self.identity.toolTip())
@@ -830,7 +839,8 @@ class ValidationDialog(QDialog):
         from .professional_status_v027_a33 import ProfessionalStatusDialog
         try:
             data.check_revision(self.session)
-            ProfessionalStatusDialog(self, analysis=self.session.snapshot, initial_scope='part:'+self._part if self._part else 'extract').exec()
+            ProfessionalStatusDialog(self, analysis=self.session.snapshot, initial_scope='part:'+self._part if self._part else 'extract',
+                                     **({"format_source":self.format_source} if self.format_source else {})).exec()
         except (OSError, ValueError, RuntimeError) as exc: QMessageBox.warning(self,'Faglig status',str(exc))
 
     def open_legacy(self, key):
@@ -923,11 +933,74 @@ def install(window):
     catalogue.triggered.connect(lambda _checked=False: open_catalogue(window))
     if menu is not None: menu.addAction(catalogue)
     else: window._toolbar.addAction(catalogue)
+    from app.format_assessment_v0111_a2 import chosen_format_source, FORMAT_SOURCES
     overview = getattr(window,'_a2_overview_page',None)
     if overview is not None and overview.layout() is not None:
         entry = QPushButton('Faglig validering ...',overview); entry.setObjectName('v030_a1_validation_basic')
         entry.setAutoDefault(False); entry.clicked.connect(launch)
         overview.layout().addWidget(entry)
+    # Basic starts from the extraction rather than a list of specialist
+    # results. The existing validation entry remains callable, and Advanced
+    # actions are intentionally unchanged.
+    if overview is not None and overview.layout() is not None:
+        from .extraction_home_v031_a5 import ExtractionHome
+        from app.format_assessment_v0111_a2 import chosen_format_source, FORMAT_SOURCES
+        def home_context():
+            jid=nav.selected(window)
+            if not jid or nav.busy(window):
+                raise ValueError('Velg en registrert jobb og avslutt aktiv kjøring.')
+            binding=data.validation_target(window.api,jid)
+            mode=chosen_format_source(window.api.settings)
+            profile=next(label for key,label,_ in FORMAT_SOURCES if key==mode)
+            return binding,profile
+
+        def home_route(binding,key,part_id='',model=None):
+            try:
+                target=binding[1]
+                if nav.busy(window) or nav.selected(window)!=target.job_id or not data.same_validation_target(window.api,binding):
+                    return nav.info(window,'Jobb eller Work er endret. Oppdater uttrekksoversikten.')
+                if key=='quality':return launch()
+                if key=='findings':return window._a3_open_qa()
+                if key=='analysis':return nav.open_workspace(window,'analysis')
+                if key in ('structure','formats'):
+                    from app.analysis_workspace_v027_a2 import load_analysis
+                    from . import individual_analysis_v027_a46 as individual
+                    snap=load_analysis(target.work,target.job_id,target.name,target.uid)
+                    if key=='structure' and part_id:
+                        from app import individual_analysis_v027_a46 as a46
+                        model=model or {}
+                        if (not model.get('report_rel') or
+                            snap.report_path.resolve()!=a46.work_file(Path(target.work).resolve(),model['report_rel']).resolve() or
+                            a46._digest(snap.report_path)!=model.get('report_sha') or
+                            part_id not in dict(data.part_choices(snap.report)[0])):
+                            return nav.info(window,'Rapport eller arkivdel er endret. Oppdater uttrekksoversikten.')
+                    if key=='structure':
+                        from .workshop_v027_a37 import ObjectBrowserV37
+                        dialog=ObjectBrowserV37(snap,window,archive_part=part_id)
+                    else:
+                        dialog=individual.Noark5ControlWorkspaceV46(snap,window.api.settings,window)
+                    dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.exec()
+                    return
+                return nav.open_workspace(window,{'reports':'ks','classic':'classic'}[key])
+            except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
+                QMessageBox.warning(window,'Uttrekksoversikt',str(exc))
+
+        def open_home(_checked=False):
+            # Compatibility for hosts without the actual Basic navigation.
+            if not nav.selected(window) or nav.busy(window):
+                return nav.info(window,'Velg en registrert jobb og avslutt aktiv kjøring.')
+            try:
+                binding,profile=home_context()
+                home=ExtractionHome(binding[1],profile,window)
+                home.setStyleSheet(stylesheet_for(window.api.settings))
+                home.setFont(window.font());home.exec()
+                if home.choice:
+                    home_route(binding,home.choice,getattr(home,'part_id',''),getattr(home,'model',None))
+            except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
+                QMessageBox.warning(window,'Uttrekksoversikt',str(exc))
+        from .extraction_navigation_v031_a5 import install_basic_home
+        install_basic_home(window, overview, entry, open_home, launch,
+                           context=home_context,route=home_route)
     window._a22_open_validation_from_analysis = lambda snapshot: launch(expected=snapshot)
     window._v030_a1_installed = True
     return True

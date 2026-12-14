@@ -7,6 +7,26 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a5
+
+- Uttrekksoversikt i nytt trinn 5 i Enkel modus: identitet, arkivstruktur,
+  arkivdeler, lagret dokumentinventar og størrelse.
+- r02: Trinn 4 viser teknisk kontrollstatus; trinn 5 åpner uttrekksoversikt
+  direkte og samler faglige innganger. Finn flere uttrekk i Source; ikke
+  under kjøring. Kjøredetaljer i trinn 3, Funnvurdering i faglig arbeidsvei.
+- r02: Aktiv KS projiserer verifisert Arkade PRONOM-statistikk mot valgt
+  datert Nasjonalarkivet-profil, med separate historiske RAF-observasjoner,
+  kildesporbarhet, sideindeks og KS-rapport. Ikke ny normativ kontroll.
+- r03: Atomisk periodevurdering med avgrenset retry ved Windows-filås.
+- r04: Innfelt, responsiv uttrekksoversikt i trinn 5, maksimering første
+  gang, ingen tom returside eller dobbel spesialistmeny. Jobbskifte avbryter
+  gammel innlasting; underordnede visninger returnerer til samme oversikt.
+- r05: Separat vindusminne for trinn 5, gjenopprettet ordinær geometri
+  på alle utganger og Lukk uttrekksoversikt tilbake til trinn 4.
+- Avansert modus og historiske spesialistvisninger beholdes.
+- Masterplan og a6–a10 oppdatert. Klientakseptanse og bredere profildekning
+  gjenstår.
+
 ## v0.3.1-a4
 
 - Kildebundne Arkade- og DWM-funn rutes til faglige hovedområder; per-nivå

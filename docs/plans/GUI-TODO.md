@@ -1,5 +1,53 @@
 # DWM – løpende GUI-ToDo
 
+
+## v0.3.1-a5-r05 – masterplan for Enkel og Avansert modus
+
+Behold versjon a5 gjennom klienttest og finpussing; r05 er revisjon av samme
+milepæl. Commit a5 samlet først etter akseptanse, deretter a6. Ikke bygg ny
+kontrollmotor eller et nytt vurderingsregister for å løse navigasjonsproblemet.
+
+| Enkel modus | Formål |
+|---|---|
+| 1. Velg uttrekk | Source, identitet, info.xml, legg til/finn flere uttrekk når ikke kjøring. |
+| 2. Arbeidsmappe | Work, lagring og binding til Source. |
+| 3. Kontroller / kjør | Kontrollvalg, fremdrift, kjørelogg, Kjøredetaljer og valgfri indeksering. |
+| 4. Oversikt | Teknisk status, Source/Work/kjøring, jobbliste. Ikke faglig godkjenning. |
+| 5. Uttrekksoversikt | Identitet, omfang, arkivstruktur, arkivdeler, dokumenter/formater, kvalitet/avvik og KS/rapporter. |
+
+Trinn 5 er en innfelt arbeidsflate i hovedvinduet, ikke en startknapp
+eller returside. Den maksimeres første gang uten lagret preferanse; vindusgeometri og
+maksimering huskes separat i klientinnstillingene. Lukk uttrekksoversikt
+returnerer til trinn 4; Startside, Avansert modus og trinn 1–4 gjenoppretter
+ordinær geometri. Den vanlige automatiske vindustilpasningen beholdes. Layouten omflyter med tilgjengelig
+bredde og effektiv skriftstørrelse, fra vertikalt oppsett til sideplasserte
+tabeller og fire kort i bredden. Underordnede arbeidsflater returnerer til
+samme oversikt; Spesialistvisninger er én sekundær meny nederst.
+Kjøredetaljer forblir i trinn 3; Funnvurdering hører til kvalitet/avvik.
+Finn flere Noark 5-uttrekk tilbys i Source/valg når kjøring ikke pågår,
+ikke som en generell oppfordring på ferdig kontroll. Behold gamle
+spesialistvisninger og innganger i Avansert modus, felles Work, jobbliste
+og evidens. Ikke fjern funksjonalitet for å forenkle Enkel modus.
+
+Formatgrunnlag: valgt datert Nasjonalarkivet-profil styrer aktive KS-funn fra
+den SHA-verifiserte, valgte Arkade PRONOM-statistikken (alle PUID-er, ikke
+bare historisk ugyldige). Akseptert PUID utløser ikke RAF-avvik; ikke-listet
+og uidentifisert PUID gir faglig avklaring under Dokumentfil, ikke automatisk
+Noark-feil. Historisk RAF og gamle vurderinger er uendret og kan fremdeles
+leses i historisk kontekst. Profil-ID/hash og kildereferanse følger aktivt
+grunnlag, sideindeks og KS-eksport. Uten entydig PRONOM-grunnlag vises det
+som utilgjengelig; ikke som null avvik/godkjenning.
+
+Gjenstår i a5-akseptansen: Windows/DPI, valgt jobb ved skifte, lesing av
+1525_003 og historiske Work, sammenligning av profilens tellere og KS-rapport.
+Native Windows-verifikasjon av responsiv layout, jobbskifte og
+retur fra underordnede visninger, separat vindusminne og retur til
+ordinær geometri gjenstår. Forenkling av tunge
+spesialistflater er videre arbeid. DWM/Siegfried-only dekning, profilbruk i øvrige eldre tekniske
+eksporter (inkl. historisk A260) og eventuelle supplerende PUID-vurderinger
+må avklares uten å blande eller dobbelttelle kildeinventar. A270/A280 er
+valgfritt etterarbeid og skal ikke startes for å åpne oversikten.
+
 ## Integrert avviksvisning – v0.3.1-a4
 
 - Implementert: kildeposttall i inngangsoversikt og nivåvalg, filter per nivå,

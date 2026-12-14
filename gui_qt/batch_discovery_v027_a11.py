@@ -901,9 +901,14 @@ def install_batch_discovery(window) -> None:
     """Expose the same action in Advanced and Simple without replacing either."""
     if not hasattr(window, '_toolbar'):
         return
+    def open_discovery(_checked=False):
+        from . import navigation_v027_a45 as nav
+        if nav.busy(window) or getattr(window, '_basic_starting', False):
+            return nav.info(window, 'Avslutt aktiv kjøring før du søker etter flere uttrekk.')
+        return BatchDiscoveryDialog(window).exec()
     action = QAction('Finn flere Noark 5-uttrekk...', window)
     action.setObjectName('v027_a11_find_multiple_extractions')
-    action.triggered.connect(lambda: BatchDiscoveryDialog(window).exec())
+    action.triggered.connect(open_discovery)
     window.a11_batch_action = action
     for top in window.menuBar().actions():
         if top.menu() is not None and top.text().replace('&', '').strip() == 'Fil':
@@ -914,14 +919,14 @@ def install_batch_discovery(window) -> None:
     if basic is not None and basic.layout() is not None:
         button = QPushButton('Finn flere Noark 5-uttrekk...', basic)
         button.setObjectName('v027_a11_basic_find_multiple')
-        button.clicked.connect(lambda: BatchDiscoveryDialog(window).exec())
+        button.clicked.connect(open_discovery)
         basic.layout().insertWidget(0, button)
         window.a11_basic_button = button
     source_group = getattr(window, '_a2_step_groups', {}).get('source')
     if source_group is not None and source_group.layout() is not None:
         source_button = QPushButton('Finn flere Noark 5-uttrekk...', source_group)
         source_button.setObjectName('v027_a11_source_find_multiple')
-        source_button.clicked.connect(lambda: BatchDiscoveryDialog(window).exec())
+        source_button.clicked.connect(open_discovery)
         source_group.layout().addWidget(source_button)
         window.a11_source_button = source_button
     # a14: modern per-job profile selector and post-completion targeted runs.

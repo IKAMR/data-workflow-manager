@@ -110,6 +110,8 @@ def _check_binding(work: str | Path, snapshot: dict, index: dict) -> tuple[Path,
     if (uid != index.get('job_uid') or depot_rel != index.get('depot_report_relative')
             or depot_sha != index.get('depot_sha256')):
         raise CompleteReportError('Rapportindeks og valgt Work-jobb har ulik identitet')
+    if (snapshot.get("format_assessment") or {}) != (index.get("format_assessment") or {}):
+        raise CompleteReportError("Rapportindeks og valgt formatprofil samsvarer ikke")
     return root, db
 
 
@@ -288,6 +290,11 @@ def _overview_page(scope: str, snapshot: dict, index: dict, *, stats: dict,
             '<p class="notice"><strong>IKKE GODKJENT.</strong> Dette er et kildesporbart rapportutkast. '
             'Ingen automatisk arkivskaperaksept eller formelt depotvedtak. '
             'Faglige vurderinger endrer ikke teknisk teststatus.</p>']
+    profile=index.get('format_assessment') or {}
+    if profile:
+        html += ['<p><b>Valgt formatprofil:</b> ' + _h(profile.get('label')) +
+                 (' – verifisert PRONOM-statistikk' if profile.get('available') else ' – PRONOM-grunnlag ikke verifisert') +
+                 '. Historiske RAF-observasjoner er ikke gjeldende formatvurdering med Nasjonalarkivet valgt.</p>']
     if 'summary' in sections:
         html += ['<h2>Komplett funnstatus</h2>', _summary_table((
             ('Alle funn (ingen avkorting)', total),
@@ -503,6 +510,7 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
                          'recommendation_note': recommendation_note,
                          'technical_status_unchanged': (snapshot.get('dwm_technical') or {}).get('status'),
                          'control_coverage': snapshot.get('control_coverage'),
+                         'format_assessment': index.get('format_assessment'),
                          'archive_parts': snapshot.get('archive_parts') or [],
                          'created_utc': generated}
         (stage / 'rapportgrunnlag.json').write_text(
@@ -532,6 +540,7 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
                     'a12_index_relative': index['index_relative_path'],
                     'a12_index_sha256': index['index_sha256'],
                     'a12_source_files': index.get('source_files') or [],
+                    'format_assessment': index.get('format_assessment'),
                     'review_revision_sha256': before_revision,
                     'reviewed_finding_count': len(reviews),
                     'finding_count': n, 'html_pages_per_report': ks.pages,

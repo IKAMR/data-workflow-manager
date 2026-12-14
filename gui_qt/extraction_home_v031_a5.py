@@ -1,0 +1,282 @@
+"""First-screen prototype for Basic; established workspaces remain unchanged."""
+from PySide6.QtCore import Qt, Slot, Signal, QEvent
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QGridLayout,
+    QPushButton,QGroupBox,QSplitter,QHeaderView,QMenu,QToolButton,QTableWidgetItem, QWidget, QSizePolicy)
+from .analysis_overview_v030_a22 import table,fill,selected,plain
+from .validation_workspace_v030_a1 import LoadTask
+from app import extraction_home_v031_a5 as data
+
+def show_value(value):
+    if value is None or value=='': return 'Ikke dokumentert'
+    if type(value) is int:return f'{value:,}'.replace(',',' ')
+    return str(value)
+
+def period(start,end):
+    return f'{show_value(start)} – {show_value(end)}'
+
+class ExtractionHomePanel(QWidget):
+    """Persistent read-only step; at most one owned worker, even on job changes."""
+    routeRequested = Signal(str, str)
+    idle = Signal()
+    closeRequested = Signal()
+
+    def __init__(self,parent=None):
+        super().__init__(parent)
+        self.target=None;self.profile=''
+        self.binding=None;self.worker=None;self.model=None;self.part_id=''
+        self.active=False;self.needs_load=False;self._generation=0;self._worker_generation=-1
+        self._layout_mode=None
+        self.setObjectName('v031_a5_extraction_home')
+        self.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding)
+        root=QVBoxLayout(self)
+        root.setContentsMargins(0,4,0,0);root.setSpacing(6)
+        self.title=plain('Uttrekksoversikt',self)
+        font=self.title.font();font.setPointSizeF(font.pointSizeF()+5);font.setBold(True);self.title.setFont(font)
+        root.addWidget(self.title)
+        self.identity=plain('',self);root.addWidget(self.identity)
+        cards=QGridLayout();self.card_grid=cards;self.card_boxes=[]
+        self.cards={}
+        for i,(key,title) in enumerate((('size','Dokumentstørrelse (inventar)'),('files','Filer i inventaret'),
+                                        ('parts','Arkivdeler'),('period','Deklarert periode'))):
+            box=QGroupBox(title,self);l=QVBoxLayout(box);value=plain('–',box)
+            f=value.font();f.setPointSizeF(f.pointSizeF()+3);f.setBold(True);value.setFont(f)
+            l.setContentsMargins(8,4,8,4);l.addWidget(value);cards.addWidget(box,i//2,i%2);self.card_boxes.append(box);self.cards[key]=value
+        root.addLayout(cards)
+        self.scope=plain('',self);root.addWidget(self.scope)
+        split=QSplitter(Qt.Orientation.Horizontal,self);self.split=split;split.setChildrenCollapsible(False);root.addWidget(split,1)
+        left=QGroupBox('Arkivstruktur',split);l=QVBoxLayout(left)
+        self.structure=table(('Objekttype','Antall'),left);self.structure.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch)
+        l.addWidget(self.structure)
+        right=QGroupBox('Arkivdeler',split);l=QVBoxLayout(right)
+        self.parts=table(('Arkivdel','Medium','Deklarert periode','Registreringer','Dok.objekter'),right)
+        self.parts.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch)
+        for column in range(1,5):self.parts.horizontalHeader().setSectionResizeMode(column,QHeaderView.ResizeMode.ResizeToContents)
+        self.structure.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.ResizeToContents)
+        l.addWidget(self.parts)
+        self.part_info=plain('Velg arkivdel for detaljer; dobbeltklikk for å utforske.',right);l.addWidget(self.part_info)
+        self.parts.itemSelectionChanged.connect(self.part_detail)
+        self.parts.cellDoubleClicked.connect(self.open_part)
+        split.setStretchFactor(0,1);split.setStretchFactor(1,3)
+        self.status=plain('Leser lagret grunnlag …',self);root.addWidget(self.status)
+        action_row=QGridLayout();self.action_grid=action_row;root.addLayout(action_row)
+        self.buttons={}
+        for key,title in (('structure','Utforsk arkivstruktur …'),('formats','Dokumenter og formater …'),
+                          ('quality','Kvalitet og avvik …'),('reports','KS og rapportering …')):
+            b=QPushButton(title,self);b.setAutoDefault(False);b.clicked.connect(lambda _,k=key:self.choose(k))
+            action_row.addWidget(b,0,len(self.buttons));self.buttons[key]=b
+        foot=QGridLayout();self.footer_grid=foot;root.addLayout(foot)
+        self.buttons['quality'].setToolTip('Faglig validering mot valgt formatprofil; historisk evidens beholdes.')
+        self.more=QToolButton(self);self.more.setText('Spesialistvisninger …');self.more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu=QMenu(self.more)
+        for key,title in (('analysis','Analyse'),('classic','Resultatvisninger'),
+                          ('reports','Kvalitetssikring'),('quality','Faglig validering'),
+                          ('findings','Funnvurdering')):
+            menu.addAction(title,lambda _checked=False,k=key:self.choose(k))
+        self.more.setMenu(menu);foot.addWidget(self.more,0,0)
+        # Retain the direct primary action; separate review entry in its immediate vicinity.
+        self.findings=QPushButton('Funnvurdering …',self)
+        self.findings.clicked.connect(lambda:self.choose('findings'));foot.addWidget(self.findings,0,1)
+        foot.setColumnStretch(2,1)
+        self.reload=QPushButton('Oppdater oversikt',self);self.reload.clicked.connect(self.start);foot.addWidget(self.reload,0,3)
+        self.close_button=QPushButton('Lukk uttrekksoversikt',self)
+        self.close_button.setObjectName('v031_a5_close_extraction')
+        self.close_button.setToolTip('Tilbake til 4. Oversikt – DWM forblir åpen.')
+        self.close_button.clicked.connect(self.closeRequested.emit);foot.addWidget(self.close_button,0,4)
+        self.close_button.hide()  # Compatibility dialog owns its own Close button.
+        self._set_actions()
+        self._reflow()
+
+    def _set_actions(self):
+        ready=self.active and self.target is not None and self.worker is None
+        self.reload.setEnabled(ready)
+        for b in self.buttons.values():b.setEnabled(ready and self.model is not None)
+        self.more.setEnabled(ready and self.model is not None)
+        self.findings.setEnabled(ready and self.model is not None)
+
+    def _reset(self):
+        self.model=None;self.part_id=''
+        self.structure.setRowCount(0);self.parts.setRowCount(0)
+        for w in self.cards.values():w.setText('–')
+        self.identity.clear();self.scope.clear();self.part_info.clear()
+
+    def set_context(self,binding,profile='',error=''):
+        if binding != self.binding or profile != self.profile:
+            self._generation+=1
+            self.binding=binding;self.target=binding[1] if binding else None;self.profile=profile
+            if self.worker is not None:self.worker.requestInterruption()
+            self._reset()
+            self.needs_load=self.target is not None
+            self.title.setText(f'{self.target.job_id} · {self.target.name}' if self.target else 'Uttrekksoversikt')
+        if binding is None:self.status.setText(error or 'Velg en registrert jobb.')
+        self._maybe_start();self._set_actions()
+
+    def set_active(self,active):
+        was_active=self.active
+        self.active=bool(active)
+        if was_active and not self.active and self.worker is not None:
+            self._generation+=1
+            self.worker.requestInterruption();self.needs_load=self.target is not None
+        self._maybe_start();self._set_actions()
+
+    def start(self,*_):
+        if not self.active or self.target is None or self.worker is not None:return
+        self._generation+=1
+        self.needs_load=True;self._reset();self._maybe_start()
+
+    def _maybe_start(self):
+        if not self.active or self.target is None or self.worker is not None or not self.needs_load:return
+        self.needs_load=False;self._worker_generation=self._generation
+        self.status.setText('Leser lagret grunnlag …')
+        t=self.target;profile=self.profile
+        self.worker=LoadTask(lambda c,p:data.load(t.work,t.job_id,t.name,t.uid,profile,cancelled=c,progress=p),self)
+        self.worker.progress.connect(self._progress,Qt.ConnectionType.QueuedConnection)
+        self.worker.finished.connect(self._loaded,Qt.ConnectionType.QueuedConnection)
+        self._set_actions();self.worker.start()
+
+    @Slot(str)
+    def _progress(self,message):
+        if self.active and self._worker_generation==self._generation:
+            self.status.setText(message)
+
+    @Slot()
+    def _loaded(self):
+        w=self.worker
+        if w is None:return
+        w.wait();self.worker=None
+        model,error=w.result,w.error
+        current=self._worker_generation==self._generation and not w.cancelled and self.active
+        w.deleteLater()
+        if current:
+            if model is None:self.status.setText('Lagret oversikt ikke tilgjengelig: '+(error or 'avbrutt'))
+            else:self._show_model(model)
+        self._maybe_start();self._set_actions()
+        if self.worker is None:self.idle.emit()
+
+    def _show_model(self,model):
+        self.model=model
+        self.identity.setText(f"Noark {show_value(model['version'])} · Arkiveier: {show_value(model['owner'])} · Arkivprodusent: {show_value(model['producer'])} · System: {show_value(model['system'])} {model['system_version'] or ''}")
+        size=model['size']
+        self.cards['size'].setText(f'{size/1e9:.2f} GB ({size/2**30:.2f} GiB)' if size is not None else 'Ikke dokumentert')
+        self.cards['files'].setText(show_value(model['files']))
+        self.cards['parts'].setText(show_value(dict(model['counts']).get('Arkivdeler')))
+        self.cards['period'].setText(period(model['start'],model['end']))
+        self.scope.setText('Inventaromfang: '+show_value(model['scope'])+' · Formatprofil: '+self.profile)
+        self.scope.setToolTip(model['inventory_error'])
+        hierarchy=model['counts']+[('Dokumentfiler (inventar)',model['files'])]
+        self.structure.setSortingEnabled(False)
+        self.structure.setRowCount(len(hierarchy))
+        for i,(name,n) in enumerate(hierarchy):
+            self.structure.setItem(i,0,QTableWidgetItem(name))
+            item=QTableWidgetItem(show_value(n))
+            item.setTextAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter)
+            self.structure.setItem(i,1,item)
+        self.structure.clearSelection()
+        fill(self.parts,[(i,(p['title'],p['medium'],period(p['period_start'],p['period_end']),p['registrations'],p['objects'])) for i,p in enumerate(model['parts'])])
+        self.parts.sortItems(0,Qt.SortOrder.AscendingOrder)
+        self.status.setText('Lagret teknisk status: '+show_value(model['technical'])+' · Ingen ny kontroll. Teknisk status er ikke depotgodkjenning.')
+        if model['inventory_error']:self.status.setText(self.status.text()+' · Filinventar/størrelse delvis utilgjengelig.')
+        self.part_detail()
+
+    def part_detail(self):
+        i=selected(self.parts)
+        if self.model is None or type(i) is not int:
+            self.part_info.setText('Velg arkivdel for detaljer; dobbeltklikk for å utforske.');return
+        p=self.model['parts'][i]
+        self.part_info.setText(f"{p['title']} · Mapper: {show_value(p['folders'])} · Dokumentbeskrivelser: {show_value(p['descriptions'])}\n"
+                               f"Observert journalperiode: {period(p['observed_start'],p['observed_end'])}\n"
+                               f"System-ID: {show_value(p['id'])} · Arkivdelstatus: {show_value(p['status'])}")
+
+    def open_part(self,*_):
+        i=selected(self.parts)
+        if self.model is None or type(i) is not int:return
+        p=self.model['parts'][i]
+        if p['id']:
+            self.part_id=p['id'];self.choose('structure')
+        else:
+            self.part_info.setText('Arkivdelen mangler entydig system-ID; kan ikke åpne avgrenset omfang.')
+
+    def choose(self,key):
+        if self.active and self.worker is None and self.model is not None:
+            self.routeRequested.emit(key,self.part_id if key=='structure' else '')
+        self.part_id=''
+
+    @Slot()
+    def shutdown(self):
+        self.set_active(False)
+        if self.worker is not None:self.worker.wait()
+
+    def _reflow(self):
+        # Use logical Qt units and the effective font, so high DPI and user
+        # text zoom do not squeeze labels into a fixed pixel arrangement.
+        from app.extraction_home_v031_a5 import layout_mode
+        width=self.width()
+        em=max(1,self.fontMetrics().horizontalAdvance('M'))
+        mode=layout_mode(width,em)
+        if mode==self._layout_mode:return
+        self._layout_mode=mode
+        columns=4 if mode=='large' else 2
+        for grid,items,cols in ((self.card_grid,self.card_boxes,columns),
+                                (self.action_grid,list(self.buttons.values()),columns if mode!='small' else 2)):
+            for widget in items:grid.removeWidget(widget)
+            for i in range(4):grid.setColumnStretch(i,int(i<cols))
+            for i,widget in enumerate(items):grid.addWidget(widget,i//cols,i%cols)
+        compact=mode=='small'
+        for widget in (self.more,self.findings,self.reload,self.close_button):
+            self.footer_grid.removeWidget(widget)
+        for i in range(5):self.footer_grid.setColumnStretch(i,0)
+        self.footer_grid.addWidget(self.more,0,0)
+        self.footer_grid.addWidget(self.findings,0,1)
+        self.footer_grid.setColumnStretch(2,1)
+        self.footer_grid.addWidget(self.reload,1 if compact else 0,0 if compact else 3)
+        self.footer_grid.addWidget(self.close_button,1 if compact else 0,1 if compact else 4)
+        vertical=mode=='small'
+        self.split.setOrientation(Qt.Orientation.Vertical if vertical else Qt.Orientation.Horizontal)
+        self.structure.setMinimumHeight(160 if vertical else 140)
+        self.parts.setMinimumHeight(220 if vertical else 140)
+        self.split.setStretchFactor(0,1);self.split.setStretchFactor(1,3)
+        self.updateGeometry()
+
+    def resizeEvent(self,event):
+        super().resizeEvent(event)
+        if hasattr(self,'action_grid'):self._reflow()
+
+    def changeEvent(self,event):
+        super().changeEvent(event)
+        if event.type()==QEvent.Type.FontChange and hasattr(self,'action_grid'):
+            self._reflow()
+
+
+class ExtractionHome(QDialog):
+    """Compatibility dialog for hosts without the five-step navigation."""
+    def __init__(self,target,profile,parent=None):
+        super().__init__(parent)
+        self.choice=None;self.part_id='';self.closing=False
+        self.setWindowTitle('DWM – Uttrekksoversikt');self.resize(1120,740)
+        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
+        root=QVBoxLayout(self);self.panel=ExtractionHomePanel(self);root.addWidget(self.panel)
+        close=QPushButton('Lukk',self);close.clicked.connect(self.reject);root.addWidget(close)
+        self.panel.routeRequested.connect(self._choose);self.panel.idle.connect(self._idle)
+        for key in ('buttons','cards','parts','structure','scope'):
+            setattr(self,key,getattr(self.panel,key))
+        self.panel.set_context((None,target),profile);self.panel.set_active(True)
+
+    @property
+    def worker(self):return self.panel.worker
+
+    @property
+    def model(self):return self.panel.model
+
+    def _choose(self,key,part):
+        self.choice=key;self.part_id=part;self.accept()
+
+    def _idle(self):
+        if self.closing:super().reject()
+
+    def reject(self):
+        if self.worker is not None:
+            self.closing=True;self.panel.set_active(False);return
+        super().reject()
+
+    def closeEvent(self,event):
+        if self.worker is not None:event.ignore();self.reject()
+        else:super().closeEvent(event)

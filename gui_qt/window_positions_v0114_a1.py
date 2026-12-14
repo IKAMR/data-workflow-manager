@@ -241,7 +241,8 @@ def install_window_positions(main_window):
 
         def _save_main(self):
             main = self.main
-            if not self._ready or not main.isVisible() or main.isMinimized():
+            if (not self._ready or not main.isVisible() or main.isMinimized()
+                    or getattr(main, '_a5_extraction_geometry_active', False)):
                 return
             screens = self._screens()
             # normalGeometry is the last non-maximized size/position; do not

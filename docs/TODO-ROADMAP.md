@@ -1,18 +1,64 @@
 # ToDo og videre plan
 
-Dette dokumentet samler konkrete åpne punkter og beslutninger som skal følges opp i videre utvikling.
+
+## v0.3.1-a5-r05 – masterplan for Enkel og Avansert modus
+
+Behold versjon a5 gjennom klienttest og finpussing; r05 er revisjon av samme
+milepæl. Commit a5 samlet først etter akseptanse, deretter a6. Ikke bygg ny
+kontrollmotor eller et nytt vurderingsregister for å løse navigasjonsproblemet.
+
+| Enkel modus | Formål |
+|---|---|
+| 1. Velg uttrekk | Source, identitet, info.xml, legg til/finn flere uttrekk når ikke kjøring. |
+| 2. Arbeidsmappe | Work, lagring og binding til Source. |
+| 3. Kontroller / kjør | Kontrollvalg, fremdrift, kjørelogg, Kjøredetaljer og valgfri indeksering. |
+| 4. Oversikt | Teknisk status, Source/Work/kjøring, jobbliste. Ikke faglig godkjenning. |
+| 5. Uttrekksoversikt | Identitet, omfang, arkivstruktur, arkivdeler, dokumenter/formater, kvalitet/avvik og KS/rapporter. |
+
+Trinn 5 er en innfelt arbeidsflate i hovedvinduet, ikke en startknapp
+eller returside. Den maksimeres første gang uten lagret preferanse; vindusgeometri og
+maksimering huskes separat i klientinnstillingene. Lukk uttrekksoversikt
+returnerer til trinn 4; Startside, Avansert modus og trinn 1–4 gjenoppretter
+ordinær geometri. Den vanlige automatiske vindustilpasningen beholdes. Layouten omflyter med tilgjengelig
+bredde og effektiv skriftstørrelse, fra vertikalt oppsett til sideplasserte
+tabeller og fire kort i bredden. Underordnede arbeidsflater returnerer til
+samme oversikt; Spesialistvisninger er én sekundær meny nederst.
+Kjøredetaljer forblir i trinn 3; Funnvurdering hører til kvalitet/avvik.
+Finn flere Noark 5-uttrekk tilbys i Source/valg når kjøring ikke pågår,
+ikke som en generell oppfordring på ferdig kontroll. Behold gamle
+spesialistvisninger og innganger i Avansert modus, felles Work, jobbliste
+og evidens. Ikke fjern funksjonalitet for å forenkle Enkel modus.
+
+Formatgrunnlag: valgt datert Nasjonalarkivet-profil styrer aktive KS-funn fra
+den SHA-verifiserte, valgte Arkade PRONOM-statistikken (alle PUID-er, ikke
+bare historisk ugyldige). Akseptert PUID utløser ikke RAF-avvik; ikke-listet
+og uidentifisert PUID gir faglig avklaring under Dokumentfil, ikke automatisk
+Noark-feil. Historisk RAF og gamle vurderinger er uendret og kan fremdeles
+leses i historisk kontekst. Profil-ID/hash og kildereferanse følger aktivt
+grunnlag, sideindeks og KS-eksport. Uten entydig PRONOM-grunnlag vises det
+som utilgjengelig; ikke som null avvik/godkjenning.
+
+Gjenstår i a5-akseptansen: Windows/DPI, valgt jobb ved skifte, lesing av
+1525_003 og historiske Work, sammenligning av profilens tellere og KS-rapport.
+Native Windows-verifikasjon av responsiv layout, jobbskifte og
+retur fra underordnede visninger, separat vindusminne og retur til
+ordinær geometri gjenstår. Forenkling av tunge
+spesialistflater er videre arbeid. DWM/Siegfried-only dekning, profilbruk i øvrige eldre tekniske
+eksporter (inkl. historisk A260) og eventuelle supplerende PUID-vurderinger
+må avklares uten å blande eller dobbelttelle kildeinventar. A270/A280 er
+valgfritt etterarbeid og skal ikke startes for å åpne oversikten.
 
 ## Plan for v0.3.1-a5–a10
 
 - a4: Integrert avviksvisning per Noark-hovedområde, kildebasert ruting, separate A29-observasjoner og direkte eksisterende KS-vurdering. Praktisk Windows-akseptanse gjenstår.
-- a5–a10 er planlagt, ikke implementert. Juster etter praktisk akseptanse.
+- a5-r05 implementert for utprøving; a5 avsluttes først ved klientakseptanse. a6–a10 er planlagt.
 - A280: kontrollert avbrudd og verifisering av bevart kontrollpunkt rapportert bestått; gjenopptakelse etter ny oppstart, fullføring og nytt forsøk gjenstår.
 - 18 kjente baseline-testfeil følges opp separat, uten å erklære grønn preflight.
 
 | Milepæl | Planlagt hovedleveranse | Akseptanse / avgrensning |
 |---|---|---|
-| a5 | Versjonsavhengig krav- og kontrolldekningsmatrise for Noark 5 v3.1/4.0/5.0 | Kildecommit, krav/M-ID, kontrollmotor, faktisk utførelse, ikke relevant/ikke kjørt/ukjent; ingen falsk full dekning. |
-| a6 | Utvidede dokumentbeskrivelse-, dokumentobjekt- og dokumentfilkontroller | Dokumentkjede, manglende objekt, referanser, unike filer, deklarert mot verifisert format/størrelse/hash; bevar Source. |
+| a5 | Felles uttrekksoversikt og enkel navigasjon; profilbasert KS | Windows-akseptanse, arkivdeler, faglig grunnlag og tydelig historisk evidens. |
+| a6 | Versjonsbundet krav-/dekningmatrise og utvidede dokumentkjede-kontroller | Kildecommit, krav/M-ID, motor, faktisk utførelse/ukjent/ikke relevant; dokumentbeskrivelse, objekt og fil, referanser (inkl. absolutte stier), deklarert mot verifisert format/størrelse/hash. |
 | a7 | Metadata, obligatoriske felt, kardinalitet og standardverdier | Versjons- og betingelsesriktig evidens; XSD og normativ/faglig vurdering adskilt. |
 | a8 | Referanseintegritet, hierarki og relasjoner mellom arkivobjekter | Sidevis konkrete forekomster, system-ID, relasjoner, uentydig/manglende identitet synlig. |
 | a9 | Løpende journal, offentlig journal og endringslogg | Avstemming av faktiske metadata, journalpostrelasjoner, skjerming og historikk; ikke bare telling. |

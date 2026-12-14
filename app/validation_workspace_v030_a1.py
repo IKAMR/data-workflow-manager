@@ -293,7 +293,7 @@ def check_revision(session, cancelled=None):
         raise a46.AnalysisError('Kanonisk evidens er endret. Last grunnlaget på nytt.')
 
 
-def load_session(work, job_id, job_name, uid, *, cancelled=None, progress=None):
+def load_session(work, job_id, job_name, uid, *, cancelled=None, progress=None, format_source=None):
     from app.analysis_workspace_v027_a2 import load_analysis
     from app import individual_analysis_v027_a46 as a46
     from noark5_workflow.reporting.qa_workflow_v022_a3 import build_review_snapshot_v022_a3
@@ -316,7 +316,8 @@ def load_session(work, job_id, job_name, uid, *, cancelled=None, progress=None):
     try:
         a46.check_cancel(cancelled)
         if progress: progress('Leser kontroll- og KS-grunnlag')
-        qa = build_review_snapshot_v022_a3(work=ctx.work, depot_report=ctx.report_rel)
+        qa = build_review_snapshot_v022_a3(work=ctx.work, depot_report=ctx.report_rel,
+                                           **({"format_source":format_source} if format_source else {}))
         a46.check_cancel(cancelled)
         index = build_paged_index(ctx.work, qa, cancelled=cancelled,
                                   progress=(lambda n: progress(f'KS-funn: {n:,}')) if progress else None)

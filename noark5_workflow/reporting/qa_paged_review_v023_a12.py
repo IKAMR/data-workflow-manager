@@ -184,6 +184,8 @@ def _fingerprint(snapshot: dict, uid: str, depot_sha: str, arkade: dict | None,
                           'original_source_sha256', 'finding_count')} if arkade else None,
               'delivery': {k: (snapshot.get('delivery_qa') or {}).get(k) for k in
                            ('source', 'finding_count', 'source_sha256', 'status')}}
+    if snapshot.get('format_assessment'):
+        fields['format_assessment'] = snapshot['format_assessment']
     return sha256(json.dumps(fields, ensure_ascii=False, sort_keys=True,
                              separators=(',', ':')).encode('utf-8')).hexdigest()
 
@@ -255,6 +257,10 @@ def build_paged_index(work: str | Path, snapshot: dict, *,
     folder = _index_folder(root)
     db = folder / (fp[:32] + '.sqlite')
     manifest = folder / (fp[:32] + '.json')
+    profile = snapshot.get('format_assessment') or {}
+    profile_evidence = profile.get('evidence') or {}
+    if profile_evidence and _sha(_file(root, profile_evidence['path'])) != profile_evidence['sha256']:
+        raise PagedReviewError('PRONOM-kilden ble endret siden profilvurdering')
     existing = _cached(root, db, manifest, fp, uid, depot_sha)
     if existing:
         # A cache is valid only while BOTH original source families still match
@@ -356,6 +362,8 @@ def build_paged_index(work: str | Path, snapshot: dict, *,
         if use_delivery:
             tracked.extend(((binding['jsonl_relative'], binding['jsonl_sha256']),
                             (binding['csv_relative'], binding['csv_sha256'])))
+        if profile_evidence:
+            tracked.append((profile_evidence["path"], profile_evidence["sha256"]))
         source_files = []
         for ref, expected_sha in tracked:
             path = _file(root, ref)
@@ -371,6 +379,7 @@ def build_paged_index(work: str | Path, snapshot: dict, *,
                'manual_ledger': manual_state,
                'depot_report_relative': depot_rel, 'depot_sha256': depot_sha,
                'snapshot_fingerprint': fp,
+               'format_assessment': profile,
                'source_files': source_files,
                'index_relative_path': DIRECTORY + '/' + db.name,
                'index_sha256': _sha(Path(tmpname)),

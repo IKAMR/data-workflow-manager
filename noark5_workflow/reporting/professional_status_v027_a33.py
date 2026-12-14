@@ -415,7 +415,7 @@ def records_for_scope(status, scope):
     return tuple(r for r in status['records'] if r['direct_scope'] == scope or scope in r['linked_parts'])
 
 
-def status_for_analysis(analysis, *, cancelled=None, progress=None):
+def status_for_analysis(analysis, *, cancelled=None, progress=None, format_source=None):
     """Use the exact Analyse report, not an implicitly newest report/job."""
     from .qa_workflow_v022_a3 import build_review_snapshot_v022_a3
     from .qa_paged_review_v023_a12 import build_paged_index
@@ -426,7 +426,8 @@ def status_for_analysis(analysis, *, cancelled=None, progress=None):
     if json.loads(original.read_text(encoding='utf-8-sig')) != analysis.report:
         raise StatusError('Analyse-rapporten er endret. Oppdater Analyse først.')
     report._cancel(cancelled)
-    snapshot = build_review_snapshot_v022_a3(work=root, depot_report=relative)
+    snapshot = build_review_snapshot_v022_a3(work=root, depot_report=relative,
+                                           **({"format_source":format_source} if format_source else {}))
     index = build_paged_index(root, snapshot, cancelled=cancelled)
     if (index.get('job_uid') != uid or index.get('depot_report_relative') != relative
             or index.get('depot_sha256') != expected):

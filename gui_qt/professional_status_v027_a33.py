@@ -72,15 +72,17 @@ class _StatusWorker(QThread):
     failed = Signal(str)
     advanced = Signal(int)
 
-    def __init__(self, parent, *, work=None, snapshot=None, index=None, analysis=None):
+    def __init__(self, parent, *, work=None, snapshot=None, index=None, analysis=None, format_source=None):
         super().__init__(parent)
         self.work, self.snapshot, self.index, self.analysis = work, snapshot, index, analysis
+        self.format_source=format_source
 
     def run(self):
         try:
             options = dict(cancelled=self.isInterruptionRequested, progress=self.advanced.emit)
             if self.analysis is not None:
-                model = status_for_analysis(self.analysis, **options)
+                model = status_for_analysis(self.analysis, **options,
+                                            **({"format_source":self.format_source} if self.format_source else {}))
             else:
                 model = build_status(self.work, self.snapshot, self.index, **options)
         except (OSError, ValueError, RuntimeError, TypeError, KeyError, sqlite3.Error) as exc:
@@ -94,9 +96,10 @@ class _StatusWorker(QThread):
 class ProfessionalStatusDialog(QDialog):
     """One exact Work job, with complete register counts and scoped details."""
     def __init__(self, parent=None, *, work=None, snapshot=None, index=None, analysis=None,
-                 initial_scope=EXTRACT):
+                 initial_scope=EXTRACT, format_source=None):
         super().__init__(parent)
         self.args = dict(work=work, snapshot=snapshot, index=index, analysis=analysis)
+        if format_source:self.args["format_source"]=format_source
         self.initial_scope = initial_scope
         self.model = None
         self.worker = None

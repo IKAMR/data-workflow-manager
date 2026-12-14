@@ -40,6 +40,8 @@ def _catalogs():
 def levels(row, mapping, version):
     from app.validation_presentation_v030_a2 import finding_target
     source, tid = row.get('source'), row.get('test_id')
+    if source == 'DWM – valgt formatprofil' and str(tid).startswith('FORMAT:'):
+        return (9,)
     if source == 'Arkade 5':
         return ARKADE_ROUTES.get(tid,(0,))
     if source == 'DWM avleveringskontroll':
@@ -60,6 +62,8 @@ def levels(row, mapping, version):
 
 def classification(row, version):
     source, tid = row.get('source'), row.get('test_id')
+    if source == 'DWM – valgt formatprofil':
+        return 'Formatprofilobservasjon – ikke normativ filfeil'
     if source == MANUAL_SOURCE:
         return 'Manuell faglig observasjon'
     if source == 'Arkade 5':

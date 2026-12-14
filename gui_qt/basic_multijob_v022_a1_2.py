@@ -90,6 +90,9 @@ class DwmMainWindow(_ExistingDwmWindow):
                 and not getattr(self, '_v022_fit_programmatic', False)
                 and not getattr(self, '_v022_fit_pending', False)
                 and getattr(self, '_basic_active', False)
+                and not getattr(self, '_a5_extraction_geometry_active', False)
+                and not getattr(self, '_a5_extraction_geometry_transition', False)
+                and getattr(self, '_a2_current_step', None) != 'extraction'
                 and self.isVisible() and not self.isMaximized()
                 and not self.isFullScreen() and not self.isMinimized()):
             self._v022_mark_manual_size()
@@ -101,6 +104,10 @@ class DwmMainWindow(_ExistingDwmWindow):
         return result
 
     def _v022_auto_fit_allowed(self):
+        if (getattr(self,'_a2_current_step',None)=='extraction'
+                or getattr(self,'_a5_extraction_geometry_active',False)
+                or getattr(self,'_a5_extraction_geometry_transition',False)):
+            return False
         page = getattr(self, '_basic_page', None)
         # The integrated Depot home/ingest pages can be active while the
         # internal Basic tab still points at this page. Only resize when it

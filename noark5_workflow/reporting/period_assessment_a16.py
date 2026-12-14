@@ -7,8 +7,12 @@ keyed by their stable native system-ID rather than title, index or KDRS U2 order
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 
 SERIES = ('folder_created', 'registration_created', 'journal_date_archive_structure',
           'document_description_created', 'document_object_parent_created')
@@ -100,9 +104,20 @@ def _decision(previous, *, status=None, years=None, comment=None):
 def _write(job, value):
     path = assessment_path(job)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + '.tmp')
-    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    tmp.replace(path)
+    fd, name = tempfile.mkstemp(prefix=path.name + '.', suffix='.tmp', dir=path.parent)
+    tmp = Path(name)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+            stream.write(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
+            stream.flush()
+            os.fsync(stream.fileno())
+        publish_atomic(tmp, path)
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            # A locked staging file must not mask the original publish error.
+            pass
     return path
 
 

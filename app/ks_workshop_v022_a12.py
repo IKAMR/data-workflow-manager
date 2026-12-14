@@ -117,11 +117,11 @@ def _bounded_glob(work: Path, pattern: str, limit: int = 24) -> tuple[str, ...]:
     return tuple(result)
 
 
-def build_workspace(work: str | Path) -> dict:
+def build_workspace(work: str | Path, *, format_source=None) -> dict:
     """Never reconstruct source findings; reuse the established bound snapshot."""
     root = _work_root(work)
     from noark5_workflow.reporting.qa_workflow_v022_a3 import build_review_snapshot_v022_a3
-    snapshot = build_review_snapshot_v022_a3(work=root)
+    snapshot = build_review_snapshot_v022_a3(work=root, **({"format_source":format_source} if format_source else {}))
     identity = snapshot.get("work_identity") or {}
     job = _load_json(root, "job.json")
     if (str(identity.get("job_uid") or "") != str(job.get("job_uid") or "")
@@ -411,7 +411,7 @@ def render_preview(snapshot: dict, review_rows: Iterable[dict], tests: Iterable[
 
 def export_report(work: str | Path, destination: str | Path, *,
                   sections: Iterable[str], recommendation: str = "pending",
-                  recommendation_note: str = "") -> dict:
+                  recommendation_note: str = "", format_source=None) -> dict:
     """Official a3 export first, then a SHA-labeled optional workshop cover.
 
     The existing complete issue register cannot be filtered away by section
@@ -419,7 +419,7 @@ def export_report(work: str | Path, destination: str | Path, *,
     """
     from noark5_workflow.reporting.qa_export_v022_a3 import export_review_bundle_v022_a3
     root = _work_root(work)
-    snap = build_workspace(root)
+    snap = build_workspace(root, **({"format_source":format_source} if format_source else {}))
     rows = findings_with_reviews(root, snap)
     html_text = render_preview(snap, rows, technical_tests(root, snap),
                                source_catalog(root, snap), sections=sections,
@@ -435,7 +435,7 @@ def export_report(work: str | Path, destination: str | Path, *,
     stage_bundle = stage_parent / "rapport"
     published = False
     try:
-        result = export_review_bundle_v022_a3(work=root, output_dir=stage_bundle)
+        result = export_review_bundle_v022_a3(work=root, output_dir=stage_bundle, **({"format_source":format_source} if format_source else {}))
         cover = stage_bundle / "workshop-rapport-utkast.html"
         with cover.open("x", encoding="utf-8") as f:
             f.write(html_text)
