@@ -1,5 +1,16 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## Rettet dialogkontrakt og lokal feilstakk – v0.3.0-a35 (2026-12-14)
+
+- [x] Konkret Qt-kollisjon i wait_dialog identifisert i a34-koden.
+  Bruk native QWidget-metode fremfor instansattributt; behold én eierkjede.
+- [x] Utvid eksisterende lokal journal, korrelert stack og avgrenset
+  teknisk eksport; lokal meldingsdetalj bare i kontrollert GUI-feil.
+- [ ] Verifiser faktisk klikk og prosessavbrudd på Windows, store historikker
+  og A280 alene etter ordinær preflight. Mål praktisk fremdrift og
+  restart/fortsettelse, ikke anta resultat. Behold global diagnostikk,
+  historikkpaginering og klientflytting som oppfølging.
+
 ## Synlig indekskvitteringsrespons og Applogg – v0.3.0-a34 (2026-12-13)
 
 - [x] Avgrenset leser beholdes; spor knappetrykk, sperre, valg,

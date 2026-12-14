@@ -1,5 +1,26 @@
 # Dokumentfulltekst og indeksklargjøring
 
+## Indekskvitteringskontrakt og lokal feildiagnostikk (v0.3.0-a35)
+
+Syntetisk rotårsak: IndexBatchDialog lagrer MainWindow som attributtet
+window. Ved oppstart av et eid undervindu forsøkte wait_dialog å kalle
+origin.window(), som derfor ikke var en metode. Kallet lå etter innlegging
+i reservasjonsstakken, men før try/finally. Rettet ved å bruke
+QWidget.window(origin) og QWidget.window(watched) eksplisitt, med
+reservasjon først etter innledende Qt-oppsett. Ingen callable-fallback.
+Native regresjon bruker en dialog med nettopp samme attributtkollisjon,
+og faktisk kvitteringsknapp både uten og med valgt A280.
+
+Isolert leser og identitetskontroll fra a33 beholdes: maksimalt 1000
+oppføringer, ingen ny hashing av Source/rapport/indeks, ingen ny A270.
+Historisk A270-teknisk diagnostikk er avgrenset; eldre eller andre
+kvitteringer telles med forklaring. Ved overskredet grense vises feil,
+ikke ufullstendig historikk som komplett. Aktivitetens målte fremdrift,
+fasetider og avslutning logges lokalt; kooperativ A280 og obligatorisk
+preflight endres ikke. Bekreft A280 alene, avbrudd/restart/fortsettelse
+og praktisk I/O på Windows før akseptanse. Andre tidligere heng har
+ikke nødvendigvis samme årsak.
+
 ## Kvitteringsoppstart og feildiagnostikk (v0.3.0-a34)
 
 Alle behandlede kvitteringsklikk får en lokal forsøks-ID. Loggen skiller

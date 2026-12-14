@@ -70,18 +70,18 @@ def wait_dialog(dialog, *, started=None, cleanup=None):
     The origin dialog is kept stable for callbacks that use its selection.
     """
     from PySide6.QtCore import Qt, QEvent, QObject, QEventLoop, QTimer
-    from PySide6.QtWidgets import QApplication, QDialog
+    from PySide6.QtWidgets import QApplication, QDialog, QWidget
     origin = dialog.parentWidget()
     owner = root(origin) or dialog
     if not allowed(origin):
         bring_forward(active(origin))
         return QDialog.DialogCode.Rejected
+    # IndexBatchDialog.window is a main-window reference, not QWidget.window().
+    # Call the native method explicitly, before acquiring the reservation.
+    origin_window = QWidget.window(origin) if origin is not None else None
     stack = getattr(owner, '_a17_index_windows', None)
     if stack is None:
         stack = owner._a17_index_windows = []
-    stack.append(dialog)
-    _set_reopen(owner)
-    origin_window = origin.window() if origin is not None else None
 
     class OriginGuard(QObject):
         def eventFilter(self, watched, event):
@@ -90,8 +90,8 @@ def wait_dialog(dialog, *, started=None, cleanup=None):
             # A main window is deliberately NOT filtered.
             if not qt_valid(origin_window) or origin_window is owner:
                 return False
-            target = getattr(watched, 'window', None)
-            if qt_valid(watched) and callable(target) and target() is origin_window:
+            if (qt_valid(watched) and isinstance(watched, QWidget)
+                    and QWidget.window(watched) is origin_window):
                 if event.type() in (
                     QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease,
                     QEvent.Type.MouseButtonDblClick, QEvent.Type.KeyPress,
@@ -127,8 +127,10 @@ def wait_dialog(dialog, *, started=None, cleanup=None):
     dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
     # A regular independent dialog with resize/minimize/maximize controls.
     dialog.setWindowFlag(Qt.WindowType.WindowMinMaxButtonsHint, True)
-    app.installEventFilter(guard)
+    stack.append(dialog)
     try:
+        _set_reopen(owner)
+        app.installEventFilter(guard)
         dialog.show()
         dialog.raise_()
         dialog.activateWindow()

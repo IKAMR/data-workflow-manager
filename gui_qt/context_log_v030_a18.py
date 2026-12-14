@@ -2,17 +2,19 @@
 from __future__ import annotations
 
 from datetime import datetime
+from dataclasses import asdict
+import json
 from pathlib import Path
 import sys
 
 from app.context_log_v030_a18 import (ContextJournal, collect, filter_entries,
-    export_summary, job_uid, preview, protected_roots, safe_path)
+    export_summary, job_uid, preview, protected_roots, safe_path, summary_rows)
 
 
 def open_context_log(window, api, *, initial_job='', run_id='', operation_id='', local_only=False):
     from PySide6.QtCore import Qt, QUrl
     from PySide6.QtGui import QDesktopServices
-    from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog,
+    from PySide6.QtWidgets import (QApplication, QAbstractItemView, QComboBox, QDialog,
         QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit,
         QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
     from .window_layout_v030_a17 import fit_window, fit_table
@@ -88,7 +90,7 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='',
         for i, row in enumerate(visible):
             try:
                 stamp = datetime.fromisoformat(row.utc)
-                date = stamp.astimezone().strftime('%Y-%m-%d %H:%M:%S') if stamp.tzinfo else row.utc+' (tidssone ukjent)'
+                date = stamp.astimezone().strftime('%Y-%m-%d %H:%M:%S %z') if stamp.tzinfo else row.utc+' (tidssone ukjent)'
             except (ValueError, TypeError):
                 date = row.utc
             for c, value in enumerate((date,row.job_id,row.source,row.run_id,row.operation_id,row.status,row.message)):
@@ -124,9 +126,11 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='',
         row = current()
         if row:
             detail.setPlainText('\n'.join((f'UTC: {row.utc}',f'Jobb-UID: {row.job_uid or "ukjent"}',
-                f'Hendelse: {row.event_id or "eldre, uten ID"}',f'Kontekst: {row.identity}',
+                f'Hendelse: {row.event_id or "eldre, uten ID"}',f'Forsøks-/kjørings-ID: {row.run_id}',f'Kontekst: {row.identity}',
                 f'Jobbliste: {row.joblist}',f'Forespørsel: {row.request_id}',f'Sesjon: {row.session_id}',
-                f'Kilderegister: {row.source_run_id} {row.source_run_sha256}',row.message)))
+                f'Kilderegister: {row.source_run_id} {row.source_run_sha256}',row.message,
+                json.dumps(row.technical,ensure_ascii=False,indent=2) if row.technical else 'Ingen strukturert feildetalj for denne hendelsen.',
+                'Ingen separat rålogg.' if not row.detail_path else 'Rålogg: '+row.detail_path)))
         else:
             detail.clear()
         for button, field, is_dir in open_buttons:
@@ -135,6 +139,7 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='',
         preview_button.setEnabled(bool(row and row.detail_path))
         export_button.setEnabled(bool(visible))
         raw_export_button.setEnabled(bool(row and row.detail_path))
+        copy_button.setEnabled(bool(row))
 
     def open_path(field, is_dir):
         row = current()
@@ -165,6 +170,15 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='',
     def export(include_raw=False):
         if not visible:
             return
+        row = current()
+        if include_raw and row and row.source=='Lokal diagnostikk':
+            if not review('Forhåndsvis lokal råhendelse',json.dumps(asdict(row),ensure_ascii=False,indent=2),
+                          'Kan inneholde interne stier og identiteter. Eksporter bare etter egen kontroll.'):
+                return
+        elif not include_raw and any(r.source=='Lokal diagnostikk' for r in visible):
+            if not review('Forhåndsvis loggeksport','\n'.join(json.dumps(r,ensure_ascii=False) for r in summary_rows(visible)),
+                          'Lokale hendelser eksporteres med pseudonymer og tillatte tekniske felt. Andre kontekstrader kan inneholde interne opplysninger.'):
+                return
         if QMessageBox.question(dialog,'Eksporter logg',
                 ('Eksporter viste sammendrag og hele valgt rålogg? ' if include_raw else 'Eksporter viste sammendrag? ') + 'Logger kan inneholde interne stier og feilmeldinger. '
                 'Rålogger og PREMIS endres ikke.') != QMessageBox.StandardButton.Yes:
@@ -174,21 +188,39 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='',
             return
         try:
             target = export_summary(visible, folder, protected=(*protected,*protected_roots(api)),
-                context=f'{captured_list or "(ikke lagret)"} | {scope.currentText()} | {source.currentText()} | {run.text()} | {op.text()} | {search.text()}', raw_entry=current() if include_raw else None)
+                context=f'{captured_list or "(ikke lagret)"} | {scope.currentText()} | {source.currentText()} | {run.text()} | {op.text()} | {search.text()}', raw_entry=row if include_raw else None)
         except (ValueError,OSError) as exc:
             QMessageBox.warning(dialog,'Loggeksport',str(exc)); return
         if QMessageBox.question(dialog,'Loggeksport',f'Lagret i {target}. Åpne mappe?') == QMessageBox.StandardButton.Yes:
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(target)))
+
+    def review(title, text, warning):
+        box=QDialog(dialog); box.setWindowTitle(title); box.resize(860,580)
+        layout=QVBoxLayout(box)
+        notice=QLabel(warning); notice.setWordWrap(True); layout.addWidget(notice)
+        editor=QPlainTextEdit(box); editor.setReadOnly(True); editor.setPlainText(text); layout.addWidget(editor)
+        buttons=QHBoxLayout()
+        yes=QPushButton('Fortsett'); no=QPushButton('Avbryt')
+        yes.clicked.connect(box.accept); no.clicked.connect(box.reject)
+        buttons.addWidget(yes); buttons.addWidget(no); layout.addLayout(buttons)
+        no.setDefault(True)
+        return box.exec()==QDialog.DialogCode.Accepted
+
+    def copy_details():
+        if current() and review('Kopier feildetaljer',detail.toPlainText(),
+                'Lokale detaljer kan inneholde interne opplysninger. Kontroller før kopiering og deling.'):
+            QApplication.clipboard().setText(detail.toPlainText())
 
     open_buttons = []
     for title, field, is_dir in (('Åpne rålogg','detail_path',False),('Åpne mappe','folder',True),
                                  ('Åpne manifest','manifest',False),('Åpne feilliste','failures',False)):
         button = QPushButton(title); button.clicked.connect(lambda _=False,f=field,d=is_dir:open_path(f,d))
         actions.addWidget(button); open_buttons.append((button,field,is_dir))
+    copy_button=QPushButton('Kopier feildetaljer'); copy_button.clicked.connect(copy_details); actions.addWidget(copy_button)
     preview_button = QPushButton('Vis siste del av rålogg'); preview_button.clicked.connect(show_preview)
     actions.addWidget(preview_button)
     export_button = QPushButton('Eksporter viste poster'); export_button.clicked.connect(lambda _=False:export()); actions.addWidget(export_button)
-    raw_export_button = QPushButton('Eksporter inkl. valgt rålogg'); raw_export_button.clicked.connect(lambda _=False:export(True)); actions.addWidget(raw_export_button)
+    raw_export_button = QPushButton('Eksporter valgt råhendelse' if local_only else 'Eksporter inkl. valgt rålogg'); raw_export_button.clicked.connect(lambda _=False:export(True)); actions.addWidget(raw_export_button)
     actions = QHBoxLayout(); layout.addLayout(actions)
     recovery_button = QPushButton('Recovery av jobbliste…')
     recovery_button.setEnabled(bool(captured_list))
@@ -227,25 +259,27 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='',
     refresh.clicked.connect(reload)
     if local_only:
         dialog._a34_operation_filter = op
+        dialog._a35_run_filter = run
         dialog._a34_refresh = reload
     reload()
     dialog.show()
     return dialog
 
 
-def open_app_log(window, api, *, parent=None, operation_id=''):
+def open_app_log(window, api, *, parent=None, operation_id='', run_id=''):
     # Independent main-owned read-only window survives closure of an index
     # dialog or a receipt reader. No operation reservation or Work scan.
     from .window_layout_v030_a17 import qt_valid
     dialog=getattr(window,'_a34_app_log',None)
     if qt_valid(dialog):
         dialog._a34_operation_filter.setText(operation_id)
+        dialog._a35_run_filter.setText(run_id)
         dialog._a34_refresh()
         if dialog.isMinimized(): dialog.showNormal()
         else: dialog.show()
         dialog.raise_(); dialog.activateWindow()
         return dialog
-    dialog=open_context_log(window,api,operation_id=operation_id,local_only=True)
+    dialog=open_context_log(window,api,operation_id=operation_id,run_id=run_id,local_only=True)
     window._a34_app_log=dialog
     return dialog
 
@@ -265,7 +299,9 @@ def install_context_log(window, api):
     journal.record('gui.session_started', status='started')
     original = sys.excepthook
     def report_exception(kind, value, trace):
-        journal.record('python.exception',status='error',message=kind.__name__+': '+str(value))
+        from app.index_receipt_feedback_v030_a34 import exception_details, runtime_details
+        journal.record('python.exception',status='error',message=kind.__name__,
+                       technical={'runtime':runtime_details(),'exception':exception_details(value,tb=trace)})
         original(kind,value,trace)
     sys.excepthook = report_exception
     action = QAction('Kontekstlogg',window)

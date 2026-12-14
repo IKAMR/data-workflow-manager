@@ -14,6 +14,8 @@ import unittest
 from unittest.mock import patch
 
 from noark5_workflow.core.context import OperationContext
+from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+from test_v030_a26_atomic_publish import windows_error
 from noark5_workflow.operations.run_siegfried_pronom import SiegfriedPronomOperation, document_files
 from noark5_workflow.operations import siegfried_stream_v022_a4 as stream
 
@@ -301,6 +303,62 @@ print(json.dumps({'files':records}))
             self.run_scan()
         self.assertEqual(self.partials(), [])
         self.assertFalse(self.log.exists())
+
+    def test_completed_publish_retries_windows_lock_without_rescanning(self):
+        self.docs_create(2)
+        real = Path.rename
+        attempts=[]
+        def transient(stage,target):
+            if stage.name.startswith('.partial-'):
+                attempts.append(stage)
+                if len(attempts)<=2:
+                    raise windows_error(5)
+            return real(stage,target)
+        with patch.object(Path,'rename',transient):
+            result=self.run_scan()
+        self.assertGreaterEqual(len(attempts),3)
+        self.assertLessEqual(len(attempts),len(atomic._RETRY_DELAYS)+1)
+        self.assertEqual(len(self.log.read_text().splitlines()),1)
+        self.assertTrue((result['target']/'manifest.json').is_file())
+        self.assertFalse(self.partials())
+
+    def test_completed_publish_permanent_lock_retains_checkpoint(self):
+        self.docs_create(2)
+        real = Path.rename
+        attempts=[]
+        def locked(stage,target):
+            if stage.name.startswith('.partial-'):
+                attempts.append(stage)
+                raise windows_error(5)
+            return real(stage,target)
+        with patch.object(Path,'rename',locked), patch.object(atomic,'sleep'):
+            with self.assertRaises(PermissionError):
+                self.run_scan()
+        self.assertEqual(len(attempts),len(atomic._RETRY_DELAYS)+1)
+        stage,=self.partials()
+        self.assertEqual(json.loads((stage/'checkpoint.json').read_text())['files_processed'],2)
+        self.assertFalse(self.completed())
+        result=self.run_scan()
+        self.assertTrue(result['resumed'])
+        self.assertEqual(len(self.log.read_text().splitlines()),1)
+
+    def test_completed_publish_rejects_competing_target_during_retry(self):
+        self.docs_create(1)
+        real = Path.rename
+        competing=[]
+        def locked(stage,target):
+            if stage.name.startswith('.partial-'):
+                target.mkdir()
+                (target/'keep').write_text('keep',encoding='utf-8')
+                competing.append(target)
+                raise windows_error(5)
+            return real(stage,target)
+        with patch.object(Path,'rename',locked), patch.object(atomic,'sleep'):
+            with self.assertRaisesRegex(ValueError,'finnes allerede'):
+                self.run_scan()
+        self.assertEqual(len(competing),1)
+        self.assertEqual((competing[0]/'keep').read_text(), 'keep')
+        self.assertEqual(len(self.partials()),1)
 
     def test_completed_run_is_not_overwritten_on_repeat(self):
         self.docs_create(1)

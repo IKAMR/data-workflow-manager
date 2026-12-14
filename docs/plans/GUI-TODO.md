@@ -1,5 +1,15 @@
 # DWM – løpende GUI-ToDo
 
+## Indeksdialog og feildiagnostikk – v0.3.0-a35 (2026-12-14)
+
+- [x] Rett konkret window()-kollisjon, synlig markert jobb og loggfilter
+  for eksakt kvitteringsforsøk. Ingen endring av indeksvalg.
+- [x] Lokal strukturert stack/årsakskjede, fasetider, teknisk råhendelse
+  og skjermet forhåndsvist standardeksport; syntetiske markørtester.
+- [ ] Native Windows-akseptanse: ingen avkryssing, les/lukk/gjenåpne,
+  avbrudd under I/O og flervalgsbinding; observer A280 alene etter preflight.
+  Felles diagnostikk og global retensjon utenfor kvitteringsflyten gjenstår.
+
 ## Indekskvitteringer og Applogg – v0.3.0-a34 (2026-12-13)
 
 - [x] Synlig klikkrespons, forklaring ved sperre og konkret feilmelding ved

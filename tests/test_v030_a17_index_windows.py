@@ -56,6 +56,7 @@ app.setQuitOnLastWindowClosed(False)
             Main=guard_main_class(Main)
             main=Main(); main.show()
             outer=QDialog(main)
+            outer.window=main  # IndexBatchDialog uses this exact attribute contract.
             errors=[]
             def inside():
                 try:

@@ -62,6 +62,15 @@
   uten Work-/Source-oppslag eller jobblisteregistrering. Ikke bland
   lokal klientdiagnostikk med arkivresultater/PREMIS.
 
+- Når en Qt-klasse bruker et attributt som også er navnet på en native
+  metode, bruk den native klassemetoden eksplisitt eller gi attributtet
+  annet navn. Reservasjoner skal ikke bli hengende ved feil under oppsett.
+- Fang lokal stack ved exception (uten locals), med korrelasjon og
+  avgrensning. Vilkårlige Work-/Source-unntak kan inneholde arkivverdier;
+  behold tekniske fakta, ikke slik råtekst. Standard diagnostikkeksport
+  rekonstrueres fra faste felt og pseudonymer; rå lokal hendelse krever
+  eksplisitt gjennomgang og advarsel. Behold feil hvis loggskriving feiler.
+
 ## ⛔ ABSOLUTTE REGLER FOR DELTA-ZIP (SKAL ALLTID FØLGES)
 
 **EN DELTA SKAL VÆRE FERDIG TIL Å PAKKES UT DIREKTE I REPOROTEN.**

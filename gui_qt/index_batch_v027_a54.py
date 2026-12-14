@@ -367,7 +367,8 @@ class IndexBatchDialog(QDialog):
 
     def open_app_log(self):
         from .context_log_v030_a18 import open_app_log
-        open_app_log(self.window,self.window.api,parent=self,operation_id='INDEX_RECEIPTS')
+        open_app_log(self.window,self.window.api,parent=self,operation_id='INDEX_RECEIPTS',
+                     run_id=getattr(self,'_receipt_run_id',''))
 
     @Slot()
     def diagnostics(self):
@@ -377,7 +378,7 @@ class IndexBatchDialog(QDialog):
         title='Indekskvitteringer'
         journal=getattr(self.window,'_a18_diagnostic',None)
         try:
-            from app.index_receipt_feedback_v030_a34 import ReceiptTrace, exception_fields, describe_error
+            from app.index_receipt_feedback_v030_a34 import ReceiptTrace, exception_fields, describe_error, exception_details
         except Exception as exc:
             message='Kunne ikke laste kvitteringsdiagnostikk: '+type(exc).__name__
             try:
@@ -389,6 +390,7 @@ class IndexBatchDialog(QDialog):
             self.status.setText(message)
             QMessageBox.warning(self,title,message+'\n'+str(exc)[:500]); return
         trace=ReceiptTrace(journal)
+        self._receipt_run_id=trace.run_id
         trace.event('clicked','started','Knappen ble trykket')
         try:
             trace.phase='guard'
@@ -417,7 +419,7 @@ class IndexBatchDialog(QDialog):
             if error:
                 message=trace.finish('error',error)
                 self.status.setText(message)
-                QMessageBox.warning(self,title,message+'\nSe Applogg for detaljer.')
+                QMessageBox.warning(self,title,message+'\nForsøks-ID: '+trace.run_id+'\nSe Applogg for detaljer.')
                 return
             if history is None:
                 self.status.setText(trace.finish('cancelled','Lesing av indekskvitteringer avbrutt.'))
@@ -426,10 +428,11 @@ class IndexBatchDialog(QDialog):
             self._receipt_history_dialog(history,trace)
         except Exception as exc:
             technical=describe_error(exception_fields(exc))
-            message=trace.finish('error','Feil i fase '+trace.phase+': '+technical+'.')
+            details=exception_details(exc,local_message=trace.phase=='reader_dialog' and isinstance(exc,TypeError))
+            message=trace.finish('error','Feil i fase '+trace.phase+': '+technical+'.',diagnostics=details)
             self.status.setText(message)
-            QMessageBox.warning(self,title,message+'\n'+(str(exc) or type(exc).__name__)[:500]+
-                                '\nSe Applogg for detaljer.')
+            QMessageBox.warning(self,title,message+'\n'+details['exceptions'][0]['message']+
+                                '\nForsøks-ID: '+trace.run_id+'\nSe Applogg for detaljer.')
 
     def _receipt_history_dialog(self,history,trace):
         from PySide6.QtWidgets import QInputDialog,QFileDialog
@@ -579,7 +582,7 @@ class IndexBatchDialog(QDialog):
         i=selected[0].row() if len(selected)==1 else -1
         if 0<=i<len(self.jobs):
             jid=self.jobs[i].job_id
-            sections=[]
+            sections=['Markert jobb: '+jid]
             for op,code in ((A270,'A270 Metadatasøk'),(A280,'A280 Dokumentfulltekst')):
                 obs=self.observations.get((jid,op))
                 if obs:

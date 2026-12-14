@@ -334,6 +334,29 @@ ny arkivevidens, rå traceback eller dokumentinnhold. Applogg er lokal
 diagnostikk, ikke den allowlistede delbare kvitteringseksporten. Native
 Windows-akseptanse gjenstår.
 
+## Lokal teknisk feildiagnostikk (v0.3.0-a35)
+
+ContextJournal får et valgfritt, avgrenset technical-felt (maks 256 KiB).
+Forsøk har monotone fase-/totaltider, versjoner, prosess/tråd og
+arbeiderens siste aktivitet, med samme sesjons-, jobb- og forsøks-ID.
+Stack og årsakskjede fanges der exception oppstår, uten locals og
+kildelinjetekst; fil, funksjon og linjenummer beholdes. For TypeError
+i kontrollert GUI-dialogoppstart beholdes lokal melding (maks 8192 tegn).
+Ved Work-/prosessfeil eller generelle ubehandlede unntak beholdes
+tekniske typer/koder og stack, ikke vilkårlige meldinger som kan inneholde
+arkivverdier. Grense 16 årsaker og 256 stackrammer per årsak; større
+data markeres som avkortet. Stack i leser-IPC brukes kun lokalt.
+
+Detaljer kan åpnes og kopieres etter forhåndsvisning. Lokal standardeksport
+rekonstruerer faste tekniske felt og konsistente pseudonymer; verken rå
+exception, fritekst, absolutte stier, navn, jobbliste eller rå ID kopieres.
+Ved eksplisitt råeksport av lokal diagnostikk eksporteres kun valgt,
+forhåndsvist hendelse, ikke hele segmentet. Andre Work-kontekstrader
+beholder eksisterende eksportkontrakt og kan inneholde interne opplysninger.
+Bruker kontrollerer eksport før deling. Per-sesjon segmentretensjon beholdes;
+global retensjon og tilgangsstyring på tvers av klienter er fortsatt åpent.
+Ingen automatisk sending eller skriving til Source.
+
 ## Kontekstlogg v0.3.0-a18 – 2026-12-12
 
 Kontekstlogg i hovedvinduet er en ikke-modal, skrivebeskyttet lesemodell,
@@ -423,3 +446,13 @@ retry ved eksplisitt bekreftet overskriving. Målsti og beskyttede
 Source-/Work-/AIP-områder kontrolleres før hvert forsøk. Uten
 overskrivingsbekreftelse beholdes eksklusiv filopprettelse. Ved varig
 lås forblir eksisterende eksportfil intakt, og feilen rapporteres.
+
+Siegfried: eldre katalogpublisering og felles atomisk kontrollfilskriving
+bruker samme avgrensede retry uten å gjenta skanning. Endelig omdøping
+kontrollerer avbrudd og konkurrerende mål før hvert forsøk; ved varig
+lås beholdes verifisert kontrollpunkt. Eksisterende nyere verifisert
+Siegfried-publiseringskontrakt er uendret. Depotkommentarer publiseres
+atomisk med ny kontroll av rapporthash og kommentarregisterets revisjon
+før hvert forsøk. Ved konflikt eller varig feil beholdes eksisterende
+register, uten ny kommentar-ID eller overskriving. Revisjonskontrollen
+er ikke en distribuert lås.

@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from collections import deque
 from contextlib import closing
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, replace, field
 from datetime import datetime, timezone
 import json
 import os
+import re
 from pathlib import Path
 import sqlite3
 import stat
@@ -83,14 +84,18 @@ class ContextJournal:
         self.last_error = ''
 
     def record(self, event, *, status='', job_uid='', job_id='', joblist='',
-               run_id='', operation_id='', message=''):
-        # No document contents, arbitrary objects or stack traces.
+               run_id='', operation_id='', message='', technical=None):
+        # No document contents or arbitrary objects. Bounded local technical details only.
         row = dict(timestamp_utc=_utc(), event_id=uuid4().hex, session_id=self.session_id,
                    process_id=os.getpid(), event=str(event)[:100], status=str(status)[:100],
                    job_uid=str(job_uid)[:128], job_id=str(job_id)[:100],
                    joblist=str(joblist)[:1024], run_id=str(run_id)[:100],
                    operation_id=str(operation_id)[:100], message=str(message)[:1024])
         try:
+            if technical is not None:
+                encoded = json.dumps(technical, ensure_ascii=False, allow_nan=False)
+                # Keep the original summary when even a bounded stack is too large.
+                row['technical'] = technical if len(encoded.encode('utf-8')) <= 256*1024 else {'truncated': True}
             line = (json.dumps(row, ensure_ascii=False) + '\n').encode('utf-8')
             with self._lock:
                 if status == 'error':
@@ -140,6 +145,8 @@ class ContextEntry:
     session_id: str = ''
     source_run_sha256: str = ''
     source_run_id: str = ''
+    technical: dict = field(default_factory=dict)
+    event: str = ''
 
 
 def job_uid(api, job_id):
@@ -276,7 +283,10 @@ def collect(api, *, job_id='', expected_uid='', local=False, diagnostic_dir=None
                         str(item.get('run_id','')), str(item.get('operation_id','')),
                         ('error' if str(item.get('event','')).endswith('exception') else str(item.get('status',''))), ' | '.join(str(item.get(k,'')) for k in ('event','reason','message') if item.get(k)),
                         joblist=old_list, identity='UID' if uid else 'Historisk/lokal – UID mangler',
-                        request_id=str(item.get('request_id','')),session_id=str(item.get('session_id',''))))
+                        request_id=str(item.get('request_id','')),session_id=str(item.get('session_id','')),
+                        detail_path=str(file),folder=str(root),
+                        technical=item.get('technical') if isinstance(item.get('technical'),dict) else {},
+                        event=str(item.get('event',''))))
             except (OSError, ValueError):
                 notices.append('Lokal logg utilgjengelig: '+file.name)
     # Operation history may refer to a whole run's detail log. Label that
@@ -329,19 +339,83 @@ def protected_roots(api):
                  if (v := getattr(j,key,None))) + (default_diagnostic_path().parent.resolve(),)
 
 
+def diagnostic_summary(entries):
+    """Allowlisted, shareable local diagnostic view, never a raw-log redactor."""
+    from app.index_activity_v030_a32 import PHASES
+    aliases = {}
+    def alias(kind, value):
+        if not value:
+            return ''
+        key = (kind, value)
+        if key not in aliases:
+            aliases[key] = f'{kind}-{len(aliases)+1:03d}'
+        return aliases[key]
+    statuses = {'started','finished','success','error','failed','cancelled','blocked','cancel_requested'}
+    events = {'clicked','selected','process_start','process_started','first_signal','process_error',
+              'process_finished','cancel_requested','history_read','result','import_error','exception','phase_started'}
+    phases = set(PHASES) | {'button','guard','selection','import','reader_dialog','history',
+                            'choose_receipt','preview','export'}
+    error_types = {'builtins.TypeError','builtins.ValueError','builtins.RuntimeError',
+                   'builtins.OSError','builtins.PermissionError','builtins.FileNotFoundError',
+                   'builtins.ModuleNotFoundError','builtins.ImportError','builtins.AttributeError',
+                   'builtins.MemoryError','builtins.KeyError','builtins.IndexError',
+                   'app.index_receipts_v030_a33.ReceiptLimit'}
+    def version(value):
+        return value if isinstance(value,str) and re.fullmatch(r'[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}(?:-[ab][0-9]{1,5})?',value) else ''
+    for row in entries:
+        technical = row.technical
+        exception = technical.get('exception')
+        chain = exception.get('exceptions') if isinstance(exception,dict) else None
+        first = chain[0] if isinstance(chain,list) and chain and isinstance(chain[0],dict) else {}
+        kind = first.get('type')
+        runtime = technical.get('runtime')
+        runtime = runtime if isinstance(runtime,dict) else {}
+        phase = technical.get('phase')
+        event = row.event.removeprefix('index_receipts.')
+        elapsed = technical.get('elapsed_seconds')
+        try:
+            time = datetime.fromisoformat(row.utc)
+            utc = time.astimezone(timezone.utc).isoformat() if time.tzinfo else ''
+        except (ValueError, TypeError, OverflowError):
+            utc = ''
+        yield dict(timestamp_utc=utc, source='local_diagnostic',
+                   event=event if row.event.startswith('index_receipts.') and event in events else 'other',
+                   status=row.status if row.status in statuses else 'other',
+                   operation='INDEX_RECEIPTS' if row.operation_id=='INDEX_RECEIPTS' else 'other',
+                   phase=phase if isinstance(phase,str) and phase in phases else '',
+                   elapsed_seconds=elapsed if type(elapsed) in (int,float) and 0<=elapsed<=1e10 else None,
+                   exception_type=kind if isinstance(kind,str) and kind in error_types else '',
+                   dwm=version(runtime.get('dwm')), python=version(runtime.get('python')),
+                   pyside6=version(runtime.get('pyside6')),
+                   session=alias('session',row.session_id), run=alias('run',row.run_id),
+                   job=alias('job',row.job_uid), event_id=alias('event',row.event_id))
+
+
+def summary_rows(entries):
+    rows = tuple(entries)
+    local = iter(diagnostic_summary(r for r in rows if r.source=='Lokal diagnostikk'))
+    return tuple(next(local) if r.source=='Lokal diagnostikk' else asdict(r) for r in rows)
+
+
 def export_summary(entries, destination, *, protected=(), context='', raw_entry=None):
     directory = safe_path(destination, directory=True)
     if directory is None or any(directory.resolve().is_relative_to(Path(p).resolve()) for p in protected):
         raise ValueError('Velg en sikker mappe utenfor Source, Work, arkiv og lokal diagnostikk.')
     rows = tuple(entries)
+    contains_local = any(r.source=='Lokal diagnostikk' for r in rows)
     raw = safe_path(raw_entry.detail_path) if raw_entry and raw_entry in rows and raw_entry.detail_path else None
     if raw_entry and raw is None:
         raise ValueError('Valgt rålogg er utilgjengelig eller utenfor utvalget')
     target = Path(tempfile.mkdtemp(prefix='DWM-kontekstlogg-', dir=directory))
     with (target/'sammendrag.jsonl').open('x', encoding='utf-8') as stream:
-        for row in rows:
-            stream.write(json.dumps(asdict(row), ensure_ascii=False)+'\n')
-    if raw:
+        for row in summary_rows(rows):
+            stream.write(json.dumps(row, ensure_ascii=False)+'\n')
+    if raw and raw_entry.source=='Lokal diagnostikk':
+        # Export only the explicitly previewed event, not other sessions/jobs
+        # from the same log segment.
+        with (target/'valgt-raalogg.txt').open('x', encoding='utf-8') as out:
+            json.dump(asdict(raw_entry),out,ensure_ascii=False,indent=2)
+    elif raw:
         with raw.open('rb') as source, (target/'valgt-raalogg.txt').open('xb') as out:
             # Freeze the length at open; a live producer may append afterwards.
             remaining = os.fstat(source.fileno()).st_size
@@ -352,8 +426,8 @@ def export_summary(entries, destination, *, protected=(), context='', raw_entry=
                 out.write(block)
                 remaining -= len(block)
     with (target/'omfang.json').open('x', encoding='utf-8') as stream:
-        json.dump(dict(exported_utc=_utc(), context=context, rows=len(rows),
-                       raw_log_source=str(raw) if raw else '',
+        json.dump(dict(exported_utc=_utc(), context='Lokal diagnostikk (skjermet kontekst)' if contains_local else context, rows=len(rows),
+                       raw_log_source=('Valgt lokal hendelse' if raw_entry and raw_entry.source=='Lokal diagnostikk' else str(raw) if raw else ''),
                        note='Filtrert sammendrag; eventuell valgt rålogg gjelder hele kjøringen/operasjonen. Ikke proveniens.'), stream, ensure_ascii=False, indent=2)
     return target
 

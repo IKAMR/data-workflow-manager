@@ -108,7 +108,7 @@ def request_bytes(selection):
 def serve(stdin, send):
     """Exactly one request; all file access occurs after the first signal."""
     from app.index_activity_v030_a32 import emit, MARKER
-    from app.index_receipt_feedback_v030_a34 import exception_fields
+    from app.index_receipt_feedback_v030_a34 import exception_fields, exception_details, runtime_details
     phase = 'receipt_request'
     try:
         def progress(message):
@@ -136,7 +136,8 @@ def serve(stdin, send):
                 'io' if isinstance(exc, OSError) else
                 'import' if isinstance(exc, ImportError) else
                 'invalid' if isinstance(exc, (ValueError,TypeError)) else 'internal')
-        send({'type': 'error', 'code': code, 'phase': phase, **exception_fields(exc)})
+        send({'type': 'error', 'code': code, 'phase': phase, **exception_fields(exc),
+              'diagnostics': exception_details(exc), 'runtime': runtime_details()})
         return 1
 
 

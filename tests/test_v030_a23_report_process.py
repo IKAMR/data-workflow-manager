@@ -8,7 +8,9 @@ import json
 from noark5_workflow.reporting import report_process_v030_a23 as process
 from noark5_workflow.reporting import professional_report_v027_a32 as professional
 from noark5_workflow.reporting.qa_paged_review_v023_a12 import review_page
-from noark5_workflow.analysis.depot_annotations import record_depot_annotation
+from noark5_workflow.analysis.depot_annotations import record_depot_annotation, load_depot_annotations
+from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+from test_v030_a26_atomic_publish import windows_error
 from noark5_workflow.analysis.depot_assessment import record_depot_assessment,load_depot_assessment
 from noark5_workflow.core.identity import UserIdentity
 
@@ -67,6 +69,52 @@ class ProcessTests(TestCase):
         self.assertIn('depot-rapport-utkast.html',p.files)
         self.assertIn('rapportgrunnlag.json',p.files)
         p.publish()
+    def test_annotation_replace_retries_without_duplicate(self):
+        first=self.note('first')
+        path=self.report.with_name('depot_annotations.json')
+        original=path.read_bytes()
+        replace=Path.replace
+        attempts=[]
+        def transient(source,target):
+            if source.name.startswith('.depot-annotations-'):
+                attempts.append(source)
+                self.assertEqual(path.read_bytes(),original)
+                if len(attempts)<=2:
+                    raise windows_error(5)
+            return replace(source,target)
+        with patch.object(Path,'replace',transient):
+            second=self.note('second')
+        self.assertGreaterEqual(len(attempts),3)
+        self.assertLessEqual(len(attempts),len(atomic._RETRY_DELAYS)+1)
+        self.assertEqual([r['annotation_id'] for r in load_depot_annotations(self.report)['annotations']],
+                         [first['annotation_id'],second['annotation_id']])
+        self.assertFalse(list(path.parent.glob('.depot-annotations-*.tmp')))
+
+    def test_annotation_permanent_lock_preserves_ledger(self):
+        self.note('first')
+        path=self.report.with_name('depot_annotations.json')
+        original=path.read_bytes()
+        with patch.object(Path,'replace',side_effect=windows_error(5)) as replace, patch.object(atomic,'sleep'):
+            with self.assertRaises(PermissionError):
+                self.note('second')
+        self.assertEqual(replace.call_count,len(atomic._RETRY_DELAYS)+1)
+        self.assertEqual(path.read_bytes(),original)
+        self.assertFalse(list(path.parent.glob('.depot-annotations-*.tmp')))
+
+    def test_annotation_retry_refuses_changed_ledger(self):
+        self.note('first')
+        path=self.report.with_name('depot_annotations.json')
+        concurrent=json.loads(path.read_text(encoding='utf-8'))
+        concurrent['annotations'][0]['text']='competing edit'
+        def change(_):
+            path.write_text(json.dumps(concurrent),encoding='utf-8')
+        with patch.object(Path,'replace',side_effect=windows_error(5)) as replace, patch.object(atomic,'sleep',side_effect=change):
+            with self.assertRaisesRegex(ValueError,'endret under lagring'):
+                self.note('second')
+        self.assertEqual(replace.call_count,1)
+        self.assertEqual(load_depot_annotations(self.report),concurrent)
+        self.assertFalse(list(path.parent.glob('.depot-annotations-*.tmp')))
+
     def test_large_professional_register_paginates_without_omission(self):
         ids=tuple('annotation:'+self.note('synthetic row '+str(i))['annotation_id'] for i in range(102))
         p=self.prepare(ks=ids)

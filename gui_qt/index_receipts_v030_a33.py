@@ -9,7 +9,7 @@ from PySide6.QtCore import QProcess, QTimer, Slot
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout
 
 from app.index_receipts_v030_a33 import MAX_WIRE, request_bytes
-from app.index_receipt_feedback_v030_a34 import describe_error, exception_fields, stderr_detail
+from app.index_receipt_feedback_v030_a34 import describe_error, exception_fields, stderr_detail, exception_details
 from app.index_activity_v030_a32 import PHASES
 from .index_activity_v030_a32 import ActivityPanel
 from .portable_insight_v027_a52 import _button
@@ -47,6 +47,7 @@ class ReceiptReadDialog(QDialog):
         self._received = 0
         self._result = None
         self._error_code = ''
+        self._logged_phases = set()
         self.process = QProcess(self)
         self.process.setWorkingDirectory(str(Path(__file__).absolute().parents[1]))
         self.process.setProgram(sys.executable)
@@ -72,11 +73,17 @@ class ReceiptReadDialog(QDialog):
         if self.trace is not None:
             self.trace.event(event,status,message)
 
+    def _record_exception(self, exc):
+        self._detail=describe_error(exception_fields(exc))
+        if self.trace is not None:
+            self.trace.event('exception','error',self._detail,diagnostics=exception_details(exc))
+
     def open_app_log(self):
         from .context_log_v030_a18 import open_app_log
         from .index_windows_v030_a17 import root
         window=root(self)
-        open_app_log(window,window.api,parent=self,operation_id='INDEX_RECEIPTS')
+        open_app_log(window,window.api,parent=self,operation_id='INDEX_RECEIPTS',
+                     run_id=self.trace.run_id if self.trace is not None else '')
 
     def start(self):
         if not self._complete:
@@ -87,7 +94,7 @@ class ReceiptReadDialog(QDialog):
                 try:
                     self.process.start()
                 except Exception as exc:
-                    self._detail=describe_error(exception_fields(exc))
+                    self._record_exception(exc)
                     self._stop_error('start')
                     if self.process.state()==QProcess.ProcessState.NotRunning:
                         self._finish('failed')
@@ -95,6 +102,8 @@ class ReceiptReadDialog(QDialog):
     @Slot()
     def _started(self):
         try:
+            if self.trace is not None:
+                self.trace.worker['process_id']=self.process.processId()
             self._log('process_started','started','Kvitteringsprosessen startet')
             if self.cancelled or self._error_code:
                 self.process.kill()
@@ -104,7 +113,7 @@ class ReceiptReadDialog(QDialog):
                 self._stop_error('protocol')
             self.process.closeWriteChannel()
         except Exception as exc:
-            self._detail=describe_error(exception_fields(exc))
+            self._record_exception(exc)
             self._stop_error('protocol')
 
     @Slot()
@@ -133,6 +142,13 @@ class ReceiptReadDialog(QDialog):
                     self.activity.update_message(message['message'])
                     if self.trace is not None:
                         self.trace.phase=self.activity.record.phase
+                        # First entry to each phase is durable. Repeated
+                        # scan/read cycles are measured by Activity, not
+                        # emitted as thousands of local log rows.
+                        if self.trace.phase not in self._logged_phases:
+                            self._logged_phases.add(self.trace.phase)
+                            self.trace.worker['activity']=self.activity.record.snapshot()
+                            self._log('phase_started','started','Første signal i fasen')
                     if first:
                         self._log('first_signal','started','Første signal fra kvitteringsleseren')
                 elif kind == 'result' and self._result is None and type(message.get('history')) is dict:
@@ -146,10 +162,13 @@ class ReceiptReadDialog(QDialog):
                     if isinstance(phase,str) and phase in PHASES and self.trace is not None:
                         self.trace.phase=phase
                     self._detail=describe_error(message)
+                    if self.trace is not None and isinstance(message.get('diagnostics'),dict):
+                        self.trace.worker['runtime']=message.get('runtime',{})
+                        self.trace.event('exception','error',self._detail,diagnostics=message['diagnostics'])
                 else:
                     raise ValueError()
         except Exception as exc:
-            self._detail=describe_error(exception_fields(exc))
+            self._record_exception(exc)
             self._stop_error('protocol')
 
     def _stop_error(self, code):
@@ -203,7 +222,7 @@ class ReceiptReadDialog(QDialog):
                 self._finish('finished')
         except Exception as exc:
             self._error_code='process'
-            self._detail=describe_error(exception_fields(exc))
+            self._record_exception(exc)
             self._finish('failed')
 
     def _finish(self, outcome):
@@ -217,12 +236,14 @@ class ReceiptReadDialog(QDialog):
         except Exception as exc:
             outcome='failed'; self.history=None
             self._error_code='process'
-            self._detail=describe_error(exception_fields(exc))
+            self._record_exception(exc)
         self.error = ERRORS.get(self._error_code, ERRORS['process']) if outcome == 'failed' else ''
         if self.error:
             phase=self.trace.phase if self.trace is not None else self.activity.record.phase
             phase=PHASES.get(phase,phase)
             self.error += ' Fase: '+phase+'.'+(' '+self._detail if self._detail else '')
+        if self.trace is not None:
+            self.trace.worker['activity']=self.activity.record.snapshot()
         self._log('process_finished',outcome,self.error or 'Leser avsluttet')
         if outcome == 'finished': super().accept()
         else: super().reject()

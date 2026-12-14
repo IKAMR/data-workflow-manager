@@ -1,5 +1,21 @@
 # DWM – detaljnavigasjon og innsyn
 
+## Indekskvitteringer og feildetaljer (v0.3.0-a35)
+
+Markert jobb vises i detaljpanelet uavhengig av kryss for etterarbeid.
+Kvitteringslesing bruker Qt-vinduets native eiermetode selv om
+indeksdialogen har en hovedvindureferanse med samme navn. Ved feil
+vises fase, teknisk melding og forsøks-ID. Applogg fra indeksvindu
+eller leser velger samme forsøks-ID og INDEX_RECEIPTS; fjern filtrene
+for øvrige hendelser. Hovedvinduets Applogg nullstiller filtrene.
+
+Detaljpanelet viser lokal stack med fil, funksjon, linje, årsakskjede
+og tekniske detaljer. Kopier feildetaljer krever gjennomgang av
+lokal tekst; rålogg viser til loggsegmentet (kan omfatte andre forsøk).
+Standard lokal eksport er tillattfeltbasert og pseudonymisert.
+Eksplisitt valgt råhendelse forhåndsvises før lokal eksport. Ingen
+automatisk deling. Native visnings- og lukkingsakseptanse gjenstår.
+
 ## Indekskvitteringer og lokal Applogg (v0.3.0-a34)
 
 Indekskvitteringer viser status straks knappen behandles. Ved opptatt

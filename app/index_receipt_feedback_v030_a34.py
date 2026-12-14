@@ -2,6 +2,11 @@
 from __future__ import annotations
 
 import re
+import sys
+import os
+import threading
+from time import monotonic
+from version import VERSION
 from uuid import uuid4
 
 OPERATION = 'INDEX_RECEIPTS'
@@ -52,38 +57,112 @@ def stderr_detail(raw):
     return 'Ingen identifiserbar unntakstype i stderr' if tail.strip() else ''
 
 
+
+def _local_exception_message(exc):
+    try:
+        return str(exc)[:8192]
+    except Exception:
+        return describe_error(exception_fields(exc))
+
+
+def exception_details(exc, *, local_message=False, tb=None):
+    """Capture the original stack/chain, without locals or source-line text.
+
+    Raw GUI construction messages are local only; Work/worker messages may
+    contain archive data and are represented by technical facts instead.
+    """
+    chain = []
+    seen = set()
+    relation = 'exception'
+    while exc is not None and id(exc) not in seen and len(chain) < 16:
+        seen.add(id(exc))
+        trace = tb if tb is not None else exc.__traceback__
+        frames = []
+        while trace is not None and len(frames) < 256:
+            code = trace.tb_frame.f_code
+            frames.append(dict(file=code.co_filename, function=code.co_name, line=trace.tb_lineno))
+            trace = trace.tb_next
+        item = dict(relation=relation, type=type(exc).__module__+'.'+type(exc).__name__,
+                    message=_local_exception_message(exc) if local_message and isinstance(exc,TypeError) else describe_error(exception_fields(exc)),
+                    frames=frames, stack_truncated=trace is not None)
+        chain.append(item)
+        tb = None
+        if exc.__cause__ is not None:
+            exc, relation = exc.__cause__, 'cause'
+        elif not exc.__suppress_context__:
+            exc, relation = exc.__context__, 'context'
+        else:
+            exc = None
+    return {'exceptions': chain, 'chain_truncated': exc is not None,
+            'message_mode': 'local' if local_message else 'technical'}
+
+
+def runtime_details():
+    qt = sys.modules.get('PySide6')
+    return {'dwm': VERSION, 'python': sys.version.split()[0],
+            'pyside6': getattr(qt, '__version__', ''),
+            'pid': os.getpid(), 'thread_id': threading.get_ident()}
+
+
 class ReceiptTrace:
     """Correlate button, listener and result in the existing local app journal."""
     def __init__(self, journal):
         self.journal = journal
         self.run_id = uuid4().hex
         self.job_id = self.job_uid = ''
-        self.phase = 'button'
+        self._phase = 'button'
+        self.started = self.phase_started = monotonic()
+        self.phase_seconds = {}
+        self.worker = {}
+        self.last_exception = None
         self.complete = False
         self.log_failed = False
+
+    @property
+    def phase(self):
+        return self._phase
+
+    @phase.setter
+    def phase(self, value):
+        if value != self._phase:
+            now = monotonic()
+            self.phase_seconds[self._phase] = self.phase_seconds.get(self._phase, 0.) + now-self.phase_started
+            self._phase = value
+            self.phase_started = now
 
     def bind(self, selection):
         self.job_id = selection.job_id
         self.job_uid = selection.job_uid
 
-    def event(self, event, status, message=''):
+    def event(self, event, status, message='', *, diagnostics=None):
+        if diagnostics is not None:
+            self.last_exception = diagnostics
         if self.journal is None:
             self.log_failed = True
             return
         try:
+            now = monotonic()
+            phases = dict(self.phase_seconds)
+            phases[self.phase] = phases.get(self.phase,0.) + now-self.phase_started
+            technical = dict(runtime=runtime_details(), phase=self.phase,
+                elapsed_seconds=round(now-self.started,3),
+                phase_seconds={k:round(v,3) for k,v in phases.items()},
+                worker=dict(self.worker))
+            if diagnostics is not None:
+                technical['exception'] = diagnostics
             ok = self.journal.record('index_receipts.'+event, status=status,
                 job_id=self.job_id, job_uid=self.job_uid, run_id=self.run_id,
-                operation_id=OPERATION, message=self.phase+': '+str(message)[:850])
+                operation_id=OPERATION, message=self.phase+': '+str(message)[:850], technical=technical)
             if not ok:
                 self.log_failed = True
         except Exception:
             # Journal failure is visible but cannot prevent the requested read.
             self.log_failed = True
 
-    def finish(self, status, message):
+    def finish(self, status, message, *, diagnostics=None):
         if not self.complete:
             self.complete = True
-            self.event('result', status, message)
+            self.event('result', status, message, diagnostics=(diagnostics or self.last_exception) if status=='error' else diagnostics)
         return self.notice(message)
 
     def notice(self, message):

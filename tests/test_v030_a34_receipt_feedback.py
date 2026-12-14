@@ -15,9 +15,9 @@ from unittest.mock import Mock, patch
 import sys
 
 from app import index_receipts_v030_a33 as reader
-from app.context_log_v030_a18 import ContextJournal, collect, filter_entries
+from app.context_log_v030_a18 import ContextJournal, collect, filter_entries, export_summary
 from app.index_receipt_feedback_v030_a34 import (
-    ReceiptTrace, OPERATION, exception_fields, describe_error, stderr_detail)
+    ReceiptTrace, OPERATION, exception_fields, describe_error, stderr_detail, exception_details)
 from app.insight_preparation_v027_a52 import JobSelection
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -62,10 +62,51 @@ class ReceiptFeedbackTests(unittest.TestCase):
                 raise error
             with patch.object(reader,'read_history',side_effect=fail):
                 self.assertEqual(reader.serve(BytesIO(reader.request_bytes(selection)),frames.append),1)
-            self.assertEqual(frames[-1],{'type':'error','phase':'receipt_work','code':'io',
-                                         'error_type':'PermissionError','errno':13})
+            error_frame = frames[-1]
+            self.assertEqual({k:v for k,v in error_frame.items() if k not in ('diagnostics','runtime')},
+                             {'type':'error','phase':'receipt_work','code':'io',
+                              'error_type':'PermissionError','errno':13})
+            self.assertTrue(error_frame['diagnostics']['exceptions'][0]['frames'])
+            self.assertIn('python',error_frame['runtime'])
             self.assertNotIn('PRIVATE_MARKER',json.dumps(frames))
             self.assertNotIn(str(folder),json.dumps(frames))
+
+    def test_local_chain_and_masked_export(self):
+        with TemporaryDirectory() as folder:
+            root=Path(folder)
+            journal=ContextJournal(root/'local')
+            trace=ReceiptTrace(journal)
+            trace.bind(JobSelection(root,'PRIVATE_JOB','PRIVATE_UID'))
+            trace.phase='reader_dialog'
+            trace.event('clicked','started')
+            try:
+                try:
+                    raise TypeError('PRIVATE_INNER')
+                except TypeError as inner:
+                    raise TypeError('PRIVATE_OUTER') from inner
+            except TypeError as exc:
+                trace.finish('error','PRIVATE_SUMMARY',diagnostics=exception_details(exc,local_message=True))
+            rows,_=collect(None,local=True,diagnostic_dir=root/'local')
+            error=next(r for r in rows if r.status=='error')
+            self.assertEqual(error.technical['phase'],'reader_dialog')
+            chain=error.technical['exception']['exceptions']
+            self.assertEqual([x['message'] for x in chain],['PRIVATE_OUTER','PRIVATE_INNER'])
+            self.assertEqual(chain[1]['relation'],'cause')
+            self.assertTrue(all(x['frames'] and x['frames'][0]['line']>0 for x in chain))
+            self.assertTrue(error.technical['runtime']['dwm'])
+            self.assertTrue(Path(error.detail_path).is_file())
+            self.assertEqual(error.run_id,trace.run_id)
+            out=export_summary(rows,root,context='PRIVATE_CONTEXT')
+            summary=(out/'sammendrag.jsonl').read_text(encoding='utf-8')
+            self.assertNotIn('PRIVATE_',summary)
+            self.assertNotIn(trace.run_id,summary)
+            self.assertNotIn(str(root),summary)
+            self.assertNotIn('PRIVATE_', (out/'omfang.json').read_text(encoding='utf-8'))
+            self.assertEqual(len({json.loads(line)['run'] for line in summary.splitlines()}),1)
+            explicit=export_summary(rows,root,raw_entry=error)
+            raw=(explicit/'valgt-raalogg.txt').read_text(encoding='utf-8')
+            self.assertIn('PRIVATE_OUTER',raw)
+            self.assertEqual(json.loads(raw)['event_id'],error.event_id)
 
     def test_module_error_and_stderr_are_bounded(self):
         missing=ModuleNotFoundError('PRIVATE_MARKER',name='app.required_module')
@@ -146,8 +187,35 @@ class HeadlessHandlerTests(unittest.TestCase):
             self.click(self.host)
             self.messages.warning.assert_called_once()
             self.assertIn('Feil' if failure else 'I/O-feil',self.host.status.setText.call_args.args[0])
-        self.assertEqual(sum(r.status=='error' for r in self.rows()),2)
+        rows=self.rows()
+        self.assertEqual(sum(r.status=='error' for r in rows),2)
+        failure=next(r for r in rows if r.technical.get('exception'))
+        self.assertEqual(failure.technical['exception']['exceptions'][0]['message'],'Synthetic constructor failure')
+        self.assertTrue(failure.technical['exception']['exceptions'][0]['frames'])
         self.assertIs(self.host.approved,self.approved)
+
+    def test_multiple_rows_require_one_explicit_selection(self):
+        self.host.jobs=('first','second')
+        self.host.table.selectionModel=lambda:NS(selectedRows=lambda *_:[])
+        self.click(self.host)
+        self.gui.read_dialog.assert_not_called()
+        self.host.table.selectionModel=lambda:NS(selectedRows=lambda *_:[NS(row=lambda:0),NS(row=lambda:1)])
+        self.click(self.host)
+        self.gui.read_dialog.assert_not_called()
+        self.host.table.selectionModel=lambda:NS(selectedRows=lambda *_:[NS(row=lambda:1)])
+        self.click(self.host)
+        self.host._selection_snapshot.assert_called_once_with('second')
+        self.gui.read_dialog.assert_called_once()
+        self.assertIs(self.host.approved,self.approved)
+
+    def test_failed_logging_keeps_constructor_exception(self):
+        self.host.window._a18_diagnostic=NS(record=Mock(side_effect=OSError('log unavailable')))
+        self.gui.read_dialog.side_effect=TypeError('Synthetic constructor fault')
+        self.click(self.host)
+        msg=self.messages.warning.call_args.args[2]
+        self.assertIn('Synthetic constructor fault',msg)
+        self.assertIn('Lokal applogg kunne ikke skrives',msg)
+        self.assertIn('Forsøks-ID:',msg)
 
     def test_cancel_not_error_and_approval_retained(self):
         self.click(self.host)
@@ -234,6 +302,12 @@ class NativeButtonTests(unittest.TestCase):
                 errors=[]
                 def exercise():
                     try:
+                        assert not dialog.has_selection()
+                        with patch.object(QInputDialog,'getItem',return_value=('',False)) as choose, patch.object(QMessageBox,'warning') as warn:
+                            QTest.mouseClick(dialog.diagnostic_btn,Qt.MouseButton.LeftButton)
+                            assert choose.call_count==1,dialog.status.text()
+                            assert not warn.called
+                        assert active(main) is dialog
                         dialog.table.item(0,2).setCheckState(Qt.CheckState.Checked)
                         approved=((NS(metadata=False,documents=True),NS(blocked=())),)
                         dialog.approved=approved
