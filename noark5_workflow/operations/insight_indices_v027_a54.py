@@ -123,7 +123,7 @@ class _IndexOperation(BaseOperation):
         from app.index_policy_v027_a54 import from_settings
         from app import index_diagnostics_v030_a30 as diagnostics
         started=monotonic()
-        selection = p = None
+        selection = p = reporter = None
         phase = 'preflight'
         try:
             from app.index_execution_v027_a55 import approved_selection, check_preflight
@@ -186,7 +186,10 @@ class _IndexOperation(BaseOperation):
             warnings=[]
             if ok and s.get('indexed',0)<s['total']:
                 warnings.append('Ikke alle oppføringer har søkbar tekst; se indeksdekning og utelatelser')
-            return self._result(ctx,selection,OperationResult(ok,'Dokumentindeks behandlet' if ok else 'Dokumentindeks stoppet; kontrollpunkt beholdt',data=clean,warnings=warnings))
+            message = ('Dokumentinventar gjennomgått med fil-/ekstraksjonsfeil; se Dokumentdekning og nytt forsøk'
+                       if ok and s.get('counts',{}).get('error',0) else 'Dokumentindeks behandlet' if ok
+                       else 'Dokumentindeks stoppet; kontrollpunkt beholdt')
+            return self._result(ctx,selection,OperationResult(ok,message,data=clean,warnings=warnings))
         except (OSError,ValueError,RuntimeError,sqlite3.Error,MemoryError) as exc:
             state = 'paused' if ctx.cancelled() else 'failed'
             message = 'Indeksoperasjon avbrutt' if state == 'paused' else 'Indeksoperasjon ikke fullført: '+str(exc)
@@ -196,6 +199,10 @@ class _IndexOperation(BaseOperation):
                 if state != 'paused' and isinstance(exc, MemoryError):
                     message = 'Indeksoperasjon ikke fullført: minnegrense; fase '+phase
                 data['technical_diagnostics'] = diagnostics.for_run(A270,state,started,p,error=error)
+            if self.definition.operation_id == A280:
+                if reporter is not None and reporter.last_status is not None:
+                    data['last_committed'] = reporter.last_status
+                message += '. Fullførte transaksjoner beholdes; oppdater status for verifisert kontrollpunkt.'
             result = OperationResult(False,message,data=data)
             if selection is not None and self.definition.operation_id == A270:
                 try:

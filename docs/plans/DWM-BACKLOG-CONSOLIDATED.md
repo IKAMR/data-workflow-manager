@@ -1,5 +1,14 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## A280 og Enkel modus – v0.3.1-a2 (2026-12-14)
+
+- [x] Avgrensede lesefeil, forsøk, transaksjonell status og valgt nytt
+  forsøk; bevar binding, øvrig FTS og stoppvern.
+- [x] Synlig jobblisteåpning på alle fire trinn.
+- [ ] Praktisk Windows-test av eksisterende Work, filtilgang,
+  gjenopptakelse, dokumentdekning, forsøkshistorikk og nytt forsøk.
+  Ingen bekreftet konkret årsak til klientens tilgangsfeil.
+
 ## A280-kontrollpunkt – v0.3.1-a1 (2026-12-14)
 
 - [x] Samme effektive standardpolicy gir samme A280-revisjon.

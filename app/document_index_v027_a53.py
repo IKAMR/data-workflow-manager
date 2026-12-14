@@ -13,6 +13,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+import errno
 import math
 import os
 from pathlib import Path
@@ -39,6 +40,85 @@ MIN_FREE = 64 * 1024 * 1024
 TERMINAL = frozenset(('indexed','limited','empty','unsupported','protected','too_large','error','timeout','blocked'))
 TEXT_STATES = frozenset(('indexed','limited'))
 RESULT_STATES = TERMINAL - {'blocked','timeout'}
+READ_ERROR_PREFIX = 'Dokumentlesefeil: '
+READ_RETRY_DELAYS = (.2, .5)
+MAX_CONSECUTIVE_READ_FAILURES = 3
+
+
+class DocumentReadFailure(Exception):
+    """Only known access/share failures raised by source-file open or read."""
+    def __init__(self, exc, phase):
+        self.record = dict(category='source_access', phase=phase, errno=exc.errno,
+                           winerror=getattr(exc,'winerror',None),
+                           message=str(exc.strerror or type(exc).__name__)[:160],
+                           utc=_utc())
+        super().__init__(self.record['message'])
+
+
+def _source_io(phase, action):
+    try:
+        return action()
+    except OSError as exc:
+        win = getattr(exc,'winerror',None)
+        if (win in (5,32,33) if win is not None else
+                isinstance(exc,PermissionError) or exc.errno in (errno.EACCES,errno.EPERM,errno.EBUSY)):
+            raise DocumentReadFailure(exc,phase) from exc
+        raise
+
+
+def _verify_document(ctx, entry):
+    root = _source(ctx)
+    path = access._file(root,entry.relative)
+    if access._signature(path) != entry.signature:
+        raise IndexError('Dokumentinventaret er endret: '+entry.relative)
+    return path
+
+
+def _verify_read_failure(ctx, entry):
+    # Never downgrade a root, directory, missing-file, stat or binding failure.
+    path = _verify_document(ctx,entry)
+    with os.scandir(path.parent) as children:
+        next(children,None)
+    return path
+
+
+def is_read_error(status, digest, detail):
+    if status != 'error' or digest != '' or not isinstance(detail,str) or not detail.startswith(READ_ERROR_PREFIX):
+        return False
+    try:
+        value=json.loads(detail[len(READ_ERROR_PREFIX):])
+        return (isinstance(value,dict) and value.get('category')=='source_access'
+                and value.get('phase') in ('open','read')
+                and value.get('attempts')==1+len(READ_RETRY_DELAYS))
+    except (ValueError,TypeError):
+        return False
+
+
+def _extract_retry(extract, ctx, entry, cancelled, heartbeat, retry_notice, streak):
+    attempts=[]
+    for index in range(1+len(READ_RETRY_DELAYS)):
+        _check(cancelled)
+        try:
+            return extract(ctx,entry,cancelled,heartbeat),attempts,0
+        except DocumentReadFailure as exc:
+            _check(cancelled)
+            _verify_read_failure(ctx,entry)
+            record=dict(exc.record,attempt=index+1)
+            attempts.append(record)
+            retry_notice(index+1)
+            if index < len(READ_RETRY_DELAYS):
+                deadline=monotonic()+READ_RETRY_DELAYS[index]
+                while monotonic()<deadline:
+                    _check(cancelled); heartbeat()
+                    sleep(max(0,min(.05,deadline-monotonic())))
+                continue
+            if streak+1>=MAX_CONSECUTIVE_READ_FAILURES:
+                raise IndexError('Gjentatte dokumentlesefeil – kontrollert stopp; kontroller Source/tilgang før fortsettelse: '
+                                 +entry.relative+' – '+record['phase']+' – errno '+str(record['errno'])+
+                                 ', WinError '+str(record['winerror'])+': '+record['message']) from exc
+            detail=READ_ERROR_PREFIX+_json(dict(record,attempts=len(attempts)))
+            return ('error','','',detail),attempts,streak+1
+
 
 
 class IndexError(ValueError):
@@ -476,12 +556,13 @@ def _validate(conn, plan, *, deep=False, cancelled=None):
         _check(cancelled)
         if conn.execute('PRAGMA quick_check(1)').fetchone()!=('ok',):
             raise IndexError('Dokumentindeksens SQLite-integritet feilet')
-        cursor=conn.execute('SELECT id,relative,size,signature,status,sha256,chars FROM files ORDER BY id')
+        cursor=conn.execute('SELECT id,relative,size,signature,status,sha256,chars,detail FROM files ORDER BY id')
         for ident,entry in enumerate(plan.entries,1):
             _check(cancelled)
             row=cursor.fetchone()
             if (not row or row[:4]!=(ident,entry.relative,entry.size,_json(entry.signature))
                     or row[4] not in TERMINAL|{'pending'} or type(row[6]) is not int or row[6]<0
+                    or (row[4]=='error' and not access._hash(row[5]) and not is_read_error(row[4],row[5],row[7]))
                     or (row[4] in TEXT_STATES and (not access._hash(row[5]) or not 0<row[6]<=(plan.limits.text_chars if plan.limits else extractor.MAX_TEXT)))):
                 raise IndexError('Dokumentindeksens oppføringer samsvarer ikke med inventaret')
         if cursor.fetchone() is not None:
@@ -660,10 +741,10 @@ def _copy_extract(ctx,entry,cancelled,heartbeat, *, limits=None):
             raise IndexError('For lite midlertidig diskplass til dokumentkopi')
         copied=tmp/('document'+path.suffix.casefold()); result=tmp/'result.json'
         h=sha256(); total=0
-        with path.open('rb') as src,copied.open('xb') as out:
+        with _source_io('open',lambda:path.open('rb')) as src,copied.open('xb') as out:
             while True:
                 _check(cancelled)
-                chunk=src.read(access.BLOCK)
+                chunk=_source_io('read',lambda:src.read(access.BLOCK))
                 if not chunk: break
                 total+=len(chunk)
                 if total>entry.size or total>(limits.file_bytes if limits else extractor.MAX_FILE_BYTES):
@@ -783,9 +864,12 @@ def run(plan, *, cancelled=None, progress=None, extract=None, protect_checkpoint
             if meta['state']=='finished':
                 return _status(plan,path,meta,counts,chars,read)
             base=float(meta['elapsed']); start=monotonic(); last=0.0
+            streak=int(meta.get('read_failure_streak','0'))
+            if not 0<=streak<MAX_CONSECUTIVE_READ_FAILURES:
+                raise IndexError('Ugyldig lesefeilteller i kontrollpunkt')
             source_bytes=sum(e.size for e in plan.entries)
             def elapsed(): return base+monotonic()-start
-            def emit(current='',force=False,message='Indeksering pågår'):
+            def emit(current='',force=False,message='Indeksering pågår',read_retry=None):
                 nonlocal last
                 now=monotonic()
                 if progress and (force or now-last>=.25):
@@ -796,7 +880,8 @@ def run(plan, *, cancelled=None, progress=None, extract=None, protect_checkpoint
                         'indexed':counts['indexed']+counts['limited'],'counts':dict(counts),
                         'percent':round(100*done/total,1) if total else 0,'source_bytes':source_bytes,
                         'read_bytes':read,'chars':chars,'index_bytes':path.stat().st_size,'seconds':round(elapsed(),3),
-                        'current':current,'message':message,'relative':plan.relative})
+                        'current':current,'message':message,'relative':plan.relative,
+                        'read_retry':read_retry})
             with conn:
                 _set(conn,state='running',updated_at=_utc(),message='Indeksering pågår',current='')
             try:
@@ -810,20 +895,32 @@ def run(plan, *, cancelled=None, progress=None, extract=None, protect_checkpoint
                         _set(conn,current=entry.relative,updated_at=_utc(),elapsed=elapsed())
                     emit(entry.relative,force=True)
                     file_start=monotonic()
-                    state,text,digest,detail=extract(plan.context,entry,cancelled,lambda:emit(entry.relative))
+                    (state,text,digest,detail),attempts,next_streak=_extract_retry(
+                        extract,plan.context,entry,cancelled,lambda:emit(entry.relative),
+                        lambda n:emit(entry.relative,force=True,message=f'Dokumentlesefeil – forsøk {n} av {1+len(READ_RETRY_DELAYS)}',read_retry=n),streak)
+                    read_failure=bool(attempts and next_streak and is_read_error(state,digest,detail))
                     _check(cancelled); _assert_plan(plan)
                     if (state not in TERMINAL or not isinstance(text,str) or len(text)>(plan.limits.text_chars if plan.limits else extractor.MAX_TEXT)
-                            or not access._hash(digest) or bool(text.strip())!=(state in TEXT_STATES)):
+                            or (not access._hash(digest) and not read_failure) or bool(text.strip())!=(state in TEXT_STATES)):
                         raise IndexError('Ugyldig tekstresultat')
                     # Final per-file signature check even for timeout/error.
                     if access._signature(access._file(plan.context.source_root,entry.relative))!=entry.signature:
                         raise IndexError('Dokument ble endret under indeksering: '+entry.relative)
+                    _check(cancelled)
                     with conn:
+                        conn.execute('BEGIN IMMEDIATE')
+                        if attempts:
+                            conn.execute('''CREATE TABLE IF NOT EXISTS read_attempts_a2
+                                (attempt_id INTEGER PRIMARY KEY,file_id INTEGER NOT NULL,detail TEXT NOT NULL)''')
+                            conn.executemany('INSERT INTO read_attempts_a2(file_id,detail) VALUES (?,?)',
+                                             ((ident,_json(record)) for record in attempts))
                         if state in TEXT_STATES: conn.execute('INSERT INTO docs(rowid,body) VALUES (?,?)',(ident,text))
                         conn.execute('UPDATE files SET status=?,sha256=?,chars=?,detail=?,seconds=? WHERE id=? AND status=\'pending\'',
                                      (state,digest,len(text),str(detail)[:1200],monotonic()-file_start,ident))
+                        conn.execute("INSERT OR REPLACE INTO meta(key,value) VALUES ('read_failure_streak',?)",(str(next_streak),))
                         _set(conn,current='',updated_at=_utc(),elapsed=elapsed())
-                    counts['pending']-=1; counts[state]+=1; chars+=len(text); read+=entry.size
+                    streak=next_streak
+                    counts['pending']-=1; counts[state]+=1; chars+=len(text); read+=entry.size if digest else 0
                     emit(force=True)
                 _check(cancelled)
                 # Detect new/removed/changed files before claiming all visited.
@@ -831,7 +928,7 @@ def run(plan, *, cancelled=None, progress=None, extract=None, protect_checkpoint
                 if make_plan(plan.context,limits=plan.limits,cancelled=cancelled,progress=lambda msg:emit(force=True,message=msg)).binding!=plan.binding:
                     raise IndexError('Dokumentinventaret ble endret; gammel revisjon beholdes, åpne på nytt')
                 with conn:
-                    _set(conn,state='finished',current='',updated_at=_utc(),elapsed=elapsed(),message='Alle oppføringer behandlet; se dekning og utelatelser')
+                    _set(conn,state='finished',current='',updated_at=_utc(),elapsed=elapsed(),message=('Inventaret gjennomgått med fil-/ekstraksjonsfeil; se dokumentdekning og nytt forsøk' if counts['error'] else 'Alle oppføringer behandlet; se dekning og utelatelser'))
             except Paused as exc:
                 with conn: _set(conn,state='paused',updated_at=_utc(),elapsed=elapsed(),message=str(exc))
             except Exception as exc:

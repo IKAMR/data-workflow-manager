@@ -1,5 +1,46 @@
 # Dokumentfulltekst og indeksklargjøring
 
+## A280 – isolerte dokumentlesefeil (v0.3.1-a2)
+
+- Bindingsmodell, indeksnøkkel, inventar, policy, kildevern og
+  tidligere vellykkede rader er uendret. Kun kildefilens åpning og
+  lesing kan klassifiseres som isolert tilgangsfeil: PermissionError,
+  EACCES/EPERM/EBUSY, på Windows WinError 5/32/33. Feil ved
+  stat/inventar, manglende fil, enhet, mappe, ugyldig binding,
+  midlertidig lokal kopi, Work, SQLite eller diskplass er fortsatt
+  stoppfeil. Hvis filsignatur og mappetilgang ikke kan verifiseres,
+  stopper også en tilgangsfeil.
+- Maksimalt tre forsøk per fil: første forsøk og to nye etter 0,2/0,5 s.
+  Avbrudd kontrolleres også i ventetid. Hvert nytt forsøk bruker ny
+  avgrenset lokal kopi; ingen delvis hash eller tekst publiseres.
+  To påfølgende vedvarende lesefeil kan registreres som utelatelser,
+  den tredje stopper før filtransaksjon. Terskelens teller er varig
+  (også ved restart) og nullstilles ved neste vellykkede lesing.
+  Det er ikke en diagnose av den underliggende lagringsfeilen.
+- Isolert endelig lesefeil lagres som eksisterende status error,
+  tom SHA-256 og 0 tegn; relative sti og fil-ID fra files, kategorisert
+  detalj med feilnummer, WinError, melding, UTC, fase og forsøk.
+  read_attempts_a2 journalfører faktisk I/O-feilforsøk (også hvis
+  retry lykkes) i samme transaksjon som filresultat, FTS og kontrollpunkt.
+  Avbrutt/stoppet fil forblir pending; ikke-committede forsøk har
+  ingen varig filstatus, men telles i kjøreloggens innholdsfrie meldinger.
+  Ingen kildebytes tilskrives en fil uten fullstendig hash.
+- Dokumentstatus: filtrer Fil-/ekstraksjonsfeil, velg rader og
+  Klargjør nytt forsøk. Eldre hashbundne utelatelser verifiseres
+  byte-for-byte som før. Ny lesefeil uten hash krever samme binding,
+  inventar, signatur og mappetilgang; første faktiske hash kan først
+  beregnes under ny lesing. Tidligere utfall og forsøk beholdes
+  i Work, og de valgte radene blir pending atomisk. Fortsett behandler
+  disse og eventuelle øvrige ventende oppføringer, aldri vellykkede rader.
+- Gjennomgått inventar er ikke full tekstdekning. Feil/gjenstående
+  vises i løpende tellere og verifisert status; kjøreresultat og
+  siste preflight skilles. Ved operasjonsstopp vises sist rapporterte
+  varige tellere, ikke påstått ny verifisert status. Oppdater status
+  for aktuell dekning. Feltdetaljer og historie er lokal Work-data;
+  ordinær fremdriftslogg inneholder bare tellere og forsøksnummer.
+- Syntetiske Qt-/SQLite-/I/O-regresjoner, native Windows og praktisk
+  klientverifisering av eksisterende Work er separate akseptanser.
+
 ## A280 – stabil standardpolicy og kontrollpunkt (v0.3.1-a1)
 
 Statusleseren sendte eksplisitt DEFAULT når konfigurert policy var None,

@@ -7,6 +7,18 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a2
+
+- Synlig «Åpne jobbliste…» i felles overskrift for alle fire trinn i
+  Enkel modus, med eksisterende åpnerute og kjøringsvern.
+- A280: avgrenset retry for isolerte tilgangs-/delingsfeil ved dokumentlesing,
+  transaksjonell feilstatus og forsøkshistorikk; øvrige dokumenter fortsetter.
+  Gjentatte feil, endret grunnlag, utilgjengelig Source og skrive-/SQLite-feil
+  stopper sikkert. Eksplisitt nytt forsøk via dokumentstatus, uten ny
+  indeksering av vellykkede filer.
+- Kumulativ fremdrift med feil og gjenstående; gjennomgått inventar med
+  utelatelser skilles fra tekstdekning. Native Windows-akseptanse gjenstår.
+
 ## v0.3.1-a1
 
 - Stabil A280-binding for standardpolicy ved status, preflight og fortsettelse.

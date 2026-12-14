@@ -52,9 +52,9 @@ def describe(p,operation):
             'recovery':'Gjenoppretting kreves','running':'Pågår','finished':'Behandlet'}
     label=labels.get(state,'Ukjent status')
     if s.get('done') is not None:
-        label+=f" {s['done']}/{s['total']} · {s['indexed']} med tekst"
+        label+=f" {s['done']}/{s['total']} · {s['indexed']} med tekst · {s.get('counts',{}).get('error',0)} feil · {s.get('pending',s['total']-s['done'])} gjenstående"
     if state=='finished' and s.get('indexed')!=s.get('total'):
-        label+=' (utelatelser)'
+        label+=' (med fil-/ekstraksjonsfeil)' if s.get('counts',{}).get('error',0) else ' (utelatelser)'
     return label
 
 
@@ -189,7 +189,9 @@ def _document_status(context, work, workflow, limits, *, cancelled, progress):
         label = 'Utdatert – annen binding / policy'
     elif state == 'finished':
         label = 'Tilgjengelig – verifisert'
-        if data['indexed'] != data['total'] or data['counts'].get('limited',0):
+        if data['counts'].get('error',0):
+            label = 'Gjennomgått – med feil'
+        elif data['indexed'] != data['total'] or data['counts'].get('limited',0):
             label += ' (begrenset dekning)'
     else:
         label = {'paused':'Delvis / stoppet','failed':'Feilet','recovery':'Gjenoppretting kreves',
@@ -210,6 +212,11 @@ def _document_status(context, work, workflow, limits, *, cancelled, progress):
             value=data.get(key)
             detail.append(title+': '+(str(value) if value is not None else 'ukjent'))
         detail.extend(f'{k}: {v}' for k,v in sorted(data.get('counts',{}).items()))
+        if data.get('counts',{}).get('error',0):
+            detail.append('Fil-/ekstraksjonsfeil: '+str(data['counts']['error'])+
+                          ' – se Dokumentdekning og klargjør nytt forsøk.')
+        if state=='failed' and data.get('message'):
+            detail.append('Stoppårsak: '+data['message'])
     detail.append('Ingen ny dokumenttekst ble lest eller indeks skrevet av statuskontrollen.')
     return Observation(label,'\n'.join(detail),now(),context.report.digest,
                        '' if state=='not_started' else data.get('relative',''),policy_key(limits))

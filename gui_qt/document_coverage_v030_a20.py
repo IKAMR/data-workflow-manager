@@ -18,7 +18,7 @@ def show_batch(parent, jobs, errors=(), *, limits):
     combined=combine(r[2] for r in rows)
     fmt=lambda n: 'Ukjent' if n is None else f'{n:,}'.replace(',',' ')
     layout.addWidget(plain(f"{combined['known_jobs']} av {combined['jobs']} jobber med kjent indeksstatus. "
-        'Summer gjelder kjente jobber; blokkerte mapper har ukjent fysisk filantall.',dialog))
+        'Summer gjelder kjente jobber; blokkerte mapper har ukjent fysisk filantall. For nytt forsøk på feilede filer: Åpne Innsyn for valgt jobb, deretter Dokumentfulltekst og Dokumentstatus.',dialog))
     layout.addWidget(plain(' · '.join(title+': '+fmt(combined[key]) for title,key in (
         ('Oppføringer','total'),('Med tekst','indexed'),('Avgrenset (herav)','limited'),
         ('Venter','pending'),('Utelatt','omitted'),('Blokkert','blocked'))),dialog))

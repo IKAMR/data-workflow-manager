@@ -44,7 +44,7 @@ def eta(status):
 def status_label(s):
     if not s: return 'Ikke undersøkt'
     if s.get('done') is None: return s.get('message') or 'Kontrollpunkt utilgjengelig'
-    return f"{s['state']} · {s['done']}/{s['total']} behandlet · {s['indexed']} med tekst · rest {eta(s)}"
+    return f"{s['state']} · {s['done']}/{s['total']} behandlet · {s['indexed']} med tekst · {s.get('counts',{}).get('error',0)} feil · {s.get('pending',s['total']-s['done'])} gjenstående · rest {eta(s)}"
 
 
 def execute(request, approved, *, cancelled=None, progress=None, on_status=None):
@@ -116,7 +116,15 @@ def run_logged_batch(approved, *, settings=None, cancelled=None, progress=None, 
                     label=describe(SimpleNamespace(document_status=result.data),A280)
                 elif result.ok: label='Klargjort' + (' · gjenbrukt' if result.data.get('reused') else '')
                 else: label='Stoppet / ikke fullført'
-                notify(label,result.message,getattr(result,'data',None))
+                detail=result.message
+                if operation==A280:
+                    current=result.data if 'done' in result.data else result.data.get('last_committed')
+                    if current and current.get('done') is not None:
+                        heading='Kjøreresultat' if result.ok else 'Sist rapporterte varige tellere (ikke ny statuskontroll)'
+                        detail += '\n'+heading+': '+describe(SimpleNamespace(document_status=dict(current,state=result.data.get('state'))),A280)
+                    notify(label,detail,result.data)
+                else:
+                    notify(label,detail,getattr(result,'data',None))
                 results.append((jid,operation,result.ok))
                 if not result.ok: break
             except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:

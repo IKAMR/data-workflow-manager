@@ -452,6 +452,11 @@ class DwmMainWindow(_StableBasicWindow):
         """New Basic run uses the same empty workspace as Advanced / Ny jobbliste."""
         content = self.basic_advanced_button.parentWidget()
         header = content.layout().itemAt(0).layout()
+        self.basic_open_joblist_button = QPushButton('Åpne jobbliste…', content)
+        self.basic_open_joblist_button.setToolTip('Åpne en lagret DWM-jobbliste (.n5jobs).')
+        self.basic_open_joblist_button.clicked.connect(self._a2_choose_joblist)
+        header.insertWidget(header.indexOf(self.basic_advanced_button),
+                            self.basic_open_joblist_button, 0, Qt.AlignmentFlag.AlignTop)
         self.basic_new_control_button = QPushButton('Ny kontroll', content)
         self.basic_new_control_button.setToolTip(
             'Starter med tom Source, Work og jobbliste. Tidligere filer og resultater bevares.')
@@ -939,6 +944,8 @@ class DwmMainWindow(_StableBasicWindow):
                     and not getattr(self, '_job_controls_running', False)
                     and not getattr(self, '_basic_starting', False))
             self._a3_run_open_joblist.setEnabled(idle)
+            if hasattr(self,'basic_open_joblist_button'):
+                self.basic_open_joblist_button.setEnabled(idle)
             self._a3_run_save_joblist.setEnabled(idle)
         source = self.basic_source_path.text().strip()
         work = self.basic_work_path.text().strip()
@@ -1018,7 +1025,8 @@ class DwmMainWindow(_StableBasicWindow):
                   area.y() + (area.height() - height) // 2)
 
     def _a2_choose_joblist(self):
-        if self._worker is not None or self.api.running:
+        if (self._worker is not None or self.api.running or getattr(self,'_job_controls_running',False)
+                or getattr(self,'_basic_starting',False)):
             QMessageBox.information(self, 'Jobbliste', 'Avslutt kjøringen før jobblisten byttes.')
             return
         current = str(self.api.workspace().job_list_path or '').strip()

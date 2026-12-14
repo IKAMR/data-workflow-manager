@@ -1,5 +1,15 @@
 # DWM – løpende GUI-ToDo
 
+## Jobbliste og A280 – v0.3.1-a2 (2026-12-14)
+
+- [x] Fast «Åpne jobbliste…» i Enkel modus, også i Source, Work
+  og Kjøring; samme åpnehandling som Oversikt.
+- [x] Live feil/gjenstående, siste rapporterte varige tellere separat
+  fra historisk preflight; feildekning og nytt forsøk via Dokumentstatus.
+- [ ] Windows: synlighet på alle trinn med skalering, sperring under
+  kjøring, praktisk A280-feil/gjenopptakelse og verifisert dekning
+  etter nytt forsøk. Årsaken til faktisk klientfeil må undersøkes lokalt.
+
 ## A280-kontrollpunkt – v0.3.1-a1 (2026-12-14)
 
 - [x] Skill hovedjobbens kjøremarkør fra verifisert A280-kontrollpunkt;

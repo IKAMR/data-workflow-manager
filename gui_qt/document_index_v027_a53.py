@@ -19,7 +19,7 @@ from .detail_viewer_v027_a48 import plain
 
 LABELS = {'pending':'Venter','indexed':'Indeksert','limited':'Avgrenset tekst','empty':'Uten søkbar tekst',
           'unsupported':'Ikke støttet','protected':'Kryptert','too_large':'For stor',
-          'error':'Ekstraksjonsfeil','timeout':'Tidsgrense','blocked':'Sperret oppføring'}
+          'error':'Fil-/ekstraksjonsfeil','timeout':'Tidsgrense','blocked':'Sperret oppføring'}
 STATES = {'not_started':'Ikke startet','running':'Pågår','paused':'Stoppet / kan fortsettes',
           'failed':'Stoppet med feil / kan fortsettes','finished':'Behandling avsluttet',
           'recovery':'Kontrollpunkt må gjenopprettes'}
@@ -366,11 +366,11 @@ class CoverageDialog(QDialog):
                 if 0<=item.row()<len(self.rows)]
 
     def _selection(self):
-        from app.document_coverage_v030_a20 import RETRYABLE
+        from app.document_coverage_v030_a20 import can_retry
         rows=self._chosen()
         self.open_file.setEnabled(len(rows)==1 and rows[0]['status']!='blocked')
         self.history.setEnabled(len(rows)==1)
-        self.retry.setEnabled(not self.read_only and bool(rows) and all(r['status'] in RETRYABLE and r['sha256'] for r in rows))
+        self.retry.setEnabled(not self.read_only and bool(rows) and all(can_retry(r['status'],r['sha256'],r['detail']) for r in rows))
 
     def _open(self):
         rows=self._chosen()
@@ -408,7 +408,7 @@ class CoverageDialog(QDialog):
         if value is None: return
         dialog=QDialog(self); dialog.setWindowTitle('Tidligere indeksforsøk'); dialog.resize(760,480)
         layout=QVBoxLayout(dialog); field=QPlainTextEdit(dialog); field.setReadOnly(True)
-        field.setPlainText('\n\n'.join(' · '.join(str(x) for x in row) for row in value) or 'Ingen tidligere forsøk registrert via a20.')
+        field.setPlainText('\n\n'.join(' · '.join(str(x) for x in row) for row in value) or 'Ingen tidligere forsøk registrert.')
         layout.addWidget(field); _button(dialog,layout,'Lukk',dialog.reject); open_index_dialog(dialog)
 
 
