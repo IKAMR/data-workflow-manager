@@ -454,8 +454,9 @@ def install(window):
                 self.inspect_button.setEnabled(bool(target and not busy))
                 self.after_button.setEnabled(bool(target and not busy))
                 inv=None
-                if target and not busy and getattr(window,'_a59_estimate_scope',None)==self.snapshot:
-                    inv=window._a58_estimates.get((target,self.snapshot.limits))
+                if target and not busy:
+                    from .run_planning_v027_a58 import _key
+                    inv=window._a58_estimates.get(_key(target,self.snapshot.limits))
                 for op,time,space in self.rows:
                     state,span,extra,checked=resource_row(inv,op)
                     value=span if state=='Anslag' else state

@@ -78,9 +78,126 @@ Hvis kopieringen lykkes, men journalen i Work ikke kan oppdateres, gis en synlig
 
 1. Pakk ut deltaen på `dev-0.2.7-alpha` over committet a6.
 2. Kjør `py -m unittest discover -s tests -p "test_v027_a7_format_overview.py" -v` og `test.bat`.
-3. Åpne `1525_004` → Analyse → Noark 5-kontroller. Se at **PUID-grupper vises først**, med MIME-gruppe, antall og vurdering. Test forrige/neste Noark-nivå og direkte nivåvalg.
+3. Åpne et syntetisk testuttrekk → Analyse → Noark 5-kontroller. Se at **PUID-grupper vises først**, med MIME-gruppe, antall og vurdering. Test forrige/neste Noark-nivå og direkte nivåvalg.
 4. Velg én PUID og gå ned til filvisningen. Gå opp igjen; test tekstfilter og avkryssing.
 5. Kopier et **lite, eksplisitt valgt** PUID-utvalg til en separat mappe. Sjekk manifest/sjekksummer, og deretter PUID-kopitall, filmerker og «Kopihistorikk…».
 6. Gjenta samme kopiering til nytt outputområde: hendelsestallet øker, originalfilene og rapportene endres ikke. Arkivdeltilordning og kopitall skal ikke låne resultater fra andre arkivdeler.
 
 **Ikke inkludert:** komplett kravbasert testregister på alle ni nivåer, tvungen automatisk XML-kobling, revisjon av eksterne kopier som er flyttet etter eksport, import av a6-historikk, og produksjonstest med faktiske millioner av kopierte filer.
+
+
+## Videreføring fra v0.3.0-a8 til a12
+
+- Én inngang til PUID-/filutkopiering fra Dokumenter og filformater i Analyse
+  (a9); redundant snarvei er fjernet. Endelig knappetekst og helhetlig layout
+  vurderes senere. En markert rad er ikke det samme som et avkrysset kopivalg.
+- A10 foreslår `output_dwm` ved uttrekksroten, normalt på nivået over
+  `repository_operations`, ellers en søskenmappe ved registrert Source.
+  Forslaget opprettes først etter bekreftelse og ny sikkerhetskontroll.
+  Eksisterende valgt målmappe beholdes; annet område kan velges. Mål skal
+  være adskilt fra Source og Work; ingen lenke-/overlappingsomgåelse.
+- A11 innførte målbar kopieringsfremdrift. A12 plasserer den øverst, også
+  i MIN/MAX, med fase, fremdriftslinje og fargede felt for antall,
+  medgått tid og status. Skill klargjøring, kopiering/SHA-256-verifikasjon,
+  ferdigstilling av manifest og registrering i Work. Bruk ubestemt fremdrift
+  når total eller avsluttende operasjon er ukjent. 100 % filer betyr ikke
+  ferdig journal; historikkfeil vises separat fra vellykket kopiering.
+- A12 samler navigasjon mellom gruppe- og filnivå i én knapp
+  («Vis enkeltfiler» / «Vis formatoversikt») på verktøyraden.
+  Valgte grupper skal beholdes ved tilbakekomst. Praktisk Qt-test gjenstår.
+- PUID-kopiering omfatter hele avkrysset gruppe i valgt omfang, ikke bare
+  synlig side eller markert rad. Bekreft antall, grupper og mål tydelig;
+  videre GUI-arbeid skal redusere risiko for å få med utilsiktede grupper.
+- En kopiert ZIP kan undersøkes separat; innholdet i ZIP er ikke automatisk
+  nye dokumentobjekter eller formatgodkjent. Source pakkes ikke om.
+- Supplerende `tmp/`- og `fil/`-grupper kan kopieres fra a12-registerdialogen;
+  opprinnelig PUID forblir uidentifisert og tilleggsklassifisering følger
+  manifestet. Se [formatklassifisering](NOARK5-KONTROLLNIVAER-OG-FILFORMATER.md)
+  for fremtidig manuell tildeling av offisiell PUID og integrert opptelling.
+
+
+### Supplert formatoversikt (a13)
+
+Velg Supplert formatoversikt på handlingsraden i PUID-vinduet.
+Original og supplert opptelling kan avstemmes i samme tabell; original
+UNKNOWN forblir uendret som maskinevidens. Åpne supplerende gruppe for
+filvisning eller eksport av nettopp tilordnede filer. Ordinær kopiering
+fra originalvisningen beholder sitt tidligere omfang. Kopimanifestet
+registrerer original PUID og supplerende identitet/metode/versjon.
+Tidligere kopihistorikk omskrives ikke. Effektiv samlet gruppeeksport,
+kopihistorikk og øvrige rapporter følges opp separat.
+
+
+### Atomisk publisering ved Windows-lås (v0.3.0-a34)
+
+- Ved WinError 5, 32 eller 33 forsøkes samme ferdigverifiserte
+  stagingmappe publisert igjen med avgrenset ventetid. Ingen ny kopiering,
+  overskriving eller svekket SHA-256-kontroll. Sjekk mål og avbrudd før
+  hvert forsøk; GUI-kopiloggen registrerer publish_retry.
+- Ved varig feil eller avbrudd publiseres ikke resultatet. Regresjoner
+  dekker midlertidig og varig lås, avbrudd og konkurrerende målmappe.
+
+### Robust PUID-kopiering og operasjonslogg (a15)
+
+- Original UNKNOWN kan eksporteres direkte; lokal eller felles
+  tilleggsklassifisering er ikke en forutsetning. Ikke konstruer en
+  PRONOM-ID fra filendelse. En manuell tilordning endrer ikke kildeevidensen.
+- GUI-kopiering fortsetter ved filvis I/O-, identitets- eller
+  integritetsavvik. Feilede filer forsøkes én gang på nytt etter første
+  passering. Ingen kontroll svekkes eller overstyres; ved global
+  kilde-/indeks-/evidensfeil eller avbrudd publiseres ikke en ufullført
+  stagingmappe. Det tidligere strenge programgrensesnittet beholdes.
+- Etter identitets- og målsikkerhetskontroll opprettes
+  `DWM-filutvalg-<id>-kopilogg.jsonl` direkte i valgt output, utenfor
+  staging. Loggen viser tidspunkt i UTC, jobb/kildekjøring, utvalg,
+  relativ filsti, PUID, forsøk, fase, forventet/faktisk størrelse og
+  mtime i nanosekunder når tilgjengelig, feiltype/OS-feilkode,
+  og SHA-256 der tilgjengelig. Publisering og registrering av historikk
+  logges. Ved avbrudd eller senere global feil beholdes loggen.
+  Dersom selve kildeidentiteten eller sikkert output ikke kan etableres,
+  brukes eksisterende feilvisning; ingen logg skrives til utrygt område.
+- Filens størrelse og endringstid må samsvare med inventaret; en
+  endret mtime alene er ikke bevis for endret innhold. Kopi og
+  kilde-/målverifikasjon med SHA-256 beholdes, også ved nytt forsøk.
+  Gjennomgå eventuell reell endring separat før ny inventering.
+- `kopimanifest.jsonl` inneholder kun verifiserte kopier;
+  `kopifeil.jsonl` inneholder endelige filfeil. `sammendrag.json`
+  oppgir ønsket, kopiert, feilet, status og manifest-hasher. Ved null
+  kopierte publiseres rapportene, men ingen kopi-kvittering i Work.
+  Ved delvis fullført registreres kun de verifiserte kopiene.
+- Sluttvisning viser kopiert/ønsket/feilet, feileksempler og
+  åpning av kopilogg og feilliste. Operatøren må kontrollere feillisten.
+  Loggene kan inneholde lokale stier og identiteter og skal håndteres
+  som lokal arbeidsdokumentasjon, ikke legges i Git.
+- Automatiserte syntetiske tester dekker UNKNOWN, mtime-avvik,
+  låst fil, nytt forsøk, avbrudd, global evidensfeil, delvis historikk
+  og null vellykkede filer. Praktisk Windows-/nettverksdisk-akseptanse
+  gjenstår; ingen konkret produksjonsfil er undersøkt av utvikleren.
+
+## a16 – forsøkshistorikk, retry og profilbasert mål
+
+Etter første passering gjentas feilede filer én gang automatisk. Dersom
+feil gjenstår, viser sluttdialogen antall ønsket/verifisert/feilet,
+forhåndsvisning av inntil ti feil, full JSONL-feilliste, kopilogg og
+knapp «Prøv bare feilede filer på nytt». Det nye forsøket får egen
+outputmappe og referanse til det tidligere forsøket; tidligere verifiserte
+filer kopieres ikke på nytt. Feilliste, jobbidentitet og inventarevidens
+kontrolleres før retry. Endret kilde, låst eller manglende fil kan fortsatt
+feile; ingen tvungen godkjenning eller endring av original PUID.
+
+Kopihistorikk i Work skiller operasjonsforsøk (også null vellykkede) fra
+verifiserte kopier. Bruker kan åpne målmappe, manifest, kopilogg og
+feilliste fra valgt rad. Eldre historikk kan mangle detaljer. Tidlige
+fatale feil før publisering kan ha separat audit-logg uten historikkrad.
+Kun verifiserte kopier inngår i kopitellerne.
+
+IKAMR-profil foreslår content/dokument_kopi når dette ligger utenfor
+faktisk Source og Work. Flate eller tvetydige strukturer får trygg,
+eksplisitt målvelger; øvrige profiler beholder eksisterende forslag med
+mindre egen relativ kopisti er definert. Kanonisk dokumentinventar
+og Source berøres ikke. Arkivversjoner og AIP-pakking av avledede
+dokumenter er en egen beslutning.
+
+MAX-visningen tilpasser venstre/høyre sidepanel til vinduet og lar
+midttabellen bruke hoveddelen av bredden. Manuelle justeringer beholdes
+i samme vindu. Windows/DPI og praktisk feilsituasjon skal fortsatt testes.

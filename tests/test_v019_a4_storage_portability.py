@@ -20,6 +20,7 @@ from app.storage_portability_v019_a4 import (
     PORTABLE_FILE, apply_root_rebase, preview_root_rebase,
     rebase_storage_path,
 )
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 from noark5_workflow.core.job import Job, JobBatch, JobStatus
 from noark5_workflow.core.work_job_store import WorkJobStore
 
@@ -90,7 +91,7 @@ class PortableStorageTests(unittest.TestCase):
         self.api = WorkbenchFixture(self.job, ref)
 
     def _move(self):
-        self.old.rename(self.new)
+        publish_atomic(self.old, self.new, replace_existing=False)
         return self.new / 'package-001' / 'repository_operations' / 'dwm'
 
     def test_windows_root_relative_mapping_is_boundary_aware(self):
@@ -302,7 +303,7 @@ class PortableStorageTests(unittest.TestCase):
         first = preview_root_rebase(self.api, self.old, self.new)
         apply_root_rebase(self.api, first, consent=True)
         third = self.folder / 'drive-third'
-        self.new.rename(third)
+        publish_atomic(self.new, third, replace_existing=False)
         second = preview_root_rebase(self.api, self.new, third)
         self.assertFalse(second.errors, second.errors)
         apply_root_rebase(self.api, second, consent=True)
@@ -319,7 +320,7 @@ class PortableStorageTests(unittest.TestCase):
         self.job.work_operations = external.parent
         new_ref = WorkJobStore(external).write(self.job, event_kind='work.moved')
         self.api._work_references['JOB-001'] = new_ref
-        self.old.rename(self.new)
+        publish_atomic(self.old, self.new, replace_existing=False)
         preview = preview_root_rebase(self.api, self.old, self.new)
         self.assertFalse(preview.errors, preview.errors)
         self.assertEqual(preview.jobs[0].work_manifest_before, preview.jobs[0].work_manifest_after)

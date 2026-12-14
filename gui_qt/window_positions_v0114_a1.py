@@ -129,7 +129,7 @@ def popup_on_main_screen(main: Rect, wanted: tuple[int, int],
 
 def install_window_positions(main_window):
     """Install after main UI setup. Qt is imported only for runtime usage."""
-    from PySide6.QtCore import QObject, QEvent, QTimer
+    from PySide6.QtCore import QObject, QEvent, QTimer, Qt
     from PySide6.QtWidgets import QApplication, QDialog, QWidget
 
     def rect(qrect):
@@ -315,6 +315,10 @@ def install_window_positions(main_window):
             ))
 
         def _place(self, widget):
+            # Menus, combo dropdowns and tooltips are anchored by Qt to
+            # their own controls, not to the centre of the main window.
+            if widget.windowType() in (Qt.WindowType.Popup, Qt.WindowType.ToolTip):
+                return
             if self._positioning or not self._belongs_to_dwm(widget):
                 return
             screens = self._screens()

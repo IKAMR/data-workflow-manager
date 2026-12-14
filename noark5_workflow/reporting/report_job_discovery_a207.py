@@ -18,6 +18,8 @@ from pathlib import Path
 from threading import Event
 from typing import Callable
 
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+
 from .report_job_recovery_a204 import (
     RecoveryError, RecoveryCancelled, discover_report_jobs,
     _candidate_dwm_roots, _extraction_ancestor, _check_cancel,
@@ -494,7 +496,7 @@ def save_available_report_jobs(plan: ReportDiscoveryPlan, filename: str | Path) 
             staging=Path(tempfile.mkdtemp(prefix='.dwm-recovery-',dir=dest.parent))
             for job in cache_jobs:
                 _materialize_report(job, staging/job.job_id)
-            staging.replace(cache_dest)
+            publish_atomic(staging, cache_dest, replace_existing=False)
             published_cache=True
             staging=None
         batch = JobBatch()

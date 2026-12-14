@@ -20,6 +20,8 @@ from typing import Any
 from uuid import uuid4
 
 from app.application_api import DwmApiError
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+from noark5_workflow.core.job_store import _file_revision
 from app.job_connections_v019_a3 import WorkLinkPreview, preview_work_link, apply_work_link
 from app.work_persistence_v018_a10 import _path_overlap
 from noark5_workflow.core.work_job_store import WorkJobStore, WorkJobStoreError
@@ -418,6 +420,7 @@ def _write_portable_manifest(api, item: JobRootRebase, old: str, new: str) -> No
     if not root.is_dir() or not ref.is_file():
         raise DwmApiError("Work er ikke tilgjengelig for lagring av relative lagringsstier.")
     output = root / PORTABLE_FILE
+    original = _file_revision(output)
     _manifest_owner(output, item.job_uid)
     document: dict[str, Any] = {
         "file_type": PORTABLE_FILE_TYPE, "format_version": PORTABLE_VERSION,
@@ -443,7 +446,10 @@ def _write_portable_manifest(api, item: JobRootRebase, old: str, new: str) -> No
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temp, output)
+        def check_revision():
+            if output.is_symlink() or _file_revision(output) != original:
+                raise DwmApiError("Lagringsrot-oversikten ble endret under lagring. Kontroller Work på nytt.")
+        publish_atomic(temp, output, before_attempt=check_revision)
     finally:
         if temp.exists():
             temp.unlink()

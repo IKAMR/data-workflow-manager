@@ -56,6 +56,11 @@ def infer_package_root(extraction_root: Path, layout: StorageLayout) -> Path | N
     prefix = [part.casefold() for part in _extraction_prefix(layout)]
     if not prefix:
         return None
+    alternatives = [prefix] + [
+        [str(part).casefold() for part in pattern]
+        for pattern in layout.match.get('extraction_relative_alternatives', [])
+        if pattern
+    ]
 
     extraction = Path(extraction_root)
     matches: list[Path] = []
@@ -65,7 +70,7 @@ def infer_package_root(extraction_root: Path, layout: StorageLayout) -> Path | N
         except ValueError:
             continue
         parts = [part.casefold() for part in relative.parts]
-        if len(parts) >= len(prefix) and parts[:len(prefix)] == prefix:
+        if any(parts[:len(pattern)] == pattern for pattern in alternatives):
             matches.append(ancestor)
     return matches[-1] if matches else None
 

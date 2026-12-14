@@ -41,8 +41,8 @@ WORK_AREAS = (
              'antivirusmotor, skannestatus eller godkjenning er integrert.',
              'antivirus_info', 'alpha'),
     WorkArea('workspace', 'available', 'Tilgjengelig',
-             'Gå til eksisterende Work-steg i Enkel modus. '
-             'Ingen mapper opprettes automatisk.', 'basic_work', 'stable'),
+             'Gå til eksisterende DWM Work-steg i Enkel modus, eller velg fysisk '
+             'arbeidsområde og verifisert overføring (Alpha). Ingen mapper opprettes automatisk.', 'basic_work', 'stable'),
     WorkArea('control', 'available', 'Tilgjengelig',
              'Bruk eksisterende Enkel eller Avansert kontroll av uttrekk.', 'control', 'stable'),
     WorkArea('report', 'available', 'Integrert i Qt',

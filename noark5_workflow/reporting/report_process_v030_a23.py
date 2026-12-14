@@ -1,0 +1,221 @@
+"""Explicit frozen report preparation and recipient publication over A12/A32.
+
+No new validation or approval registry. Prepared files are private drafts.
+"""
+from __future__ import annotations
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from datetime import datetime, timezone
+from hashlib import sha256
+from html import escape
+import json
+import re
+import shutil
+import tempfile
+
+from . import professional_report_v027_a32 as professional
+from . import qa_complete_report_v023_a13 as complete
+
+MODEL = 'dwm.report-process.v030-a23.v1'
+RECIPIENTS = {'ks': 'Arkiveier / arkivskaper', 'depot': 'Depot', 'internal': 'Komplett intern pakke'}
+OWNER_VIEW = 'a23-owner-content-control'
+OWNER_TYPES = {'question': 'Spørsmål til arkiveier', 'answer': 'Svar fra arkiveier',
+               'confirmation': 'Bekreftelse fra arkiveier'}
+
+def clean_text(value, label, *, required=False, limit=5000):
+    if not isinstance(value, str) or len(value) > limit or (required and not value.strip()):
+        raise ValueError('Ugyldig eller manglende ' + label)
+    return value.strip()
+
+def _json(path, data):
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)+'\n', encoding='utf-8')
+
+def _file(root, rel):
+    if not isinstance(rel, str):
+        raise ValueError('Ugyldig rapportsti')
+    p = PurePosixPath(rel)
+    if p.is_absolute() or '\\' in rel or ':' in rel or any(x in ('..', '.') for x in rel.split('/')):
+        raise ValueError('Utrygg rapportsti')
+    candidate = root.joinpath(*p.parts)
+    for x in (candidate, *candidate.parents):
+        if x == root:
+            break
+        if x.is_symlink() or getattr(x,'is_junction',lambda:False)():
+            raise ValueError('Lenker kan ikke inngå i rapportpakken')
+    if not candidate.is_file() or not candidate.resolve().is_relative_to(root.resolve()):
+        raise ValueError('Rapportfil mangler eller er utenfor pakken')
+    return candidate
+
+def _fingerprint(path):
+    return {'sha256': complete._hash_file(path), 'bytes': path.stat().st_size}
+
+def _inventory(root):
+    return {p.relative_to(root).as_posix(): _fingerprint(_file(root,p.relative_to(root).as_posix()))
+            for p in sorted(root.rglob('*')) if p.is_file() or p.is_symlink()}
+
+def _belongs(rel, scope):
+    return rel in {scope+'-rapport-utkast.html',scope+'-funn.csv',scope+'-funn.jsonl',
+                   scope+'-faglige-vurderinger.html',scope+'-faglige-vurderinger.csv',scope+'-faglige-vurderinger.jsonl'} or bool(
+                       re.fullmatch(scope+r'-(?:detaljer|faglige-sider)/side-[0-9]{6,}\.html',rel))
+
+def report_target_suggestion(work, joblist=None):
+    """Suggest only an existing parent; actual target is validated before staging."""
+    work=Path(work).resolve()
+    if joblist:
+        parent=Path(joblist).resolve().parent
+        if parent.name.casefold()=='jobblister':
+            parent=parent.parent
+        reports=parent/'Reports'
+        if reports.is_dir() and not reports.is_symlink():
+            return reports
+        if parent.is_dir():
+            return parent
+    reports=work.parent/'Reports'
+    return reports if reports.is_dir() and not reports.is_symlink() else work.parent
+
+@dataclass
+class PreparedReport:
+    stage: Path
+    folder: Path
+    target: Path
+    work: Path
+    snapshot: dict
+    index: dict
+    selection: professional.Selection
+    recipient: str
+    files: dict
+    entry: str
+    published: bool = False
+
+    def verify(self, cancelled=None):
+        complete._check_cancel(cancelled)
+        if self.published or _inventory(self.folder) != self.files:
+            raise ValueError('Forhåndsvisningens filer er endret eller allerede eksportert')
+        catalog=professional.load_catalog(self.work,self.snapshot,self.index,cancelled=cancelled)
+        if catalog.revision != self.selection.revision:
+            raise ValueError('Faglig grunnlag er endret. Lag ny forhåndsvisning.')
+
+    def publish(self, *, cancelled=None):
+        """Move the exact preview directory, never re-render or overwrite."""
+        self.verify(cancelled)
+        complete._safe_destination(self.work,self.target)
+        complete._check_cancel(cancelled)
+        self.folder.rename(self.target)
+        self.published=True
+        return self.target
+
+    def close(self):
+        # Only the unique stage created by prepare_report is cleaned.
+        shutil.rmtree(self.stage)
+
+def prepare_report(work,snapshot,index,target,*,selection,recipient,
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,**options):
+    if recipient not in RECIPIENTS:
+        raise ValueError('Velg eksplisitt rapportmottaker')
+    if header not in ('small','medium','full'):
+        raise ValueError('Ugyldig rapportheader')
+    depot_name=clean_text(depot_name,'depotnavn',limit=250)
+    recipient_name=clean_text(recipient_name,'mottakernavn',limit=250)
+    root,_=complete._check_binding(work,snapshot,index)
+    target=complete._safe_destination(root,target)
+    stage=Path(tempfile.mkdtemp(prefix='.dwm-a23-private-',dir=target.parent))
+    try:
+        full=stage/'complete'
+        professional.export_professional_reports(root,snapshot,index,full,selection=selection,
+            cancelled=cancelled,progress=progress,**options)
+        manifest=json.loads((full/'evidensmanifest.json').read_text(encoding='utf-8'))
+        actual=_inventory(full)
+        declared=manifest.get('published_files')
+        if (not isinstance(declared,dict) or
+            {k:v for k,v in actual.items() if k!='evidensmanifest.json'}!=declared or
+            manifest.get('professional_supplement',{}).get('catalog_revision_sha256')!=selection.revision):
+            raise ValueError('Rapportmanifest og generert Katalog samsvarer ikke')
+        complete._check_cancel(cancelled)
+        if recipient=='internal':
+            folder=full; entry='index.html'
+            scopes=('ks','depot')
+        else:
+            folder=stage/'recipient';folder.mkdir()
+            scopes=(recipient,)
+            for rel in declared:
+                if _belongs(rel,recipient):
+                    complete._check_cancel(cancelled)
+                    dest=folder/rel;dest.parent.mkdir(parents=True,exist_ok=True)
+                    shutil.copyfile(_file(full,rel),dest)
+            entry=recipient+'-rapport-utkast.html'
+            if not (folder/entry).is_file():
+                raise ValueError('Mottakerrapport mangler')
+            shutil.rmtree(full)
+        # Labels are explicitly supplied; never infer depot identity from METS.
+        fragment='<h2>Rapportmottaker og avsender</h2><p>Depot: '+escape(depot_name or 'Ikke oppgitt')+'</p><p>Mottaker: '+escape(recipient_name or 'Ikke oppgitt')+'</p>'
+        if header in ('medium','full'):
+            ident=snapshot.get('reported_identity') or {}
+            fragment+='<p>Arkiveier (kanonisk kilde, ikke bekreftet): '+escape(str(ident.get('archive_owner_from_canonical') or 'Ikke oppgitt'))+'</p>'
+        if header=='full':
+            fragment+='<p>Noark-versjon (kanonisk kilde): '+escape(str(ident.get('noark_version_from_canonical') or 'Ikke oppgitt'))+'</p>'
+            fragment+='<p>System (Arkade, ikke verifisert): '+escape(str(ident.get('system_from_arkade_not_verified') or 'Ikke oppgitt'))+'</p>'
+            fragment+='<p>Periode (Arkade, ikke verifisert): '+escape(str(ident.get('period_from_arkade_not_verified') or 'Ikke oppgitt'))+'</p>'
+        if recipient!='internal':
+            fragment+='<p>Kontroller tekniske rådata, personopplysninger, journalføring og skjerming før deling. Dette er ikke en automatisk anonymisert pakke.</p>'
+        for scope in scopes:
+            p=folder/(scope+'-rapport-utkast.html')
+            p.write_text(professional._insert(p.read_text(encoding='utf-8'),fragment),encoding='utf-8')
+        if recipient=='internal':
+            manifest['published_files']={k:v for k,v in _inventory(folder).items() if k!='evidensmanifest.json'}
+            manifest['a23_process']={'recipient':recipient,'depot_name':depot_name,'recipient_name':recipient_name,'header':header}
+        else:
+            manifest={'model_id':MODEL,'recipient':recipient,'recipient_name':recipient_name,'depot_name':depot_name,'header':header,
+                      'report_status':'UTKAST_IKKE_GODKJENT','automatic_approval':False,
+                      'work_job_uid':index['job_uid'],'depot_report_sha256':index['depot_sha256'],
+                      'catalog_revision_sha256':selection.revision,
+                      'published_files':_inventory(folder),
+                      'note':'Mottakeravgrenset utkast; ikke anonymisert. Ingen journalføring eller sending utført.'}
+        _json(folder/'evidensmanifest.json',manifest)
+        prepared=PreparedReport(stage,folder,target,root,snapshot,index,selection,recipient,_inventory(folder),entry)
+        prepared.verify(cancelled)
+        return prepared
+    except BaseException:
+        shutil.rmtree(stage)
+        raise
+
+def record_owner_exchange(work,snapshot,index,*,kind,text,party,journal_reference,user,
+                          question_id='',document_date=''):
+    """Record actual correspondence in the existing report-bound annotation ledger.
+
+    The local operator documents a received reply, not an impersonated signer.
+    """
+    from noark5_workflow.analysis.depot_annotations import record_depot_annotation,load_depot_annotations
+    if kind not in OWNER_TYPES:
+        raise ValueError('Ugyldig type arkiveierregistrering')
+    text=clean_text(text,'tekst',required=True)
+    party=clean_text(party,'arkiveier/kontakt',required=True,limit=250)
+    journal_reference=clean_text(journal_reference,'journalreferanse',required=True,limit=250)
+    document_date=clean_text(document_date,'dokumentdato',required=True,limit=10)
+    from datetime import date
+    if date.fromisoformat(document_date).isoformat()!=document_date:
+        raise ValueError('Dokumentdato må være ÅÅÅÅ-MM-DD')
+    root,_=complete._check_binding(work,snapshot,index)
+    report=professional._safe_file(root,index['depot_report_relative'])
+    existing=load_depot_annotations(report)
+    if kind=='question' and question_id:
+        raise ValueError('Nytt spørsmål skal ikke ha svarreferanse')
+    if kind!='question':
+        matches=[a for a in existing['annotations'] if a.get('annotation_id')==question_id
+                 and a.get('target',{}).get('view_id')==OWNER_VIEW
+                 and a.get('assessment',{}).get('a23_owner',{}).get('kind')=='question']
+        if len(matches)!=1:
+            raise ValueError('Svar/bekreftelse må vise til et registrert spørsmål i samme rapport')
+    info={'kind':kind,'party':party,'journal_reference':journal_reference,
+          'document_date':document_date,'question_id':question_id}
+    return record_depot_annotation(report,annotation_type='question' if kind=='question' else 'follow_up',
+        text=text,user=user,view_id=OWNER_VIEW,target_type='view',target_id=question_id,
+        target_label=OWNER_TYPES[kind],expected_report_sha256=index['depot_sha256'],
+        assessment={'a23_owner':info})
+
+def owner_questions(work,snapshot,index):
+    from noark5_workflow.analysis.depot_annotations import load_depot_annotations
+    root,_=complete._check_binding(work,snapshot,index)
+    report=professional._safe_file(root,index['depot_report_relative'])
+    return [a for a in load_depot_annotations(report)['annotations']
+            if a.get('target',{}).get('view_id')==OWNER_VIEW and
+            a.get('assessment',{}).get('a23_owner',{}).get('kind')=='question']

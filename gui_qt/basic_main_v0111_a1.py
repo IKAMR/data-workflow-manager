@@ -241,6 +241,9 @@ class DwmMainWindow(_AdvancedMainWindow):
         self.basic_pinned_details_button = QPushButton('Kjøredetaljer…')
         self.basic_pinned_details_button.clicked.connect(self._open_basic_run_details)
         header.addWidget(self.basic_pinned_details_button)
+        self.basic_pinned_log_button = QPushButton('Kjørelogg…')
+        self.basic_pinned_log_button.clicked.connect(self._a7_open_basic_log)
+        header.addWidget(self.basic_pinned_log_button)
         self.basic_pinned_stop_button = QPushButton('Stopp kjøring')
         self.basic_pinned_stop_button.clicked.connect(self._request_stop)
         header.addWidget(self.basic_pinned_stop_button)
@@ -266,6 +269,9 @@ class DwmMainWindow(_AdvancedMainWindow):
         self.basic_pinned_elapsed.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self.basic_pinned_elapsed.setFont(QFont('Consolas', 10))
         last_row.addWidget(self.basic_pinned_elapsed)
+        last_row.addWidget(QLabel('Medgått aktiv deljobb:'))
+        self.basic_pinned_step_elapsed = QLabel('--:--:--')
+        last_row.addWidget(self.basic_pinned_step_elapsed)
         last_row.addStretch(1)
         content.addLayout(last_row)
         self.basic_pinned_message = QLabel('')
@@ -307,6 +313,21 @@ class DwmMainWindow(_AdvancedMainWindow):
                 return
         self.menuBar().addAction(self.basic_mode_action)
 
+    def _a7_open_basic_log(self):
+        # Reuse the actual durable job log and existing independent Qt window,
+        # rather than expose the Advanced dock or invent a second logger.
+        if not self._basic_job_id:
+            return
+        self._active_id = self._basic_job_id
+        if getattr(self, '_detached_log_window', None) is None:
+            self._a8_float_job_log()
+        else:
+            super()._a8_show_job_log()
+        viewer = getattr(self, '_detached_log_window', None)
+        if viewer is not None:
+            viewer.raise_()
+            viewer.activateWindow()
+
     def _a8_show_job_log(self):
         # The original runtime auto-shows the activity dock for run.started.
         # In Basic, that would cover the three-step screen during the run.
@@ -327,6 +348,7 @@ class DwmMainWindow(_AdvancedMainWindow):
             return
         self._basic_last_run_signal = time.monotonic()
         if kind == 'run.started':
+            self._basic_step_started_at = None
             self._basic_operation_fraction = None
             self._basic_operation_index = None
             self._basic_last_run_message = 'Kjøringen er startet.'
@@ -341,9 +363,13 @@ class DwmMainWindow(_AdvancedMainWindow):
             message = sanitized_activity_message(getattr(event, 'message', ''), kind)
             if message:
                 if message.startswith('START:'):
+                    self._basic_step_started_at = time.monotonic()
                     self._basic_operation_fraction = None
+                elif message.startswith(('OK:', 'FEIL:', 'AVBRUTT')):
+                    self._basic_step_started_at = None
                 self._basic_last_run_message = message
         elif kind in ('run.finished', 'run.error'):
+            self._basic_step_started_at = None
             self._basic_operation_fraction = None
             message = sanitized_activity_message(getattr(event, 'message', ''), kind)
             if message:
@@ -809,11 +835,12 @@ class DwmMainWindow(_AdvancedMainWindow):
         busy = self._worker is not None or self.api.running or self._basic_starting
         self.basic_choose_source.setEnabled(not busy)
         self.basic_choose_work.setEnabled(not busy and bool(self.basic_source_path.text()))
-        self.basic_run_button.setEnabled(
-            not busy and bool(self._selected_basic_controls())
+        from gui_qt.run_buttons_v030_a27 import primary_allowed, set_changed
+        requested = (not busy and bool(self._selected_basic_controls())
             and not getattr(self, '_basic_legacy_layout', False)
-            and bool(self.basic_source_path.text()) and bool(self.basic_work_path.text())
-        )
+            and bool(self.basic_source_path.text()) and bool(self.basic_work_path.text()))
+        set_changed(self.basic_run_button, 'isEnabled', 'setEnabled',
+                    primary_allowed(self, requested))
         self.basic_stop_button.setEnabled(busy)
         # The running status is pinned above the scrollable three-step form.
         # Legacy status controls remain for completed/idle jobs and tests.
@@ -849,19 +876,22 @@ class DwmMainWindow(_AdvancedMainWindow):
                 self.basic_status.setText('Velg Work-mappe for å fortsette.')
             else:
                 self.basic_status.setText('Velg uttrekksmappe og Work-mappe for å begynne.')
-            self.basic_run_button.setText('Start kontroll')
+            set_changed(self.basic_run_button, 'text', 'setText', 'Start kontroll')
             return
         self.basic_progress.setValue(max(0, min(100, round(job.progress * 100))))
         if hasattr(self, 'basic_details_button'):
             self.basic_details_button.setEnabled(True)
         self.basic_results_button.setEnabled(job.status in ('Ferdig', 'Feil', 'Hoppet over'))
         if job.status == 'Venter ved kontrollpunkt':
-            self.basic_run_button.setText('Fortsett kontroll')
+            set_changed(self.basic_run_button, 'text', 'setText', 'Fortsett kontroll')
         elif job.status in ('Ferdig', 'Feil', 'Hoppet over'):
-            self.basic_run_button.setText('Kjør kontroll på nytt')
+            set_changed(self.basic_run_button, 'text', 'setText', 'Kjør kontroll på nytt')
         else:
-            self.basic_run_button.setText('Start kontroll')
-        text = f'{job.job_id} · {job.status} · {job.progress:.0%} fullført'
+            set_changed(self.basic_run_button, 'text', 'setText', 'Start kontroll')
+        status = job.status
+        if busy and status == 'Klar':
+            status = 'Starter – venter på første kjøremelding' if self._basic_last_run_signal is None else 'Starter – klargjøring'
+        text = f'{job.job_id} · {status} · {job.progress:.0%} fullført'
         if busy:
             try:
                 operations = self.api.job_details(self._basic_job_id).operations
@@ -900,8 +930,13 @@ class DwmMainWindow(_AdvancedMainWindow):
         if hasattr(self, 'basic_pinned_panel') and busy:
             self.basic_pinned_status.setText(text)
             self.basic_pinned_progress.setValue(self.basic_progress.value())
-            self.basic_pinned_operation.setText(self.basic_active_operation.text())
-            if self._basic_operation_fraction is None:
+            self.basic_pinned_operation.setText(
+                'Venter på faktisk start av deljobb…' if job.status == 'Klar'
+                else self.basic_active_operation.text())
+            if job.status == 'Klar':
+                self.basic_pinned_operation_progress.setRange(0, 100)
+                self.basic_pinned_operation_progress.setValue(0)
+            elif self._basic_operation_fraction is None:
                 self.basic_pinned_operation_progress.setRange(0, 0)
             else:
                 self.basic_pinned_operation_progress.setRange(0, 100)
@@ -909,6 +944,9 @@ class DwmMainWindow(_AdvancedMainWindow):
                     round(100 * self._basic_operation_fraction))
             self.basic_pinned_elapsed.setText(
                 elapsed_clock(self._basic_last_run_signal, time.monotonic()))
+            if hasattr(self, 'basic_pinned_step_elapsed'):
+                self.basic_pinned_step_elapsed.setText(elapsed_clock(
+                    getattr(self, '_basic_step_started_at', None), time.monotonic()))
             self.basic_pinned_message.setText('Siste melding: ' + (
                 self._basic_last_run_message or 'Venter på første kjøremelding.'))
             self.basic_pinned_message.setToolTip(self._basic_last_run_message or '')

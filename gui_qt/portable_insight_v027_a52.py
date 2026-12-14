@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
 from app import portable_insight_v027_a52 as access
 from app import detail_viewer_v027_a48 as detail
 from .detail_viewer_v027_a48 import Task, DetailDialog, plain, settings
+from .index_windows_v030_a17 import open_dialog as open_index_dialog
 
 KIND_LABELS = dict(zip(access.KINDS, ('Arkiv', 'Arkivdel', 'Klassifikasjonssystem', 'Klasse',
     'Mappe / sak', 'Registrering / journalpost', 'Dokumentbeskrivelse', 'Dokumentobjekt')))
@@ -33,28 +34,40 @@ def _button(parent, row, text, callback):
     return button
 
 
+class IndexWaitTask(Task):
+    """Expected cooperative cancellation is not an uncaught console traceback."""
+    def run(self):
+        try:
+            self.result=self.task(self.isInterruptionRequested,self.progress.emit)
+        except Exception as exc:
+            self.error=str(exc) or type(exc).__name__
+
+
 class WaitDialog(QDialog):
-    """One cancellable task. The modal owner cannot change the selected roots."""
+    """One cancellable task with a protected origin, not a modal main window."""
     def __init__(self, parent, title, task):
         super().__init__(parent)
         self.setWindowTitle(title)
-        self.resize(550, 125)
+        self.resize(760, 235)
         self.result_value = None
         self.error = ''
         self.cancelled = False
         self._done = False
         outer = QVBoxLayout(self)
-        self.label = plain('Kontrollerer valgt grunnlag…', self)
-        outer.addWidget(self.label, 1)
+        from .index_activity_v030_a32 import ActivityPanel
+        self.activity=ActivityPanel(self); outer.addWidget(self.activity)
+        self.activity.begin('insight')
         self.cancel_button = _button(self, outer, 'Avbryt', self.reject)
-        self.worker = Task(task, self)
-        self.worker.progress.connect(self.label.setText)
+        self.worker = IndexWaitTask(task, self)
+        self.worker.progress.connect(self.activity.update_message,Qt.ConnectionType.QueuedConnection)
         self.worker.finished.connect(self._ready)
-        QTimer.singleShot(0, self.worker.start)
+        # Start only after the non-modal ownership reservation is established.
 
     def _ready(self):
-        self.worker.wait()
+        if not self.worker.wait(0):
+            QTimer.singleShot(25,self,self._ready); return
         self._done = True
+        self.activity.finish('cancelled' if self.cancelled else 'failed' if self.worker.error else 'finished')
         self.error = self.worker.error or ''
         self.result_value = self.worker.result
         if self.cancelled and isinstance(self.result_value, access.DocumentCopy):
@@ -72,7 +85,12 @@ class WaitDialog(QDialog):
             self.cancelled = True
             self.worker.requestInterruption()
             self.cancel_button.setEnabled(False)
-            self.label.setText('Avbryter ved neste sikre kontrollpunkt…')
+            self.activity.cancel()
+
+    def accept(self):
+        if not self._done:
+            self.reject(); return
+        super().accept()
 
     def closeEvent(self, event):
         if not self._done:
@@ -82,8 +100,13 @@ class WaitDialog(QDialog):
 
 
 def _run(parent, title, task):
+    from .index_windows_v030_a17 import allowed, active, bring_forward, wait_dialog
+    if not allowed(parent):
+        bring_forward(active(parent))
+        return None
     dialog = WaitDialog(parent, title, task)
-    result = dialog.exec()
+    result = wait_dialog(dialog, started=dialog.worker.start)
+    dialog.deleteLater()
     if dialog.error and not dialog.cancelled:
         QMessageBox.warning(parent, title, dialog.error)
     elif dialog.error and dialog.error.startswith('Kunne ikke rydde'):
@@ -100,18 +123,21 @@ class PortableDetail(DetailDialog):
     """Reuse A48's internal viewer; portable sessions do not invoke its editor."""
     def __init__(self,*args,**kwargs):
         super().__init__(*args,**kwargs)
-        self.external.hide(); self.external.setEnabled(False)
+        self.external.hide(); self.external.setEnabled(False); self.choose_editor.hide(); self.choose_editor.setEnabled(False)
 
     def _busy(self,busy):
         super()._busy(busy)
-        self.external.setEnabled(False)
+        self.external.setEnabled(False); self.choose_editor.setEnabled(False)
 
-    def _external(self):
+    def _external(self, choose=False):
         return None
 
 
 def open_ref(parent,ref,**kwargs):
-    PortableDetail(ref,parent,**kwargs).exec()
+    from .index_windows_v030_a17 import allowed, active, bring_forward
+    if not allowed(parent):
+        bring_forward(active(parent)); return
+    open_index_dialog(PortableDetail(ref,parent,**kwargs))
 
 
 class CopyDialog(QDialog):
@@ -125,21 +151,27 @@ class CopyDialog(QDialog):
         self.setWindowTitle('Verifisert dokumentkopi – skrivebeskyttet')
         self.resize(950, 780)
         outer = QVBoxLayout(self)
-        outer.addWidget(plain(f'Lokal kopi · {copy.size:,} byte · samsvar med indeksert {copy.algorithm.upper()}\n{copy.digest}', self))
+        outer.addWidget(plain(f'Lokal kopi · {copy.size:,} byte · {copy.algorithm.upper()} · '+('samsvar med lagret attest' if copy.attested else 'hash beregnet ved åpning; historisk attest mangler')+'\n'+copy.digest, self))
+        if copy.origin: outer.addWidget(plain(str(copy.origin),self))
         outer.addWidget(plain('Kontroll av kopiens bytes, ikke en garanti for trygt innhold eller en ny depotgodkjenning.', self))
         self.status = plain('', self); outer.addWidget(self.status)
         row = QHBoxLayout()
         self.previous = _button(self, row, '← Forrige side', lambda: self._pdf_page(self.page-1))
         self.next = _button(self, row, 'Neste side →', lambda: self._pdf_page(self.page+1))
         row.addStretch(1)
-        _button(self, row, 'Åpne kopi i valgt visningsprogram…', self._external)
+        _button(self, row, 'Åpne med…', lambda: self._external(choose=True))
+        _button(self, row, 'Standard visningsprogram', self._external)
+        _button(self, row, 'Kopier originalsti', self._copy_path)
+        _button(self, row, 'Filplassering (kopi)', self._folder)
         _button(self, row, 'Lukk', self.reject)
         outer.addLayout(row)
         self.scroll = QScrollArea(self); self.scroll.setWidgetResizable(False)
         self.image = QLabel(self.scroll); self.image.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.scroll.setWidget(self.image); outer.addWidget(self.scroll, 1)
         self.previous.hide(); self.next.hide()
-        if copy.path.suffix.lower() == '.pdf':
+        if copy.path.suffix.lower() in access.OFFICE_SUFFIXES:
+            self.status.setText('Kontrollert Office-container. Ingen intern Office-renderer. Åpne lokal kopi i betrodd program ved behov.')
+        elif copy.path.suffix.lower() == '.pdf':
             try:
                 from PySide6.QtPdf import QPdfDocument
                 self.pdf = QPdfDocument(self)
@@ -186,13 +218,24 @@ class CopyDialog(QDialog):
         except (ValueError, TypeError, AttributeError, OverflowError, RuntimeError, OSError) as exc:
             self.status.setText('PDF-forhåndsvisning feilet: ' + str(exc))
 
-    def _external(self):
+    def _copy_path(self):
+        from PySide6.QtWidgets import QApplication
+        QApplication.clipboard().setText(str(self.copy.origin or self.copy.path))
+
+    def _folder(self):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.copy.path.parent)))
+
+    def _external(self, choose=False):
         key = 'portable_insight/a52/viewer/' + self.copy.path.suffix.lower()[1:]
         initial = str(settings().value(key, '') or '')
-        exe, _ = QFileDialog.getOpenFileName(self, 'Velg betrodd visningsprogram', initial or str(Path.home()),
-                                             'Programfiler (*.exe);;Alle filer (*)')
-        if not exe:
-            return
+        exe = initial
+        if choose:
+            exe, _ = QFileDialog.getOpenFileName(self, 'Velg betrodd visningsprogram', initial or str(Path.home()),
+                                                 'Programfiler (*.exe);;Alle filer (*)')
+            if not exe:
+                return
         answer = QMessageBox.question(self, 'Åpne lokal kopi',
             'Bare den verifiserte lokale kopien sendes til valgt program. Programmet kan lage egne lokale filer. '
             'Dokumentinnhold kan være utrygt; bruk kun betrodd visningsprogram. Lukk programmet før innsynsdialogen lukkes. Fortsette?',
@@ -200,15 +243,26 @@ class CopyDialog(QDialog):
         if answer != QMessageBox.StandardButton.Yes:
             return
         try:
-            program = Path(exe).resolve(strict=True)
-            if program.is_relative_to(self.ctx.work) or (self.ctx.source_root and program.is_relative_to(self.ctx.source_root)) or program.is_relative_to(self.copy.path.parent):
-                raise ValueError('Visningsprogram må være installert utenfor arkivkopien og visningscache')
-            command = detail.editor_command(str(program), self.copy.path)
-            launched = QProcess.startDetached(command[0], command[1:], str(self.copy.path.parent))
-            ok = launched[0] if isinstance(launched, tuple) else launched
+            from app.file_insight_v030_a20 import viewer_command
+            # Reverify the private copy immediately before external handoff.
+            from hashlib import new as hash_new
+            with self.copy.path.open('rb') as stream:
+                digest = hash_new(self.copy.algorithm)
+                for block in iter(lambda: stream.read(access.BLOCK), b''):
+                    digest.update(block)
+            if digest.hexdigest() != self.copy.digest:
+                raise ValueError('Lokal kopi er endret – åpne en ny verifisert kopi')
+            if exe:
+                command = viewer_command(exe,self.copy.path,(self.ctx.work,self.ctx.source_root))
+                launched = QProcess.startDetached(command[0], command[1:], str(self.copy.path.parent))
+                ok = launched[0] if isinstance(launched, tuple) else launched
+            else:
+                from PySide6.QtCore import QUrl
+                from PySide6.QtGui import QDesktopServices
+                ok = QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.copy.path)))
             if not ok:
                 raise ValueError('Kunne ikke starte valgt visningsprogram')
-            settings().setValue(key, exe)
+            if choose: settings().setValue(key, exe)
             self.status.setText('Lokal kopi åpnet eksternt. Lukk visningsprogrammet før denne dialogen.')
         except (ValueError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, 'Dokumentinnsyn', str(exc))
@@ -223,16 +277,25 @@ def show_document(parent, ctx, ident):
     copy = _run(parent, 'Kontroller dokumentkopi', lambda c,p: access.prepare_document(ctx, ident, cancelled=c, progress=p))
     if copy is None:
         return
+    show_verified_copy(parent, copy, ctx)
+
+
+def show_verified_copy(parent, copy, ctx):
+    """One lifecycle for verified physical and object-bound copies."""
     try:
         if copy.path.suffix.lower() in access.TEXT_SUFFIXES:
             # The copy is already verified against the indexed document digest.
             # A48 reads the immutable local copy; compute SHA-256 if the original
             # uses SHA-512. The expected digest is never taken from a live path.
             digest = copy.digest if copy.algorithm == 'sha256' else access._fingerprint(copy.path.parent, copy.path.name).digest
-            open_ref(parent, detail.work_ref(copy.path.parent, copy.path.name, digest, label='Verifisert dokumentkopi'),
-                     context='Kopi kontrollert mot indeksert ' + copy.algorithm.upper() + '; originalfilen endres ikke.')
+            ref = detail.work_ref(copy.path.parent, copy.path.name, digest, label='Verifisert dokumentkopi')
+            if ctx.source_attested:
+                from .detail_viewer_v027_a48 import open_ref as open_text
+                open_text(parent,ref,context='Verifisert lokal kopi',protected=(ctx.work,ctx.source_root))
+            else:
+                open_ref(parent,ref,context='Verifisert lokal kopi; originalfilen endres ikke.')
         else:
-            CopyDialog(parent, copy, ctx).exec()
+            open_index_dialog(CopyDialog(parent, copy, ctx))
     finally:
         try:
             copy.close()
@@ -562,20 +625,20 @@ class AccessDialog(QDialog):
     def _history(self):
         if not self.current or self._pending: return
         obj=self.current
-        result=_run(self,'Les lagret vurderingshistorikk',lambda c,p: access.object_history(self.ctx,obj,c))
+        result=_run(self,'Les lagret vurderingshistorikk',lambda c,p: access.object_history(self.ctx,obj,c,related=True))
         if result is None: return
         rows,status=result
-        dialog=QDialog(self); dialog.setWindowTitle('Direkte objektmerknader – lagret historikk'); dialog.resize(820,570)
+        dialog=QDialog(self); dialog.setWindowTitle('Objektmerknader – direkte og overordnet historikk'); dialog.resize(820,570)
         outer=QVBoxLayout(dialog); outer.addWidget(plain(status,dialog))
         text=QPlainTextEdit(dialog); text.setReadOnly(True)
         lines=[]
         for record in rows:
             user=record.get('user') or {}
-            lines.extend((str(record.get('created_at',''))+' · '+str(user.get('name') or user.get('username') or ''),
+            lines.extend((str(record.get('insight_relation','Direkte'))+' · '+str(record.get('created_at',''))+' · '+str(user.get('name') or user.get('username') or ''),
                           str(record.get('annotation_type',''))+' · '+str(record.get('status','')),
                           str(record.get('text','')), ''))
         text.setPlainText('\n'.join(lines) if lines else 'Ingen direkte A5/A37-merknader funnet i valgt register. Ikke bevis på at objektet er vurdert eller ikke vurdert.')
-        outer.addWidget(text,1); _button(dialog,outer,'Lukk',dialog.reject); dialog.exec()
+        outer.addWidget(text,1); _button(dialog,outer,'Lukk',dialog.reject); open_index_dialog(dialog)
 
 
 def open_preserved(parent):
@@ -603,7 +666,7 @@ def open_preserved(parent):
             if not ok: return
             manifest_rel=choices[labels.index(label)]['relative']
         ctx=_open_context(parent,root,report_rel,manifest_rel)
-        if ctx is not None: AccessDialog(ctx,parent).exec()
+        if ctx is not None: open_index_dialog(AccessDialog(ctx,parent))
     except (OSError,ValueError,RuntimeError) as exc: QMessageBox.warning(parent,'Innsyn',str(exc))
 
 
@@ -626,7 +689,7 @@ def open_browser(parent):
             if attached is None: return
             attached_ctx,notice=attached
             if notice: QMessageBox.information(parent,'Lagret innsyn',notice+'\nViser lagret indeks uten dokumenttilgang.')
-            AccessDialog(attached_ctx,parent,initial_object=obj['id'] if obj else 0,live_selection=selection).exec()
+            open_index_dialog(AccessDialog(attached_ctx,parent,initial_object=obj['id'] if obj else 0,live_selection=selection))
     except (OSError,ValueError,RuntimeError,KeyError) as exc: QMessageBox.warning(parent,'Innsyn',str(exc))
 
 

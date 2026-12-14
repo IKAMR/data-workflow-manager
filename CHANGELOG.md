@@ -7,6 +7,324 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.0
+
+- Samlet release av a1–a35: faglig validering, PUID-klassifisering og
+  verifisert filkopi, Work-gjenbruk, ressurs- og indeksarbeid, GUI,
+  kontekstlogg/Applogg og rapportering.
+- Ren app- og distribusjonsversjon uten alpha-suffiks. Tidligere
+  alpha-historikk og utestående akseptanse beholdes. Se
+  [releasenotatene](docs/RELEASE-v0.3.0.md) for testgrunnlag og releasekrav.
+
+## v0.3.0-a35
+
+- Testretting: avgrenset atomisk retry for Siegfried-kontrollfiler og
+  eldre katalogpublisering samt depotkommentarer. Behold kontrollpunkt,
+  tidligere resultat og rapportbundet kommentarregister ved feil.
+
+- Rett kollisjon mellom hovedvinduets referanse og Qt-metoden window()
+  ved åpning av indekskvitteringer; behold eierkjede og tydelig radvalg.
+- Lokal Applogg med korrelert feilstack, versjoner, fasetider og
+  råhendelsesvisning. Skjermet standardeksport og eksplisitt forhåndsvisning.
+  A270/A280-verifikasjon og kontrollpunkt beholdes; Windows-akseptanse gjenstår.
+
+## v0.3.0-a34
+
+- Testretting: evidensoversiktens eksplisitte overskriving bruker avgrenset
+  atomisk publiseringsretry ved Windows-lås. Beskyttede mål kontrolleres
+  på nytt før hvert forsøk; eksklusiv opprettelse beholdes.
+
+- Testretting: PUID-kopiering bruker avgrenset atomisk publiseringsretry
+  ved kortvarig Windows-lås, med avbruddskontroll og uten overskriving.
+- Indekskvitteringer gir synlig klikk-, sperre- og feilrespons også ved
+  manglende modul, prosessoppstart eller protokollfeil. Korrelert lokal logg
+  med fase og tekniske feilkoder; tidligere godkjent preflight beholdes.
+- Direkte **Applogg** fra hovedvindu og indeks-/lesevindu uten Work-oppslag.
+  Behold Kontekstlogg og lokal loggmappe. Native Windows-akseptanse gjenstår.
+
+## v0.3.0-a33
+
+- Isoler historisk A270-kvitteringslesing i avbrytbar leserprosess med
+  avgrenset Work-binding, lesefaser og nøytral stillstandsindikator.
+  Behold preflight og full integritetskontroll før bruk/kjøring.
+- Test A280-kontrollpunkt ved avbrudd/rollback/fortsettelse. Avgrenset
+  Windows-retry og avbruddssjekk ved første SQLite-publisering.
+  Praktisk Windows/SMB-test og ytelsesmåling gjenstår.
+
+## v0.3.0-a32
+
+- Testretting: A260 bruker avgrenset atomisk publiseringsretry ved
+  kortvarig Windows-lås, uten overskriving av tidligere eksport.
+  Indeksvinduer beholder den native Qt-metoden done og håndterer
+  brukeravbrudd via reject/closeEvent.
+
+- Egen eid, avbrytbar arbeider for A280/A270-forhåndskontroll i indeksvinduet.
+  Lesing, anslag og kjøring har synlige faser, lokal starttid, medgått tid,
+  arbeidersignaler og faktisk målbar fremdrift. Ukjent total vises eksplisitt.
+- Ved avbrudd/lukking avventes faktisk arbeideravslutning uten blokkerende
+  venting på GUI-tråden. Radvalg og detaljer beholdes under kontroll.
+- Gjenåpning viser tidligere status som historisk; full verifisering kreves
+  ved eksplisitt kontroll/bruk/kjøring. Ingen ny indeks ved ren statuslesing.
+  Reduser unødvendig dobbel preflight-inventering; behold ny uavhengig
+  revalidering før kjøring og opprinnelige SHA-256/SQLite-krav.
+- A270 Metadatasøk og A280 Dokumentfulltekst, direkte skrivebeskyttet Innsyn,
+  tekniske detaljer og separat preflight-anslag. Lokal eksport av avgrenset
+  fase-/tidsdiagnostikk også før det finnes en kjørekvittering.
+- Syntetiske regresjonstester for A280 alene, avbrudd, feil, uendret
+  Work/Source, historisk status og vinduslivssyklus. Praktisk Windows/SMB-
+  akseptanse og måling av I/O-flaskehals gjenstår.
+
+## v0.3.0-a31
+
+- Testretting: eldre A55-integrasjonstest simulerer nå lesende
+  indeksstatus og kontrollerer uavhengighet mellom A270, A280 og jobber
+  uten å kjøre forhåndskontroll. Produksjonskode er uendret.
+
+- Indeksstatus leses automatisk uten kjørevalg. Kontroller gjeldende
+  rapport, objektindeks, rot-XML-fingeravtrykk, indeksmanifest, SQLite og
+  tabelltall. Vis A270 og A280 separat, gjenstående arbeid, dekning og
+  historikk. Manglende A280 utløser ingen dokumentinventering.
+- Skill faktisk jobb-/Source-/Work-/plan-/policyendring fra autosave,
+  radvalg og progresjon. Behold obligatorisk forhåndskontroll og
+  rapportbundet skrivevern; ingen utilsiktet ny indeksjobb.
+- Livssyklusvern for utsatte Qt-tabelltilpasninger, slettede headere og
+  ikke-modale dialoger. Avbryt lesing sikkert før lukking; gammel
+  statuscallback skal ikke oppdatere ny dialog.
+- Fortsettelsesdialog viser resterende deljobber og historisk total.
+  Aktiv A270 vises som pågående; tidligere feil beholdes som historikk.
+- Lokal, eksplisitt eksport av tillatte tekniske A270-kvitteringsfelt
+  med forhåndsvisning. Ingen overskriving eller automatisk oversending.
+
+## v0.3.0-a30
+
+- Testretting: behold faktisk stavemåte av rot-XML-filnavn i
+  oppstartsmeldingen; kontroller avbrudd også rett etter fremdriftsmeldinger.
+
+- A270: fjern vilkårlig samlet tak på 20 millioner metadatafelt; behold
+  sikkerhetsgrenser for enkeltverdier, stier, dybde og sikker XML-parser.
+  Avgrenset SQLite-cache, batchvis transaksjon i privat staging og
+  integritetskontroll før publisering. Leser og objektindeks har samme
+  tekniske radkapasitet.
+- Presis grense-/fasediagnostikk, separat indeksstatus ved teknisk
+  gjennomført kontrollplan, målt rate uten ukjent ETA, og fortsettelse
+  av lagret plan fra neste deljobb uten ny ordinær kontroll.
+- Lokal, eksplisitt tillattfeltsbasert teknisk JSON-eksport fra A270-kvittering
+  uten arkivinnhold. Ingen automatisk oversending. GUI-eksport følger a31.
+
+## v0.3.0-a29
+
+- Testretting r02: normaliser opprinnelig metadatafil til samme faktiske
+  sti ved verifisering (Windows kort-/langsti), behold SHA-256 og
+  registreringsidentitet. Uavhengig mappeidentitet før dokumentinventaret
+  forbruker ikke inventarets signaturmålinger. Robust testflytting med
+  avgrenset retry av midlertidig Windows-lås; reelle endringer avvises.
+
+- Lagringsvalget før ressursvurdering hindrer falsk «Source endret»-stopp
+  ved første jobblistelagring. Eksakte endringer og ny vurdering ved behov;
+  obligatorisk preflight beholdes.
+- Verifiser avgrenset ressursgrunnlag fremfor rotmappetidsstempel alene.
+  Behold valgt Work, verifiser lagret metadatautkast og tydeliggjør
+  indeksvalg/antall deljobber ved start i Enkel modus.
+
+## v0.3.0-a28
+
+- Enkel, steg 2: «Finn Work-forslag» viser aktiv mappestrukturprofil.
+  Bytt profil for valgt Source uten å endre Setup. Ved manglende treff
+  forklarer DWM årsaken og foreslår profil, stikontroll eller manuelt valg.
+
+## v0.3.0-a27
+
+- Manifesttestene sammenligner faktisk målmappe og filnavn, slik at
+  ulike skrivemåter av samme midlertidige Windows-mappe utløser testlåsen.
+
+- Ressursanslag: verifiser faktiske mappe- og filnavn i tillegg til
+  stat-signaturer, også i tidligere tomme mapper.
+- Atomisk publisering av loggmetadata og rapportcache: avgrenset retry
+  ved WinError 5/32/33; ingen overskriving av eksisterende rapportcache.
+  Jobbliste og lagringsrotmanifest kontrollerer målfilens revisjon på nytt
+  før hvert forsøk og stopper ved endring under ventetiden.
+  Regresjonstester med reell backoff og trygg flytting av testmapper,
+  også ved rotomkobling. Batch-regresjon følger a27s Work-registrering.
+
+- Enkel kjøring: felles valgt-jobb-policy for Continue og ordinær kontroll;
+  batchknappen har én synlighetsansvarlig. Fontavhengige stabile knappespor,
+  idempotente statusoppdateringer og ingen gjentatt layoutveksling mellom
+  A15/A39/A40. Praktisk Windows-/DPI-akseptanse gjenstår.
+- Finn flere: neste ledige aNN per uttrekk, individuelt Work-valg, profilbasert
+  Source inkludert content/_work, eksplisitt valg ved tvetydig Source.
+  Gjenbruk med verifisert Work-UID/Source og eksisterende kontrollpunkt;
+  konflikter per rad, ingen automatisk kontroll eller overskriving.
+- Ny batchjobb får lagret DIAS LABEL som jobbnavn. Eldre avvik kan korrigeres
+  eksplisitt fra gjeldende Work-metadata uten å flytte Work.
+- Ressursplanlegging viser målt CPU/RAM og ledig Source-/Work-kapasitet i
+  bakgrunnsundersøkelsen (YT-01 delvis). Benchmark, adaptive beregninger,
+  profiler, scratch og parallellitet beholdes som restarbeid.
+
+## v0.3.0-a26
+
+- Testretting r02: isolert Lagre som-regresjon får os og korrekt Qt-flagg;
+  tester både native Windows-dialog og øvrige plattformer. Produksjonskode uendret.
+
+- Testretting r01: behold eksplisitt gjenopprettingsvei for ukjent Work;
+  ubundet kildeevidens går samme sikre vei. Eldre regresjonstester beholdes.
+
+- Stabiliserer knappestatus i Enkel/Avansert, LABEL ved jobbregistrering,
+  norsk Work-bekreftelse og forklarende deljobb-/ressursvisning.
+- Profilbasert Work-valg med avgrenset bakgrunnslesing, lagret status,
+  neste ledige mappe og eksplisitt, identitetsbundet gjenbruk av påbegynt
+  registrering. Eldre, ubundet kildeevidens og kontrollresultater bevares.
+- Deaktiverer automatisk filsystemovervåking i resultatnettleseren; eksplisitt
+  oppdatering. Native nettverks-/Qt-akseptanse gjenstår.
+- Mottakslogg: faktisk ekstern SHA-256-verifikasjon og dokumentert import
+  av tidligere operasjoner. Ingen automatisk karantenefrigivelse;
+  sikker dekryptering/utpakking og antivirusmotor gjenstår.
+
+## v0.3.0-a25
+
+- Fysisk arbeidsområde adskilt fra DWM Work, registrering av eksisterende
+  områder, eksplisitt mål og rolle/profil.
+- Frosset SHA-256-manifest, selektiv overføring med Python/Robocopy,
+  plasskontroll, ingen overskriving, failover og nytt verifisert forsøk.
+- Separate forsøkslogger, manifest, PREMIS og valgfri jobbtilknyttet historikk;
+  antivirus og bevaringsgodkjenning forblir separate.
+
+## v0.3.0-a24
+
+- Lokalt volum- og leveranseregister med eksplisitt identitetsbekreftelse,
+  portabel katalog, historisk filinventar og valgfri SHA-256; behold a14-stasjonsmapping.
+- Global SIARD-lik A−/A+/A0 og Ctrl-snarveier i Qt, husket per bruker.
+  Native Windows/Qt-akseptanse og bred praktisk portabilitet gjenstår.
+
+## v0.3.0-a23
+
+- Testretting r01: sammenlign faktisk mappeidentitet ved Windows-kortsti, og behold opprinnelig tjenestekall ved ordinær depotvurdering. Formell beslutning bruker eget eksplisitt kall.
+
+- Trinnvis KS-rapportprosess med mottakeravgrenset utkast, sidevis full forhåndsvisning, hashkontroll og eksport av identiske filer; separat intern evidenspakke.
+- Arkiveiers spørsmål/svar/bekreftelser med kontakt, dato og journalreferanse i eksisterende merknadsregister; formell depotbeslutning med myndighet, vilkår og historikk i eksisterende vurderingsregister.
+- Valgbar rapportheader, eksplisitt depotnavn, husket rapportmål, lesbare statuser og arkivdelnavn. Ingen automatisk deling, beslutning eller journalføring. Utvidet METS-profil og praktisk akseptanse gjenstår.
+
+## v0.3.0-a22
+
+- Faglig inngangsoversikt i felles valideringsflate, fra Enkel, Avansert og Analyse, med ni nivåer, rapportidentitet, arkivdeler, separate periodegrunnlag, faglig fremdrift og anbefalt handling.
+- Veiledet KS: eksakt arkivdel- og avklaringsfilter i eksisterende sideindeks, bevaring av ulagret vurdering ved filterbytte, rullbart vurderingsfelt og ny innlasting etter KS.
+- Ingen ny vurderingsdatabase, statusarv eller normativ godkjenning. Felles samlingskoblinger, forekomstinspeksjon og generell GUI-akseptanse videreføres som åpne der de ikke er verifisert.
+
+- Testretting r01: lukk SQLite-testforbindelsen eksplisitt etter transaksjonen; kontroller at testdatabasen kan slettes på Windows.
+
+## v0.3.0-a21
+
+- Faglig kontrolldekning per valgt kjøring med hashbundet individuell evidens, eksplisitt ukjent/utelatt/avbrutt/feilet, adskilt kontrollutfall og vurdering.
+- Versjonert, skrivebeskyttet observasjonsprojeksjon over eksisterende kanonisk v1, egne DWM-/Arkade-/eksterne kilder og katalogreferanser uten dobbelttelling.
+- Proveniens for 15 Noark-XSD-er, tre ADDML-eksempler og KDRS Standard/U1/U2; separat XSD- og verdiregistervisning, avgrenset XSD- og motor-QA. Full Saxon-paritet og normativ kravdekning er fortsatt åpne.
+
+## v0.3.0-a20
+
+- Felles skrivebeskyttet filinnsyn fra dokumenttreff, dokumentdekning, resultater, kontekstlogg og kopihistorikk; verifisert lokal kopi før ekstern åpning.
+- Dekning per jobb og jobbutvalg, filtrert CSV over alle sider og eksplisitt nytt forsøk for valgte tekstutelatelser med bevart forsøkshistorikk.
+- Arkivdel-/nivåfilter i felles søk og direkte/overordnet merknadshistorikk med synlig koblingsgrense.
+
+## v0.3.0-a19
+
+- Rask og full ressursundersøkelse, gjenbruk per jobb og fase, restanslag ved fortsettelse og tydelig ukjent total.
+- Tre startmåter for separat indeksarbeid med obligatorisk forhåndskontroll. Ved automatisk eller direkte start kan uavhengige jobber fortsette etter sperre.
+- Sist observerte indeksstatus lagres lokalt. Work-kvittering og kjørelogg sammenholder anslag med faktisk tidsbruk og indeksstørrelse. Se [indeksarkitekturen](docs/architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md).
+- Testretting r01. Den isolerte a56-testen bruker pakkekontekst og a19-statusdata og kontrollerer rapport, revisjon og endret policy for valgt rad.
+
+## v0.3.0-a18
+
+- Ikke-modal kontekstlogg per jobbliste, jobb, kjøring og deljobb med UID-korrelasjon, fritekstsøk, kildefilter, lokaltid og rå UTC. Gjenbruk Work-kjørelogg, deljobbhistorikk og tidligere PUID-kopihistorikk; åpne detaljlogg, mappe, manifest og feilliste, eller eksporter valgte sammendrag og én rålogg.
+- Separat lokal klientdiagnostikk for tidlige feil, faktiske API-/GUI-feil og ubehandlede Python-unntak; avgrensede nye sesjonssegmenter, ingen endring i PREMIS eller Source. Nytt forsøk fra Kopihistorikk med samme register for ordinære PUID/UNKNOWN.
+- Unike midlertidige jobblistefiler, flush/fsync før publisering, kontroll av endring under lagring og eksplisitt separat recovery-kopi. Ingen automatisk overskriving av recovery-kandidat. Dette er ikke en distribuert lås.
+- Regresjonstester og oppdatert loggkontrakt/backlog. Samlet Windows-/nettverksakseptanse, full loggdekning og generell loggkuratering gjenstår.
+
+## v0.3.0-a17
+
+- Felles ikke-modal indeks-/ressurskjede for startplan, manuell undersøkelse, separat indeksklargjøring, søk og fremdrift; én aktiv kjede og sperret konkurrerende oppstart.
+- Innholdstilpasset Kopihistorikk og ressurs-/indekstabeller med husket manuell bredde, fullverdi-tooltip og reset; tom feilliste deaktiveres.
+- Oppdatert GUI-prinsipp, dokumentasjon og native Qt-/retry-regresjon; eldre a61-rutetester tilpasset ikke-modal vindushjelper uten krav om Qt. Helhetlig Windows-/flerjobbakseptanse gjenstår.
+
+## v0.3.0-a16
+
+- Tre ressurs-/startmodi, ikke-modal startplan og tydelig A270/A280-status.
+- Source-diagnostikk og profilbasert, kildebeskyttet dokumentkopimål.
+- Kopihistorikk med logg/feilliste og nytt forsøk bare på feilede filer.
+- Adaptiv MAX-layout, konsolidert dokumentasjon og regresjonstester.
+- Praktisk Windows-/Qt-test og full testpakke gjenstår.
+
+## v0.3.0-a15
+
+- PUID-kopiering: vedvarende operasjonslogg i output, filvis feilhåndtering og ett nytt forsøk på feilede filer etter første passering.
+- Delvis fullført og ingen kopierte filer vises eksplisitt; bare verifiserte kopier registreres i manifest og Work-historikk. Original evidens og integritetskontroller beholdes.
+- Felles kontekstlogg for øvrige operasjoner følges opp separat. Praktisk Windows-test gjenstår.
+
+## v0.3.0-a14
+
+- Klientlokal Windows-alias for tidligere stasjonsbokstav til samme tilgjengelige disk/nettverksdeling, uten omskriving av Source, Work eller evidens. Ingen erstatning av opptatt stasjon.
+- Felles inngang «Eksisterende jobber» i Enkel/Avansert: koble til tidligere stasjon og hente en eksisterende jobb fra Work inn i aktiv jobbliste med samme UID og kontrollstatus, uten ny kontroll.
+- Personlig øktmapping er ikke en generell flytting av Work. Praktisk Windows- og flerklienttest gjenstår.
+
+## v0.3.0-a13
+
+- Direkte manuell tilordning av eksisterende PRONOM-ID til opprinnelig UNKNOWN, med begrunnelse, katalogproveniens og historikk.
+- Original og supplert formatopptelling i PUID-vinduet, med separat til-/fra-telling og tilgang til supplerende filutvalg.
+- Eksplisitt bruk av publiserte DAKM-masterkoblinger fra eksakt lokal registeridentitet og versjon til felles fil-ID. Ingen endring av originalfiler eller Siegfried-evidens.
+- Praktisk a12-observasjon av navigasjon og kopifremdrift; videre GUI- og DAKM-akseptanse beholdes.
+
+## v0.3.0-a12
+
+- Modusavhengig navigasjonsknapp mellom PUID-grupper og enkeltfiler; kopifremdrift øverst med fase, tellere og medgått tid.
+- Applikasjonsnøytralt formatregister: lokale tmp-ID-er, lesing av felles fil-ID-er fra DAKM, manuell klassifisering og gjenbrukbare regler for opprinnelig UNKNOWN, separat Work-historikk og kopiering av supplerende grupper.
+- Eksport av lokalt definisjonsforslag; masterimport og direkte manuell tildeling av offisiell PRONOM-PUID gjenstår. Original Siegfried-evidens beholdes.
+- Dokumentasjon av praktisk gjennomgang, faglige kontrakter og utestående akseptanse. A12-delta levert, full Windows-test og praktisk verifisering gjenstår.
+
+## v0.3.0-a11
+
+- Kopifremdrift med faktiske tellere, medgått tid, SHA-256-verifikasjon og historikkregistrering. Levert delta og praktisk operatørobservasjon; ikke verifisert i gjennomgått fjernhistorikk.
+
+## v0.3.0-a10
+
+- Foreslå uttrekksnær outputmappe ved filutkopiering, etter kilde- og målbeskyttelse og eksplisitt valg.
+
+## v0.3.0-a9
+
+- Fjern redundant inngang til PUID-oversikten i Analyse.
+
+## v0.3.0-a8
+
+- Forbedret Analyse, PUID-kategorisering (bl.a. HTML), kolonnebredder, MIN/MAX, indeksstatus og oppstartsstatus.
+
+## v0.3.0-a7
+
+- Utvidet kjørestatus og tilgang til full kjørelogg, ressursdialog og plassering av popupvinduer.
+
+## v0.3.0-a6
+
+- Batchimport med utsatt DIAS-metadataimport og kjøreprofil med 19 deljobber.
+
+## v0.3.0-a5
+
+- Forbedret PUID-layout, MIN/MAX, filnavigasjon, varsling ved UNKNOWN-avvik og release-kompatible regresjonstester.
+
+## v0.3.0-a4
+
+- Gjeninnført PUID-oversikt og filutkopiering fra v0.2.8, rettet UNKNOWN-visning og GUI.
+
+## v0.3.0-a3
+
+- Rettet indeksstart og utvidet visningsinnstillinger.
+
+## v0.3.0-a2
+
+- Utvidet valideringsoversikt, KS-gruppering og kildegrunnlag.
+
+## v0.3.0-a1
+
+- Faglig valideringsflate med helhetsoversikt og filtre.
+
+Kildegrunnlag for a1–a10: commitmeldinger på `dev-0.3.0-alpha` til og med
+`b1e6f1a88`; a11/a12 bygger på leverte deltaer og praktiske observasjoner,
+ikke verifisert fjerncommit. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md).
+
 ## v0.2.7-a64
 
 - Felles live-status: skill tid siden siste kjøremelding/livstegn fra tid siden siste målbare fremdrift; første måling er utgangspunkt. Vis aktiv deljobbtid, eksakte dokument-/filtellere og kjente A270-tellere med ukjent total. Ikke tolk stillhet eller livstegn som prosessdiagnose; 100 % filbehandling er ikke avsluttet kontroll.

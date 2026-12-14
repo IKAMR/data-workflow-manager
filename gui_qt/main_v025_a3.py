@@ -6,6 +6,7 @@ No extra executor, job-list mutation, implicit reset or completed-job rerun.
 from __future__ import annotations
 
 from app.batch_continue_v025_a3 import plan_remaining_jobs
+from gui_qt.run_buttons_v030_a27 import set_changed
 from gui_qt.main_v025_a1 import DwmMainWindow as _V025A1Window
 
 
@@ -86,9 +87,9 @@ class DwmMainWindow(_V025A1Window):
                   'Fullførte jobber kjøres ikke på nytt.')
         available = bool(plan is not None and plan.runnable and not busy)
         for control in (self.v025_a3_action, self.v025_a3_basic_button):
-            control.setText(label)
-            control.setEnabled(available)
-            control.setToolTip(reason)
+            set_changed(control, 'text', 'setText', label)
+            set_changed(control, 'isEnabled', 'setEnabled', available)
+            set_changed(control, 'toolTip', 'setToolTip', reason)
 
     def _a35_before_refresh(self):
         if getattr(self, '_a35_ready', False):

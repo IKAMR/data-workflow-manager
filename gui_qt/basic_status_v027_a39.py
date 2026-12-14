@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 
 from app.basic_status_v027_a39 import make_status, single_continue_label
+from gui_qt.run_buttons_v030_a27 import batch_visibility, set_visible
 
 
 _PALETTE = {
@@ -91,7 +92,7 @@ def extend_basic_status_v39(base):
                 self._a39_overview_banner = banner
             details = self._a39_details()
             if details is None:
-                banner.setVisible(False)
+                set_visible(banner, False)
             else:
                 job = details.job
                 job_id = str(getattr(job, 'job_id', '') or getattr(self, '_active_id', ''))
@@ -114,7 +115,7 @@ def extend_basic_status_v39(base):
                 style = status_styles(snapshot.tone, dark=dark)
                 if banner.styleSheet() != style:
                     banner.setStyleSheet(style)
-                banner.setVisible(True)
+                set_visible(banner, True)
                 registration = getattr(self, 'v022_registration_status', None)
                 if registration is not None:
                     # Keep the original information, only emphasize severity.
@@ -132,14 +133,10 @@ def extend_basic_status_v39(base):
             except (AttributeError, RuntimeError, ValueError):
                 return
             button = getattr(self, 'v025_a3_basic_button', None)
-            busy = (getattr(self, '_worker', None) is not None
-                    or bool(getattr(self.api, 'running', False)))
             if button is not None:
-                match = re.search(r'\((\d+)\)', button.text())
-                eligible = int(match.group(1)) if match else 0
-                show = visible_batch_button(count, eligible, busy=busy)
-                if button.isVisible() != show:
-                    button.setVisible(show)
+                set_visible(button, batch_visibility(self, button))
+            if getattr(self, "_v024_a2_actions_ready", False):
+                return  # A24 owns the selected-job Continue caption.
             if count != 1:
                 return
             if details is None:

@@ -1,5 +1,83 @@
 # DWM – detaljnavigasjon og innsyn
 
+## Indekskvitteringer og feildetaljer (v0.3.0-a35)
+
+Markert jobb vises i detaljpanelet uavhengig av kryss for etterarbeid.
+Kvitteringslesing bruker Qt-vinduets native eiermetode selv om
+indeksdialogen har en hovedvindureferanse med samme navn. Ved feil
+vises fase, teknisk melding og forsøks-ID. Applogg fra indeksvindu
+eller leser velger samme forsøks-ID og INDEX_RECEIPTS; fjern filtrene
+for øvrige hendelser. Hovedvinduets Applogg nullstiller filtrene.
+
+Detaljpanelet viser lokal stack med fil, funksjon, linje, årsakskjede
+og tekniske detaljer. Kopier feildetaljer krever gjennomgang av
+lokal tekst; rålogg viser til loggsegmentet (kan omfatte andre forsøk).
+Standard lokal eksport er tillattfeltbasert og pseudonymisert.
+Eksplisitt valgt råhendelse forhåndsvises før lokal eksport. Ingen
+automatisk deling. Native visnings- og lukkingsakseptanse gjenstår.
+
+## Indekskvitteringer og lokal Applogg (v0.3.0-a34)
+
+Indekskvitteringer viser status straks knappen behandles. Ved opptatt
+indeksarbeider gir knappen en synlig sperreforklaring, ikke ny lesing.
+Klikk på et sperret opphavsvindu henter det eide undervinduet frem.
+Ved import-, oppstarts-, protokoll- eller annen programfeil vises feilmelding
+med fase; avbrudd er et eget utfall, ikke programfeil. En godkjent
+A280-forhåndskontroll endres ikke ved lesing eller avbrudd.
+
+**Applogg** finnes i hovedverktøylinjen og under Vis samt i indeksvinduet
+og kvitteringsleseren. De to siste inngangene filtrerer på INDEX_RECEIPTS;
+fjern operasjonsfilteret for alle lokale apphendelser. Vinduet er
+ikke-modalt og hovedvindueid, kan oppdateres uten Work-/Source-oppslag,
+viser nyeste 500 poster og gir tilgang til lokal loggmappe. Kontekstlogg
+for kjøringer og deljobber er fortsatt separat inngang til samme
+logggrensesnitt. Lokale logger kan inneholde interne opplysninger.
+Praktisk Windows-akseptanse gjenstår.
+
+## Historiske indekskvitteringer (v0.3.0-a33)
+
+Indekskvitteringer åpner separat, ikke-modal lesedialog med de samme
+tidskortene som andre indeksoperasjoner. Oppstart, Work-binding,
+listing og kvitteringslesing har egne faser. Ved lang stillstand eller
+ingen målte enheter er målekort/fremdriftsmarkering nøytral. Avbryt og
+lukk stopper bare den isolerte leseren; lukkingen bekreftes først ved
+faktisk prosessavslutning. Ingen ny statuskontroll, endring av
+avkrysning/godkjent preflight eller kjøreplan. A280-start må fortsatt
+revalidere grunnlaget; A270 skal ikke velges automatisk.
+
+Velg eksplisitt lagret A270-kvittering; rapportrevisjonen vises lokalt
+i forhåndsvisningen, tydelig merket historisk. Manglende mappe eller
+diagnostikk og ugyldige/utelatte oppføringer forklares. Eksport
+reproduserer bare a30s tillatte tekniske felt. Øktdiagnostikk inkluderer
+lesefasenes tid og utfall, også ved avbrudd før første signal.
+Gjentatt åpning/lukking og blokkert leser inngår i native Qt-regresjon;
+praktisk Windows-akseptanse gjenstår.
+
+
+## Indeksstatus, preflight og øktdiagnostikk (v0.3.0-a32)
+
+Åpne indeksstatus uten avkryssing. Dersom alle jobbene har tidligere
+observasjoner vises disse straks, tydelig merket historisk; ellers
+starter full lesende statuskontroll. Oppdater status alle utfører ny
+verifisering. Radvalg viser detaljer, avkryssing velger etterarbeid.
+A270 Metadatasøk er uavhengig av A280 Dokumentfulltekst; Åpne Innsyn
+verifiserer registrert grunnlag og åpner skrivebeskyttet, aldri automatisk
+indeksbygging.
+
+Forhåndskontroll valgte beregner ressursanslag i en egen eid arbeider i
+samme vindu. Den leser ikke dokumenttekst og starter ingen indeks.
+Tidskort øverst skiller arbeidersignaler fra nye målbare arbeidsenheter;
+total/prosent gjelder aktuell fase, ikke hele jobben. Ved avbrudd
+eller X forblir vinduet i ventetilstand frem til arbeideren er avsluttet.
+En blokkert operativsystemlesing kan forlenge ventetiden. Når den har
+sluttet, er ny forhåndskontroll mulig uten å starte hovedkontroll.
+
+Eksporter øktdiagnostikk gir lokalt JSON med allowlistede fasekoder,
+tidsmålinger, aggregater og utfall fra de siste 20 operasjonene i
+appøkten; ingen fritekst, filsti, jobb-ID, hash eller arkivinnhold.
+Indekskvitteringer er den eksisterende separate eksporten. Gjennomgå
+diagnostikk før eventuell ekstern deling. Lagres ikke automatisk.
+
 **Arbeidsgrunnlag:** v0.2.7-a44, `dev-0.2.7-alpha`, commit
 `ae2c2c40043925026a2ee4d80e690974372988bb`. 2026-12-04.
 Dette dokumentet er et tillegg til dokumentasjonsdelta rev3 og et varig
@@ -642,3 +720,24 @@ indeksstatus er forskjellige fakta. En avbrutt dokumentfase presenteres
 ikke som ferdig eller null ressursbehov. Den ordinære sikkerhetskontrollen
 ved indeksstart beholdes. Praktisk verifisering av merking, riktig omfang,
 alle fire resultatruter og tilbakeflyt gjenstår.
+
+
+## A20 – filinnsyn og indeksdekning
+
+Fra indeksstatus velg Dokumentdekning og markerte rader, avkryssede
+A280-jobber eller hele jobblisten. Eksporter hele valgte jobbutvalget eller åpne en jobb for statusfilter,
+verifisert dokumentåpning, forsøkshistorikk og CSV av hele filteret.
+Selektiv klargjøring for nytt forsøk finnes i ordinær dokumentindeks'
+dekningsvindu. Marker en eller flere egnede statusrader, bekreft, lukk
+dekningsvinduet og velg Fortsett. Etter en oppfriskning er tidligere
+fortsatt verifiserbare indekserte filer uendret. Se indeksarkitekturen.
+
+Felles søk har valgt arkivdel og objektnivå, separat treffgruppe per
+kilde og åpning av fysisk fil fra dokumenttreff også uten entydig
+objektkobling når A280-hash finnes. Vis i arkivstruktur og XML-linje
+beholder eksisterende navigasjon. Åpne logg, manifest og støttet rapport
+fra kontekstlogg, kopihistorikk og resultatvalg i intern filviser.
+Eksplisitt ekstern programåpning gjelder lokal kopi. Ukjente typer
+viser egenskaper eller sperre. Full NAV-paritet, intern Office-visning og
+samlings-/A50-historikk står åpne. Test høy DPI, låst tempkopi, endrede
+filer, storfil og samtlige innganger på Windows før sluttakseptanse.

@@ -37,7 +37,7 @@ def _job_paths_match(job, plan) -> bool:
 
 def register_basic_plan(api, plan, *, selected_job_id: str | None = None,
                         create_new: bool = False, work_approved: bool = False,
-                        inspect: Callable | None = None) -> Registration:
+                        inspect: Callable | None = None, label: str = '') -> Registration:
     """Register one Basic plan without execution, never replacing other jobs.
 
     `create_new=False` edits only the *same* currently selected Source/Work
@@ -100,16 +100,16 @@ def register_basic_plan(api, plan, *, selected_job_id: str | None = None,
     observation = inspect(plan.work_operations, plan.source_extraction)
     kind = str(observation.kind)
     count = int(getattr(observation, 'count', 0))
-    if kind in ('different_source', 'unknown_job', 'same_job'):
+    if kind in ('different_source', 'unknown_job', 'same_job', 'evidence_only'):
         raise ValueError('Work har annen eller ikke-verifisert jobbidentitet. '
                          'Åpne riktig jobbliste eller velg en annen Work-mappe.')
-    if kind not in ('empty', 'unrelated'):
+    if kind not in ('empty', 'unrelated', 'registration'):
         raise ValueError('Work kan ikke brukes uten ny faglig kontroll: ' + kind)
-    if (kind == 'unrelated' or count > 0) and not work_approved:
+    if (kind in ('unrelated', 'registration') or count > 0) and not work_approved:
         raise ValueError('Work inneholder data. Bekreft Work i Work-steget før jobb opprettes.')
 
     view = api.create_job(source_extraction=str(plan.source_extraction),
-                          name=plan.source_extraction.name, profile_id='noark5')
+                          name=str(label or '').strip() or plan.source_extraction.name, profile_id='noark5')
     try:
         api.update_storage(view.job_id, {
             'work_root': str(plan.work_root),

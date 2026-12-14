@@ -118,23 +118,26 @@ class GuiContract(unittest.TestCase):
     def _widget(self):
         gui=object.__new__(self.gui.KsWorkshopDialog)
         gui._a12_info={'finding_count':603,'arkade_source_sha256':'a'*64}
-        gui._a12_last_filters=('errors','','','', '')
+        gui._a12_last_filters=('errors','','','', '', '')
         gui.guided_scope=FakeControl([('errors','errors'),('all','all')])
         gui.a12_source=FakeControl([('Alle',''),('DWM','DWM')])
         gui.a12_level=FakeControl([('Alle',''),('REVIEW','REVIEW')])
         gui.a12_review=FakeControl([('Alle',''),('Vurdert','reviewed')])
         gui.a12_search=FakeControl()
+        gui.a22_part=FakeControl([('Hele uttrekket',''),('A','A')])
         return gui
 
     def test_filter_edits_can_be_reverted_without_losing_unsaved_review(self):
         gui=self._widget()
         gui.a12_source.setCurrentIndex(1)
         gui.a12_search.setText('forslag')
+        gui.a22_part.setCurrentIndex(1)
         gui._guided_can_leave=lambda:False
         gui._a12_refill=lambda *_args,**_kwargs:self.fail('No refill on unsaved edits')
         gui._a12_filter_changed()
         self.assertEqual(gui.a12_source.currentData(),'')
         self.assertEqual(gui.a12_search.text(),'')
+        self.assertEqual(gui.a22_part.currentData(),'')
         self.assertEqual(gui._a12_page_no if hasattr(gui,'_a12_page_no') else 0,0)
 
     def test_page_navigation_respects_dirty_guard(self):

@@ -14,7 +14,8 @@ import re
 
 SKIP = frozenset({
     'dokument', 'dokumenter', 'repository_operations', 'external_evidence',
-    '.git', 'wf', 'diagnostics', 'node_modules', '_work', 'work',
+    '.git', 'wf', 'diagnostics', 'node_modules', '_work', 'work', 'arbeidsområder', 'dokument_kopi', 'dokumenter_kopi',
+    'dokument_arkiv', 'dokumenter_arkiv', 'aip', 'output_dwm',
 })
 _BAD = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _EXTRACT_ID = re.compile(r'^(\d{4}_\d{3})(?:_|$)', re.IGNORECASE)
@@ -25,6 +26,7 @@ class Candidate:
     source: Path
     package_root: Path
     info_xml: Path | None = None
+    work_base: Path | None = None
 
 
 def component(value: str) -> str:
@@ -66,10 +68,17 @@ def _is_source(here: Path, dirs: list[str], names: list[str]) -> bool:
 
 
 def discover(root: str | Path, *, max_directories: int = 100000,
-             cancelled=None) -> tuple[Candidate, ...]:
+             cancelled=None, layout_id: str | None = None) -> tuple[Candidate, ...]:
     root = Path(root).resolve(strict=True)
     if not _normal_directory(root):
         raise ValueError('Hovedmappen m\u00e5 v\u00e6re en eksisterende vanlig mappe.')
+    from app.storage_layouts import storage_layout_by_id, load_storage_layouts, materialize_storage_roles, infer_package_root
+    layout = storage_layout_by_id(layout_id or "none")
+    layouts = (layout,) + tuple(v for v in load_storage_layouts()
+                                if layout_id is not None and v.layout_id != layout.layout_id
+                                and v.layout_id != 'none')
+    alternatives = tuple(tuple(str(x).casefold() for x in v)
+                         for item in layouts for v in item.match.get("extraction_relative_alternatives", ()))
     found: list[Candidate] = []
     visited = 0
     for folder, dirs, names in os.walk(root, topdown=True, followlinks=False):
@@ -80,9 +89,26 @@ def discover(root: str | Path, *, max_directories: int = 100000,
             raise ValueError('S\u00f8ket oversteg kataloggrensen. Velg en mer avgrenset hovedmappe.')
         here = Path(folder)
         if _is_source(here, dirs, names):
-            found.append(Candidate(here, package_root_for(here, root)))
+            matched = next(((item, infer_package_root(here, item)) for item in layouts
+                            if infer_package_root(here, item) is not None), None)
+            if matched is not None:
+                item, package = matched
+                roles = materialize_storage_roles(here, layout_id=item.layout_id)
+                found.append(Candidate(here, package, work_base=roles.get('work_operations')))
+            else:
+                found.append(Candidate(here, package_root_for(here, root)))
+            dirs[:] = []
+            continue
         # A SIP source is never inferred from old Work; document files are not scanned.
-        dirs[:] = sorted((name for name in dirs if name.casefold() not in SKIP
+        def permitted(name):
+            if name.casefold() not in SKIP:
+                return True
+            if name.casefold() != '_work':
+                return False
+            parts = tuple(x.casefold() for x in (here / name).parts)
+            return any(len(parts) >= len(pattern) and parts[-len(pattern):] == pattern
+                       for pattern in alternatives)
+        dirs[:] = sorted((name for name in dirs if permitted(name)
                           and _normal_directory(here / name)), key=str.casefold)
     return tuple(sorted(found, key=lambda candidate: str(candidate.source).casefold()))
 
@@ -139,7 +165,8 @@ def info_xml_candidates(candidate: Candidate, info_root: str | Path | None = Non
             raise ValueError('Valgt info.xml-katalog finnes ikke.')
         places.extend([
             (base / candidate.package_root.name, True),
-            (base / candidate.source.name, True),
+            # Generic Source names (e.g. avleveringspakke) recur across jobs.
+            # Do not attach a shared external info.xml from such a directory.
             # If several extractions share this directory, a prefixed file
             # must match the candidate ID; an unqualified info.xml is unsafe.
             (base, base.resolve(strict=False) == candidate.package_root.resolve(strict=False)),
@@ -194,7 +221,7 @@ def work_folder_alternatives(package_root: str | Path, configured: str = 'dwm') 
 
 def plan_work(candidate: Candidate, *, dwm_folder: str = 'dwm',
               run_folder: str = 'a01') -> Path:
-    base = candidate.package_root / 'repository_operations'
+    base = candidate.work_base or candidate.package_root / 'repository_operations'
     if dwm_folder:
         base /= component(dwm_folder)
     return base / component(run_folder)
@@ -224,7 +251,7 @@ def assign_work(candidates: tuple[Candidate, ...], *, dwm_folder: str = 'dwm',
 def work_target_state(target: str | Path) -> str:
     target = Path(target)
     # A parent redirected through a junction/symlink is not a safe Work base.
-    for part in (target, target.parent, target.parent.parent):
+    for part in (target, *target.parents):
         if part.is_symlink() or getattr(part, 'is_junction', lambda: False)():
             return 'blocked'
     if target.exists():
@@ -243,9 +270,9 @@ def create_direct_work_job(api, candidate: Candidate, target: Path, *,
     created EMPTY directories are removed; prior folders are left untouched.
     """
     target = Path(target)
-    operations = candidate.package_root / 'repository_operations'
+    operations = candidate.work_base or candidate.package_root / 'repository_operations'
     if not target.is_absolute() or operations not in target.parents:
-        raise ValueError('Work må ligge under uttrekkets repository_operations.')
+        raise ValueError('Work må ligge under uttrekkets profilbestemte arbeidsområde.')
     state = work_target_state(target)
     if state not in ('new', 'empty'):
         raise ValueError('Work er blokkert eller inneholder allerede data: ' + str(target))

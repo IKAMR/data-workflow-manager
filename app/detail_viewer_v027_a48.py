@@ -18,7 +18,7 @@ import sqlite3
 import tempfile
 
 TEXT_TYPES = frozenset(('.xml', '.xsd', '.json', '.jsonl', '.ndjson', '.txt', '.log',
-                        '.csv', '.tsv', '.md', '.ini', '.yaml', '.yml'))
+                        '.csv', '.tsv', '.md', '.ini', '.yaml', '.yml', '.html', '.htm'))
 BLOCK = 16384
 PAGE = 60
 TREE_PAGE = 100
@@ -369,7 +369,7 @@ def _bad(value):
     raise DetailError('Ugyldig JSON-tall: ' + value)
 
 
-def prepare(ref, *, cancelled=None, progress=None, structured=True):
+def prepare(ref, *, cancelled=None, progress=None, structured=True, protected=()):
     """Parse all raw text; publish an ephemeral projection only after SHA checks.
 
     Structured parser failure leaves raw text accessible with explicit reason.
@@ -377,6 +377,9 @@ def prepare(ref, *, cancelled=None, progress=None, structured=True):
     """
     path = ref.path
     signature = sig(path)
+    temp=Path(tempfile.gettempdir()).resolve()
+    if any(root and temp.is_relative_to(Path(root).resolve()) for root in (ref.root,*protected)):
+        raise DetailError('Midlertidig mappe ligger i beskyttet arkivområde')
     folder = tempfile.TemporaryDirectory(prefix='dwm-a48-')
     db = Path(folder.name) / 'inspection.sqlite'
     kind = kind_for(path)

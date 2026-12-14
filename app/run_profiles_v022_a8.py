@@ -51,6 +51,9 @@ def builtin_profiles() -> tuple[RunProfile, ...]:
         RunProfile('dwm_complete', 'Komplett DWM + Arkade 5',
                    _compose((*BASE_IDS, *ADVANCED_IDS, *ARKADE_IDS)),
                    'Alle DWM-familier og begge uavhengige Arkade-kontroller.', True),
+        RunProfile('dwm_complete_indexed', 'Komplett DWM + Arkade 5 + indeks',
+                   _compose((*BASE_IDS, *ADVANCED_IDS, *ARKADE_IDS, *OPTIONAL_INDEX_IDS)),
+                   'Komplett kontroll med A270 metadataindekser og A280 dokumentfulltekst.', True),
     )
 
 

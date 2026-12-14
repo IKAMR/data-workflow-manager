@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from noark5_workflow.core.identity import UserIdentity
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 
 
 ANNOTATION_TYPES = (
@@ -111,7 +112,18 @@ def record_depot_annotation(
     path = _annotations_path(report_path)
     if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
         raise ValueError("Kommentarlager kan ikke vaere en lenke.")
+    def ledger_revision():
+        if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
+            raise ValueError("Kommentarlager kan ikke vaere en lenke.")
+        try:
+            return _report_hash(path)
+        except FileNotFoundError:
+            return None
+
+    original_revision = ledger_revision()
     store = load_depot_annotations(report_path)
+    if ledger_revision() != original_revision:
+        raise ValueError("Kommentarlager er endret under lesing.")
     if expected_report_sha256 is not None and store["report_sha256"] != expected_report_sha256:
         raise ValueError("Rapportgrunnlaget er endret. Aapne vurderingen paa nytt.")
     annotation = {
@@ -147,9 +159,11 @@ def record_depot_annotation(
             out.write(json.dumps(store, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
             out.flush()
             os.fsync(out.fileno())
-        if _report_hash(report_path) != store["report_sha256"] or path.is_symlink():
-            raise ValueError("Rapport eller kommentarlager er endret under lagring.")
-        os.replace(temporary, path)
+        def verify_revision():
+            if (_report_hash(report_path) != store["report_sha256"]
+                    or ledger_revision() != original_revision):
+                raise ValueError("Rapport eller kommentarlager er endret under lagring.")
+        publish_atomic(Path(temporary), path, before_attempt=verify_revision)
     finally:
         Path(temporary).unlink(missing_ok=True)
     return annotation

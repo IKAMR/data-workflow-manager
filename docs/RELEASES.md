@@ -9,6 +9,16 @@ Versjonene v0.1.0–v0.1.3 ble utgitt under navnet **Noark 5 Workflow Manager**.
 Nyeste ferdige versjon står øverst. Alpha-trinn dokumenteres ikke som egne
 permanente releaseversjoner.
 
+## v0.3.0
+
+Samlet faglig Noark 5-validering, supplerende filformatklassifisering,
+verifisert dokumentkopiering, gjenbruk av Work og jobbregistrering,
+ikke-modal ressurs- og indeksarbeidsflate, kontekstlogg/Applogg,
+faglig rapportprosess og robustere Windows-filoperasjoner. Videreført
+kildevern, historikk og separat faglig godkjenning. Full Windows-test
+med ren sluttversjon og praktisk akseptanse kreves før publisering.
+Se [releasenotater](RELEASE-v0.3.0.md).
+
 ## v0.2.8
 
 Feilretting i felles Qt-detaljviser siden v0.2.7: intern callback for fullført bakgrunnsarbeid overskygget `QDialog.done()` og kunne hindre lukking av detaljvinduet. Callbacken har nå egen identitet, mens Qt beholder sin lukkemekanisme. Utvidet regresjonsvern for Lukk, X, Escape, avbrutt innlasting, aktiv søking og gjenåpning. Ingen endring av kontrollmotorer, arbeidsflyt, Noark-regler, Source/Work eller faglige vurderinger. Se [releasenotater](RELEASE-v0.2.8.md) for testkrav og praktisk akseptanse.

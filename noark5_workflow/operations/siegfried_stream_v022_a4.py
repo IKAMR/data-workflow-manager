@@ -29,6 +29,7 @@ from typing import Callable, Iterable
 from uuid import uuid4
 
 from app.siegfried_tool_v0111_a3 import parse_siegfried_json
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 
 BATCH_FILES = 100
 MAX_COMMAND_CHARS = 20_000  # Windows CreateProcessW safe margin
@@ -53,7 +54,7 @@ def _dump_atomic(path: Path, payload: dict) -> None:
             handle.write('\n')
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(temp, path)
+        publish_atomic(Path(temp), path)
     finally:
         if os.path.exists(temp):
             os.unlink(temp)
@@ -486,7 +487,7 @@ def scan_document_tree(*, source: Path, work: Path, executable: str,
             run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid4().hex[:10]
             stage = runs / ('.partial-' + run_id)
             stage.mkdir(exist_ok=False)
-            os.replace(discovery, stage / 'file_inventory.jsonl')
+            publish_atomic(discovery, stage / 'file_inventory.jsonl', replace_existing=False)
             state = {'state_version': STATE_VERSION, 'run_id': run_id,
                      'created_at': _now(), **match}
             _dump_atomic(stage / 'session.json', state)
@@ -575,9 +576,14 @@ def scan_document_tree(*, source: Path, work: Path, executable: str,
                     'siegfried_process_workers': workers}
         _dump_atomic(stage / 'manifest.json', manifest)
         target = runs / run_id
-        if target.exists():
-            raise ValueError('Fullført Siegfried-kjøring finnes allerede: ' + str(target))
-        stage.rename(target)
+        def verify_publication():
+            if cancelled_cb is not None and cancelled_cb():
+                raise InterruptedError('Siegfried-kjøringen er avbrutt; kontrollpunktet er bevart.')
+            if os.path.lexists(target):
+                raise ValueError('Fullført Siegfried-kjøring finnes allerede: ' + str(target))
+            if _linked(stage) or _linked(runs) or _linked(folder):
+                raise ValueError('Evidensmappen er en symbolsk lenke eller junction.')
+        publish_atomic(stage, target, replace_existing=False, before_attempt=verify_publication)
         return {'run_id': run_id, 'target': target, 'model': model,
                 'resumed': resumed, 'files_total': processed}
     except Exception as exc:

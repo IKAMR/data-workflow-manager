@@ -30,7 +30,14 @@ ROOTS = {'arkivstruktur.xml': 'arkiv', 'loependejournal.xml': 'loependeJournal',
          'offentligjournal.xml': 'offentligJournal', 'endringslogg.xml': 'endringslogg'}
 LABELS = {'arkivstruktur.xml': 'Arkivstruktur', 'loependejournal.xml': 'Løpende journal',
           'offentligjournal.xml': 'Offentlig journal', 'endringslogg.xml': 'Endringslogg'}
-MAX_VALUES = 20_000_000
+from app.index_diagnostics_v030_a30 import SQLITE_MAX_ROWS, limit_error, failure, discard_staging
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+
+# Aggregate capacity follows SQLite's signed INTEGER PRIMARY KEY range,
+# not an arbitrary per-delivery row ceiling. Actual capacity is disk/SQLite
+# constrained; individual values, paths, depth and parser limits remain.
+MAX_VALUES = SQLITE_MAX_ROWS
+BATCH_ROWS = 10_000
 MAX_VALUE = 2_000_000
 MAX_PATH = 32_768
 MAX_DEPTH = 128
@@ -47,6 +54,7 @@ class JobSelection:
     name: str = ''
     report_relative: str = ''
     report_sha256: str = ''
+    work_reference: str = ''  # registered job.json reference, checked on worker
 
 
 @dataclass(frozen=True)
@@ -83,11 +91,21 @@ def selection_from_view(view):
                         str(getattr(view, 'job_uid', '') or ''), str(getattr(view, 'name', '') or ''))
 
 
+def registered_work(selection, cancelled=None):
+    access._check(cancelled)
+    work=access._root(selection.work)
+    ref=getattr(selection,'work_reference','')
+    if ref and Path(ref).parent.resolve(strict=False)!=work:
+        raise access.AccessError('Work-identiteten stemmer ikke med valgt jobb')
+    access._check(cancelled)
+    return work
+
+
 def snapshot_for_job(selection, cancelled=None):
     # Use the established ordinary Analyse report-selection policy. Portable
     # access retains its explicit historic report selection and never calls this.
     from app.analysis_workspace_v027_a2 import AnalysisSnapshot, find_report
-    work = access._root(selection.work)
+    work = registered_work(selection,cancelled)
     job, stamp = access._read_json(work, 'job.json', 2_000_000, cancelled)
     uid = job.get('job_uid')
     info = job.get('job')
@@ -159,8 +177,11 @@ def prepare_job(selection, *, build=False, metadata=False, cancelled=None, progr
     """Explicit operational mode; a read-only lookup never calls a builder."""
     if metadata and not build:
         raise access.AccessError('Metadataindeksering krever uttrykkelig valg av bygging')
+    from app.index_activity_v030_a32 import emit
+    emit(progress,'request')
     started = monotonic()
     snapshot, rel, report_stamp, job_stamp = snapshot_for_job(selection, cancelled)
+    emit(progress,'source')
     try:
         xml, source_stamp = _source_stamp(snapshot, cancelled, progress)
         source_error = '' if xml is not None else 'Registrert Source er ikke tilgjengelig.'
@@ -226,7 +247,7 @@ def prepare_job(selection, *, build=False, metadata=False, cancelled=None, progr
     return Preparation(ctx, source_error or 'Registrert Source er tilkoblet.', object_metrics)
 
 
-def _source_files(ctx, cancelled=None):
+def _source_files(ctx, cancelled=None, progress=None):
     ctx.checked()
     if ctx.source is None or ctx.source_root is None:
         raise access.AccessError('Klargjøring krever eksplisitt tilkoblet Source')
@@ -247,7 +268,7 @@ def _source_files(ctx, cancelled=None):
             files.append({'key': key, 'state': 'missing'})
             continue
         name = names[0]
-        stamp = access._fingerprint(ctx.source_root, name, cancelled)
+        stamp = access._fingerprint(ctx.source_root, name, cancelled, progress)
         if key == 'arkivstruktur.xml' and stamp.digest != ctx.source_sha256:
             raise access.AccessError('Arkivstruktur er endret etter objektindeksering')
         files.append({'key': key, 'state': 'observed', 'relative': name,
@@ -302,7 +323,7 @@ def metadata_choices(ctx, cancelled=None):
 
 
 @contextmanager
-def _connection(index, cancelled=None):
+def _connection(index, cancelled=None, progress=None):
     db = index.checked()
     access._check(cancelled)
     try:
@@ -310,8 +331,9 @@ def _connection(index, cancelled=None):
             conn.execute('PRAGMA query_only=ON')
             conn.execute('PRAGMA trusted_schema=OFF')
             conn.create_function('dwm_fold', 1, lambda v: str(v or '').casefold(), deterministic=True)
-            if cancelled:
-                conn.set_progress_handler(lambda: int(bool(cancelled())), 2000)
+            if cancelled or progress:
+                from app.index_activity_v030_a32 import sqlite_handler
+                conn.set_progress_handler(sqlite_handler(cancelled,progress,'metadata_sql'), 2000)
             yield conn
     except sqlite3.Error as exc:
         access._check(cancelled)
@@ -319,7 +341,7 @@ def _connection(index, cancelled=None):
     index.checked(); access._check(cancelled)
 
 
-def open_metadata(ctx, relative, cancelled=None):
+def open_metadata(ctx, relative, cancelled=None, progress=None):
     ctx.checked()
     if not re.fullmatch(INDEX_DIR+r'/[a-f0-9]{32}\.json', relative):
         raise access.AccessError('Ugyldig rot-XML-indeksreferanse')
@@ -332,7 +354,7 @@ def open_metadata(ctx, relative, cancelled=None):
             or not access._hash(doc.get('database_sha256'))):
         raise access.AccessError('Rot-XML-indeksen gjelder en annen rapport eller XML-revisjon')
     access._no_sqlite_sidecars(access._file(ctx.work, db_rel))
-    db = access._fingerprint(ctx.work, db_rel, cancelled)
+    db = access._fingerprint(ctx.work, db_rel, cancelled, progress)
     if db.digest != doc['database_sha256'] or db.signature[0] != doc.get('database_bytes'):
         raise access.AccessError('Rot-XML-indeksens bytes er endret')
     metrics = doc.get('metrics')
@@ -342,22 +364,28 @@ def open_metadata(ctx, relative, cancelled=None):
             or doc.get('document_fulltext') is not False or doc.get('automatic_approval') is not False):
         raise access.AccessError('Rot-XML-indeksens målegrunnlag er ugyldig')
     index = MetadataIndex(ctx, stamp, db, tuple(rows), metrics)
-    with _connection(index, cancelled) as conn:
-        for table, columns in (('metadata_values',COLUMNS),('metadata_paths',PATH_COLUMNS)):
-            schema = conn.execute('SELECT type,sql FROM sqlite_master WHERE name=?',(table,)).fetchall()
-            if len(schema) != 1 or schema[0][0] != 'table' or not str(schema[0][1]).lstrip().upper().startswith('CREATE TABLE'):
-                raise access.AccessError('Ukjent rot-XML-tabellformat')
-            if tuple(r[1] for r in conn.execute('PRAGMA table_info('+table+')')) != columns:
-                raise access.AccessError('Ukjent rot-XML-kolonner')
-        if conn.execute('SELECT 1 FROM metadata_values m LEFT JOIN metadata_paths p ON m.path_id=p.id WHERE p.id IS NULL LIMIT 1').fetchone():
-            raise access.AccessError('Rot-XML-indeks mangler feltstikoblinger')
-        if conn.execute('PRAGMA quick_check(1)').fetchone() != ('ok',):
-            raise access.AccessError('Rot-XML-indeksens integritetskontroll feilet')
-        counts = dict(conn.execute('SELECT file,count(*) FROM metadata_values GROUP BY file'))
-        expected = {r['key']: r['rows'] for r in rows if r['rows']}
-        if counts != expected or sum(counts.values()) > MAX_VALUES:
-            raise access.AccessError('Rot-XML-indeksens antall samsvarer ikke med manifestet')
+    from app.index_activity_v030_a32 import emit
+    emit(progress,'metadata_sql')
+    with _connection(index, cancelled, progress) as conn:
+        _validate_database(conn, rows)
     return index
+
+
+def _validate_database(conn, rows):
+    for table, columns in (('metadata_values',COLUMNS),('metadata_paths',PATH_COLUMNS)):
+        schema = conn.execute('SELECT type,sql FROM sqlite_master WHERE name=?',(table,)).fetchall()
+        if len(schema) != 1 or schema[0][0] != 'table' or not str(schema[0][1]).lstrip().upper().startswith('CREATE TABLE'):
+            raise access.AccessError('Ukjent rot-XML-tabellformat')
+        if tuple(r[1] for r in conn.execute('PRAGMA table_info('+table+')')) != columns:
+            raise access.AccessError('Ukjent rot-XML-kolonner')
+    if conn.execute('SELECT 1 FROM metadata_values m LEFT JOIN metadata_paths p ON m.path_id=p.id WHERE p.id IS NULL LIMIT 1').fetchone():
+        raise access.AccessError('Rot-XML-indeks mangler feltstikoblinger')
+    if conn.execute('PRAGMA quick_check(1)').fetchone() != ('ok',):
+        raise access.AccessError('Rot-XML-indeksens integritetskontroll feilet')
+    counts = dict(conn.execute('SELECT file,count(*) FROM metadata_values GROUP BY file'))
+    expected = {r['key']: r['rows'] for r in rows if r['rows']}
+    if counts != expected or sum(counts.values()) > MAX_VALUES:
+        raise access.AccessError('Rot-XML-indeksens antall samsvarer ikke med manifestet')
 
 
 class _Reader:
@@ -378,10 +406,20 @@ def _index_file(conn, path_id, ctx, row, remaining, cancelled, progress):
     def add(field, field_path, line, value):
         nonlocal count
         count += 1
-        if count > remaining or len(field_path) > MAX_PATH or len(value) > MAX_VALUE:
-            raise access.AccessError('Rot-XML-indeksen overskrider sikker rad-, sti- eller verdigrense')
+        for code, limit, measured in (
+            ('sqlite_rows', MAX_VALUES, MAX_VALUES-remaining+count),
+            ('path_chars', MAX_PATH, len(field_path)),
+            ('value_chars', MAX_VALUE, len(value)),
+        ):
+            if measured > limit:
+                raise limit_error(access.AccessError, 'root_xml', code, limit, measured, row['key'])
         conn.execute('INSERT INTO metadata_values(file,path_id,line,value) VALUES(?,?,?,?)',
                      (row['key'], path_id(field,field_path), line, value))
+        if count % BATCH_ROWS == 0:
+            # Only the private staging database is committed. The current
+            # generation is never visible without the complete manifest.
+            access._check(cancelled)
+            conn.commit()
     with path.open('rb') as fp:
         reader = _Reader(fp, cancelled)
         parser = etree.iterparse(reader, events=('start','end'), resolve_entities=False,
@@ -391,13 +429,13 @@ def _index_file(conn, path_id, ctx, row, remaining, cancelled, progress):
             if events % 4096 == 0:
                 access._check(cancelled)
                 if progress and events % 32768 == 0:
-                    progress(f"{row['relative']}: {count:,} metadatafelt")
+                    progress(f"{row['key']}: {count:,} metadatafelt")
             if event == 'start':
                 if not stack:
                     if etree.QName(el).localname != ROOTS[row['key']] or el.getroottree().docinfo.doctype:
                         raise access.AccessError('Uventet rotelement eller DTD i '+row['relative'])
                 if len(stack) >= MAX_DEPTH:
-                    raise access.AccessError('Rot-XML overskrider sikker dybde')
+                    raise limit_error(access.AccessError, 'root_xml', 'xml_depth', MAX_DEPTH, len(stack)+1, row['key'])
                 if stack:
                     stack[-1][1] = True
                 stack.append([str(el.tag), False])
@@ -414,17 +452,19 @@ def _index_file(conn, path_id, ctx, row, remaining, cancelled, progress):
         if stack or reader.digest.hexdigest() != row['sha256'] or access._signature(path) != before:
             raise access.AccessError('Rot-XML ble endret under indeksering')
     access._check(cancelled)
+    if progress: progress(f"{row['key']}: {count:,} metadatafelt")
+    access._check(cancelled)
     return {**row, 'rows': count, 'seconds': round(monotonic()-started, 3)}
 
 
 def prepare_metadata(ctx, *, object_metrics=None, cancelled=None, progress=None):
     """Explicit optional Work afterwork; immutable successful generations only."""
     started = monotonic()
-    files = _source_files(ctx, cancelled)
+    files = _source_files(ctx, cancelled, progress)
     for candidate in metadata_choices(ctx, cancelled):
         if _source_identity(candidate['sources']) == files:
             try:
-                index = open_metadata(ctx, candidate['relative'], cancelled)
+                index = open_metadata(ctx, candidate['relative'], cancelled, progress)
                 return index, {**index.metrics, 'reused': True, 'lookup_seconds': round(monotonic()-started, 3),
                                'relative': index.database.relative}
             except (OSError, ValueError, RuntimeError):
@@ -435,16 +475,19 @@ def prepare_metadata(ctx, *, object_metrics=None, cancelled=None, progress=None)
     fd, path = tempfile.mkstemp(prefix='.building-',suffix='.sqlite',dir=folder); os.close(fd)
     stage = Path(path); meta_stage = folder/('.'+ident+'.tmp')
     published = False
+    owned_db = owned_manifest = False
+    phase = 'root_xml'
     try:
         rows = []; count = 0
         with closing(sqlite3.connect(stage)) as conn:
             conn.execute('PRAGMA journal_mode=DELETE'); conn.execute('PRAGMA synchronous=FULL')
             conn.execute('PRAGMA cache_size=-32768')
+            conn.execute('PRAGMA temp_store=FILE')
             if cancelled:
                 conn.set_progress_handler(lambda: int(bool(cancelled())), 2000)
             conn.execute('CREATE TABLE metadata_paths(id INTEGER PRIMARY KEY,field TEXT NOT NULL,path TEXT NOT NULL,UNIQUE(field,path))')
             conn.execute('CREATE TABLE metadata_values(id INTEGER PRIMARY KEY,file TEXT NOT NULL,path_id INTEGER NOT NULL,line INTEGER NOT NULL,value TEXT NOT NULL)')
-            @lru_cache(maxsize=8192)
+            @lru_cache(maxsize=1024)
             def path_id(field,path):
                 conn.execute('INSERT OR IGNORE INTO metadata_paths(field,path) VALUES(?,?)',(field,path))
                 return conn.execute('SELECT id FROM metadata_paths WHERE field=? AND path=?',(field,path)).fetchone()[0]
@@ -453,13 +496,18 @@ def prepare_metadata(ctx, *, object_metrics=None, cancelled=None, progress=None)
                 if row['state'] == 'missing':
                     rows.append({**row,'rows':0,'seconds':0}); continue
                 if progress: progress('Indekserer '+row['relative']+' (kun metadata)')
+                access._check(cancelled)
                 item = _index_file(conn, path_id, ctx, row, MAX_VALUES-count, cancelled, progress)
                 rows.append(item); count += item['rows']
+            phase = 'verify'
+            if progress: progress('Rot-XML: bygger søkeindekser og verifiserer')
+            access._check(cancelled)
             conn.execute('CREATE INDEX metadata_file ON metadata_values(file,id)')
             conn.execute('CREATE INDEX metadata_path ON metadata_values(path_id,id)')
             conn.commit(); path_id.cache_clear()
+            _validate_database(conn, rows)
         # Include absence/presence of every supported XML in the identity.
-        if _source_files(ctx, cancelled) != files:
+        if _source_files(ctx, cancelled, progress) != files:
             raise access.AccessError('Metadatafilene ble endret under klargjøring')
         ctx.checked(); access._check(cancelled)
         h = sha256()
@@ -477,17 +525,33 @@ def prepare_metadata(ctx, *, object_metrics=None, cancelled=None, progress=None)
         with meta_stage.open('x',encoding='utf-8',newline='\n') as fp:
             json.dump(doc,fp,ensure_ascii=False,indent=2,allow_nan=False); fp.write('\n'); fp.flush(); os.fsync(fp.fileno())
         access._check(cancelled); ctx.checked()
-        stage.rename(db); meta_stage.rename(manifest)
-        index = open_metadata(ctx, INDEX_DIR+'/'+manifest.name, cancelled)
+        phase = 'publish'
+        publish_atomic(stage, db, replace_existing=False)
+        owned_db = True
+        publish_atomic(meta_stage, manifest, replace_existing=False)
+        owned_manifest = True
+        index = open_metadata(ctx, INDEX_DIR+'/'+manifest.name, cancelled, progress)
         published = True
         return index, {**metrics, 'reused': False, 'relative': doc['database']}
-    except (sqlite3.Error, SyntaxError) as exc:
+    except access.AccessError as exc:
+        if not getattr(exc, 'index_diagnostic', None):
+            exc.index_diagnostic = failure(exc, phase)
+        raise
+    except (sqlite3.Error, SyntaxError, MemoryError, OSError) as exc:
         access._check(cancelled)
-        raise access.AccessError('Kunne ikke klargjøre komplett rot-XML-indeks: '+str(exc)) from exc
+        diagnostic = failure(exc, phase)
+        safe = access.AccessError('Rot-XML-indeks ikke fullført: '+diagnostic['code']+'; fase '+phase)
+        safe.index_diagnostic = diagnostic
+        raise safe from exc
     finally:
-        stage.unlink(missing_ok=True); meta_stage.unlink(missing_ok=True)
+        discard_staging(stage); discard_staging(meta_stage)
         if not published:
-            manifest.unlink(missing_ok=True); db.unlink(missing_ok=True)
+            # Remove the new manifest before the database. If a permanently
+            # locked manifest cannot be removed, leave its fully verified
+            # database intact; readers still check identity and integrity.
+            removed = not owned_manifest or discard_staging(manifest)
+            if owned_db and removed:
+                discard_staging(db)
 
 
 def search_metadata(index, *, text='', file='', field='', exact=False, page=0, cancelled=None):

@@ -1,0 +1,655 @@
+{
+  "xsd": {
+    "repository": "IKAMR/digital-archive-workflow",
+    "commit": "8d28e312e1e38af8cb93bfe05cecef11e09af34f",
+    "manifest_path": "docs/kilder/noark/SOURCE-MANIFEST.json",
+    "manifest_blob": "a9a95de672746ee11d60abea5e58635b1b5ec907",
+    "files": [
+      {
+        "path": "docs/kilder/noark/noark5/v3.1/schemas/arkivstruktur.xsd",
+        "archive_sha256": "b89da6c744a8559a2311cef78c966b4be9497ecb62c08fc7e9d3b9ae1569e3ce",
+        "git_blob": "4a4f5fecc912b193782d61c5e194b1f178d515ed",
+        "sha256": "f099781ffeb81b5a16bc9fcb89e3b2b28047f4cd75ebd2583fa120be09b75b20",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "3.1",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/arkivstruktur",
+        "schema_locations": [
+          "metadatakatalog.xsd"
+        ]
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v3.1/schemas/endringslogg.xsd",
+        "archive_sha256": "454efcb3e48b7d8dc7b0bfc1123775dbcb895bfb03bc34eb3f14e88fa7dbba44",
+        "git_blob": "05c7146fd8a43927b0569c19ac1a1b5de9c5ff63",
+        "sha256": "960e697887953832d5b52ac18a5c57c0cefa5a3d6e0ed6591f61b2bdadcd22e6",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "3.1",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/endringslogg",
+        "schema_locations": [
+          "metadatakatalog.xsd"
+        ]
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v3.1/schemas/loependeJournal.xsd",
+        "archive_sha256": "feef5b789397b0ffacd3d70244a7817b4f6ada4bcc2ed5009f0a1801be0a2c30",
+        "git_blob": "9852c434895246cea3a17acb3531a5823256a980",
+        "sha256": "8056192d9734b267db1f00ec1ec033e41f4cefda2197dfcbc49f3b78944d93a6",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "3.1",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/loependeJournal",
+        "schema_locations": [
+          "metadatakatalog.xsd"
+        ]
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v3.1/schemas/metadatakatalog.xsd",
+        "archive_sha256": "b6e63b9e655fda6e7af84264b6185c89b5025afaa158dd0355530707dc00614f",
+        "git_blob": "2620e5dc5544fabf8bc548566b20d54ac7bbbab9",
+        "sha256": "29cab7473ed02bb0dc2b1b7ec7573cd60c1c1c2141439af3b4af883f454c86b4",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "3.1",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/metadatakatalog",
+        "schema_locations": []
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v3.1/schemas/offentligJournal.xsd",
+        "archive_sha256": "a3eec68f2d5471eae518008eb374766ebc598f521e29c522d3d7fb9606e9c0a5",
+        "git_blob": "99915b68399b5aa1c8ad7694eec5a78b88363d13",
+        "sha256": "be30b1da252807447cb78873529fb0ea266fbcaa8878db8a3e7b456f5adeddab",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "3.1",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/offentligJournal",
+        "schema_locations": [
+          "metadatakatalog.xsd"
+        ]
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v4.0/schemas/arkivstruktur.xsd",
+        "archive_sha256": "36ca149431d93242f266cd106590afb92ea1114bc06210bba538a8794aaa31c5",
+        "git_blob": "85a9693b4780aefc4af640afe5913085c638efbb",
+        "sha256": "6b3092d44904836c7cc94ded7fce104fad43a4889b3544acbcd24a057d2e44eb",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "4.0",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/arkivstruktur",
+        "schema_locations": [
+          "metadatakatalog.xsd"
+        ]
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v4.0/schemas/endringslogg.xsd",
+        "archive_sha256": "4918364053f084413ad9482045fcfa513a9642e8a06b914d0dcfa503c47a5abd",
+        "git_blob": "7d5b5dc85958afeb85be2f44f671673ab525f3e4",
+        "sha256": "6ffed4b158578dcad3a571f9090cf8b728309f28d8210a02e9c5705e435ad5c6",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "4.0",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/endringslogg",
+        "schema_locations": [
+          "metadatakatalog.xsd"
+        ]
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v4.0/schemas/loependeJournal.xsd",
+        "archive_sha256": "adba0a6a4046d5979e95ecc30c52b3b20c6098578e9d418e2f0cf7318255fc7f",
+        "git_blob": "028cf97e685995057d0031d308c6f5a763867c2c",
+        "sha256": "8a05867384eca031cbe2cd3af5d4d3154a27afc7ae18682b9dde7d1f1a0f76d5",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "4.0",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/loependeJournal",
+        "schema_locations": [
+          "metadatakatalog.xsd"
+        ]
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v4.0/schemas/metadatakatalog.xsd",
+        "archive_sha256": "e4964a10297be2f22a079534207fbc399a00d9c208708f0f7cf002838b49c2c0",
+        "git_blob": "37f635e79c1ff88a4d7753f94e7f901bf5d5bfcf",
+        "sha256": "43896558d3882ba44618a57df9fd8e3d0ba714fb26cd5c0aa84d03e7dbdd1431",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "4.0",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/metadatakatalog",
+        "schema_locations": []
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v4.0/schemas/offentligJournal.xsd",
+        "archive_sha256": "8b8fc69e1412364f86902b623753ac19fbed16d07845daf8cd97e426a6e3f987",
+        "git_blob": "bb54dcf1dd89d9d145e6c52776f7d5aba4ebe8d0",
+        "sha256": "55890f63184f4aee1e59ab0cfd782e5df47dc8854805ab2cc5e07dac16a76d9d",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "4.0",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/offentligJournal",
+        "schema_locations": [
+          "metadatakatalog.xsd"
+        ]
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v5.0/schemas/arkivstruktur.xsd",
+        "archive_sha256": "77acc0f549f4f3856f56429cb30e6b626ddb05d8b8a3d6cae00cb5911b60f58c",
+        "git_blob": "0a6261fc7856886a1793830b9041ea266794e4c6",
+        "sha256": "24e056c8ffb86c182ef799c16843209787a1b7cbf2b83c81b2ac74ec9d633619",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "5.0",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/arkivstruktur",
+        "schema_locations": [
+          "metadatakatalog.xsd"
+        ]
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v5.0/schemas/endringslogg.xsd",
+        "archive_sha256": "07cbc86e8b3c4b42ed831cdd5c09aa402a2c4049bbca2d287e184f3138edf1de",
+        "git_blob": "1e4846b49255a5ffd1ffee1025d8fe95b1dba73f",
+        "sha256": "3b3de5182efe95b968b1c4fcc0344946105b3e3dcf5e20209a3bb2a0b312b602",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "5.0",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/endringslogg",
+        "schema_locations": [
+          "metadatakatalog.xsd"
+        ]
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v5.0/schemas/loependeJournal.xsd",
+        "archive_sha256": "a631f05eac6496394e78597ac7d20d9e1269fcaccb6d1a8f5c50c75e53384f27",
+        "git_blob": "78fe38e6db19def7927cc9ef2dde9632a815b290",
+        "sha256": "3773b504e37db97e359d113fdf770baa00bff46c202a2e6911939208840c98dd",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "5.0",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/loependeJournal",
+        "schema_locations": [
+          "metadatakatalog.xsd"
+        ]
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v5.0/schemas/metadatakatalog.xsd",
+        "archive_sha256": "c7c0a7e7996f60b4c28eacd0e34e6af0d6ca2cfb76f58080221e163fb972a305",
+        "git_blob": "0e381a644070583d7133f854aec9e6dbe7478fd0",
+        "sha256": "d4f05aefa852b121ed2c84c4b0bb933442096fd86789f8bb5ee65d5c61e848c3",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "5.0",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/metadatakatalog",
+        "schema_locations": []
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v5.0/schemas/offentligJournal.xsd",
+        "archive_sha256": "e3d9befccf53255be8233d2836ef1de35d9270d95bb3bcbd58ca63544fe170b3",
+        "git_blob": "35bfa954bafa1687f0bb422debed97a1f13c3e24",
+        "sha256": "4b60e2c232b8d11686c9754697dea4e86b914503aed307784809dbb9c9bc24e3",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "schema_version_attribute": "5.0",
+        "target_namespace": "http://www.arkivverket.no/standarder/noark5/offentligJournal",
+        "schema_locations": [
+          "metadatakatalog.xsd"
+        ]
+      }
+    ],
+    "fields": {
+      "3.1": {
+        "M051": {
+          "xsd_type": "arkivdelstatus",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "enumeration",
+              "value": "Aktiv periode"
+            },
+            {
+              "type": "enumeration",
+              "value": "Overlappingsperiode"
+            },
+            {
+              "type": "enumeration",
+              "value": "Avsluttet periode"
+            },
+            {
+              "type": "enumeration",
+              "value": "Uaktuelle mapper"
+            }
+          ],
+          "line": 197,
+          "source": "docs/kilder/noark/noark5/v3.1/schemas/metadatakatalog.xsd",
+          "sha256": "29cab7473ed02bb0dc2b1b7ec7573cd60c1c1c2141439af3b4af883f454c86b4"
+        },
+        "M052": {
+          "xsd_type": "saksstatus",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "enumeration",
+              "value": "Under behandling"
+            },
+            {
+              "type": "enumeration",
+              "value": "Avsluttet"
+            },
+            {
+              "type": "enumeration",
+              "value": "Utgår"
+            }
+          ],
+          "line": 209,
+          "source": "docs/kilder/noark/noark5/v3.1/schemas/metadatakatalog.xsd",
+          "sha256": "29cab7473ed02bb0dc2b1b7ec7573cd60c1c1c2141439af3b4af883f454c86b4"
+        },
+        "M053": {
+          "xsd_type": "journalstatus",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "enumeration",
+              "value": "Journalført"
+            },
+            {
+              "type": "enumeration",
+              "value": "Ferdigstilt fra saksbehandler"
+            },
+            {
+              "type": "enumeration",
+              "value": "Godkjent av leder"
+            },
+            {
+              "type": "enumeration",
+              "value": "Ekspedert"
+            },
+            {
+              "type": "enumeration",
+              "value": "Arkivert"
+            },
+            {
+              "type": "enumeration",
+              "value": "Utgår"
+            }
+          ],
+          "line": 220,
+          "source": "docs/kilder/noark/noark5/v3.1/schemas/metadatakatalog.xsd",
+          "sha256": "29cab7473ed02bb0dc2b1b7ec7573cd60c1c1c2141439af3b4af883f454c86b4"
+        },
+        "M082": {
+          "xsd_type": "journalposttype",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "enumeration",
+              "value": "Inngående dokument"
+            },
+            {
+              "type": "enumeration",
+              "value": "Utgående dokument"
+            },
+            {
+              "type": "enumeration",
+              "value": "Organinternt dokument for oppfølging"
+            },
+            {
+              "type": "enumeration",
+              "value": "Organinternt dokument uten oppfølging"
+            },
+            {
+              "type": "enumeration",
+              "value": "Saksframlegg"
+            }
+          ],
+          "line": 263,
+          "source": "docs/kilder/noark/noark5/v3.1/schemas/metadatakatalog.xsd",
+          "sha256": "29cab7473ed02bb0dc2b1b7ec7573cd60c1c1c2141439af3b4af883f454c86b4"
+        },
+        "M300": {
+          "xsd_type": "dokumentmedium",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "enumeration",
+              "value": "Fysisk medium"
+            },
+            {
+              "type": "enumeration",
+              "value": "Elektronisk arkiv"
+            },
+            {
+              "type": "enumeration",
+              "value": "Blandet fysisk og elektronisk arkiv"
+            }
+          ],
+          "line": 542,
+          "source": "docs/kilder/noark/noark5/v3.1/schemas/metadatakatalog.xsd",
+          "sha256": "29cab7473ed02bb0dc2b1b7ec7573cd60c1c1c2141439af3b4af883f454c86b4"
+        },
+        "M500": {
+          "xsd_type": "tilgangsrestriksjon",
+          "base": "xs:string",
+          "facets": [],
+          "line": 768,
+          "source": "docs/kilder/noark/noark5/v3.1/schemas/metadatakatalog.xsd",
+          "sha256": "29cab7473ed02bb0dc2b1b7ec7573cd60c1c1c2141439af3b4af883f454c86b4"
+        },
+        "M502": {
+          "xsd_type": "skjermingMetadata",
+          "base": "xs:string",
+          "facets": [],
+          "line": 782,
+          "source": "docs/kilder/noark/noark5/v3.1/schemas/metadatakatalog.xsd",
+          "sha256": "29cab7473ed02bb0dc2b1b7ec7573cd60c1c1c2141439af3b4af883f454c86b4"
+        }
+      },
+      "4.0": {
+        "M051": {
+          "xsd_type": "arkivdelstatus",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "enumeration",
+              "value": "Aktiv periode"
+            },
+            {
+              "type": "enumeration",
+              "value": "Overlappingsperiode"
+            },
+            {
+              "type": "enumeration",
+              "value": "Avsluttet periode"
+            },
+            {
+              "type": "enumeration",
+              "value": "Uaktuelle mapper"
+            }
+          ],
+          "line": 203,
+          "source": "docs/kilder/noark/noark5/v4.0/schemas/metadatakatalog.xsd",
+          "sha256": "43896558d3882ba44618a57df9fd8e3d0ba714fb26cd5c0aa84d03e7dbdd1431"
+        },
+        "M052": {
+          "xsd_type": "saksstatus",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "enumeration",
+              "value": "Under behandling"
+            },
+            {
+              "type": "enumeration",
+              "value": "Avsluttet"
+            },
+            {
+              "type": "enumeration",
+              "value": "Utgår"
+            }
+          ],
+          "line": 215,
+          "source": "docs/kilder/noark/noark5/v4.0/schemas/metadatakatalog.xsd",
+          "sha256": "43896558d3882ba44618a57df9fd8e3d0ba714fb26cd5c0aa84d03e7dbdd1431"
+        },
+        "M053": {
+          "xsd_type": "journalstatus",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "enumeration",
+              "value": "Journalført"
+            },
+            {
+              "type": "enumeration",
+              "value": "Ferdigstilt fra saksbehandler"
+            },
+            {
+              "type": "enumeration",
+              "value": "Godkjent av leder"
+            },
+            {
+              "type": "enumeration",
+              "value": "Ekspedert"
+            },
+            {
+              "type": "enumeration",
+              "value": "Arkivert"
+            },
+            {
+              "type": "enumeration",
+              "value": "Utgår"
+            }
+          ],
+          "line": 226,
+          "source": "docs/kilder/noark/noark5/v4.0/schemas/metadatakatalog.xsd",
+          "sha256": "43896558d3882ba44618a57df9fd8e3d0ba714fb26cd5c0aa84d03e7dbdd1431"
+        },
+        "M082": {
+          "xsd_type": "journalposttype",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "enumeration",
+              "value": "Inngående dokument"
+            },
+            {
+              "type": "enumeration",
+              "value": "Utgående dokument"
+            },
+            {
+              "type": "enumeration",
+              "value": "Organinternt dokument for oppfølging"
+            },
+            {
+              "type": "enumeration",
+              "value": "Organinternt dokument uten oppfølging"
+            },
+            {
+              "type": "enumeration",
+              "value": "Saksframlegg"
+            }
+          ],
+          "line": 269,
+          "source": "docs/kilder/noark/noark5/v4.0/schemas/metadatakatalog.xsd",
+          "sha256": "43896558d3882ba44618a57df9fd8e3d0ba714fb26cd5c0aa84d03e7dbdd1431"
+        },
+        "M300": {
+          "xsd_type": "dokumentmedium",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "enumeration",
+              "value": "Fysisk medium"
+            },
+            {
+              "type": "enumeration",
+              "value": "Elektronisk arkiv"
+            },
+            {
+              "type": "enumeration",
+              "value": "Blandet fysisk og elektronisk arkiv"
+            }
+          ],
+          "line": 564,
+          "source": "docs/kilder/noark/noark5/v4.0/schemas/metadatakatalog.xsd",
+          "sha256": "43896558d3882ba44618a57df9fd8e3d0ba714fb26cd5c0aa84d03e7dbdd1431"
+        },
+        "M500": {
+          "xsd_type": "tilgangsrestriksjon",
+          "base": "xs:string",
+          "facets": [],
+          "line": 790,
+          "source": "docs/kilder/noark/noark5/v4.0/schemas/metadatakatalog.xsd",
+          "sha256": "43896558d3882ba44618a57df9fd8e3d0ba714fb26cd5c0aa84d03e7dbdd1431"
+        },
+        "M502": {
+          "xsd_type": "skjermingMetadata",
+          "base": "xs:string",
+          "facets": [],
+          "line": 804,
+          "source": "docs/kilder/noark/noark5/v4.0/schemas/metadatakatalog.xsd",
+          "sha256": "43896558d3882ba44618a57df9fd8e3d0ba714fb26cd5c0aa84d03e7dbdd1431"
+        }
+      },
+      "5.0": {
+        "M051": {
+          "xsd_type": "arkivdelstatus",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "minLength",
+              "value": "1"
+            }
+          ],
+          "line": 252,
+          "source": "docs/kilder/noark/noark5/v5.0/schemas/metadatakatalog.xsd",
+          "sha256": "d4f05aefa852b121ed2c84c4b0bb933442096fd86789f8bb5ee65d5c61e848c3"
+        },
+        "M052": {
+          "xsd_type": "saksstatus",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "minLength",
+              "value": "1"
+            }
+          ],
+          "line": 261,
+          "source": "docs/kilder/noark/noark5/v5.0/schemas/metadatakatalog.xsd",
+          "sha256": "d4f05aefa852b121ed2c84c4b0bb933442096fd86789f8bb5ee65d5c61e848c3"
+        },
+        "M053": {
+          "xsd_type": "journalstatus",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "minLength",
+              "value": "1"
+            }
+          ],
+          "line": 270,
+          "source": "docs/kilder/noark/noark5/v5.0/schemas/metadatakatalog.xsd",
+          "sha256": "d4f05aefa852b121ed2c84c4b0bb933442096fd86789f8bb5ee65d5c61e848c3"
+        },
+        "M082": {
+          "xsd_type": "journalposttype",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "minLength",
+              "value": "1"
+            }
+          ],
+          "line": 308,
+          "source": "docs/kilder/noark/noark5/v5.0/schemas/metadatakatalog.xsd",
+          "sha256": "d4f05aefa852b121ed2c84c4b0bb933442096fd86789f8bb5ee65d5c61e848c3"
+        },
+        "M300": {
+          "xsd_type": "dokumentmedium",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "minLength",
+              "value": "1"
+            }
+          ],
+          "line": 586,
+          "source": "docs/kilder/noark/noark5/v5.0/schemas/metadatakatalog.xsd",
+          "sha256": "d4f05aefa852b121ed2c84c4b0bb933442096fd86789f8bb5ee65d5c61e848c3"
+        },
+        "M500": {
+          "xsd_type": "tilgangsrestriksjon",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "minLength",
+              "value": "1"
+            }
+          ],
+          "line": 858,
+          "source": "docs/kilder/noark/noark5/v5.0/schemas/metadatakatalog.xsd",
+          "sha256": "d4f05aefa852b121ed2c84c4b0bb933442096fd86789f8bb5ee65d5c61e848c3"
+        },
+        "M502": {
+          "xsd_type": "skjermingMetadata",
+          "base": "xs:string",
+          "facets": [
+            {
+              "type": "minLength",
+              "value": "1"
+            }
+          ],
+          "line": 876,
+          "source": "docs/kilder/noark/noark5/v5.0/schemas/metadatakatalog.xsd",
+          "sha256": "d4f05aefa852b121ed2c84c4b0bb933442096fd86789f8bb5ee65d5c61e848c3"
+        }
+      }
+    }
+  },
+  "kdrs": {
+    "repository": "IKAMR/KDRS_Query",
+    "commit": "a68d809ee04c8aceb75976c668bf9746e26d67cb",
+    "files": [
+      {
+        "path": "doc/xml-queries_noark5_2026-05-26.txt",
+        "git_blob": "f629b073c48ecf19ece748117f91277947303ed5",
+        "sha256": "3059e173deb741f9a1a24b2fc5d80032d3999f187e36d0542c84f1a9bb311b7d",
+        "dwm_reference_path": "docs/reference/kdrs-query/xml-queries_noark5_2026-05-26.txt",
+        "dwm_reference_sha256": "3059e173deb741f9a1a24b2fc5d80032d3999f187e36d0542c84f1a9bb311b7d",
+        "byte_equal_to_dwm_reference": true
+      },
+      {
+        "path": "doc/xml-queries_noark5_2026-05-26_U1.txt",
+        "git_blob": "0233fb5c9b1a9c28454c3ba93ebf745f80f81dfd",
+        "sha256": "285b7c783f694015c194ffc2db0533a76ba2dce5661cd8f13216ea54bfaa4047",
+        "dwm_reference_path": "docs/reference/kdrs-query/xml-queries_noark5_2026-05-26_U1.txt",
+        "dwm_reference_sha256": "285b7c783f694015c194ffc2db0533a76ba2dce5661cd8f13216ea54bfaa4047",
+        "byte_equal_to_dwm_reference": true
+      },
+      {
+        "path": "doc/xml-queries_noark5_2026-05-26_U2.txt",
+        "git_blob": "051d3da8d247bca7d1629b08254116609778423a",
+        "sha256": "db667429141040cb73319dad892c6889d025ab72820da8834a6309db05696196",
+        "dwm_reference_path": "docs/reference/kdrs-query/xml-queries_noark5_2026-05-26_U2.txt",
+        "dwm_reference_sha256": "db667429141040cb73319dad892c6889d025ab72820da8834a6309db05696196",
+        "byte_equal_to_dwm_reference": true
+      }
+    ],
+    "execution_status": "originals_verified_saxon_not_run",
+    "semantic_qa": [
+      {
+        "id": "KDRS-SAKSTATUS",
+        "source": "Standard/U1/U2",
+        "finding": "Legacy bruker sakstatus/Underbehandling i enkelte uttrykk. Behold kildeordlyd; ikke sidestill med saksstatus/Under behandling."
+      },
+      {
+        "id": "KDRS-U2-EKSPEDERT",
+        "source": "U02/N5.102",
+        "finding": "Tekstetiketten Ekspedert i U2 teller journalstatus Utgår. Ingen semantisk ekvivalens uten QA."
+      }
+    ]
+  },
+  "format_version": 1,
+  "status": "source_inventory_not_normative_certification",
+  "verified_on": "2026-12-12",
+  "addml": {
+    "status": "examples_verified_schema_not_available",
+    "examples": [
+      {
+        "path": "docs/kilder/noark/noark5/v3.1/spesifikasjoner/arkivuttrekk_v3_1.xml",
+        "git_blob": "55da04610d3d954d4cb512b81cab06354bbfd702",
+        "archive_sha256": "ea13ed72722857b0d712773bb5c17f4f799ce4b4d30409be7b0303bc0219c183",
+        "sha256": "cb5cf27003f5de7be7f6ba92391902a427d4866059eec5d6e97992c301e965e6",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "version": "3.1",
+        "root": "{http://www.arkivverket.no/standarder/addml}addml",
+        "schema_location": "http://www.arkivverket.no/standarder/addml addml.xsd"
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v4.0/spesifikasjoner/arkivuttrekk_v4_0.xml",
+        "git_blob": "769b420f9bc8a915a1c8b79fac86c5a8ba538791",
+        "archive_sha256": "53fb9047ae8a53c98c02bfb0d6950da8ca5a6ddcbfe7a717e8030f5f4b8d8963",
+        "sha256": "190d96f1c7c13086afaafb7a23eed8fbe26aac511dc00666046b958e068003dd",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "version": "4.0",
+        "root": "{http://www.arkivverket.no/standarder/addml}addml",
+        "schema_location": "http://www.arkivverket.no/standarder/addml addml.xsd"
+      },
+      {
+        "path": "docs/kilder/noark/noark5/v5.0/spesifikasjoner/Noark 5 v 5-arkivuttrekk_v5_0.xml",
+        "git_blob": "a37128d1c37baa89a8d83c1f9538b9799d71062a",
+        "archive_sha256": "e3d7c77b13c7b1610edc29a666361251d118c687b70c6043ade31fea4f0a3517",
+        "sha256": "fd89f9b4100b39efd594c8907198c2d81802f69521118c1f2913ecfa33bc0424",
+        "manifest_relation": "exact_after_lf_to_crlf",
+        "version": "5.0",
+        "root": "{http://www.arkivverket.no/standarder/addml}addml",
+        "schema_location": "http://www.arkivverket.no/standarder/addml addml.xsd"
+      }
+    ],
+    "reason": "Tre versjonsdelte originale arkivuttrekk.xml-eksempler kontrollert. addml.xsd ikke funnet i kilderepoet ved valgt commit; ingen ADDML-validering eller ekvivalens utledes."
+  }
+}

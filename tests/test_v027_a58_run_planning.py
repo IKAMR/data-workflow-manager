@@ -65,9 +65,15 @@ class PlanningTests(unittest.TestCase):
 
     def test_builtin_templates_are_unchanged(self):
         before=builtin_profiles()
-        p.index_choices(before[-1].operation_ids,metadata=True,documents=True)
-        self.assertEqual(before,builtin_profiles())
-        self.assertTrue(all(p.A270 not in x.operation_ids and p.A280 not in x.operation_ids for x in before))
+        profiles = {x.profile_id: x.operation_ids for x in before}
+        complete = profiles['dwm_complete']
+        indexed = profiles['dwm_complete_indexed']
+        self.assertEqual(p.index_choices(complete, metadata=True, documents=True), indexed)
+        self.assertEqual(p.index_choices(indexed, metadata=False, documents=False), complete)
+        self.assertEqual(before, builtin_profiles())
+        for profile_id, ids in profiles.items():
+            expected = {p.A270, p.A280} if profile_id == 'dwm_complete_indexed' else set()
+            self.assertEqual(set(ids) & {p.A270, p.A280}, expected)
 
     def test_registered_basic_keeps_custom_plan_not_default_indices(self):
         complete=builtin_profiles()[-1].operation_ids

@@ -7,6 +7,7 @@ remain available through the existing a24 preview and confirmation dialog.
 from __future__ import annotations
 
 from app.run_protection_v027_a35 import completed_job, pending_operation, status_text
+from gui_qt.run_buttons_v030_a27 import set_changed, set_visible
 
 HELP = ('Kjøregrunnlaget er låst. Nye kjøringer kan gjøre tidligere evidens, '
         'rapporter og faglige vurderinger utdaterte. Historiske merknader skal '
@@ -182,20 +183,21 @@ def refresh(window):
     for name in ('_a35_advanced_status', '_a15_aftercare_status'):
         control = getattr(window, name, None)
         if control is not None:
-            control.setText(text)
-            control.setVisible(bool(text))
+            set_changed(control, 'text', 'setText', text)
+            set_visible(control, bool(text))
     for name in ('_a35_lock_button', '_a35_lock_action', '_a36_advanced_lock'):
         control = getattr(window, name, None)
         if control is not None:
-            control.setVisible(completed_job(job))
+            set_visible(control, completed_job(job))
             control.setEnabled(completed_job(job) and not busy)
             control.setText('Lås opp kjøregrunnlag…' if locked else 'Lås kjøregrunnlag')
     for name in ('_a35_aftercare_button', '_a35_aftercare_action', '_a36_advanced_aftercare'):
         control = getattr(window, name, None)
         if control is not None:
             available = job is not None and bool(pending_operation(job))
-            control.setVisible(available)
+            set_visible(control, available)
             control.setEnabled(available and not busy)
 
     from gui_qt.aftercare_status_v027_a36 import refresh as refresh_aftercare_status
     refresh_aftercare_status(window, job)
+

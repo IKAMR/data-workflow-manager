@@ -52,7 +52,7 @@ class PuidOverviewTests(unittest.TestCase):
                          ('Bilde', 'image/*'))
         self.assertEqual(mime_category('__ambiguous__', 'PDF'), ('Ukjent', 'ukjent'))
         self.assertEqual(mime_category('fmt/77777', 'Completely Unknown'),
-                         ('Annet / ukjent', 'ukjent'))
+                         ('Annet / ukategorisert', 'ukategorisert'))
 
     def test_verified_part_filter_only_counts_mapped_files(self):
         part = puid_overview(self.snapshot, self.meta, part_id='part-A')
@@ -106,6 +106,14 @@ class PuidOverviewTests(unittest.TestCase):
         self.assertEqual(self.report.read_bytes(),
                          json.dumps({'report_type':'noark5_depot_validation'}).encode())
 
+    def test_progress_reports_verified_files_and_history_separately(self):
+        events = []
+        out = copy_with_history(self.snapshot, self.meta, selected_puids=('fmt/14',),
+                                destination=self.output,
+                                progress=lambda done, total: events.append((done, total)))
+        self.assertEqual(events, [(0, 2), (1, 2), (2, 2), (0, -2), (2, -2)])
+        self.assertEqual(out['history_state'], 'recorded')
+
     def test_part_copy_counts_are_only_for_that_archivdel(self):
         out = copy_with_history(self.snapshot,self.meta,selected_puids=('fmt/14',),
                                 destination=self.output)
@@ -157,6 +165,25 @@ class PuidOverviewTests(unittest.TestCase):
                               destination=self.output)
         self.assertFalse((self.work / HISTORY_FILE).exists())
         self.assertEqual(tuple(self.output.iterdir()),())
+
+    def test_a15_partial_history_records_verified_files_only(self):
+        (self.source / 'DOKUMENT/sub/a.pdf').write_bytes(b'CHANGED FILE')
+        output = copy_with_history(self.snapshot, self.meta, selected_puids=['fmt/14'],
+                                   destination=self.output, continue_on_error=True)
+        self.assertEqual(output['status'], 'partial')
+        self.assertEqual(output['history_state'], 'recorded')
+        self.assertEqual(copy_totals(self.snapshot, self.meta)['fmt/14']['copies'], 1)
+        self.assertIn('history_recorded', Path(output['audit_log']).read_text(encoding='utf-8'))
+
+    def test_a15_zero_success_keeps_report_without_receipt(self):
+        for name in ('a.pdf', 'other.pdf'):
+            (self.source / 'DOKUMENT/sub' / name).unlink()
+        output = copy_with_history(self.snapshot, self.meta, selected_puids=['fmt/14'],
+                                   destination=self.output, continue_on_error=True)
+        self.assertEqual((output['status'], output['files_failed'], output['history_state']),
+                         ('failed', 2, 'not_applicable'))
+        self.assertFalse((self.work / HISTORY_FILE).exists())
+        self.assertEqual(Path(output['manifest']).read_text(encoding='utf-8'), '')
 
     def test_stopped_copy_does_not_register_receipt(self):
         with self.assertRaises(DocumentWorkbenchError):
@@ -264,3 +291,4 @@ class WiringTests(unittest.TestCase):
 
 if __name__=='__main__':
     unittest.main()
+

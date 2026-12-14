@@ -2184,6 +2184,9 @@ class DwmMainWindow(QMainWindow):
                 "api_running": self.api.running,
                 "request_busy": self._run_request_busy,
             }
+            from app.context_log_v030_a18 import job_uid
+            if current is not None and hasattr(self.api, "_require_job"):
+                values["job_uid"] = job_uid(self.api, current_id)
             values.update(details)
             self._run_audit.record(event, **values)
             if not self._run_audit_announced:
@@ -2600,19 +2603,21 @@ class DwmMainWindow(QMainWindow):
         # Freeze the job-list identity before entering the worker thread.
         joblist = self.api.workspace().job_list_path or "(ikke lagret)"
         audit = self._run_audit
+        from app.context_log_v030_a18 import job_uid
+        uids = {j[0]: job_uid(self.api, j[0]) for j in jobs} if hasattr(self.api, "_require_job") else {}
 
         def run():
             audit.record("worker.started", request_id=request_id,
-                         joblist=joblist, job_id=first_job or "", run_count=len(jobs))
+                         joblist=joblist, job_id=first_job or "", job_uid=uids.get(first_job, ""), run_count=len(jobs))
             try:
                 for job_id, allow_rerun, continuing in jobs:
                     if self._batch_stop.is_set():
                         audit.record("worker.cancelled", request_id=request_id,
-                                     joblist=joblist, job_id=job_id)
+                                     joblist=joblist, job_id=job_id, job_uid=uids.get(job_id, ""))
                         break
                     self._worker_messages.put(("selected", job_id))
                     audit.record("api.run_job_called", request_id=request_id,
-                                 joblist=joblist, job_id=job_id,
+                                 joblist=joblist, job_id=job_id, job_uid=uids.get(job_id, ""),
                                  reason="rerun" if allow_rerun else "continue" if continuing else "first_run")
                     ok = self.api.run_job(
                         job_id, allow_rerun=allow_rerun,
@@ -2621,19 +2626,19 @@ class DwmMainWindow(QMainWindow):
                     )
                     state = next((j for j in self.api.workspace().jobs if j.job_id == job_id), None)
                     audit.record("api.run_job_returned", request_id=request_id,
-                                 joblist=joblist, job_id=job_id, result=bool(ok),
+                                 joblist=joblist, job_id=job_id, job_uid=uids.get(job_id, ""), result=bool(ok),
                                  status=state.status if state else "unknown")
                     if not ok:
                         self._worker_messages.put(("info", f"{job_id}: Stoppet ved feil/avbrudd."))
                         break
             except Exception as exc:
                 audit.record("api.run_job_exception", request_id=request_id,
-                             joblist=joblist, job_id=job_id if jobs else "",
+                             joblist=joblist, job_id=job_id if jobs else "", job_uid=uids.get(job_id, "") if jobs else "",
                              reason=type(exc).__name__)
                 self._worker_messages.put(("error", str(exc)))
             finally:
                 audit.record("worker.finished", request_id=request_id,
-                             joblist=joblist, job_id=first_job or "")
+                             joblist=joblist, job_id=first_job or "", job_uid=uids.get(first_job, ""))
                 self._worker_messages.put(("done", "Kjøringen er avsluttet."))
 
         self._worker = Thread(target=run, name="dwm-qt-runner", daemon=True)
@@ -3204,7 +3209,9 @@ class DwmMainWindow(QMainWindow):
             if not ok:
                 return
             chosen = links[labels.index(answer)]
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(chosen.path)))
+        from .file_insight_v030_a20 import open_registered
+        from app.context_log_v030_a18 import protected_roots
+        open_registered(self,chosen.path,protected=protected_roots(self.api),context='Registrert kjørelogg / resultat')
 
     def _a8_refresh_job_log(self, *, force: bool = False):
         job_id = self._active_id
@@ -3603,10 +3610,15 @@ class DwmMainWindow(QMainWindow):
         if not root.is_dir():
             QMessageBox.warning(self, "Resultater", f"Arbeidsområdet finnes ikke eller er frakoblet:\n{root}")
             return
-        if self._file_model is None:
-            self._file_model = QFileSystemModel(self)
-            self._file_model.setReadOnly(True)
-            self.file_tree.setModel(self._file_model)
+        # Explicit refresh instead of unreliable directory notifications on
+        # mapped drives/SMB. Replace the old model to invalidate its cache.
+        previous = self._file_model
+        self._file_model = QFileSystemModel(self)
+        self._file_model.setOption(QFileSystemModel.Option.DontWatchForChanges, True)
+        self._file_model.setReadOnly(True)
+        self.file_tree.setModel(self._file_model)
+        if previous is not None:
+            previous.deleteLater()
         index = self._file_model.setRootPath(str(root))
         self.file_tree.setRootIndex(index)
         self.file_tree.setColumnWidth(0, 380)
@@ -3617,7 +3629,9 @@ class DwmMainWindow(QMainWindow):
             return
         path = Path(self._file_model.filePath(index))
         if path.is_file():
-            QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+            from .file_insight_v030_a20 import open_registered
+            from app.context_log_v030_a18 import protected_roots
+            open_registered(self,path,root=self._file_root,protected=protected_roots(self.api),context='Valgt Work-resultat')
 
     # ---------- a12: result center and established multi-job report service ----------
     def _a2_open_depot_review(self, _checked=False):
@@ -3681,7 +3695,9 @@ class DwmMainWindow(QMainWindow):
                 "Bruk Resultater / filer for å undersøke Work operations."
             )
             return
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(report)))
+        from .file_insight_v030_a20 import open_registered
+        from app.context_log_v030_a18 import protected_roots
+        open_registered(self,report,root=self._open_report_root,protected=protected_roots(self.api),context='Depotrapport')
 
     def _open_work_dir(self):
         if self._open_report_root and self._open_report_root.is_dir():
@@ -3707,6 +3723,10 @@ class DwmMainWindow(QMainWindow):
             self._append_log("Gammelt GUI startet separat; åpne ønsket jobbliste der.")
 
     def _error(self, error):
+        journal = getattr(self, "_a18_diagnostic", None)
+        if journal is not None:
+            # A generic UI/worker error need not belong to the highlighted job.
+            journal.record("gui.error", status="error", message=str(error))
         QMessageBox.critical(self, "DWM", str(error))
 
     def closeEvent(self, event):

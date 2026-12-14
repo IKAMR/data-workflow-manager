@@ -164,6 +164,31 @@ class DepotDecisionDialog(QDialog):
         self.reason.setMinimumHeight(100)
         self.reason.setMaximumHeight(180)
         form.addRow("Begrunnelse (p\u00e5krevd)", self.reason)
+        self.formal = None
+        if row.scope == "uttrekk":
+            from noark5_workflow.analysis.depot_assessment import FORMAL_OUTCOMES
+            self.formal = QComboBox(self)
+            self.formal.addItem("Faglig vurdering – ikke formelt vedtak", "")
+            for key, (_status, title) in FORMAL_OUTCOMES.items():
+                self.formal.addItem(title, key)
+            self.authority = QLineEdit(self)
+            self.journal = QLineEdit(self)
+            self.conditions = QPlainTextEdit(self)
+            self.conditions.setMaximumHeight(85)
+            form.addRow("Formell beslutning (valgfri)", self.formal)
+            form.addRow("Myndighet / fullmakt", self.authority)
+            form.addRow("Journalreferanse", self.journal)
+            form.addRow("Vilkår / restavvik", self.conditions)
+            def sync_formal():
+                outcome = self.formal.currentData()
+                if outcome:
+                    self.status.setCurrentIndex(self.status.findData(FORMAL_OUTCOMES[outcome][0]))
+                self.status.setEnabled(not bool(outcome))
+                for control in (self.authority, self.journal, self.conditions):
+                    control.setEnabled(bool(outcome))
+            self.formal.currentIndexChanged.connect(sync_formal)
+            sync_formal()
+
         layout.addLayout(form)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
                                    QDialogButtonBox.StandardButton.Cancel)
@@ -181,9 +206,19 @@ class DepotDecisionDialog(QDialog):
         if not note:
             QMessageBox.warning(self, "Depotvurdering", "Skriv en faglig begrunnelse.")
             return
+        formal = None
+        if self.formal is not None and self.formal.currentData():
+            from noark5_workflow.analysis.depot_assessment import validate_formal_decision
+            try:
+                formal = validate_formal_decision({"outcome": self.formal.currentData(),
+                    "authority": self.authority.text(), "journal_reference": self.journal.text(),
+                    "conditions": self.conditions.toPlainText()}, code)
+            except ValueError as exc:
+                QMessageBox.warning(self, "Formell beslutning", str(exc))
+                return
         reply = QMessageBox.question(
             self, "Bekreft faglig beslutning",
-            f"Registrere {STATUS_LABELS[code]} for {self.row.title}?\n\n"
+            f"Registrere {self.formal.currentText() if formal else STATUS_LABELS[code]} for {self.row.title}?\n\n"
             "Beslutningen lagres med tidspunkt, bruker og historikk. "
             "Eksisterende vurderinger blir ikke slettet.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
@@ -192,7 +227,11 @@ class DepotDecisionDialog(QDialog):
         if reply != QMessageBox.StandardButton.Yes:
             return
         try:
-            self.result = record_depot_review(self.row, status=code, reason=note, user=self.user)
+            if formal:
+                self.result = record_depot_review(self.row, status=code, reason=note,
+                                                  user=self.user, formal_decision=formal)
+            else:
+                self.result = record_depot_review(self.row, status=code, reason=note, user=self.user)
         except (OSError, ValueError, TypeError, json.JSONDecodeError, RuntimeError) as exc:
             QMessageBox.warning(self, "Depotvurdering", str(exc))
             return

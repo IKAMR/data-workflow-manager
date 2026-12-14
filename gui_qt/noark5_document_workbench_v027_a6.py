@@ -10,7 +10,8 @@ from html import escape
 import json
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QThread, QTimer, Signal
+from PySide6.QtCore import Qt, QThread, QTimer, Signal, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView, QComboBox, QDialog, QFileDialog, QHBoxLayout,
     QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem,
@@ -54,7 +55,7 @@ class DocumentWorker(QThread):
         try:
             if self.copy_args:
                 result = copy_selected_files(
-                    self.snapshot, **self.copy_args,
+                    self.snapshot, **self.copy_args, continue_on_error=True,
                     cancelled=self.isInterruptionRequested,
                     progress=lambda done, total: self.progress.emit(done, total))
             else:
@@ -64,6 +65,51 @@ class DocumentWorker(QThread):
             self.success.emit(result)
         except Exception as exc:
             self.failure.emit(str(exc))  # Worker failures must return to Qt.
+
+
+def show_copy_result(parent, value):
+    copied = value['files_copied']
+    failed = value.get('files_failed', 0)
+    total = value.get('files_requested', copied)
+    history = value.get('history_state')
+    title = ('Ingen filer kopiert' if not copied else
+             'Kopiering delvis fullført' if failed else 'Kopiering fullført')
+    lines = [f'{copied} av {total} filer kopiert og SHA-256-verifisert.',
+             f'{failed} filer feilet etter nytt forsøk.', 'Mål: ' + value['path'],
+             'Manifest: ' + value['manifest']]
+    if history == 'recorded':
+        lines.append('Verifiserte kopier registrert i Work.')
+    elif history == 'not_recorded':
+        lines.append('Historikk ikke registrert: ' + str(value.get('history_warning')))
+    if value.get('audit_log'):
+        lines.append('Kopilogg: ' + value['audit_log'])
+    if failed:
+        lines.append('Feilliste: ' + value['failures'])
+        lines.extend(f"{row['source_relative']}: {row['error']}"
+                     for row in value.get('failure_preview', ()))
+    if value.get('audit_warning'):
+        lines.append('Loggvarsel: ' + value['audit_warning'])
+    dialog = QMessageBox(parent)
+    dialog.setWindowTitle(title)
+    dialog.setIcon(QMessageBox.Icon.Warning if failed or history == 'not_recorded'
+                   or value.get('audit_warning') else QMessageBox.Icon.Information)
+    dialog.setTextFormat(Qt.TextFormat.PlainText)
+    dialog.setText('\n\n'.join(lines))
+    dialog.setStandardButtons(QMessageBox.StandardButton.Ok)
+    log_button = dialog.addButton('Åpne kopilogg', QMessageBox.ButtonRole.ActionRole) if value.get('audit_log') else None
+    error_button = dialog.addButton('Åpne feilliste', QMessageBox.ButtonRole.ActionRole) if failed else None
+    retry_button = dialog.addButton('Prøv bare feilede filer på nytt', QMessageBox.ButtonRole.ActionRole) if failed else None
+    while True:
+        dialog.exec()
+        clicked = dialog.clickedButton()
+        if retry_button is not None and clicked == retry_button:
+            return True
+        path = value.get('audit_log') if log_button is not None and clicked == log_button else (
+            value.get('failures') if error_button is not None and clicked == error_button else None)
+        if not path:
+            return False
+        from .file_insight_v030_a20 import open_registered
+        open_registered(parent,path,context='Kopilogging')
 
 
 def _h(raw):
@@ -323,16 +369,14 @@ class Noark5ControlWorkspace(QDialog):
 
     def _progress(self, done, total):
         if self._copy_mode:
-            self.status.setText(f'Kopierer og verifiserer: {done} av {total} dokumentfiler…')
+            self.status.setText(f'Behandler kopiering: {done} av {total} dokumentfiler…')
         else:
             self.status.setText(f'Leser filresultater i Work: {done} filer…')
 
     def _completed(self, value):
         if self._copy_mode:
-            self.status.setText('Kopiert ' + str(value['files_copied']) + ' filer til ' + value['path'])
-            QMessageBox.information(self, 'Filkopiering fullført',
-                                    f"{value['files_copied']} filer kopiert og verifisert.\n\n"
-                                    f"Mål: {value['path']}\n\nManifest: {value['manifest']}")
+            self.status.setText(f"Kopiert {value['files_copied']} filer; {value.get('files_failed', 0)} feilet. {value['path']}")
+            self._request_copy_retry(value)
             return
         self.meta = value
         self._raf = arkade_raf_by_puid(Path(self.snapshot.work))
@@ -343,6 +387,23 @@ class Noark5ControlWorkspace(QDialog):
                             + ' (' + str(value.get('linked_files', 0)) + ' koblet, '
                             + str(value.get('unlinked_files', 0)) + ' uten entydig kobling).')
         self._refresh_groups()
+
+    def _request_copy_retry(self, value):
+        worker = self._worker
+        args = dict(worker.copy_args) if worker is not None else None
+        if show_copy_result(self, value) and args is not None and not self._close_later:
+            args['retry_from'] = value['path']
+            if self._worker is None:
+                self._schedule_retry(args)
+            elif self._worker is worker:
+                self._a16_retry_args = args
+
+    def _schedule_retry(self, args):
+        from PySide6.QtCore import QTimer
+        def restart():
+            if not self._close_later and not self._worker_running():
+                self._launch(DocumentWorker(self.snapshot, copy_args=args, parent=self), copying=True)
+        QTimer.singleShot(0, restart)
 
     def _failed(self, message):
         self.status.setText(('Kopiering' if self._copy_mode else 'Dokumentregister') + ': ' + message)
@@ -357,8 +418,12 @@ class Noark5ControlWorkspace(QDialog):
         self._buttons()
         if not self._copy_mode and self.meta is not None and not self._close_later:
             self._refresh_groups()
+        retry = getattr(self, '_a16_retry_args', None)
+        self._a16_retry_args = None
         if self._close_later:
             super().reject()
+        elif retry:
+            self._schedule_retry(retry)
 
     def _buttons(self):
         busy = self._worker_running()

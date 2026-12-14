@@ -211,6 +211,9 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=
     re-enumeration; such observations are not eligible for manual cache reuse.
     Actual index planning retains its independent file fingerprints.
     """
+    from app.index_activity_v030_a32 import emit
+    emit(progress,'inventory')
+    _check(cancelled)
     root = access._root(root)
     folder = document_root(root)
     if not access._component(folder.name):
@@ -225,7 +228,7 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=
     entries = []
     stack = [(folder, 0)]
     visited = files = file_bytes = 0
-    last_measure = monotonic()
+    last_measure = last_progress = monotonic()
     unstable = 0
     unstable_fields = set()
     while stack:
@@ -255,8 +258,9 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=
                     if not entry.blocked:
                         files += 1
                         file_bytes += entry.size
-                if progress and visited % 500 == 0:
-                    progress(f'Kartlegger dokumentinventar: {visited:,} oppføringer')
+                if progress and (visited % 500 == 0 or monotonic()-last_progress>=.5):
+                    emit(progress,'inventory',done=visited,unit='oppføringer')
+                    last_progress=monotonic()
                 if measure and monotonic() - last_measure >= .20:
                     measure(files, file_bytes, visited)
                     last_measure = monotonic()
@@ -287,10 +291,13 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=
                     observe(rel, None if entry.blocked else entry.signature)
     if measure: measure(files, file_bytes, visited)
     _check(cancelled)
+    emit(progress,'inventory',done=visited,unit='oppføringer')
+    emit(progress,'inventory_hash',done=0,total=len(entries),unit='oppføringer')
     entries.sort(key=lambda e: (e.relative.casefold(), e.relative))
     seen = set(); h = sha256()
-    for entry in entries:
+    for n,entry in enumerate(entries,1):
         _check(cancelled)
+        if n % 500 == 0: emit(progress,'inventory_hash',done=n,total=len(entries),unit='oppføringer')
         key = entry.relative.casefold() if os.name == 'nt' else entry.relative
         if key in seen:
             raise IndexError('Tvetydige dokumentstier i inventaret')
@@ -299,6 +306,8 @@ def scan_inventory(root, *, limits=None, cancelled=None, progress=None, observe=
     if unstable and notice:
         notice(f'{unstable} mappe(r) med ustabil signatur ({", ".join(sorted(unstable_fields))}), '
                'likt filinventar ved ny kontroll. Ferskt anslag; dokumentgrunnlaget kan ikke gjenbrukes automatisk.')
+    emit(progress,'inventory_hash',done=len(entries),total=len(entries),unit='oppføringer')
+    _check(cancelled)
     return tuple(entries), folder, h.hexdigest()
 
 
@@ -401,17 +410,22 @@ def _create(plan, path, cancelled):
                     batch.append((ident,entry.relative,entry.size,_json(entry.signature),state,detail))
                 conn.executemany('INSERT INTO files(id,relative,size,signature,status,detail) VALUES (?,?,?,?,?,?)',batch)
             conn.commit()
-        _check(cancelled)
-        _assert_plan(plan)
-        if path.exists():
-            raise IndexError('Indeks ble opprettet av en annen prosess')
-        os.replace(stage,path)
+        from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+        def check_publication():
+            _check(cancelled)
+            _assert_plan(plan)
+            if path.exists() or linked(path):
+                raise IndexError('Indeks ble opprettet av en annen prosess')
+        publish_atomic(stage,path,replace_existing=False,before_attempt=check_publication)
     except sqlite3.OperationalError as exc:
         if 'fts5' in str(exc).lower():
             raise IndexError('Denne Python/SQLite-installasjonen mangler FTS5') from exc
         raise
     finally:
-        stage.unlink(missing_ok=True)
+        from app.index_diagnostics_v030_a30 import discard_staging
+        # A permanently locked, unpublished staging file is never a usable
+        # checkpoint. Do not mask the original cancellation/exception.
+        discard_staging(stage)
 
 
 def _meta(conn):
@@ -480,7 +494,7 @@ def _status(plan,path,meta,counts,chars,read,*,running=False,elapsed=None,curren
 
 
 @contextmanager
-def _read(plan, cancelled=None, *, deep=False):
+def _read(plan, cancelled=None, *, deep=False, progress=None):
     path=_path(plan)
     if path is None or not path.is_file():
         raise IndexError('Dokumentindeks er ikke klargjort')
@@ -489,13 +503,14 @@ def _read(plan, cancelled=None, *, deep=False):
     access._no_sqlite_sidecars(path)
     with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=0)) as conn:
         conn.execute('PRAGMA query_only=ON'); conn.execute('PRAGMA trusted_schema=OFF')
-        if cancelled:
-            conn.set_progress_handler(lambda:int(bool(cancelled())),2000)
+        if cancelled or progress:
+            from app.index_activity_v030_a32 import sqlite_handler
+            conn.set_progress_handler(sqlite_handler(cancelled,progress,'document_sql'),2000)
         meta=_validate(conn,plan,deep=deep,cancelled=cancelled)
         yield conn,path,meta
 
 
-def status(plan, *, cancelled=None, deep=False):
+def status(plan, *, cancelled=None, deep=False, progress=None):
     _check(cancelled)
     path=_path(plan)
     if path is None or not path.is_file():
@@ -506,7 +521,9 @@ def status(plan, *, cancelled=None, deep=False):
         # query or invent checkpoint counts; the next explicit run recovers it.
         return {**_status(plan,path,{'state':'recovery','message':'SQLite-journal finnes. Fortsett for sikker gjenoppretting; eventuell annen aktiv skriver sperres.'},Counter({'pending':len(plan.entries)}),0,0),
                 'done':None,'pending':None,'indexed':None,'percent':None,'counts':{},'chars':None,'read_bytes':None,'seconds':None}
-    with _read(plan,cancelled,deep=deep) as (conn,path,meta):
+    from app.index_activity_v030_a32 import emit
+    emit(progress,'document_sql')
+    with _read(plan,cancelled,deep=deep,progress=progress) as (conn,path,meta):
         counts,chars,read=_counts(conn)
         return _status(plan,path,meta,counts,chars,read)
 
@@ -730,6 +747,26 @@ def search(plan, query, *, phrase=False, page=0, cancelled=None):
                     WHERE docs MATCH ? ORDER BY bm25(docs),f.id LIMIT ? OFFSET ?''',(match,PAGE,page*PAGE)).fetchall()
         return {'rows':[dict(zip(('id','relative','status','sha256','chars','snippet'),r)) for r in rows],
                 'total':total,'pages':(total+PAGE-1)//PAGE,'page':page,'status':_status(plan,path,meta,counts,chars,read)}
+
+
+def search_filtered(plan, query, predicate, *, phrase=False, page=0, cancelled=None):
+    """Filter exact linked-document context before pagination; no invented count."""
+    if type(page) is not int or page<0: raise IndexError('Ugyldig treffside')
+    match=_match(query,phrase); total=0; results=[]
+    with _read(plan,cancelled) as (conn,path,meta):
+        conn.execute('BEGIN')
+        counts,chars,read=_counts(conn)
+        for r in conn.execute('''SELECT f.id,f.relative,f.status,f.sha256,f.chars,
+                    snippet(docs,0,'[',']',' … ',28) FROM docs JOIN files f ON f.id=docs.rowid
+                    WHERE docs MATCH ? ORDER BY bm25(docs),f.id''',(match,)):
+            _check(cancelled)
+            row=dict(zip(('id','relative','status','sha256','chars','snippet'),r))
+            value=predicate(row)
+            if value is None: continue
+            if page*PAGE<=total<(page+1)*PAGE: results.append(value)
+            total+=1
+        return {'rows':results,'total':total,'pages':(total+PAGE-1)//PAGE,'page':page,
+                'status':_status(plan,path,meta,counts,chars,read)}
 
 
 def file_page(plan, *, state='', page=0, cancelled=None):

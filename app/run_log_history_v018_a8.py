@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+
 _ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 _RUN_RE = re.compile(r"^\d{8}T\d{6}Z-[0-9a-f]{8}$")
 
@@ -144,7 +146,7 @@ class RunLogWriter:
         path = self.store.folder / (self.run_id + ".json")
         temp = self.store.folder / (self.run_id + ".json.tmp")
         temp.write_text(json.dumps(self._metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        temp.replace(path)
+        publish_atomic(temp, path)
 
     @property
     def log_path(self) -> Path:

@@ -23,7 +23,10 @@ INDEX_DIR = 'noark5_evidence/noark5_objects_v027_a5'
 MAX_JOB_BYTES = 2_000_000
 MAX_META_BYTES = 128_000
 MAX_DEPTH = 128
-MAX_ROWS = 20_000_000
+from app.index_diagnostics_v030_a30 import SQLITE_MAX_ROWS, limit_error, failure, discard_staging
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+
+MAX_ROWS = SQLITE_MAX_ROWS
 MAX_PAGE = 250
 MAX_CACHED = 100
 XSI_TYPE = '{http://www.w3.org/2001/XMLSchema-instance}type'
@@ -330,6 +333,8 @@ def build_object_index(snapshot: Any, *,
         connection = sqlite3.connect(stage)
         connection.execute('PRAGMA journal_mode=DELETE')
         connection.execute('PRAGMA synchronous=FULL')
+        connection.execute('PRAGMA cache_size=-32768')
+        connection.execute('PRAGMA temp_store=FILE')
         connection.execute('CREATE TABLE objects ('
                            'id INTEGER PRIMARY KEY, parent_id INTEGER NOT NULL, '
                            'part_id INTEGER NOT NULL, kind TEXT NOT NULL, xml_tag TEXT NOT NULL, '
@@ -365,7 +370,7 @@ def build_object_index(snapshot: Any, *,
                                     'Ugyldig rotelement i arkivstruktur.xml: forventer '
                                     '<arkiv>, fant <' + root_tag + '>')
                         if len(frames) >= MAX_DEPTH:
-                            raise ObjectIndexError('XML-hierarkiet overskrider sikker dybde')
+                            raise limit_error(ObjectIndexError, 'objects', 'xml_depth', MAX_DEPTH, len(frames)+1, 'arkivstruktur.xml')
                         if frames:
                             frames[-1]['has_child'] = True
                         parent = active[-1] if active else None
@@ -388,10 +393,10 @@ def build_object_index(snapshot: Any, *,
                         if admissible:
                             ordinal += 1
                             if ordinal > MAX_ROWS:
-                                raise ObjectIndexError('Objektindeksen overskrider sikker radgrense')
+                                raise limit_error(ObjectIndexError, 'objects', 'sqlite_rows', MAX_ROWS, ordinal, 'arkivstruktur.xml')
                             typ = str(element.attrib.get(XSI_TYPE) or '')
                             if len(typ) > 250:
-                                raise ObjectIndexError('Uventet lang xsi:type i Source')
+                                raise limit_error(ObjectIndexError, 'objects', 'object_type_chars', 250, len(typ), 'arkivstruktur.xml')
                             frame.update(id=ordinal,
                                          parent_id=parent['id'] if parent else 0,
                                          part_id=(ordinal if kind == 'arkivdel' else
@@ -459,7 +464,9 @@ def build_object_index(snapshot: Any, *,
                                 del parent_element[0]
                 del stream
             except etree.XMLSyntaxError as exc:
-                raise ObjectIndexError('Uleselig eller ufullstendig Source XML: ' + str(exc)) from exc
+                error = ObjectIndexError('Uleselig eller ufullstendig Source XML; fase objects')
+                error.index_diagnostic = {'phase':'objects','code':'xml_parse','xml_type':'arkivstruktur.xml'}
+                raise error from exc
             # Capture exact Source bytes, including trailing whitespace.
             for piece in iter(lambda: reader.read(1024 * 1024), b''):
                 if cancelled and cancelled():
@@ -476,6 +483,11 @@ def build_object_index(snapshot: Any, *,
         if _sha(report) != report_sha:
             raise ObjectIndexError('Depotrapporten endret seg under indeksering')
         connection.commit()
+        if (connection.execute('PRAGMA quick_check(1)').fetchone() != ('ok',)
+                or connection.execute('SELECT count(*) FROM objects').fetchone()[0] != sum(counts.values())):
+            raise ObjectIndexError('Objektindeksens integritetskontroll feilet')
+        if cancelled and cancelled():
+            raise ObjectIndexError('Indeksering avbrutt før publisering')
         connection.close()
         connection = None
         db_digest = _sha(stage)
@@ -503,7 +515,7 @@ def build_object_index(snapshot: Any, *,
             metadata['projection'] = EXPANDED_PROJECTION
         # Publish complete SQLite first, then its manifest. Never overwrite
         # a previous evidence version, test result or A4 review ledger.
-        os.replace(stage, dest)
+        publish_atomic(stage, dest, replace_existing=False)
         published_db = dest
         fd, temp_manifest = tempfile.mkstemp(prefix='.a5-meta-', dir=folder)
         try:
@@ -512,22 +524,23 @@ def build_object_index(snapshot: Any, *,
                 out.write('\n')
                 out.flush()
                 os.fsync(out.fileno())
-            os.replace(temp_manifest, manifest)
+            publish_atomic(Path(temp_manifest), manifest, replace_existing=False)
         finally:
-            if os.path.exists(temp_manifest):
-                os.unlink(temp_manifest)
+            discard_staging(temp_manifest)
         if progress:
             progress(metadata['row_count'])
         return metadata
-    except (sqlite3.Error, OSError, UnicodeError) as exc:
-        raise ObjectIndexError('Kan ikke bygge komplett objektindeks: ' + str(exc)) from exc
+    except (sqlite3.Error, OSError, UnicodeError, MemoryError) as exc:
+        diagnostic = failure(exc, 'objects')
+        error = ObjectIndexError('Kan ikke bygge komplett objektindeks: '+diagnostic['code']+'; fase objects')
+        error.index_diagnostic = diagnostic
+        raise error from exc
     finally:
         if connection is not None:
             connection.close()
-        if stage.exists():
-            stage.unlink()
+        discard_staging(stage)
         if published_db is not None and not published_db.with_suffix('.json').exists():
-            published_db.unlink(missing_ok=True)
+            discard_staging(published_db)
 
 
 def _connection(snapshot: Any, meta: dict):

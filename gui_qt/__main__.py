@@ -169,10 +169,25 @@ def main() -> int:
         if getattr(window, "_analysis_v027_a46_installed", False):
             from gui_qt.detail_integration_v027_a48 import install as install_detail_viewer
             install_detail_viewer(window)
+            if getattr(window, "_a45_navigation_installed", False):
+                from gui_qt.validation_workspace_v030_a1 import install as install_validation
+                install_validation(window)
+        # a4: preserve all existing Analyse features and restore an explicit
+        # entry to the separate v0.2.8 PUID/filter/copy workspace.
+        from gui_qt.puid_export_v030_a4 import install as install_puid_export
+        install_puid_export(window)
+        from gui_qt.job_portability_v030_a14 import install as install_job_portability
+        install_job_portability(window)
+        if hasattr(api, "run_log_history") and hasattr(api, "operation_history"):
+            from gui_qt.context_log_v030_a18 import install_context_log
+            install_context_log(window, api)
     if features.popup_filter:
         from gui_qt.combobox_popup_v020_a2 import install_dropdown_positioning
         install_dropdown_positioning(application, window)
     _boot_phase("16 Optional popup filter stage complete")
+    from gui_qt.font_scale_v030_a24 import install as install_font_scale
+    if not features.safe_mode:
+        install_font_scale(application, window)
     _boot_phase("17 Before window.show")
     window.show()
     _boot_phase("18 window.show completed")
@@ -191,4 +206,10 @@ def main() -> int:
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        from app.context_log_v030_a18 import ContextJournal
+        ContextJournal().record("startup.exception", status="error",
+                                message=type(exc).__name__ + ": " + str(exc))
+        raise

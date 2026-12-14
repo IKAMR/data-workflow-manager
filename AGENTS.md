@@ -25,6 +25,52 @@
 7. Respekter Source/Work-grensene, og skriv aldri om depotets originaldata.
    Brukeren håndterer Git commit og push; lever deltaer uten å committe.
 
+## Indeksvinduer og status (a31–a33)
+
+- Lesende indeksstatus skal aldri starte indeksbygging eller endre Source,
+  Work-evidens, kjøreplan eller lagret kontrollresultat. Radmarkering er
+  ikke avkryssing for kjøring.
+- Bevar historisk kjøremarkør og feilhistorikk separat fra verifisert
+  artefaktstatus, projeksjonsdekning og ressursanslag. Ukjent grunnlag
+  skal ikke vises som verifisert. Faktisk binding og kontrollpunkt
+  verifiseres før skriving; autosave/progresjon er ikke kildeendring.
+- Utsatte Qt-callbacker skal eies av riktig levende dialog/widget;
+  avbryt og avvent arbeidere før sletting. Test gjentatt åpning/lukking
+  og lukk under asynkront arbeid med native Qt på Windows. Headless
+  tester alene er ikke akseptanse for Qt-livssyklus.
+
+- Lange indeksoperasjoner skal ha eid arbeider, synlig fase, starttid,
+  medgått tid, tid siden arbeidersignal og separat målt fremdrift.
+  Ikke fabriker prosent, ETA eller heartbeat fra GUI-timeren. Avbrudd
+  er forespurt inntil faktisk avslutning; håndter sakte OS-I/O uten
+  ubegrenset blokkering på GUI-tråden.
+- Historisk status er ikke kryptografisk bevis. Behold ny komplett
+  verifisering ved faktisk bruk/kjøring og nødvendige integritetskrav.
+  Del kun allowlistede tekniske aggregater, aldri arkivverdier eller
+  interne caseopplysninger i repo, tester eller diagnostikkeksport.
+
+- Kvitteringshistorikk leses avgrenset i eksakt Work, ikke ved full
+  indeks-/Source-verifisering. Isoler blokkerbar, rent lesende I/O når
+  nødvendig; bare en slik leserprosess kan stoppes tvungent. Behold
+  operasjonsreservasjon til avslutning er bekreftet, og eksisterende
+  kontrollpunkter og verifiseringskrav før indeksstart.
+
+- GUI-handlinger skal gi synlig respons også ved en sperre, mislykket
+  import/oppstart eller avbrudd. Ikke skjul feil i stille retur fra en
+  aktiv knapp. Korreler tekniske forsøk i eksisterende lokal applogg;
+  loggskrivingsfeil skal være synlig. Direkte Applogg skal kunne åpnes
+  uten Work-/Source-oppslag eller jobblisteregistrering. Ikke bland
+  lokal klientdiagnostikk med arkivresultater/PREMIS.
+
+- Når en Qt-klasse bruker et attributt som også er navnet på en native
+  metode, bruk den native klassemetoden eksplisitt eller gi attributtet
+  annet navn. Reservasjoner skal ikke bli hengende ved feil under oppsett.
+- Fang lokal stack ved exception (uten locals), med korrelasjon og
+  avgrensning. Vilkårlige Work-/Source-unntak kan inneholde arkivverdier;
+  behold tekniske fakta, ikke slik råtekst. Standard diagnostikkeksport
+  rekonstrueres fra faste felt og pseudonymer; rå lokal hendelse krever
+  eksplisitt gjennomgang og advarsel. Behold feil hvis loggskriving feiler.
+
 ## ⛔ ABSOLUTTE REGLER FOR DELTA-ZIP (SKAL ALLTID FØLGES)
 
 **EN DELTA SKAL VÆRE FERDIG TIL Å PAKKES UT DIREKTE I REPOROTEN.**
@@ -79,6 +125,32 @@
    releasenotater finnes. Full `test.bat` må bestå på både siste alpha og
    ferdig release. Release-ZIP skal aldri kreve etterfølgende patchscript.
 
+5. **Oppdater varig dokumentasjon ved hver utviklingsleveranse.** Samme
+   delta som kodeendringene skal inneholde oppdatert `CHANGELOG.md` og
+   relevante kanoniske fag-/arkitekturdokumenter, backlog og ToDo der
+   endringene berører dem. Dokumenter funksjonalitet, tekniske beslutninger,
+   begrensninger og akseptansekriterier. Skill mellom planlagt, implementert,
+   automatisert testet og praktisk verifisert; dokumenter også det som
+   gjenstår. Leveransenotater til brukeren erstatter ikke dokumentasjonen
+   i repoet.
+6. **Hold `CHANGELOG.md` kortfattet.** Bruk korte sammendrag per alpha
+   og release; detaljer hører hjemme i kanoniske fag-/arkitekturdokumenter
+   eller relevante planer. Ved avsluttet release-serie vurderes arkivering
+   av den detaljerte alpha-historikken samlet under `docs/history/`, med
+   et samlet releasesammendrag og lenke til arkivet i `CHANGELOG.md`.
+   Bevar sporbarhet og historiske testutfall. Ikke opprett separate
+   engangsnotater for hver alpha, og ikke slett historikk.
+
+## SQLite og midlertidige testfiler
+
+- `with sqlite3.connect(...)` avslutter bare transaksjonen, ikke
+  forbindelsen. Bruk `contextlib.closing`, eksplisitt `close()` i
+  `finally` eller en eksisterende livssyklushjelper i kode og tester.
+  Bevar commit/rollback med separat transaksjonskontekst ved skriving.
+- Lukk alle databaseforbindelser før sletting, erstatning eller opprydding
+  av midlertidige mapper. Regresjonstester skal verifisere lukking, ikke
+  basere seg på garbage collection eller ignorere WinError 32.
+
 ## Publiserbar dokumentasjon og syntetiske eksempler
 
 - Repoet dokumenterer varige funksjonskrav, arkitektur, beslutninger, kjente
@@ -104,6 +176,68 @@
   påstå at gamle data er fjernet fra Git-historikken. Eventuell opprydding i
   tidligere publisert historikk krever egen eksplisitt beslutning.
 
+## Generelt GUI-prinsipp (GUI-057)
+
+- Alle vinduer og tabeller dimensjoneres etter innhold, skjerm/DPI og
+  viktigste kontroller. Full dato/klokkeslett, kompakte høyrejusterte
+  tall, lesbar status og ledig bredde til lang sti/tekst. Full verdi
+  tilgjengelig selv ved avkorting; rullefelt på små skjermer.
+- Førstevisning autojusteres; eksplisitte lokale brukerjusteringer av
+  kolonner, splitter og geometri skal respekteres, huskes og kunne
+  tilbakestilles. Ingen layoutendring må endre valg eller utløse lagring
+  av fagdata. Gjenbruk felles mekanismer fremfor lokale særregler.
+- Indeks-/ressursvinduer skal være ikke-modale med én autoritativ
+  operasjonskjede; behold separat, uendret jobbvalg og lesetilgang,
+  verifisering, sikker avbruddshåndtering og vern mot konkurrerende
+  skriving. Test med native Qt, ikke bare statiske kodesjekker.
+- Bruk felles skrivebeskyttet filinnsyn for dokumenter, rapporter og
+  evidens. Ekstern programåpning skal få en verifisert lokal kopi med
+  eksplisitt valg, aldri en originalsti eller ukjent kjørbar fil.
+  Skill lagret attest fra hash beregnet ved åpning. Vis ukjent indeks-
+  dekning som ukjent, og bevar forrige utfall ved nytt indeksforsøk.
+- Kontrolldekning skal skille faktisk utførelse, rapportert utfall,
+  referansekatalog, anvendelighet og faglig beslutning. Kjøringsidentitet
+  og eksakt individuell evidenshash må vises; eldre versjonsreferanser
+  er sammenligninger, aldri ekstra observasjoner. Ingen endret original
+  KDRS/XSD uten dokumentert QA-beslutning.
+- Følg åpne akseptansepunkter i `docs/plans/GUI-TODO.md`; ikke marker
+  generell GUI-paritet eller Windows-akseptanse uten faktisk test.
+
+## Entydig navnekonvensjon for leveranser
+
+- Alle separat leverte Markdown-filer, ZIP-filer og andre leveranseartefakter
+  skal ha korte, entydige navn med produkt, versjon eller dato/tid og formål.
+- Ved kjent programversjon: `DWM_v0.3.0-a15_delivery.md` eller
+  `DWM_v0.3.0-a15_delta.zip`. Bruk `-r02` ved revidert leveranse innen
+  samme versjon, ikke utydelige navn eller automatiske `(1)`-suffikser.
+- Før versjonsnummer er bestemt: `DWM_20261211-1232_plan.md`
+  (lokal tid), eventuelt revisjonsnummer ved behov. Ingen automatisk
+  programversjonsøkning for dokumentasjon.
+- Kanoniske repo-filer som `AGENTS.md`, `CHANGELOG.md` og
+  `docs/plans/GUI-TODO.md` beholder sine faste stier i repo/delta.
+  Identifiser separat leverte kopier med versjon/dato i leveransenavnet.
+- Ikke lever tidligere filer på nytt bare for å endre navnet.
+- **Én aktuell leveranse om gangen.** Når brukeren har committet og pushet en
+  alpha, er den avsluttet. Rettelser videreføres i den aktive eller neste
+  alpha, ikke som parallelle deltaer for tidligere versjoner. Ved revisjon
+  før commit leveres én samlet delta mot sist bekreftede commit, med alle
+  rettelser inkludert, som erstatter tidligere leveranser av samme alpha.
+  Testutskrift fra en eldre versjon endrer ikke avtalt versjonsgrunnlag.
+
+## Store indeksgrunnlag og delbar teknisk diagnostikk
+
+- Skill samlet kapasitetsgrense fra sikkerhetsgrense per verdi, sti og
+  dybde. Ikke omgå ressurs- eller integritetskontroller for store uttrekk.
+  Bruk avgrenset staging, verifiser fullstendighet før publisering og
+  bevar tidligere gyldig evidens. Delvis staging er ikke et verifisert
+  checkpoint. Skille mellom teknisk kjørestatus og faglig godkjenning.
+- Teknisk diagnostikk som kan deles utenfor Work skal rekonstrueres fra
+  et eksplisitt tillattfeltskjema med validerte verdityper og faste
+  kategorier, ikke anonymisering av rå logger. Ikke inkluder arkivinnhold,
+  rå unntak, dynamiske stier eller jobb-/objektidentifikatorer. Syntetiske
+  markørtester skal kontrollere også nøstede felt. Eksport må være lokal
+  med brukerens kontroll før deling, aldri automatisk oversending.
+
 ## Obligatorisk format for foreslått Git commit-tekst
 
 - Foreslå alltid **én kort, konkret og innholdsrik beskrivende setning på norsk**.
@@ -124,3 +258,101 @@
 Eksempel:
 
 `Utvidet Noark-kravregister og XPath-kontroller v0.2.1-a8`
+
+### Varig prinsipp for faglig inngang og KS
+
+- Bruk eksisterende Work- og KS-registre samt eksakt identitet og
+  rapportrevisjon i alle faglige inngangsoversikter. Skille mellom
+  deklarerte og observerte perioder, teknisk status og direkte
+  vurdering; aldri arve depotvedtak eller fordele uentydige funn.
+- Filter, nivåvalg og anbefalt neste handling skal ikke skrive fagdata.
+  Bevar ulagrede vurderinger ved navigasjon og oppdater kildebundet
+  visning etter registrering i etablert editor.
+
+
+### Varig rapport- og beslutningsprinsipp
+
+- Forhåndsvis faktisk rapportpakke med alle sider og valgte vedlegg.
+  Eksporter samme bytes etter verifisering av manifest og faglig revisjon;
+  endret grunnlag eller valg krever ny forhåndsvisning. Ikke overskriv mål.
+- Mottakerpakker skal ikke inneholde den andre mottakerens rapportfiler
+  eller interne samlemanifest. Bevar full intern pakke som eget uttrykkelig
+  valg. Mottakeravgrensning er ikke anonymisering: kontroll av skjerming,
+  rå tekniske data og journalføring er menneskelig ansvar, aldri automatikk.
+- Arkiveiers innholdskontroll, KS-innstilling og formell depotbeslutning
+  er separate handlinger. Registrer faktisk korrespondanse med kilde,
+  kontakt og journalreferanse; ikke utgi lokal bruker for arkiveiers signatur.
+  Formell beslutning krever uttrykkelig valg, myndighet, journalreferanse,
+  begrunnelse og vilkår ved forbehold. Bruk eksisterende rapportbundne
+  registre; ingen ny teknisk status eller automatisk aksept.
+
+
+### Varige prinsipper for skriftstørrelse og diskregister
+
+- Behold SIARD-lik global A−/A+/A0 og Ctrl-snarveier i begge Qt-modi,
+  per-bruker preferanse uavhengig av jobbliste/Work. Skaler fra opprinnelig
+  størrelse, ikke kumulativt; skill lokal rapportzoom og tema. Test nye
+  og åpne vinduer, DPI, fast dimensjonering og brukerens tabellbredder.
+- Diskbokstav, label og serienummer alene er aldri permanent volumidentitet.
+  Ukjent identitet blokkerer automatisk kobling; klientlokal mapping og
+  fysisk identitet holdes adskilt. Bekreft på tvers av klienter eksplisitt,
+  ikke overskriv eksisterende mapping, Source, Work eller historikk.
+  Inventer/hash bare uttrykkelig, behold resultater og logg feil.
+
+
+### Varig fysisk overføringskontrakt
+
+- Fysisk arbeidsområde er en separat rolle, ikke automatisk DWM Work.
+  Registrering av eksisterende mappe er ikke verifisering eller godkjenning.
+  Bruker velger kilde, formål/profil, mål og utvalg eksplisitt.
+- Lag frosset manifest og kontrollert kapasitet før kopiering. Kontroller
+  kilde/mål/Work og reparse-/aliasforhold og ikke overskriv publiserte
+  filer. Avbrudd og enkeltfilfeil skal ha sporbarhet og nytt forsøk må
+  gjenverifisere før gjenbruk. Robocopy-returkode, kopiert byteinnhold,
+  antivirus, bevaringsgodkjenning og teknisk kontroll er separate.
+- Før operasjonsstatus, faktisk forsøks-ID og integritetsgrunnlag i
+  overføringslogg/manifest og PREMIS etter eksisterende kontrakt.
+  Knytt til varig jobb-UID og Work kun når eksplisitt valgt og verifisert.
+  Ikke endre jobbens kontrollstatus, Source eller tidligere historikk.
+
+### Work og periodiske GUI-oppdateringer (a26)
+
+- Kopiert kildeevidens alene er ikke verifisert jobbidentitet. Foreløpig
+  Work-gjenbruk krever eksplisitt bekreftelse og dokumentert binding; aldri
+  overskriv kanoniske jobbdata eller kontrollresultater ved nyregistrering.
+- Avgrens mappeundersøkelser, unngå automatisk filsystemovervåking på
+  nettverksdisk for resultatnettlesing og ikke skjul feil globalt.
+  Periodisk GUI-oppdatering skal ikke slå samme kontroll av og på;
+  endre bare faktisk status og respekter aktive operasjoner.
+- Eksternt registrert resultat er ikke en DWM-utført operasjon.
+  Bruk eksplisitt grunnlag, og behold mottak, karantenefrigivelse,
+  AV-kontroll og faglig godkjenning som separate tilstander.
+
+
+### Stabil GUI og individuell flerjobbregistrering
+
+- Én ansvarlig per periodisk knappesynlighet, tekst og sikkerhetsbeslutning.
+  Skille valgt jobb fra batchens samlede kjørbarhet; ikke bruk en annen
+  jobbs tilstand til å beregne knappestatus. Unngå identiske setter-kall,
+  og stabiliser geometri relativt til aktiv skrift/DPI. Regresjoner skal
+  inkludere gjentatt identisk oppdatering og blandet ferdig/ufullført liste.
+- Flerjobbsøk skal vise eksakt Source og Work-valg før bekreftelse.
+  Neste ledige mappe er et forslag, ikke reservasjon. Gjenbruk krever
+  kanonisk Work-identitet og samsvarende Source; sjekk igjen ved import.
+  Ingen automatisk ny kontroll ved gjenbruk eller omskriving av evidens.
+- Profil-/ressursmåling skal aldri automatisk endre kjøregrenser eller
+  godkjenne en preflight. Ubekreftet kapasitet vises som ukjent.
+
+### Stabil oppstart og ressursgrunnlag (a29)
+
+- Avklar den første jobblistelagringen før ressursgodkjenning. Egen
+  kontrollert lagring skal ikke feilrapporteres som endret Source.
+  Sammenlign konkrete felt, hold jobb-UID/utkastidentitet og kjøreplan
+  adskilt fra lagringssti, og la aldri tidligere anslag erstatte preflight.
+- En mappes tidsstempel alene er ikke bevis på endret filinnhold.
+  Ressursanslag kan gjenbrukes ved bekreftet fysisk rotidentitet,
+  relevant medlemskap og uendrede individuelle signaturer.
+  Ikke svekk evidens-, kopierings-, rapport- eller indeksintegritetskontroller.
+- Godkjenn nytt grunnlag eksplisitt etter reell endring; ikke send ulike
+  jobber gjennom en tidligere startforespørsel. Vis valgt Work fremfor
+  nytt forslag; en visningsetikett er ikke godkjenning av Work.

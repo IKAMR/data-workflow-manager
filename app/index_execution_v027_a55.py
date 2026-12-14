@@ -23,8 +23,11 @@ A270 = 'prepare_noark5_metadata_index'
 A280 = 'prepare_noark5_document_index'
 
 
-def _identity(selection, cancelled=None):
-    root=access._root(selection.work)
+def _identity(selection, cancelled=None, *, progress=None):
+    root=prep.registered_work(selection,cancelled)
+    if progress is not None:
+        from app.index_activity_v030_a32 import emit
+        emit(progress,'receipt_job')
     doc,stamp=access._read_json(root,'job.json',2_000_000,cancelled)
     uid=doc.get('job_uid'); info=doc.get('job')
     aliases=doc.get('job_list_aliases') or []
@@ -96,7 +99,8 @@ def attach_receipt(ctx,selection,operation_id,result):
     data=result.data or {}
     # Whitelist result fields; never serialize extracted text, filenames,
     # errors with paths, or arbitrary result dictionaries into the receipt.
-    counts={k:data[k] for k in ('state','total','done','pending','indexed','counts','percent','index_bytes','seconds','reused') if k in data}
+    counts={k:data[k] for k in ('state','total','done','pending','indexed','counts','percent','index_bytes','seconds','reused','estimated_seconds','estimated_extra_bytes',
+        'estimated_final_bytes','actual_elapsed_seconds','actual_index_bytes','previous_index_bytes','build_mode') if k in data}
     for key in ('object_metrics','metadata_metrics'):
         metrics=data.get(key) or {}
         if isinstance(metrics,dict):
@@ -109,6 +113,9 @@ def attach_receipt(ctx,selection,operation_id,result):
          'report_sha256':selection.report_sha256,'report_relative':selection.report_relative,
          'index_revision':data.get('relative') if operation_id==A280 else (data.get('metadata_metrics') or {}).get('relative'),
          'execution_ok':bool(result.ok),'automatic_approval':False,'policy':effective.as_dict(),'result':counts}
+    if operation_id == A270 and isinstance(data.get('technical_diagnostics'),dict) and data['technical_diagnostics']:
+        from app.index_diagnostics_v030_a30 import export_payload
+        doc['technical_diagnostics'] = export_payload(data['technical_diagnostics'])
     path=folder/(run_id+'-'+operation_id+'-'+uuid4().hex+'.json')
     with path.open('x',encoding='utf-8',newline='\n') as fp:
         json.dump(doc,fp,ensure_ascii=False,indent=2,allow_nan=False); fp.write('\n'); fp.flush(); os.fsync(fp.fileno())

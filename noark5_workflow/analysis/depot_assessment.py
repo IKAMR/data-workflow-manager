@@ -19,6 +19,33 @@ ASSESSMENT_STATUSES = (
     "new_extraction_required",
 )
 ASSESSMENT_FORMAT_VERSION = 1
+FORMAL_OUTCOMES = {
+    "approved": ("accepted", "Godkjent"),
+    "conditional": ("accepted_with_deviation", "Godkjent med forbehold"),
+    "returned": ("requires_clarification", "Returnert for avklaring"),
+    "rejected": ("new_extraction_required", "Avvist"),
+}
+
+
+def validate_formal_decision(value, status):
+    """Optional structured context in the same assessment history, not a ledger."""
+    if not isinstance(value, dict) or set(value) != {"outcome", "authority", "journal_reference", "conditions"}:
+        raise ValueError("Ugyldig formelt beslutningsgrunnlag.")
+    outcome = value["outcome"]
+    if outcome not in FORMAL_OUTCOMES or FORMAL_OUTCOMES[outcome][0] != status:
+        raise ValueError("Formell beslutning og depotstatus samsvarer ikke.")
+    result = {"outcome": outcome}
+    for name, limit in (("authority", 500), ("journal_reference", 500), ("conditions", 5000)):
+        text = value[name]
+        if not isinstance(text, str) or len(text) > limit:
+            raise ValueError("Ugyldig beslutningsfelt: " + name)
+        result[name] = text.strip()
+    if not result["authority"] or not result["journal_reference"]:
+        raise ValueError("Formell beslutning krever myndighet og journalreferanse.")
+    if outcome == "conditional" and not result["conditions"]:
+        raise ValueError("Godkjenning med forbehold krever uttrykkelige vilkår.")
+    return result
+
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -108,6 +135,7 @@ def materialize_assessed_report(
             "reviewed_at": current["assessed_at"],
             "reviewed_by": current["user"],
             "assessment_id": current["assessment_id"],
+            **({"formal_decision": current["formal_decision"]} if "formal_decision" in current else {}),
         }
     )
     assessed["assessment"] = existing
@@ -139,6 +167,8 @@ def record_depot_assessment(
     user: UserIdentity,
     assessed_at: str | None = None,
     render_html: bool = True,
+    formal_decision: dict | None = None,
+    expected_report_sha256: str | None = None,
 ) -> dict[str, Any]:
     report_path = Path(report_path)
     if not report_path.is_file():
@@ -157,6 +187,9 @@ def record_depot_assessment(
     model = _read_json(report_path)
     _validate_report(model, report_path)
     report_hash = _sha256(report_path)
+    if expected_report_sha256 is not None and report_hash != expected_report_sha256:
+        raise ValueError("Rapportgrunnlaget er endret.")
+    formal = validate_formal_decision(formal_decision, status) if formal_decision is not None else None
     sidecar = assessment_path_for(report_path)
 
     document: dict[str, Any]
@@ -189,6 +222,8 @@ def record_depot_assessment(
         "assessed_at": _timestamp(assessed_at),
         "user": user.as_dict(),
     }
+    if formal is not None:
+        entry["formal_decision"] = formal
     document.setdefault("history", []).append(entry)
     document["current"] = entry
     _atomic_write_json(sidecar, document)

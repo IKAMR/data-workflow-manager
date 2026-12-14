@@ -32,14 +32,17 @@ KINDS = ('arkiv', 'arkivdel', 'klassifikasjonssystem', 'klasse', 'mappe',
 COLUMNS = ('id', 'parent_id', 'part_id', 'kind', 'xml_tag', 'xsi_type',
            'native_id', 'title', 'status', 'line', 'fields', 'search_blob')
 MAX_PAGE = 250
-MAX_ROWS = 20_000_000
+from app.index_diagnostics_v030_a30 import SQLITE_MAX_ROWS
+
+MAX_ROWS = SQLITE_MAX_ROWS
 MAX_PARTS = 10_000
 MAX_DEPTH = 128
 MAX_JSON = 64 * 1024 * 1024
 MAX_COPY = 1024 * 1024 * 1024
 BLOCK = 1024 * 1024
-TEXT_SUFFIXES = frozenset(('.txt', '.xml', '.json', '.csv', '.log'))
-BINARY_SUFFIXES = frozenset(('.pdf', '.png', '.jpg', '.jpeg', '.tif', '.tiff'))
+TEXT_SUFFIXES = frozenset(('.txt', '.xml', '.json', '.csv', '.log', '.jsonl', '.ndjson', '.tsv'))
+OFFICE_SUFFIXES = frozenset(('.docx', '.xlsx'))
+BINARY_SUFFIXES = frozenset(('.pdf', '.png', '.jpg', '.jpeg', '.tif', '.tiff')) | OFFICE_SUFFIXES
 SORTS = {'ordinal': 'o.id', 'kind': 'o.kind', 'title': 'dwm_fold(o.title)',
          'native': 'dwm_fold(o.native_id)',
          'status': "dwm_fold(COALESCE(NULLIF(o.status,''),json_extract(o.fields,'$.dokumentstatus'),''))",
@@ -137,8 +140,15 @@ def _read_json(root, relative, limit, cancelled=None):
     before = _signature(path)
     if before[0] > limit:
         raise AccessError('JSON-grunnlaget overskrider leserens grense: ' + relative)
+    chunks=[]; size=0
     with path.open('rb') as source:
-        raw = source.read(limit + 1)
+        while size <= limit:
+            _check(cancelled)
+            chunk=source.read(min(BLOCK,limit+1-size))
+            if not chunk: break
+            chunks.append(chunk); size+=len(chunk)
+    raw=b''.join(chunks)
+    _check(cancelled)
     if len(raw) > limit or len(raw) != before[0] or _signature(path) != before:
         raise AccessError('JSON-grunnlaget ble endret under lesing')
     def unique(pairs):
@@ -156,18 +166,31 @@ def _read_json(root, relative, limit, cancelled=None):
 
 
 def _fingerprint(root, relative, cancelled=None, progress=None):
+    from app.index_activity_v030_a32 import emit
+    _check(cancelled)
+    emit(progress,'hash',detail=Path(relative).name)
+    _check(cancelled)
     path = _file(root, relative)
     before = _signature(path)
-    h = sha256(); size = 0
+    from time import monotonic
+    h = sha256(); size = 0; last = monotonic()
+    emit(progress,'hash',done=0,total=before[0],unit='byte',detail=Path(relative).name)
+    _check(cancelled)
     with path.open('rb') as source:
-        for block in iter(lambda: source.read(BLOCK), b''):
+        while True:
+            _check(cancelled)
+            block = source.read(BLOCK)
+            if not block: break
             _check(cancelled)
             h.update(block); size += len(block)
-            if progress and size % (32 * BLOCK) == 0:
-                progress(f'Kontrollerer {Path(relative).name}: {size:,} byte')
+            if progress and (size % (32 * BLOCK) == 0 or monotonic()-last >= .5):
+                emit(progress,'hash',done=size,total=before[0],unit='byte',detail=Path(relative).name)
+                last=monotonic()
     _check(cancelled)
     if size != before[0] or _signature(path) != before:
         raise AccessError('Kilde ble endret under integritetskontroll: ' + relative)
+    emit(progress,'hash',done=size,total=before[0],unit='byte',detail=Path(relative).name)
+    _check(cancelled)
     return FileStamp(relative, h.hexdigest(), before)
 
 
@@ -227,7 +250,7 @@ class AccessContext:
 
 
 @contextmanager
-def _connection(ctx, cancelled=None):
+def _connection(ctx, cancelled=None, progress=None):
     _check(cancelled)
     db = ctx.checked()
     # immutable avoids WAL/shm and locks/writes even on read-only mounts. We
@@ -237,8 +260,9 @@ def _connection(ctx, cancelled=None):
             conn.execute('PRAGMA query_only=ON')
             conn.execute('PRAGMA trusted_schema=OFF')
             conn.create_function('dwm_fold', 1, lambda value: str(value or '').casefold(), deterministic=True)
-            if cancelled:
-                conn.set_progress_handler(lambda: int(bool(cancelled())), 2000)
+            if cancelled or progress:
+                from app.index_activity_v030_a32 import sqlite_handler
+                conn.set_progress_handler(sqlite_handler(cancelled,progress,'object_sql'), 2000)
             yield conn
     except sqlite3.Error as exc:
         _check(cancelled)
@@ -306,9 +330,9 @@ def open_context(work, report_relative, index_manifest_relative, *, cancelled=No
     ctx = AccessContext(work, uid, str(artifact.get('job_id') or info.get('job_id') or ''),
                         str(info.get('name') or info.get('job_name') or ''), job_stamp, report_stamp,
                         artifact_stamp, manifest_stamp, stamp, source_sha, attested, meta['row_count'])
-    if progress:
-        progress('Kontrollerer indeksformat og lagrede objekttall…')
-    with _connection(ctx, cancelled) as conn:
+    from app.index_activity_v030_a32 import emit
+    emit(progress,'object_sql')
+    with _connection(ctx, cancelled, progress) as conn:
         schema = conn.execute("SELECT type,sql FROM sqlite_master WHERE name='objects'").fetchall()
         if len(schema) != 1 or schema[0][0] != 'table' or not str(schema[0][1]).lstrip().upper().startswith('CREATE TABLE'):
             raise AccessError('Objektindeksen mangler ordinær objekttabell')
@@ -474,7 +498,7 @@ def object_detail(ctx, ident, *, cancelled=None):
         return obj
 
 
-def object_history(ctx, obj, cancelled=None):
+def object_history(ctx, obj, cancelled=None, *, related=False):
     """Only the exact legacy/A37 direct object target; never infer A50 membership."""
     ctx.checked()
     # Re-read the object by its ordinal; caller-provided content is not authority.
@@ -491,6 +515,20 @@ def object_history(ctx, obj, cancelled=None):
     ordinal = legacy or obj['id']
     target_id = ('analysis-a5:' if legacy else 'analysis-a37:') + json.dumps(
         [ctx.source_sha256, ordinal, obj['kind']], ensure_ascii=False, separators=(',', ':'))
+    targets = {target_id: 'Direkte'}
+    if related:
+        # Relate only exact recorded IDs in the same verified report projection.
+        # No inferred collection membership or inherited decision.
+        for ancestor in obj['ancestors']:
+            old = ancestor.get('legacy_id',0)
+            key=('analysis-a5:' if old else 'analysis-a37:')+json.dumps(
+                [ctx.source_sha256,old or ancestor['id'],ancestor['kind']],ensure_ascii=False,separators=(',',':'))
+            targets[key]='Overordnet · '+ancestor['kind']
+            # Older and expanded projections can both be cited.
+            targets['analysis-a37:'+json.dumps([ctx.source_sha256,ancestor['id'],ancestor['kind']],
+                                                     ensure_ascii=False,separators=(',',':'))]='Overordnet · '+ancestor['kind']
+        targets['analysis-a37:'+json.dumps([ctx.source_sha256,obj['id'],obj['kind']],
+                                                 ensure_ascii=False,separators=(',',':'))]='Direkte'
     rows = []
     for record in store['annotations']:
         _check(cancelled)
@@ -500,10 +538,11 @@ def object_history(ctx, obj, cancelled=None):
         if not isinstance(target, dict):
             raise AccessError('Ugyldig mål i merknadsregisteret')
         if (target.get('view_id') == 'analysis' and target.get('target_type') == 'noark5_object'
-                and target.get('target_id') == target_id):
-            rows.append(record)
+                and target.get('target_id') in targets):
+            rows.append({**record,'insight_relation':targets[target['target_id']]} if related else record)
     ctx.checked()
-    return tuple(rows), 'Direkte A5/A37-merknader for eksakt objekt. Samlings- og øvrig vurderingshistorikk er ikke sammenstilt i piloten.'
+    return tuple(rows), ('Direkte og eksakt overordnet A5/A37-historikk fra valgt rapport. Ingen automatisk statusarv; samlingsmerknader og øvrige registre må vurderes separat.'
+                         if related else 'Direkte A5/A37-merknader for eksakt objekt. Samlings- og øvrig vurderingshistorikk er ikke sammenstilt i piloten.')
 
 
 def _check_temp_location(ctx):
@@ -582,6 +621,8 @@ def _signature_matches(suffix, first):
         return first.startswith(b'\xff\xd8\xff')
     if suffix in ('.tif', '.tiff'):
         return first.startswith((b'II*\x00', b'MM\x00*'))
+    if suffix in OFFICE_SUFFIXES:
+        return first.startswith(b'PK\x03\x04')
     return suffix in TEXT_SUFFIXES
 
 
@@ -592,6 +633,8 @@ class DocumentCopy:
     digest: str
     algorithm: str
     size: int
+    attested: bool = True
+    origin: Path | None = None
 
     def close(self):
         # Windows may keep an external viewer's handle open. Caller must close
@@ -622,33 +665,9 @@ def prepare_document(ctx, ident, *, cancelled=None, progress=None):
     if before[0] > MAX_COPY:
         raise AccessError('Dokumentet overskrider pilotens kopigrense på 1 GiB')
     algorithm, expected = _checksum(fields, before[0])
-    folder = tempfile.TemporaryDirectory(prefix='dwm-innsyn-', dir=_check_temp_location(ctx))
-    # No archive-supplied path or filename is used for the temporary output.
-    copy = Path(folder.name) / ('dokument' + suffix)
-    h = hash_new(algorithm); total = 0
-    try:
-        with path.open('rb') as source, copy.open('xb') as out:
-            first = source.read(16)
-            if not _signature_matches(suffix, first):
-                raise AccessError('Filheader samsvarer ikke med valgt dokumenttype')
-            out.write(first); h.update(first); total += len(first)
-            for block in iter(lambda: source.read(BLOCK), b''):
-                _check(cancelled)
-                total += len(block)
-                if total > MAX_COPY or total > before[0]:
-                    raise AccessError('Dokumentstørrelse endret under kopiering')
-                out.write(block); h.update(block)
-                if progress and total % (32*BLOCK) < BLOCK:
-                    progress(f'Kontrollerer dokumentkopi: {total:,} byte')
-        _check(cancelled)
-        if _signature(_file(ctx.source_root, relative)) != before or total != before[0] or h.hexdigest() != expected:
-            raise AccessError('Dokumentets bytes samsvarer ikke med indeksert sjekksum')
-        ctx.source.checked(ctx.source_root); ctx.checked()
-        copy.chmod(stat.S_IREAD)
-        return DocumentCopy(folder, copy, h.hexdigest(), algorithm, total)
-    except BaseException:
-        folder.cleanup()
-        raise
+    from app.file_insight_v030_a20 import copy_document
+    return copy_document(ctx, relative, algorithm, expected, signature=before,
+                         cancelled=cancelled, progress=progress)
 
 
 def locate(ctx, ident, *, size=100, cancelled=None):

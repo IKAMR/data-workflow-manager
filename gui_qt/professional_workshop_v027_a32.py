@@ -355,6 +355,11 @@ def extend_ks_workshop(base):
             choose.setObjectName('v027_a32_professional_report_choices')
             choose.clicked.connect(self._a32_choose)
             row.addWidget(choose)
+            self.recommendation_note.setToolTip('Innstilling og begrunnelse kan inngå i begge mottakeres hovedrapport. Ikke skriv interne opplysninger her dersom KS-rapport skal deles.')
+            correspondence = QPushButton('Arkiveiers innholdskontroll …', self)
+            correspondence.clicked.connect(self._a23_owner)
+            row.addWidget(correspondence)
+            self._a23_last_folder = None
             self.a32_scope = QComboBox(self)
             self.a32_scope.addItem('Forhåndsvis KS', 'ks')
             self.a32_scope.addItem('Forhåndsvis depot', 'depot')
@@ -398,52 +403,46 @@ def extend_ks_workshop(base):
             return dict(sections=self._report_sections(), recommendation=str(self.recommendation.currentData() or 'pending'),
                         recommendation_note=self.recommendation_note.toPlainText())
 
-        def _preview(self):
-            if not self._a32_allowed() or (self._a32_selection is None and not self._a32_choose()):
+        def _a23_owner(self):
+            if not self._a32_allowed():
                 return
-            dialog = _PreviewWait(self.work, self.snapshot, self._a12_info, self._a32_selection,
-                {**self._a32_options(), 'scope': self.a32_scope.currentData()}, self)
-            if dialog.exec() == QDialog.DialogCode.Accepted:
-                self.preview_browser.setHtml(dialog.result_html)
-                self.a13_export_status.setText('Verifisert rapportoversikt med valgte faglige tillegg; UTKAST.')
-            elif dialog.error:
-                self._a32_selection = None
-                self.a32_choices.setText('Kontroller faglig rapportvalg på nytt')
-                QMessageBox.warning(self, 'Kan ikke vise rapportgrunnlaget', dialog.error)
+            from app.identity_provider import LocalUserProfileIdentityProvider
+            from .depot_review_v019_a2 import ReviewUserProfileDialog
+            from .report_process_v030_a23 import OwnerExchangeDialog
+            user = LocalUserProfileIdentityProvider().current_identity()
+            if user is None:
+                if ReviewUserProfileDialog(self).exec() != QDialog.DialogCode.Accepted:
+                    return
+                user = LocalUserProfileIdentityProvider().current_identity()
+            if user is None:
+                return
+            try:
+                dialog = OwnerExchangeDialog(self, self.work, self.snapshot, self._a12_info, user)
+                if dialog.exec() == QDialog.DialogCode.Accepted:
+                    self._a32_selection = None
+                    self.a32_choices.setText('Arkiveierregistrering lagret – velg rapportinnhold på nytt')
+            except (OSError, ValueError, RuntimeError) as exc:
+                QMessageBox.warning(self, 'Arkiveiers innholdskontroll', str(exc))
 
-        def _export(self):
+        def _preview(self):
             if not self._a32_allowed():
                 return
             if self.recommendation.currentData() != 'pending' and not self._recommendation_saved:
                 QMessageBox.warning(self, 'Innstilling er ikke lagret',
-                    'Lagre innstillingen som dokumentert KS-observasjon før eksport.')
+                    'Lagre innstillingen som dokumentert KS-observasjon før rapportprosessen.')
                 return
             if self._a32_selection is None and not self._a32_choose():
                 return
-            folder = QFileDialog.getExistingDirectory(self, 'Velg overordnet mappe for fullstendig rapportpakke', str(Path.home()))
-            if not folder:
-                return
-            ident = self.snapshot.get('work_identity') or {}
-            safe = ''.join(c if c.isascii() and (c.isalnum() or c in '-_') else '_'
-                           for c in str(ident.get('job_id') or 'JOB'))
-            target = Path(folder) / ('KS_DEPOT_' + safe + '_' + datetime.now().strftime('%Y%m%d_%H%M%S_%f'))
-            reply = QMessageBox.question(self, 'Fullstendig KS- og depotrapport – UTKAST',
-                f'Alle {self._a12_info["finding_count"]} tekniske funn beholdes. Faglige tillegg velges separat '
-                'for KS og depot. Ingen ny kontroll eller godkjenning.\n\n'
-                'Rapportpakken inneholder begge mottakernes filer; send ikke hele pakken til arkivskaper.\n\n' + str(target),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
-            if reply != QMessageBox.StandardButton.Yes:
-                return
-            self._a13_export_busy = True
-            self.a13_cancel_export.setEnabled(True)
-            self.a13_export_status.setText('Verifiserer faglig grunnlag og eksporterer komplett rapportpakke…')
-            self._a13_export_worker = _ProfessionalExportWorker(self.work, self.snapshot, self._a12_info,
-                target, self._a32_selection, self._a32_options(), self)
-            self._a13_export_worker.complete.connect(self._a13_report_ready)
-            self._a13_export_worker.failed.connect(self._a13_report_failed)
-            self._a13_export_worker.advanced.connect(self._a13_report_progress)
-            self._a13_export_worker.finished.connect(self._a13_report_finished)
-            self._a13_export_worker.start()
+            from .report_process_v030_a23 import FrozenReportDialog
+            dialog = FrozenReportDialog(self, self.work, self.snapshot, self._a12_info,
+                self._a32_selection, self._a32_options(), self.a32_scope.currentData(), self._a23_last_folder)
+            dialog.exec()
+            self._a23_last_folder = dialog.last_folder
+            if dialog.published:
+                self.a13_export_status.setText('Frosset rapportutkast eksportert: ' + str(dialog.published))
+
+        def _export(self):
+            self._preview()
 
         def _a13_report_ready(self, report):
             super()._a13_report_ready(report)

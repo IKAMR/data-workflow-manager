@@ -122,7 +122,8 @@ class InsightIndexTests(unittest.TestCase):
 
     def test_profiles_are_opt_in_and_preserve_saved_optional_ops(self):
         for profile in builtin_profiles():
-            self.assertFalse(set(profile.operation_ids)&set(OPTIONAL_INDEX_IDS))
+            expected = set(OPTIONAL_INDEX_IDS) if profile.profile_id == 'dwm_complete_indexed' else set()
+            self.assertEqual(set(profile.operation_ids) & set(OPTIONAL_INDEX_IDS), expected)
             for chosen in (OPTIONAL_INDEX_IDS,OPTIONAL_INDEX_IDS[:1],OPTIONAL_INDEX_IDS[1:]):
                 edit=stage_profile_edit({},profile.profile_id,'Syntetisk profil',technical_operations(profile),optional_indices=chosen)
                 saved=available_profiles(edit.changes)[-1]

@@ -493,12 +493,12 @@ def load_review_events(work: str | Path, metadata: dict) -> dict[str, dict]:
 def review_page(work: str | Path, metadata: dict, *, page: int = 0,
                 page_size: int = 100, severity: str = '', source: str = '',
                 test_id: str = '', search: str = '', reviewed: str = '',
-                reviews: dict[str, dict] | None = None) -> dict:
+                reviews: dict[str, dict] | None = None, archive_part_id: str = '') -> dict:
     """Bounded SQL page, including optional reviewed/pending filter and totals."""
     if (type(page) is not int or page < 0 or type(page_size) is not int
             or not 1 <= page_size <= MAX_PAGE or severity not in ('', *SEVERITY_ORDER)
-            or reviewed not in ('', 'reviewed', 'pending') or
-            any(not isinstance(v, str) for v in (source, test_id, search)) or len(search) > 400):
+            or reviewed not in ('', 'reviewed', 'pending', 'clarification') or
+            any(not isinstance(v, str) for v in (source, test_id, search, archive_part_id)) or len(search) > 400 or len(archive_part_id)>1024):
         raise PagedReviewError('Ugyldig KS-side eller filter')
     root, db = _open_index(work, metadata)
     conditions = []
@@ -509,6 +509,9 @@ def review_page(work: str | Path, metadata: dict, *, page: int = 0,
         conditions.append('f.source = ?'); params.append(source)
     if test_id:
         conditions.append('f.test_id = ?'); params.append(test_id)
+    if archive_part_id:
+        conditions.append("json_type(f.payload, '$.archive_part_id') = 'text' AND json_extract(f.payload, '$.archive_part_id') = ?")
+        params.append(archive_part_id)
     if search.strip():
         conditions.append('instr(f.search_text, ?) > 0'); params.append(search.strip().casefold())
     rev = reviews or {}
@@ -516,8 +519,9 @@ def review_page(work: str | Path, metadata: dict, *, page: int = 0,
         if reviewed:
             conn.execute('CREATE TEMP TABLE reviewed_keys (finding_key TEXT PRIMARY KEY)')
             conn.executemany('INSERT OR IGNORE INTO reviewed_keys VALUES (?)',
-                             ((key,) for key in rev))
-            condition = ('EXISTS' if reviewed == 'reviewed' else 'NOT EXISTS')
+                             ((key,) for key,event in rev.items() if reviewed!='clarification'
+                              or event.get('status')=='requires_clarification'))
+            condition = ('NOT EXISTS' if reviewed == 'pending' else 'EXISTS')
             conditions.append(condition + ' (SELECT 1 FROM reviewed_keys r WHERE r.finding_key = f.finding_key)')
         where = ' WHERE ' + ' AND '.join(conditions) if conditions else ''
         try:

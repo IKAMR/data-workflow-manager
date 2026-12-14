@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import stat
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -33,7 +34,7 @@ def nearby_job_lists(path: str | Path, *, limit: int = 30) -> tuple[Path, ...]:
 
 
 DWM_MARKERS = frozenset({
-    'job.json', 'depot_metadata.json', 'run.json', 'run_state.json',
+    'job.json', 'dwm-registration-v1.json', 'depot_metadata.json', 'run.json', 'run_state.json',
     'external_evidence', 'noark5_tests', 'wf', 'metadata', 'runs',
     'logs', 'reports', 'arkade5', 'siegfried', 'dwm',
 })
@@ -47,7 +48,12 @@ def _same(a: str | Path, b: str | Path) -> bool:
 
 def _job_source(path: Path) -> str | None:
     try:
-        value = json.loads(path.read_text(encoding='utf-8'))
+        info = path.lstat()
+        if (not stat.S_ISREG(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400
+                or info.st_size > 2_000_000):
+            return None
+        with path.open('rb') as stream:
+            value = json.loads(stream.read(2_000_001))
     except (OSError, ValueError):
         return None
     if not isinstance(value, dict):
@@ -125,14 +131,23 @@ def inspect_work(path: str | Path, source: str | Path, *, max_entries: int = 400
                 job_files.append(child)
             # Scan a limited, known DWM nesting without recursive whole-disk walks.
             if child.is_dir() and child.name.casefold() in ('dwm', 'metadata', 'wf'):
-                for nested in child.glob('*/job.json'):
-                    job_files.append(nested)
+                for index, nested in enumerate(child.iterdir()):
+                    if index >= max_entries:
+                        raise ValueError('For mange elementer i Work til sikker vurdering.')
+                    if nested.is_symlink() or getattr(nested.lstat(), 'st_file_attributes', 0) & 0x400:
+                        continue
+                    if nested.is_dir() and (nested / 'job.json').is_file():
+                        job_files.append(nested / 'job.json')
         if not count:
             return WorkInspection(root, 'empty', (), 0)
         if work_contains_only_joblists(root):
             return WorkInspection(root, 'empty', tuple(entries), count)
     except OSError as exc:
         raise ValueError('Kan ikke kontrollere Work-innhold: ' + str(exc)) from exc
+    from app.work_registration_v030_a26 import inspect_registration
+    registration = inspect_registration(root, source)
+    if registration is not None:
+        return WorkInspection(root, registration, tuple(entries), count)
     recorded = [_job_source(f) for f in job_files]
     recorded = [v for v in recorded if v]
     if recorded:

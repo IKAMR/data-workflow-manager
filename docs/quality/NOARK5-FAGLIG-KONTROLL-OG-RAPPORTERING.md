@@ -861,3 +861,116 @@ status og faktiske datakontrakter her, utvid tester og referansedokumenter
 ved reelle endringer. Ikke gjenta hele denne planen i CHANGELOG, Wiki eller
 nye alpha-notater. Bevar brukerens faglige arbeidsanalyse som en samlet
 styrende beskrivelse for videre utvikling.
+
+
+### Faglig kontrolldekning (v0.3.0-a21)
+
+I Analyse og Kanoniske resultatdata åpnes **Faglig kontrolldekning…**.
+For en jobb med eksisterende kanonisk resultatindeks vises én eksplisitt
+valgt kjøring om gangen, søk på test-ID, M-ID, kontrollnavn og status.
+Teller/nevner er utførte individuelle DWM-katalograder mot vist
+referansekatalog; arkivdel-/forekomst- og normativ kravdekning kan ikke
+utledes. Velg en rad for lagret måleresultat, definisjon, utfallsstatus
+og direkte evidensfil. Åpning går gjennom felles innsyn med lagret SHA-256.
+Ekstern rapportert status blir ikke automatisk oversatt til utført eller
+godkjent. På individnivå vises faglig vurdering som ikke koblet der
+eksakt binding mangler. Ingen lagring av vurderinger fra dette vinduet.
+
+Eksakt versjonsvalg styrer referansevisning, ikke kontrollresultatets
+Noark-versjon. M051–053, M082, M300, M500 og M502 vises fra
+kildereferansen og separat fra DWM-verdiregisteret; lagrede faktisk målte
+verdier kopieres ikke pr. referanseversjon. Ukjent referanseversjon
+vises uten historisk sammenligning. Se
+[observasjonskontrakten](../reference/noark5/NOARK5-CANONICAL-RESULTS-MODEL.md).
+
+## Faglig inngangsoversikt og KS-avgrensning
+
+Den eksisterende faglige valideringsflaten (A1/A2) har i a22 en felles
+inngangsoversikt. Den benytter samme verifiserte Session, rapportrevisjon
+og A33-registerstatus, ikke ny database. Rapportens tekniske status,
+direkte KS-vurderinger, avklaringspliktige funn, samlingskoblinger,
+sjekkliste og depotvedtak holdes separate. Neste handling er et synlig
+forslag – aldri en automatisk overgang eller godkjenning.
+Samlet arkivdeltabell viser deklarert periode/datoer, medium, observerte
+år for registrering/opprettet og journalpost/journaldato, rapportens
+objekttall og direkte vurderingsstatus. Øvrige årsserier vises separat
+i detaljer. En tom årsserie fra eldre rapporter er ukjent, ikke bevis
+på null daterte objekter. Uentydig system-ID får ingen koblet faglig
+status. Direkte KS- og samlingsstatus summeres ikke som vurderte funn.
+
+Veiledet KS viderefører komplett A12-sideindeks, med SQL-parameterisert
+eksakt arkivdel-ID og filter Krever avklaring fra gjeldende direkte
+KS-hendelser. Hele uttrekket inkluderer funn uten sikker arkivdel; disse
+tilordnes ikke etter tittel, linje eller antatt hierarki. Filteret påvirker
+ikke opprinnelig register, lagring, rapportmottakere eller faglig vedtak.
+Eksisterende ulagret-vakt brukes ved bytte. Vurderingseditoren kan rulles
+på små vinduer. Valideringsflaten leser registeret på nytt etter lukking
+av KS-dialogen. Separate åpne Analyse-vinduer må oppdateres eksplisitt.
+
+Kildegrunnlag: eksisterende A1/A2/A12/A33/A50-kontrakter og verifisert
+kildeinventar i a21 (Noark 5 v3.1/4.0/5.0 og KDRS-query) – ingen ny tolking
+av krav eller ekvivalens. A22 etablerer ikke tverrmotor-sammenslåing av
+funn, helhetlig normative forekomstkoblinger eller fullstendig
+relasjonsstatus på alle visninger. Dette gjenstår i backloggen.
+
+## v0.3.0-a23 – mottakeravgrenset rapportprosess og beslutning
+
+A23 bygger på samme A12/A13-funnregister, A32-valg og 49-punkts
+sjekkliste. `report_process_v030_a23.py` forbereder A32-rapporten i
+en unik midlertidig mappe under godkjent rapportmål, adskilt fra Source
+og Work. Velg KS til arkiveier, depot eller komplett intern pakke
+eksplisitt. Mottakerpakken omfatter bare mottakerens eksisterende
+rapportoversikt, funnregister, faglig register, deres HTML-sider og
+eget hashmanifest. Den kopierer ikke internt samlemanifest, rått
+samlet rapportgrunnlag eller den andre mottakerens filer. Alle
+tekniske funn består, og innstillingen på forsiden er felles innhold.
+Faglige enkeltfunn følger tidligere mottakervalg og øvrige merknader
+følger A32-valget. Mottakeravgrensning er **ikke** anonymisering:
+rå tekniske kontekster, stier, verdier, valgte merknader og forside må
+kontrolleres av ansvarlig bruker før deling. Midlertidig staging krever
+et godkjent, tilgangskontrollert rapportområde.
+
+Forhåndsvis hele den faktiske pakken med HTML-sider og navigasjon,
+zoom og tekstblokker for CSV/JSONL/JSON. Over 100 faglige rader får
+eget sidevis HTML-register. Hash og størrelse på alle frosne filer og
+A32-katalogrevisjon verifiseres igjen før eksplisitt publisering.
+Publisering flytter samme mappe, ingen ny rendering eller overskriving.
+Avbrudd, endret valg eller stengt utkast rydder privat staging.
+Headless-kode kan bruke `prepare_report`, `publish` og `close` eksplisitt;
+tidligere A32-API beholdes for kompatibilitet.
+
+Rapportheader Small/Medium/Full gir trinnvis visning av eksplisitt
+depot-/mottakernavn, kanonisk arkiveier og separat Arkade-rapportert
+system/periode og kanonisk Noark-versjon. Ingen depotidentitet utledes
+fra METS. Foreslå godkjent jobbliste-/Work-nær mappe, fortrinnsvis
+eksisterende Reports; brukeren velger og godkjenner målet.
+Sist eksporterte mål lagres klientlokalt per Work.
+
+Arkiveiers innholdskontroll: registrer spørsmål og mottatt svar eller
+bekreftelse i ordinært `depot_annotations.json` på eksakt rapport-SHA.
+Svar viser til stabil ID for spørsmål i samme rapport. Behold faktisk
+tekst, kontakt, dokumentdato, journalreferanse og lokal registrator.
+Ingen elektronisk signatur fra arkiveier oppstår ved registrering.
+A32 viser registreringene som egen rapportkilde, med eksplisitt
+mottakervalg.
+
+Formell beslutning: eksisterende depotvurdering for hele uttrekket
+kan uttrykkelig registreres som godkjent, med forbehold, returnert for
+avklaring eller avvist. Den eksisterende statuskoden beholdes for
+kompatibilitet; `formal_decision` gir presis beslutning i samme
+`depot_assessment.json`-historikk (myndighet, journalreferanse, vilkår,
+bruker, begrunnelse, tidspunkt og rapport-SHA). Vilkår er påkrevd ved
+forbehold. Materialisert vurderingsrapport viser formell beslutning;
+A32 kan inkludere den ved eksplisitt valg. Historiske alminnelige
+fagvurderinger er ikke etterpå omklassifisert til formelle beslutninger.
+Ingen automatisk aksept, journalføring, myndighetsvalidering, utsending
+eller produksjon av AIP.
+
+Implementert/testet: frosset pakke lik eksport, eksakt revisjon, recipient
+isolation av valgte kommentarer, flere HTML-sider, avbrudd, eksisterende
+mål, spørsmål/svar og beslutningshistorikk. Ingen ny Noark-normtolking.
+Åpent: native Windows/Qt og store produksjonsrapporter, egen brevmal,
+logo og full konfigurerbar METS/47-feltprofil, LABEL/DELIVERYSPECIFICATION,
+separat ytre info.xml og indre METS samt strømmet import og varig
+arbeidskopihistorikk, eksplisitt dokumentvedleggs-/skjermingspolicy og
+bevaringskobling i a29. Eksisterende metadata- og rapportfunksjoner beholdes.

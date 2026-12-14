@@ -339,8 +339,10 @@ class DwmMainWindow(_ExistingDwmWindow):
                           getattr(job, 'progress', 0),
                           getattr(job, 'current_operation', 0))
                          for job in workspace.jobs)
+        busy = bool(self._worker is not None or self.api.running
+                    or getattr(self, '_job_controls_running', False))
         marker = (jobs, statuses, step, self._active_id, bool(self._v022_draft),
-                  str(workspace.job_list_path or ''), self._v022_save_failed)
+                  str(workspace.job_list_path or ''), self._v022_save_failed, busy)
         if marker == self._v022_selector_signature and not force:
             return
         self._v022_selector_signature = marker
@@ -404,7 +406,6 @@ class DwmMainWindow(_ExistingDwmWindow):
         self.v022_joblist_status.setText(state)
         self.v022_joblist_status.setToolTip(filepath or state)
 
-        busy = self._worker is not None or self.api.running
         controls = getattr(self, '_selected_basic_controls', None)
         chosen = bool(controls()) if callable(controls) else True
         self.v022_new_job_button.setEnabled(
@@ -478,16 +479,18 @@ class DwmMainWindow(_ExistingDwmWindow):
             return False
         from app.basic_start_v0111_a1 import prepare_basic_plan
         try:
-            plan = prepare_basic_plan(source, work, self.api.settings,
+            from gui_qt.work_registration_v030_a26 import panel_settings
+            plan = prepare_basic_plan(source, work, panel_settings(self),
                                       controls=self._selected_basic_controls())
             approved = getattr(self, '_a3_work_approval', None)
             explicitly_approved = bool(approved and len(approved) >= 3 and
                                        same_path(approved[0], plan.source_extraction) and
                                        same_path(approved[1], plan.work_operations) and
-                                       approved[2] in ('empty', 'unrelated'))
+                                       approved[2] in ('empty', 'unrelated', 'registration'))
             outcome = register_basic_plan(
                 self.api, plan, selected_job_id=self._active_id,
                 create_new=bool(self._v022_draft), work_approved=explicitly_approved,
+                label=self.basic_dias_label.text().strip(),
             )
         except (OSError, ValueError, RuntimeError) as exc:
             if show_errors:
@@ -526,7 +529,7 @@ class DwmMainWindow(_ExistingDwmWindow):
             observed = inspect_work(plan.work_operations, plan.source_extraction)
             from app.basic_start_v0111_a1 import existing_basic_job
             known = existing_basic_job(self.api, plan)
-            if known == outcome.job_id and observed.kind == 'unknown_job':
+            if known == outcome.job_id and observed.kind in ('unknown_job', 'registration', 'evidence_only'):
                 approved_kind = 'same_job'
             elif observed.kind in ('empty', 'unrelated', 'same_job'):
                 approved_kind = observed.kind
@@ -538,6 +541,9 @@ class DwmMainWindow(_ExistingDwmWindow):
         self._refresh(force=True)
         self._v022_refresh_selector(force=True)
         self._sync_basic_status()
+        panel = getattr(self, '_a26_work_panel', None)
+        if panel is not None and getattr(self, '_a2_current_step', '') == 'work':
+            panel.refresh(force=True)
         return True
 
     def _v022_save_selected_job(self, _checked=False):
@@ -819,7 +825,8 @@ class DwmMainWindow(_ExistingDwmWindow):
         return super()._leave_basic()
 
     def _save(self) -> bool:
-        if (getattr(self, '_basic_active', False) and
+        if (not getattr(self, '_a29_save_checked', False) and
+                getattr(self, '_basic_active', False) and
                 not getattr(self, '_v022_loading_job', False) and
                 (not self._v022_draft or self.basic_source_path.text() or
                  self.basic_work_path.text())):
@@ -830,7 +837,8 @@ class DwmMainWindow(_ExistingDwmWindow):
         return result
 
     def _save_as(self) -> bool:
-        if (getattr(self, '_basic_active', False) and
+        if (not getattr(self, '_a29_save_checked', False) and
+                getattr(self, '_basic_active', False) and
                 not getattr(self, '_v022_loading_job', False) and
                 (not self._v022_draft or self.basic_source_path.text() or
                  self.basic_work_path.text())):

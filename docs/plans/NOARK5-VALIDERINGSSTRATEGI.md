@@ -4,6 +4,12 @@
 
 **Presisering ved oppstart av v0.3.0 (2026-12-07):** Problemorientert førstegjennomgang, bevaring av eksisterende faglige vurderingsbegreper og metodisk Noark 5-opplæring/kildeinnsyn er del av målbildet. `main` og `dev-0.3.0-alpha` står ved gjennomgangen på releasecommit `3db7d263a0c26d94420a0e915fedfcd9d0c85ea4`. Ingen ny GUI-funksjonalitet, klassifiseringsregel eller normativ kontroll innføres av denne dokumentasjonsoppdateringen.
 
+**Presisering etter v0.2.8 (2026-12-07):** `main` og `dev-0.3.0-alpha` er synkronisert på `cc482aa7f95c53034763e25d041bc46885fb2479`. Den blokkerende Qt-lukkefeilen (backlogpunkt 32) er rettet i v0.2.8; releaseansvarlig har rapportert bestått `test.bat` og vellykket praktisk gjentakelse av den opprinnelige feilsekvensen. Historiske feilbeskrivelser i tidligere releaser og backlog beholdes. Punkt 32 regnes som løst for den opprinnelige feilsekvensen; bred GUI-akseptanse er fortsatt en egen oppgave.
+
+**Nivå 0 er balansert helhetsoversikt**, ikke et tiende Noark-objekt eller et ensidig avviksregister. Standardfilter er Alle. Vis både positive og negative resultater, hovedtall, samsvar og kontrollgrunnlag som mangler. Brukeren kan skifte til problemorientert gjennomgang uten å endre fakta eller faglig status. Skillet mellom teknisk vellykket kontroll, funn, registrert faglig vurdering og endelig depotbeslutning beholdes. Faglig alvorlighetsklassifisering og eventuell tidlig avvisning skal ikke utledes automatisk av `ERROR` eller av antall funn.
+
+Første implementasjonsinkrement er avgrenset i [faglig valideringsarbeidsflate](../quality/NOARK5-VALIDERINGSARBEIDSFLATE.md). Det dokumentet beskriver faktisk levert funksjon, ikke hele v0.3.0-målbildet. Tidligere etapper nedenfor leses i lys av denne presiseringen.
+
 ## 1. Retningsvalg og avgrensning
 
 DWM skal være elarkivarens verktøy fra mottatt elektronisk arkiv til systematisk innholdsvalidering, kvalitetssikring, avklaring, godkjenning og dokumentasjon for bevaring. Teknisk fullført kjøring er utgangspunktet for faglig arbeid, ikke bevis på faglig godkjenning.
@@ -33,6 +39,7 @@ Gjennomgang: Alle / Problemområder | Filtre… | Noark 5-oppslag / opplæring�
 Leveranse | Innhold | Sammenheng | Periode | Godkjenning | Rapporter
 
 Venstre ramme:           Hovedflate for valgt tema / egenskap
+0 Oversikt               Balansert helhetsoversikt (standard: Alle)
 1 Arkiv                  Oversikt | Metadata | Kontroller | Vurderinger
 2 Arkivdel               Lesbare hovedtall, fordelinger, relevant evidens
 3 Klassifikasjonssystem  Valgt rad / gruppe / forekomst og faglig kontekst
@@ -77,6 +84,7 @@ Hvert nivå har samme grunnmønster. Tabellen er en faglig navigasjonskatalog, i
 
 | Nivå | Hovedområder for gjennomgang |
 | --- | --- |
+| 0 Oversikt | Positive og negative kontrollresultater, hovedtall, avstemming, manglende grunnlag, faglige registreringer og prioriterte undersøkelser. Ikke et XML-objektnivå. |
 | 1 Arkiv | Identitet, arkivskapere, tittel/beskrivelse, arkivstatus, dokumentmedium, datoer, system- og provenienskontekst, deklarert og observert innhold; referanse til `arkivuttrekk.xml`. |
 | 2 Arkivdel | Identitet, status, dokumentmedium, opprettet/avsluttet og deklarert periode, objektantall, klassifikasjon, struktur, relasjoner, skjerming og bevaring/kassasjon. Sammenlignbare oversikter for samtlige arkivdeler. |
 | 3 Klassifikasjonssystem | Individuelle systemer med navn/tittel, type/prinsipp, kode der relevant, beskrivelse, klasser, hierarki, innhold og tilknytninger. Ikke bare antall per arkivdel. |
@@ -234,8 +242,9 @@ Retningen er vedtatt for neste utviklingsløp; nedenstående etapper er forslag 
 
 | Etappe | Innhold / akseptanse |
 | --- | --- |
-| Forberedelse | Verifiser pushet release og faktisk runtime, les relevante repo-/kilderegler. Prioriter den kjente P0-lukkefeilen (backlog 32) før ny akseptanse som bruker felles detaljviser. Bevar eksisterende testkjøring, kilder og vurderinger. Kartlegg faktiske statuskoder, GUI-etiketter, problemfiltre og kilde-/kontrollkoblinger. |
-| Første GUI-inkrement (kandidat a1) | Avklar fast vindu, hovedfaner, ni-nivånavigasjon, omfang, Forrige/Neste og felles lesekontekst, inkludert problemorientert inngang og versjonsspesifikt kildeoppslag. Bevar eksisterende faglige vurderingsvalg. Gjenbruk eksisterende resultater i minst én avgrenset, sammenhengende innholdsgjennomgang med tilbakeflyt og korrekt lagring/gjenlesing. Ikke presenter plassholdere som ferdig validering. Eksakt funksjonsomfang besluttes før implementasjon. |
+| Forberedelse | v0.2.8 er pushet og praktisk feilretting rapportert. Bevar eksisterende testkjøring, kilder og vurderinger. Kartlegg videre faktiske statuskoder, GUI-etiketter, problemfiltre og kilde-/kontrollkoblinger. |
+| Første GUI-inkrement (a1) | Egen arbeidsflate, nivå 0–9, omfang, Forrige/Neste, visningsfiltre, lagrede måleverdier, KS-sidevisning og referanseoppslag. Innhold er første aktive hovedfane; øvrige faser kommer senere. Vurderinger registreres i eksisterende redigerere. Praktisk delakseptanse av åpning, nivå 0–9, hovedtall og arkivdel-/metadataomfang er rapportert. Se [implementasjonskontrakten](../quality/NOARK5-VALIDERINGSARBEIDSFLATE.md). |
+| Presentasjonsinkrement (a2) | Ikke skjul data eller hovedfaser. Kompakt helhetsoversikt i tillegg til full måleverditabell; lesbare detaljer med råvisning, KS-grupper og enkeltfunn, kildebundet Arkade/Siegfried-grunnlag, arkivdelsammenligning og fem årsserier. Metadata og Vurderinger åpner/gjenbruker etablerte arbeidsflater. Øvrige hovedfaser kan velges, men er merket som ikke integrert. Test på faktisk Work før praktisk akseptanse. |
 | Innholdsdekning | Utvid samme mønster til alle nivåer og relevante underobjekter. Fullstendig total/arkivdel-projeksjon, verdier, kontrollresultater, kontekst, samlingsvurdering og faglig fremdrift; gapkart og syntetiske regresjonsdata. |
 | Opplæring og kildeinnsyn | Gjenbruk samme navigasjon og referanser i jobb-uavhengig læringsvei og ved kildeinnsyn fra faktisk funn. Verifiser toveis koblinger og konkrete kildeankre for 3.1/4.0/5.0. Innfases gradvis, ikke krav om komplett opplæringsflate i a1. |
 | Sammenheng og periode | Samle tverrgående kontroller, journaler/endringslogg og relasjoner. Gjenbruk periodevisninger og innfør begrunnet periodevurdering sent i gjennomgangen. |
@@ -256,9 +265,90 @@ Eksisterende punktnumre nedenfor er arbeidsdialogens numre fra praktisk a64-akse
 | 18, 20–23 | Felles merknader og faglig status, lesbar kontekst, forekomster, samordning av funn og oppdatering etter lagring; gjenbruk på tvers av fasene. |
 | 25–29 | Rapportprosess, full forhåndsvisning, lesbar rapportering, faktiske mottakervalg og rapportmappe; integreres i siste faser. |
 | 30–31 | Skill utførelse fra observasjon og faglig vurdering; åpne konkrete analyser og evidens. Grunnkontrakt for alle nivåer. |
-| 32 (P0) | Blokkerende Qt-lukkefeil: rett og retest før ny praktisk gjennomgang som avhenger av detaljviseren. Rotårsak må kodeverifiseres; ikke bare skjul unntak. |
+| 32 (P0) | Rettet i v0.2.8: callback overskygget `QDialog.done()`. Releaseansvarlig rapporterer bestått fulltest og praktisk opprinnelig feilsekvens. Behold regresjonsvern og bred GUI-akseptanse. |
 
 Ikke avskriv andre eldre backlog-, GUI-, NAV- og ressurskrav. OCR, flere ekstraksjonsformater, adaptiv ressursstyring, portabel fulltekst og større arkitekturarbeid har egne behov og beslutningsløp. Ingen garanti om at alle oppgaver blir del av v0.3.0.
+
+
+### 9.2 Ergonomi, stabilitet og eldre resultatgrunnlag (besluttet etter praktisk a2)
+
+Praktisk a2 viste at nivå-0-hovedtall, lagret Siegfried-inventar, PUID-grupper,
+årsserier og eksplisitt A29-arkivdelkobling er nyttige. Fremdeles er flere
+arbeidsflater kun innganger til etablerte redigerere. Behold dem og alle
+opprinnelige måleverdier tilgjengelige; ikke erklær alle seks fasene ferdig.
+
+**Felles GUI-prinsipp:** Brukeren skal kunne arbeide effektivt på både liten
+skjerm og bredskjerm, uten kontinuerlig manuell flytting av splittere. Bevar
+siste vindusposisjon, størrelse, skjerm og maksimert tilstand per arbeidsflate;
+ved endret skjermoppsett plasser vinduet sikkert innenfor tilgjengelig område.
+Bruk Setup-standard for automatisk plassering, detaljer til høyre eller under,
+med lokal overstyring. Autojustering skal ta hensyn til faktisk synlig
+innhold, antall rader, kolonnebredder, skrifttype og tilgjengelig areal, ikke
+endre rammer ved hvert radvalg. Husk eksplisitte manuelle valg separat per
+orientering; Tilpass visning skal kunne beregne på nytt og Standardoppsett
+fjerne lokale overstyringer. Årslisten og søylediagrammet skal ha egen
+splitter. Fontkontroll A−/A+ og tastatursnarvei skal gjelde arbeidsflaten.
+Lagre bare lokale GUI-preferanser, ikke i jobbliste eller Work. Gjenbruk
+prinsippet gradvis i øvrige DWM-flater; ikke endre velfungerende Enkel modus
+for å innføre dette i validering. Ingen data/faner fjernes.
+
+**Navigasjon og faglig innhold:** Ved nivåbytte vis relevant oversikt eller
+sist valgt underfane for det aktuelle nivået. Omfang og visningsfilter beholdes.
+Årsfordeling er uttrykkelig dato-/objektserier for valgt omfang, ikke fysisk
+filår. Dokumentfilnivået skal vise både hovedtall, fysisk inventar, entydig
+arkivdelkoblede filer, PUID-/formatfordeling, avstemminger, integritet,
+formatvurdering, A270/A280-dekning og faglige registreringer der det finnes
+verifisert grunnlag. Oppslag fra en gruppe til faktiske filer, deres
+objekter og vurderinger; ikke bland filidentifikasjon og formatkonformitet.
+PUID-tabellmål: PUID, kategori, format, MIME, antall, andel, formatvurdering
+og faglig vurdering. Ukjente/utelatte, felles eller ikke entydig koblede
+filer skal ha egne forklaringer. Fullt inventar for hele uttrekket må ikke
+arves som arkivdeltall. Behold eksisterende dokumentregister og PUID-flate,
+ikke opprett et nytt autoritativt register. Metadata og Vurderinger skal
+utvikles til integrerte arbeidsflater; separate detaljvinduer beholdes.
+
+**Synlig fremdrift og sikkerhet:** En eksplisitt A29-, A270- eller A280-
+handling skal vise start, aktuell fase, faktisk teller og medgått tid; total
+og prosent bare når de er kjent. Skille fullført filbehandling fra ferdig
+verifisering. Avbrutt, feilet og fullført skal være egne vedvarende meldinger
+inntil ny eksplisitt handling. Ingen falsk avbrudds- eller fullføringsstatus
+etter mislykket oppstart. Qt-callbacks skal ikke overskygge innebygde signaler
+eller metoder; native regresjon må starte og avslutte faktiske arbeidstråder.
+Ikke endre eller nullstill hovedkontroller for å rette en GUI-feil.
+
+**Kompatibilitet er et eksplisitt utviklingskrav:** DWM må åpne Work som er
+produsert med eldre app-, test-, rapport- og indeksversjoner. Hold disse fire
+versjonsdimensjonene adskilt fra Noark-versjon og kildecommit. Kartlegg
+historiske kontrakter per evidenstype og lag testfixtures for hver faktisk
+støttet variant. Bruk versjonsbestemte, lesende adaptere der semantikken er
+verifisert. Bevar original rapport, kontroll-ID/definisjon, kjørings-ID,
+jobb-UID, hash, omfang og vurderingshistorikk. Ikke gi gamle måleverdier ny
+betydning eller sett manglende felt lik null. Gammelt grunnlag som ikke har
+nyere attestasjon må skilles fra dokumentert avvik, ikke kjørt, uleselig og
+motstridende grunnlag. Forklar hvilken kilde og hvilken binding som mangler;
+ingen automatisk godkjenning, omkjøring, omskriving eller kildebytte. Avledet
+register kan bygges på nytt etter uttrykkelig valg fra verifisert grunnlag;
+bevar eldre revisjoner og kontroller avbrudd. Hvis ny kontroll faktisk er
+nødvendig, vis hvilken deljobb, hvorfor og hva den vil tilføre før oppstart.
+Bakoverkompatibilitet verifiseres med representativt eldre Work og nåværende
+Work på flere klienter og med ulike Noark-versjoner. Dette er et mål, ikke
+løfte om at alle historiske rapportformater allerede støttes.
+
+**Standardtekster:** Prioriter eksisterende DAKM-/standardtekstgrunnlag for
+faglige vurderinger, avviksbeskrivelser, avklaringer til arkivskaper,
+sjekkliste, betingelser og godkjenningsdokumentasjon. Forslag skal være
+redigerbare og knyttet til valgt kontroll, M-ID, versjon og faktiske
+observasjoner der det er mulig. Skille standardtekst, konkret evidens,
+brukerens vurdering, mottaker og endelig beslutning. Ikke generer en
+godkjenning eller skriv en vurdering uten elarkivarens eksplisitte valg.
+Gjenbruk eksisterende registre og rapportmottakere; ingen parallell
+standardtekst- eller merknadsdatabase uten særskilt beslutning.
+
+A3 prioriterer stabilitet ved indeksstart, felles lokale GUI-preferanser i
+Faglig validering, nivåbytte, A29-fremdrift, lesbar PUID-presentasjon og
+bedre kilde-/kompatibilitetsdiagnostikk. Se faktisk implementasjon og
+restarbeid i [arbeidsflatedokumentet](../quality/NOARK5-VALIDERINGSARBEIDSFLATE.md),
+[GUI-ToDo](GUI-TODO.md) og [konsolidert backlog](DWM-BACKLOG-CONSOLIDATED.md).
 
 ## 10. Akseptansekriterier og styring
 
@@ -277,3 +367,17 @@ Ikke avskriv andre eldre backlog-, GUI-, NAV- og ressurskrav. OCR, flere ekstrak
 - [Faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md), [individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md), [depotpresentasjon og vurdering](../NOARK5-DEPOT-PRESENTATION-AND-ASSESSMENT.md)
 - [Objektnavigasjon](../quality/NOARK5-OBJEKTNAVIGASJON.md), [detaljnavigasjon](../gui/DETALJNAVIGASJON-OG-INNSYN.md), [dokumentfulltekst og indeksering](../architecture/DOKUMENTFULLTEKST-OG-INDEKSERING.md)
 - [Konsolidert backlog](DWM-BACKLOG-CONSOLIDATED.md), [GUI-ToDo](GUI-TODO.md), [utviklingsregler](../DEVELOPMENT.md), [delta-preflight](../DELTA-PREFLIGHT.md), [Noark-kildepolicy](../NOARK-SOURCE-LIBRARY.md)
+
+
+### Implementert del av a21 – kanonisk kontrolldekning
+
+Faglig kontrolldekning finnes i Analyse og Kanoniske resultatdata. Den
+avleder én kjørings kontrollrader fra eksplisitt valgt kanonisk indeks,
+viser utførelsesstatus og faktisk måling/ekstern rapport separat fra
+godkjenning, og åpner verifisert individuell evidens direkte. Katalogen
+er nevner for referansedekning, ikke normativ kravdekning. Ukjent
+historisk kildeversjon og manglende bevis forblir ukjent. Full
+faglig kobling og innholds-/relasjonsdekning videreføres i
+[faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md)
+og backlog. Ingen endring av arkivuttrekk eller kontrollmotorenes
+historiske testdefinisjoner.

@@ -157,3 +157,12 @@ objektnavigasjonen; felles visning og eksport kan samordnes senere.
 `py tools/release_gate.py --development`
 
 `test.bat` – kjøres på Windows for full DWM-regresjon før commit.
+
+### Sammenlignbar arkivdeloversikt
+
+A22 viser eksisterende ni kontrollnivåer fra A1 og arkivdelmålinger fra
+samme depotrapport. Arkivdelvalg er eksakt system-ID, aldri tittel eller
+ordinal. Duplikat/manglende ID vises for manuell gjennomgang uten
+koblet vurdering. Bruk eksisterende metadata-, individuell analyse- og
+objektarbeidsflater for enkelthierarkier. Fullstendig kobling mellom alle
+XML-forekomster, KS, samlinger og relasjonsmerknader er fortsatt åpen.

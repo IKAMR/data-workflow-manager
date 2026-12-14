@@ -62,6 +62,25 @@ def _selection(ctx):
     return selected
 
 
+def _measure(ctx, p, data, started, *, documents, previous=None):
+    """Compare preflight ranges to this run; cumulative index metrics stay separate."""
+    e=p.documents if documents else p.metadata
+    old=(previous or {}).get('index_bytes',0) if documents else (p.metadata.final_bytes[0] if p.metadata and p.metadata.extra_bytes==(0,0) else p.object_bytes)
+    actual=(data.get('index_bytes') if documents else
+            sum((data.get(name) or {}).get('bytes',0) for name in ('object_metrics','metadata_metrics')))
+    mode='reused' if data.get('reused') else ('continued' if previous and previous.get('state') in ('paused','failed','recovery','running') else 'new')
+    data.update(estimated_seconds=e.seconds if e else None,
+                estimated_extra_bytes=e.extra_bytes if e else None,
+                estimated_final_bytes=e.final_bytes if e else None,
+                actual_elapsed_seconds=round(monotonic()-started,3),
+                actual_index_bytes=actual, previous_index_bytes=old,
+                build_mode=mode)
+    ctx.log('Indeksmåling: '+mode+' · anslag tid '+str(data['estimated_seconds'])+
+            ' s · faktisk tid denne kjøring '+str(data['actual_elapsed_seconds'])+
+            ' s · anslått sluttindeks '+str(data['estimated_final_bytes'])+
+            ' byte · faktisk indeks '+str(actual)+' byte')
+
+
 class _IndexOperation(BaseOperation):
     raw_result_record = True
     premis_record = True
@@ -102,7 +121,10 @@ class _IndexOperation(BaseOperation):
         from app import document_index_v027_a53 as docs
         from app import index_preflight_v027_a54 as preflight
         from app.index_policy_v027_a54 import from_settings
+        from app import index_diagnostics_v030_a30 as diagnostics
         started=monotonic()
+        selection = p = None
+        phase = 'preflight'
         try:
             from app.index_execution_v027_a55 import approved_selection, check_preflight
             want_doc=self.definition.operation_id==A280
@@ -121,12 +143,21 @@ class _IndexOperation(BaseOperation):
             # Log only inventory counts and estimates; no document text, titles
             # or per-file contents in executor/PREMIS result records.
             ctx.log(preflight.format_estimate(p))
-            if p.blocked:
-                return OperationResult(False,'Indeksoperasjon sperret: '+'; '.join(p.blocked))
-            # Scheduled operations must not start with a knowingly insufficient
-            # conservative estimate. Interactive jobs can explicitly reconsider.
-            if p.notes and any('overstiger ledig' in note for note in p.notes):
-                return OperationResult(False,'Indeksoperasjon sperret av kapasitet; se ressursanslag og Work-plass')
+            no_capacity = p.notes and any('overstiger ledig' in note for note in p.notes)
+            if p.blocked or no_capacity:
+                message = ('Indeksoperasjon sperret: '+'; '.join(p.blocked) if p.blocked else
+                           'Indeksoperasjon sperret av kapasitet; se ressursanslag og Work-plass')
+                result = OperationResult(False,message)
+                if not want_doc:
+                    result.data.update(state='failed', automatic_approval=False,
+                        technical_diagnostics=diagnostics.for_run(A270,'failed',started,p,
+                            error={'phase':'preflight','code':'failed'}))
+                    try:
+                        return self._result(ctx,selection,result)
+                    except (OSError,ValueError,RuntimeError,MemoryError):
+                        ctx.log('Teknisk indekskvittering kunne ikke lagres.')
+                return result
+            phase = 'objects'
             prepared=prep.prepare_job(selection,build=True,metadata=not want_doc,cancelled=ctx.cancelled,
                                       progress=report_preparing)
             if prepared.context is None:
@@ -136,6 +167,8 @@ class _IndexOperation(BaseOperation):
                       'report_sha256':prepared.context.report.digest,'index_scope':'metadata','automatic_approval':False,
                       'seconds':monotonic()-started,
                       'reused':bool((prepared.object_metrics or {}).get('reused') and (prepared.metadata_metrics or {}).get('reused'))}
+                _measure(ctx,p,data,started,documents=False)
+                data['technical_diagnostics'] = diagnostics.for_run(A270, 'finished', started, p, data)
                 ctx.progress(1,'Metadataindekser klargjort')
                 return self._result(ctx,selection,OperationResult(True,'Metadataindekser klargjort; ingen ny kontroll',data=data))
             plan=docs.make_plan(prepared.context,limits=limits,cancelled=ctx.cancelled,
@@ -148,14 +181,29 @@ class _IndexOperation(BaseOperation):
             clean={k:v for k,v in s.items() if k not in ('current','message')}
             clean.update(report_sha256=prepared.context.report.digest,index_scope='documents',automatic_approval=False,
                          reused=previous.get('state')=='finished')
+            _measure(ctx,p,clean,started,documents=True,previous=previous)
             ok=s['state']=='finished'
             warnings=[]
             if ok and s.get('indexed',0)<s['total']:
                 warnings.append('Ikke alle oppføringer har søkbar tekst; se indeksdekning og utelatelser')
             return self._result(ctx,selection,OperationResult(ok,'Dokumentindeks behandlet' if ok else 'Dokumentindeks stoppet; kontrollpunkt beholdt',data=clean,warnings=warnings))
-        except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
-            return OperationResult(False,'Indeksoperasjon avbrutt' if ctx.cancelled() else 'Indeksoperasjon ikke fullført: '+str(exc),
-                                   data={'state':'paused' if ctx.cancelled() else 'failed','automatic_approval':False})
+        except (OSError,ValueError,RuntimeError,sqlite3.Error,MemoryError) as exc:
+            state = 'paused' if ctx.cancelled() else 'failed'
+            message = 'Indeksoperasjon avbrutt' if state == 'paused' else 'Indeksoperasjon ikke fullført: '+str(exc)
+            data = {'state':state, 'automatic_approval':False}
+            if self.definition.operation_id == A270:
+                error = {'phase':phase,'code':'paused'} if state == 'paused' else diagnostics.failure(exc,phase)
+                if state != 'paused' and isinstance(exc, MemoryError):
+                    message = 'Indeksoperasjon ikke fullført: minnegrense; fase '+phase
+                data['technical_diagnostics'] = diagnostics.for_run(A270,state,started,p,error=error)
+            result = OperationResult(False,message,data=data)
+            if selection is not None and self.definition.operation_id == A270:
+                try:
+                    return self._result(ctx,selection,result)
+                except (OSError,ValueError,RuntimeError,MemoryError):
+                    # Diagnostic receipt must not hide the original failure.
+                    ctx.log('Teknisk indekskvittering kunne ikke lagres.')
+            return result
 
     def _result(self,ctx,selection,result):
         from app.index_execution_v027_a55 import attach_receipt

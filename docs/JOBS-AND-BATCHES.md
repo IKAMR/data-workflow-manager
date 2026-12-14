@@ -49,6 +49,38 @@ Full crash-safe autosave/recovery av ulagrede endringer er ikke implementert enn
 
 `.n5jobs` er også den implementerte inngangen for CLI-basert kontroll og batchkjøring i v0.1.2-a7. Filformatet er ikke GUI-spesifikt.
 
+## Gjenbruk av eksisterende Work-jobber og klientmapping
+
+Fra v0.3.0-a14 har Enkel og Avansert en felles inngang **Eksisterende
+jobber…**. Velg **Koble til tidligere stasjon…** når samme disk eller
+nettverksdeling har ulik stasjonsbokstav på to klienter. Oppgi tidligere
+og nåværende bokstav (syntetisk eksempel: F: og G:). DWM oppretter en
+ekstra, klientlokal Windows-alias til samme rot i gjeldende brukerøkt,
+etter eksplisitt bekreftelse. Nettverksdeling kobles med Windows' eget
+mapping-API; lokal disk med SUBST. Eksisterende mapping beholdes dersom
+den allerede peker til samme rot; en opptatt/reservert bokstav erstattes
+ikke. Ingen passord innhentes. Etterpå åpnes eksisterende jobbliste på nytt
+eller en ny opprettes. Mapping må eventuelt gjentas etter ny innlogging.
+
+**Hent jobb fra Work…** åpner den autoritative `job.json` i eksisterende
+DWM-arbeidsmappe, viser jobbidentitet, status, Source og Work, og gjenbruker
+`recover_job_from_work` etter bekreftelse. Source må være tilgjengelig.
+Den gamle jobb-UID-en, status, kontrollpunkt og Work-referanse beholdes.
+En kolliderende visnings-ID (JOB-nnn) får nytt lokalt alias; duplikat-UID
+avvises. Gjenta for flere jobber. Lagre den aktive jobblisten som vanlig.
+Selve hentingen endrer ikke Work; ordinær senere lagring følger Work-first-
+kontrakten (inkludert jobbens alias). Jobblister er referanser, ikke
+uavhengige kopier av samme autoritative jobb. Ikke rediger/kjør samme
+arbeidsjobb samtidig fra flere klienter.
+
+Ingen automatisk rekjøring, endring av kildedata, omskriving av historiske
+absolutte stier eller flytting av filer. Dette er kompatibilitet for samme
+rot, ikke tillatelse til å koble en annen uttrekkskopi under gammel bokstav.
+Hvis tidligere bokstav ikke kan frigjøres, eller den relative plasseringen
+er endret, kreves en særskilt kontrollert flytting. Eksisterende verifikasjon
+av kilde/evidens/indekser gjelder fremdeles; alias alene er ikke
+integritetsverifikasjon.
+
 ## Redigering og ny kjøring
 
 Eksisterende jobber kan redigeres. Endring av workflow eller relevant operasjonskonfigurasjon skal invalidere gammel execution cursor når den ikke lenger er gyldig.
@@ -168,3 +200,99 @@ Server -----> framtidig ServerIdentityProvider ----/
 `UserIdentity` er transportnøytral og inneholder `user_id`, `username`, navn og e-post. Lokal desktop bruker foreløpig `LocalUserProfileIdentityProvider`. En senere server kan bruke database, katalogtjeneste, Entra ID eller annen autentiseringskilde bak samme provider-kontrakt.
 
 Jobb-/workflowmodellen, event-systemet og loggformatene skal derfor aldri forutsette at `user-profile.json` finnes.
+
+
+## Batchimport og kjøreprofil fra v0.3.0-a6
+
+Ved oppdagelse av flere uttrekk skal hver jobb ha separat Source og Work.
+DIAS-metadata kan utsettes til senere; manglende eller tvetydig info.xml
+skal ikke hindre registrering av et gyldig Noark-uttrekk. Entydig METS kan
+importeres; eldre info.xml og annen XML beholdes som separat kildeevidens
+og skal ikke feilaktig registreres som kanonisk METS. Tvetydige eller
+delte metadatafiler krever eksplisitt valg. Ugyldig/utilgjengelig XML
+utsetter DIAS-importen. Ingen Source-endring ved oppdagelse.
+
+Depotets kjøreprofil kan omfatte DWM, Siegfried, Arkade Noark og Arkade PRONOM,
+samt A270/A280 som valgfri indeksering. Ved komplett profil kan planen
+inneholde 19 deljobber; antallet bestemmes av faktisk plan og valg.
+Hver jobb beholder teknisk status, resultatfiler og kjøregrunnlag.
+Ferdig jobb er ikke faglig godkjenning. Se [kjørestatus](workflow/WORKFLOW_STATUS_PROGRESS.md)
+for oppfølging av lagret status og fremdrift.
+
+## Startvalg og ressursundersøkelse (v0.3.0-a16)
+
+Tre eksplisitte startvalg: undersøk og godkjenn manuelt (standard),
+undersøk og start automatisk etter godkjent undersøkelse, eller start
+direkte med ordinære sikkerhetskontroller. Startvalget huskes lokalt for
+jobblisten. A270 (metadata) og A280 (dokumenter) vises separat med
+undersøkelsesstatus og tydelig valgfrihet. Metadata-only plan utløser
+ikke full dokumentundersøkelse. Direkte start er ikke dispensasjon fra
+tilgjengelig disk, reserve, kilde-/Work-kontroll eller indeks-preflight.
+
+Startvinduet er ikke-modalt; hovedvinduet kan brukes mens brukeren venter.
+Lukking av startvinduet skjuler det; gjenåpning og eksplisitt avbrudd
+er tilgjengelig. Konkurrerende start er sperret. Endret kjøregrunnlag
+krever ny plan; gjenbruk per upåvirket rad etter omfangsendring er videre arbeid.
+Source-endring diagnostiseres med berørt sti og observerte før-/etterverdier;
+katalogmetadataendring er ikke automatisk bevis på endret filinnhold.
+
+## A17 – ventende plan og separat indeksarbeid
+
+For én/flere jobber og i Enkel/Avansert er ressursdialogen ikke-modal.
+Markert/valgt jobb i hovedvinduet er ikke nødvendigvis jobben i den
+ventende planen. Én autoritativ kjede eier plan og indeksarbeid om gangen.
+Ny oppstart eller endring av jobb-/Work-/Source-/Setup-grunnlag skal
+ikke konkurrere med kjeden. Åpne vinduet igjen via «Vis indeks-/ressursvindu».
+Eksplisitt start og ordinær preflight er fortsatt nødvendige; X på
+ventende ordinær plan skjuler den som før (bruk Avbryt for å avslutte).
+Manuelt ressursvindu og ventedialoger bruker sikker avbruddshåndtering.
+
+### a26 – LABEL, Work-valg og mottaksevidens
+
+LABEL er jobbens navn og skal følge den eksisterende jobbdefinisjonen
+ved nyregistrering og godkjent navneendring. En påbegynt registrering
+kan gjenbrukes eksplisitt bare når Source, Work og original kilde-XML
+kan verifiseres mot foreløpig registreringsmarkør. Kanonisk Work
+gjenopprettes via jobbregisteret, ikke nyregistreringsveiviseren.
+
+Lagret status i Work-forslag er veiledende fra samsvarende job.json og
+job-state.json; det er ikke en ny kontroll eller garanti for fullført jobb.
+Mottakslogg kan registrere faktisk sammenligning mot oppgitt ekstern
+SHA-256 og tidligere utførte mottaksoperasjoner med evidens. Skill
+registrering fra gjennomført operasjon, kontrollutfall og godkjenning.
+
+
+### Individuelt Work-valg i Finn flere
+
+Felles aNN er et utgangspunkt. Opptatt Work gir neste ledige aNN for den
+enkelte pakken. Dobbeltklikk i Work-kolonnen eller bruk Work-knappen for
+å velge neste forslag, eksisterende Work med jobbdefinisjon og status,
+eller angi en full Work-sti under profilens arbeidsområde. Valget er kun
+en forhåndsvisning. Ved import kontrolleres samme sti, handling og UID på
+nytt; en radfeil stopper ikke øvrige rader. Ved gjenbruk brukes den
+eksisterende Work-registreringen, ikke ny kjøreprofil eller metadataimport.
+Eksisterende jobbliste, kontrollhistorikk og kontrollpunkt bevares.
+Ved flere plausible Source i samme pakke må operatøren velge én.
+
+Ny og tom Work registreres fremdeles direkte på nøyaktig valgt sti,
+med valgt kjøreprofil. Batchdialogen delegerer til register_choice,
+som kontrollerer om valget fortsatt er gyldig før direkte registrering
+eller gjenoppretting. Regresjonstest dekker tre nye direkte registreringer
+med riktig Work-sti og deljobber gjennom denne inngangen.
+
+## Første lagring og startforespørsel (v0.3.0-a29)
+
+Før felles plan-/ressursdialog velges lagring av en ny jobbliste.
+Enkel modus tillater fortsatt eksplisitt kjøring uten fil; Avansert krever
+lagring. Avbryt (og avbrutt filvalg) starter ingen jobb. Oppstart sammenligner
+alle jobb-ID-er, identiteter, Source-/Work-stier, status, plan og policy;
+ved første, eksplisitte lagring tillates bare egen overgang til lagringssti.
+En ny/annen jobbliste eller andre endringer forkaster godkjenningen.
+
+Lagring er ikke kjøreautorisasjon. Etter planvalg gjelder fortsatt ordinær
+preflight, individuell godkjenning av mappehandlinger/avvik, lagringskontroll
+og engine-preflight. Første varige Work-ID tillates bare for samme utkastobjekt
+med verifiserbar Work-referanse. Ved endring kan brukeren få tilbud om ny
+ressursvurdering av samme jobber; aldri automatisk kjøring av annen jobb.
+Endelig lagring reevaluerer godkjent grunnlag før worker. Et jobbskifte
+skal ikke omdirigere den frosne listen over kjøreforespørsler.

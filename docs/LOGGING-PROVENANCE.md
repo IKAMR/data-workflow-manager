@@ -318,3 +318,141 @@ Viktige kontrakter:
 
 Dette gir praktisk verifikasjon av kjeden `testkjøring -> result_id -> råresultatlager`
 før vi senere introduserer eksplisitte brukerhandlinger for vurdering/disposition.
+
+
+## Applogg og indekskvitteringer v0.3.0-a34 – 2026-12-13
+
+Direkte Applogg i Vis/hovedverktøylinje og indeksdialoger viser lokale
+klienthendelser fra eksisterende ContextJournal/run_requests. Ved åpning
+leses ikke jobbliste, Source eller Work; eksplisitt eksport beholder
+beskyttelse mot skriving i disse røttene. Indeksinngang setter filter
+INDEX_RECEIPTS; ett forsøks-ID (run-ID) korrelerer alle hendelser fra
+klikk til utfall. Loggen viser fase, sperrer, prosessoppstart, første
+lesersignal, feilkategori og validerte tekniske feildetaljer. Manglende
+loggskriving vises i brukerresponsen. Ingen automatisk oversending,
+ny arkivevidens, rå traceback eller dokumentinnhold. Applogg er lokal
+diagnostikk, ikke den allowlistede delbare kvitteringseksporten. Native
+Windows-akseptanse gjenstår.
+
+## Lokal teknisk feildiagnostikk (v0.3.0-a35)
+
+ContextJournal får et valgfritt, avgrenset technical-felt (maks 256 KiB).
+Forsøk har monotone fase-/totaltider, versjoner, prosess/tråd og
+arbeiderens siste aktivitet, med samme sesjons-, jobb- og forsøks-ID.
+Stack og årsakskjede fanges der exception oppstår, uten locals og
+kildelinjetekst; fil, funksjon og linjenummer beholdes. For TypeError
+i kontrollert GUI-dialogoppstart beholdes lokal melding (maks 8192 tegn).
+Ved Work-/prosessfeil eller generelle ubehandlede unntak beholdes
+tekniske typer/koder og stack, ikke vilkårlige meldinger som kan inneholde
+arkivverdier. Grense 16 årsaker og 256 stackrammer per årsak; større
+data markeres som avkortet. Stack i leser-IPC brukes kun lokalt.
+
+Detaljer kan åpnes og kopieres etter forhåndsvisning. Lokal standardeksport
+rekonstruerer faste tekniske felt og konsistente pseudonymer; verken rå
+exception, fritekst, absolutte stier, navn, jobbliste eller rå ID kopieres.
+Ved eksplisitt råeksport av lokal diagnostikk eksporteres kun valgt,
+forhåndsvist hendelse, ikke hele segmentet. Andre Work-kontekstrader
+beholder eksisterende eksportkontrakt og kan inneholde interne opplysninger.
+Bruker kontrollerer eksport før deling. Per-sesjon segmentretensjon beholdes;
+global retensjon og tilgangsstyring på tvers av klienter er fortsatt åpent.
+Ingen automatisk sending eller skriving til Source.
+
+## Kontekstlogg v0.3.0-a18 – 2026-12-12
+
+Kontekstlogg i hovedvinduet er en ikke-modal, skrivebeskyttet lesemodell,
+ikke et nytt faglig resultatregister. Velg hele jobblisten, eksakt jobb,
+eller eksplisitt lokal klientdiagnostikk. Søk i sammendrag, filtrer på kilde,
+eksakt kjørings-ID og operasjons-ID. Historikken er begrenset til de nyeste
+500 postene; råloggene beholdes separat. Fristilt vindu låses til jobblistens
+identiteter og må åpnes på nytt ved bytte. Dato vises lokalt; UTC beholdes i
+eksport, og ukjent gammel tidssone merkes.
+
+| Kilde | Identitet/rolle |
+| --- | --- |
+| Work run_logs | Jobb-UID + run-ID. Eldre metadata uten UID vises som eldre Work-logg, ikke ny identifikasjon. |
+| Work operasjonshistorikk | Jobb-UID + run-ID + operation-ID + event-ID. Deljobbstatus er teknisk historikk, ikke nytt kontrollpunkt. |
+| PUID ledger og copy_attempts | Samme output registreres én gang. Jobb-UID + register-SHA; kopilogg, manifest og feilliste åpnes bare ved samsvarende sammendrag. |
+| Lokal run_requests.jsonl | Eksisterende kjøresporing før Work; nye poster har event-ID og jobb-UID der tilgjengelig. Eldre uten UID vises ikke som en bestemt jobb. |
+| Lokal context-*.jsonl | Egen sesjon/event-ID, konkret feil, sentrale API-endringer, pre-Work-hendelse; ikke duplikat av full Work-kjørelogg. |
+
+Rålogg som åpnes fra en deljobb kan gjelde hele kjøringen, og er merket
+som det. Lagret «running» er ikke bekreftet aktiv kjøring uten samsvarende aktiv writer og UID. Feiltelleren på
+Kontekstlogg er siden klientøkten startet, ikke antall arkivfeil; ordinære Qt/
+DPI-meldinger fanges ikke. PREMIS er fortsatt separat proveniens.
+
+Nye klientsegmenter lagres under brukers IKAMR/DWM/diagnostics
+(Windows LOCALAPPDATA; ellers brukerens lokale state). Standard: 2 MiB og
+8 segmenter per sesjon, justerbart via konfigurasjonsfeltene
+context_log_segment_mib (1–16) og context_log_segments_per_session (2–32).
+Eksisterende run_requests beholdes. Det slettes ikke logger fra andre
+sesjoner/klienter automatisk. Ny visning leser inntil 8 nyeste klientsegmenter
+og en begrenset hale av kjøresporingen; åpne lokal loggmappe for eldre filer.
+Endelig felles retensjon/tilgangsstyring, Setup-felter og kuratering for AIP
+er fortsatt egne arbeidsoppgaver. Meldinger kan inneholde interne stier,
+men fullstendige dokumentdata og exception-tracebacks kopieres ikke inn i
+klientloggen. Bruker må eksplisitt velge eksport; ny unik mappe utenfor
+kjente Source-, Work- og arkivrøtter. Valgfri rålogg er hele valgte detaljfil,
+ikke fritekstfiltrerte linjer. Ingen endring av kildeevidens.
+
+PUID-kopihistorikk: nytt forsøk av gjenværende feil krever samme Work-UID,
+Siegfried-run-ID, register-SHA, opprinnelige PUID-er, arkivdel og struktur.
+Eksisterende kopimotor kontrollerer rapport, inventar, feilliste-SHA og hver
+fil. Ny unik eksportmappe, ikke overskriving av tidligere resultat.
+Historisk retry for supplerte formater avventer full historisk
+klassifiseringsbinding; umiddelbar retry i resultatdialog beholdes.
+
+Jobbliste: unik midlertidig søskenfil, flush/fsync, kontroll for endring under
+forberedelse, atomisk replace på samme filsystem. Et prosesskrasj kan etterlate
+en kandidat; Recovery-knapp leser gyldige kandidater og oppretter bare en
+separat, unikt navngitt .n5jobs-kopi. Eksisterende jobbliste/Work endres ikke
+av recovery. Work-manifestets identitetskontroller gjelder fortsatt. Dette
+er ikke en distribuert lås eller garanti mot alle SMB-strømbrudd; parallell
+lagring på tvers av klienter og bred publiserings-/recovery-matrise retestes.
+
+### Atomisk publisering ved midlertidig Windows-lås
+
+Kjøreloggmetadata, lokal rapportcache, jobbliste og lagringsrotmanifest bruker
+samme avgrensede retry ved WinError 5, 32 eller 33: seks nye forsøk
+med økende pauser (maksimalt 2,55 s samlet venting). Kun selve
+fil-/mappebyttet gjentas, ikke jobbkjøringen eller rapportkopieringen.
+Ingen sletting av eksisterende mål eller ikke-atomisk kopifallback.
+Ny rapportcache nekter eksisterende mål; ved vedvarende feil
+propageres unntaket, og tidligere publisert metadata forblir intakt.
+Dette er ikke en garanti mot varige tilgangsfeil eller en distribuert
+lås. Regresjonstester simulerer både midlertidige og varige låser.
+
+Integrasjonstester med ekte filsystem beholder backoff også etter
+injiserte feil. De krever minst de to simulerte avslagene,
+vellykket publisering innen retry-grensen og korrekt resultat,
+ikke eksakt tre forsøk. Syntetiske Work-/Source-flyttinger i
+jobbkoblings- og rotomkoblingstester bruker samme avgrensede rename-retry.
+Varige feil feiler fortsatt testen; ingen skip eller økt retry-grense.
+
+Jobbliste og storage-roots.json: kontroller målfilens revisjon før hvert
+publiseringsforsøk, også etter venting. Endret mål stopper lagringen i
+stedet for å overskrive en annen klients endringer. Bare den ferdigskrevne
+midlertidige filen brukes på nytt; ingen ny rotomkobling utføres.
+Revisjonskontrollen er ikke en distribuert lås: en samtidig endring mellom
+siste kontroll og filbyttet kan fortsatt forekomme. Tidligere utførte
+Work-oppdateringer rulles ikke automatisk tilbake ved feil i manifestet.
+
+Ved simulering av låst manifest kontrollerer testen filnavn og identiteten
+til den eksisterende foreldremappen, ikke rå stitekst. Målfilen trenger ikke
+finnes. To skrivemåter for samme mappe brukes i både retry- og konflikttesten
+slik at et uteblitt simulert avslag oppdages også uten Windows-kortstier.
+
+Evidensoversiktens CSV-, HTML- og JSON-eksport bruker samme avgrensede
+retry ved eksplisitt bekreftet overskriving. Målsti og beskyttede
+Source-/Work-/AIP-områder kontrolleres før hvert forsøk. Uten
+overskrivingsbekreftelse beholdes eksklusiv filopprettelse. Ved varig
+lås forblir eksisterende eksportfil intakt, og feilen rapporteres.
+
+Siegfried: eldre katalogpublisering og felles atomisk kontrollfilskriving
+bruker samme avgrensede retry uten å gjenta skanning. Endelig omdøping
+kontrollerer avbrudd og konkurrerende mål før hvert forsøk; ved varig
+lås beholdes verifisert kontrollpunkt. Eksisterende nyere verifisert
+Siegfried-publiseringskontrakt er uendret. Depotkommentarer publiseres
+atomisk med ny kontroll av rapporthash og kommentarregisterets revisjon
+før hvert forsøk. Ved konflikt eller varig feil beholdes eksisterende
+register, uten ny kommentar-ID eller overskriving. Revisjonskontrollen
+er ikke en distribuert lås.

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import sys
+from gui_qt.run_buttons_v030_a27 import set_visible
 
 from app.status_emphasis_v027_a40 import (
     batch_should_show, color_for_tone, stopped_index, tone_for_job,
@@ -36,7 +37,7 @@ def _fix_a15_visibility_once():
     if module is None:
         return
     old = getattr(module, '_refresh_simple_run', None)
-    if not callable(old) or getattr(old, '_a40_patched', False):
+    if not callable(old) or getattr(old, '_a40_patched', False) or getattr(old, '_a27_visibility_owner', False):
         return
 
     def refresh_without_single_job_toggle(window):
@@ -177,13 +178,12 @@ def _apply_stable_batch(window, jobs):
     # callback hides the duplicate.  Fix the layout geometry, not just its
     # end-of-tick visibility.
     _hold_batch_geometry(button, len(jobs) == 1)
-    eligible = re.search(r'\((\d+)\)', button.text())
-    count = int(eligible.group(1)) if eligible else 0
-    busy = bool(getattr(window, '_worker', None) is not None or
-                getattr(window.api, 'running', False))
-    visible = batch_should_show(len(jobs), count, busy=busy)
-    if button.isVisible() != visible:
-        button.setVisible(visible)
+    # Legacy callers without the A39 owner still use the same projection.
+    if not getattr(window, '_a39_basic_status', False):
+        eligible = re.search(r'\((\d+)\)', button.text())
+        count = int(eligible.group(1)) if eligible else 0
+        from gui_qt.run_buttons_v030_a27 import busy
+        set_visible(button, batch_should_show(len(jobs), count, busy=busy(window)))
     # The single job's ordinary Continue button retains its original action.
 
 
@@ -284,3 +284,4 @@ def extend_status_v40(base):
             apply_status(self)
 
     return DwmMainWindowV40
+

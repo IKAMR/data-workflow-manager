@@ -230,6 +230,17 @@ def refresh_volumes(result):
         return replace(result, work=None, temp=None, volume_error=str(exc))
 
 
+def same_inventory_root(previous, current):
+    """Root timestamp alone is not an input-file change.
+
+    Equal root identity is necessary when signatures differ. Membership and
+    individual file signatures are checked separately by the scoped survey.
+    Unknown filesystem identity remains conservative.
+    """
+    return (previous == current or bool(previous and current and previous[3]
+            and previous[2:4] == current[2:4]))
+
+
 def inspect_metadata(target, *, limits=None, cancelled=None, progress=None, observe=None, measure=None):
     """Only stat registered root XMLs. No report or document traversal."""
     from app import portable_insight_v027_a52 as access
@@ -241,6 +252,7 @@ def inspect_metadata(target, *, limits=None, cancelled=None, progress=None, obse
         root, _ = _source(target)
         result = refresh_volumes(result)
         before = access._signature(root) if observe else None
+        proof = [('.', before)] if observe else []
         if observe: observe('.', before)
         names = {}
         for p in root.iterdir():
@@ -255,11 +267,18 @@ def inspect_metadata(target, *, limits=None, cancelled=None, progress=None, obse
             if len(matches) != 1:
                 raise ValueError('Flertydig rot-XML: '+key)
             sig = access._signature(access._file(root, matches[0]))
-            if observe: observe(matches[0], sig)
+            if observe:
+                observe(matches[0], sig)
+                proof.append((matches[0], sig))
             size += sig[0]; files += 1
             if measure: measure(files, size, files)
-        if observe and access._signature(root) != before:
-            raise ValueError('Source endret under XML-inventering')
+        if observe:
+            # Verify the scoped membership and every measured XML stat even
+            # if a root timestamp has changed on a network share.
+            from app.resource_survey_v027_a59 import verify_proof
+            if not verify_proof(target, tuple(proof), cancelled=cancelled):
+                raise ValueError('XML-grunnlaget kunne ikke bekreftes etter ressursmålingen. '
+                                 'Kontroller tilgang, filnavn og filsignaturer; undersøk på nytt.')
         access._check(cancelled)
         return replace(result, xml_count=files, xml_bytes=size,
                        metadata=estimate.metadata_estimate(size, 0),
@@ -278,7 +297,13 @@ def inspect_documents(result, *, limits=None, cancelled=None, progress=None, obs
     try:
         root, _ = _source(result.target)
         before = access._signature(root) if observe else None
-        if observe: observe('.', before)
+        if observe:
+            from app.document_scope_v027_a29 import document_root
+            folder_before = document_root(root)
+            # Independent directory identity; do not consume one of the
+            # scanner's before/after signature observations.
+            folder_identity = docs._directory_identity(folder_before)
+            observe('.', before)
         notices = []
         entries, _, _ = docs.scan_inventory(root, limits=limits, cancelled=cancelled,
                                             progress=progress, observe=observe, measure=measure,
@@ -293,8 +318,13 @@ def inspect_documents(result, *, limits=None, cancelled=None, progress=None, obs
                 candidates += 1; candidate_bytes += e.size
         de = estimate.document_estimate(entries, limits=limits)
         access._check(cancelled)
-        if observe and access._signature(root) != before:
-            raise ValueError('Source endret under dokumentinventering')
+        if observe:
+            after = access._signature(root)
+            folder_after = document_root(root)
+            if (not same_inventory_root(before, after) or folder_before != folder_after
+                    or folder_identity != docs._directory_identity(folder_after)):
+                raise ValueError('Dokumentmappen eller rotidentiteten ble endret under ressursmålingen. '
+                                 'Kontroller valgt uttrekk og undersøk på nytt.')
         return replace(result, files=files, file_bytes=file_bytes, candidates=candidates,
                        candidate_bytes=candidate_bytes, excluded=len(entries)-candidates,
                        formats=tuple(sorted(counts.items())), documents=de, document_error='',
@@ -324,7 +354,7 @@ def inspect_batch(targets, *, limits=None, cancelled=None, progress=None):
 
 @dataclass(frozen=True)
 class Capacity:
-    seconds: tuple[float, float]
+    seconds: tuple[float, float] | None
     extra_bytes: tuple[int, int]
     volumes: tuple
     blocked: tuple[str, ...]
@@ -334,6 +364,7 @@ def capacity(inventories, plans, *, limits=None):
     """Sum persistent extra Work across jobs; max temporary demand per volume."""
     reserve = (limits or DEFAULT).reserve
     groups = {}; blocked = []; lo = hi = 0; tlo = thi = 0.0
+    unknown_time = False
     def account(v, work=0, temp=0):
         g = groups.setdefault(v.device, [v.label, v.free, 0, 0])
         g[1] = min(g[1], v.free); g[2] += work; g[3] = max(g[3], temp)
@@ -354,9 +385,12 @@ def capacity(inventories, plans, *, limits=None):
         estimates = [inv.metadata] + ([inv.documents] if doc else [])
         for e in estimates:
             if e is None: continue
-            if e.seconds is None or e.extra_bytes is None:
+            if e.extra_bytes is None:
                 blocked.append(prefix + 'Ukjent ressursanslag'); continue
-            tlo += e.seconds[0]; thi += e.seconds[1]
+            if e.seconds is None:
+                unknown_time = True
+            else:
+                tlo += e.seconds[0]; thi += e.seconds[1]
             lo += e.extra_bytes[0]; hi += e.extra_bytes[1]
             account(inv.work, work=e.extra_bytes[1])
             if e.temp_bytes:
@@ -364,7 +398,7 @@ def capacity(inventories, plans, *, limits=None):
     for label, free, persistent, temporary in groups.values():
         if persistent + temporary + reserve > free:
             blocked.append(label + ': samlet øvre indeksanslag og diskreserve overstiger ledig plass.')
-    return Capacity((tlo,thi), (lo,hi), tuple(tuple(g) for g in groups.values()), tuple(blocked))
+    return Capacity(None if unknown_time else (tlo,thi), (lo,hi), tuple(tuple(g) for g in groups.values()), tuple(blocked))
 
 
 def size_text(n):
@@ -387,12 +421,14 @@ def estimate_text(e):
 
 def format_inventory(inv):
     return '\n'.join((inv.target.job_id + ' · ' + inv.target.name,
-        f'Rot-XML: {inv.xml_count} filer · {size_text(inv.xml_bytes)}' if not inv.metadata_error else 'XML: '+inv.metadata_error,
+        f'Rot-XML: {inv.xml_count} filer · {size_text(inv.xml_bytes)} (indeksgrunnlag uten arkivuttrekk.xml)' if not inv.metadata_error else 'XML: '+inv.metadata_error,
         f'Dokumenter: {inv.files:,} filer · {size_text(inv.file_bytes)}; {inv.candidates:,} kandidater · {size_text(inv.candidate_bytes)}, {inv.excluded:,} utelatelser' if not inv.document_error else 'Dokumentinventar: '+inv.document_error,
         *(('Dokumentinventar: '+inv.document_notice,) if inv.document_notice else ()),
         'Filendelser: '+(', '.join(f'{n}: {c}' for n,c in inv.formats) or 'ingen registrert'),
         'A270 (tid / ekstra plass): '+estimate_text(inv.metadata) + (' · '+inv.metadata_checked if inv.metadata_checked else ''),
         'A280 (tid / ekstra plass, uten A37): '+estimate_text(inv.documents) + (' · '+inv.document_checked if inv.document_checked else ''),
+        *(('A270 grunnlag: '+inv.metadata.basis,) if inv.metadata else ()),
+        *(('A280 grunnlag: '+inv.documents.basis,) if inv.documents else ()),
         'Work: '+(size_text(inv.work.free)+' ledig på '+inv.work.label if inv.work else inv.volume_error or 'ukjent'),
         'Temp: '+(size_text(inv.temp.free)+' ledig på '+inv.temp.label if inv.temp else 'ukjent'),
         'Grove planleggingsintervaller, ikke målt kjøretid eller full lagringsprognose. A280 uten A270 belastes også XML-anslaget for A37.'))

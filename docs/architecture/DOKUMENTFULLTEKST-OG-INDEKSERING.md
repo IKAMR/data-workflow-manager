@@ -1,5 +1,257 @@
 # Dokumentfulltekst og indeksklargjøring
 
+## Indekskvitteringskontrakt og lokal feildiagnostikk (v0.3.0-a35)
+
+Syntetisk rotårsak: IndexBatchDialog lagrer MainWindow som attributtet
+window. Ved oppstart av et eid undervindu forsøkte wait_dialog å kalle
+origin.window(), som derfor ikke var en metode. Kallet lå etter innlegging
+i reservasjonsstakken, men før try/finally. Rettet ved å bruke
+QWidget.window(origin) og QWidget.window(watched) eksplisitt, med
+reservasjon først etter innledende Qt-oppsett. Ingen callable-fallback.
+Native regresjon bruker en dialog med nettopp samme attributtkollisjon,
+og faktisk kvitteringsknapp både uten og med valgt A280.
+
+Isolert leser og identitetskontroll fra a33 beholdes: maksimalt 1000
+oppføringer, ingen ny hashing av Source/rapport/indeks, ingen ny A270.
+Historisk A270-teknisk diagnostikk er avgrenset; eldre eller andre
+kvitteringer telles med forklaring. Ved overskredet grense vises feil,
+ikke ufullstendig historikk som komplett. Aktivitetens målte fremdrift,
+fasetider og avslutning logges lokalt; kooperativ A280 og obligatorisk
+preflight endres ikke. Bekreft A280 alene, avbrudd/restart/fortsettelse
+og praktisk I/O på Windows før akseptanse. Andre tidligere heng har
+ikke nødvendigvis samme årsak.
+
+## Kvitteringsoppstart og feildiagnostikk (v0.3.0-a34)
+
+Alle behandlede kvitteringsklikk får en lokal forsøks-ID. Loggen skiller
+sperret, startet, faktisk prosessignal, avbrutt, ferdig og feil. Import
+og oppstart håndteres før lesing, og gjenstående oppstarts-/IPC-feil
+vises med konkret fase og unntakstype, eventuelt modul/errno/WinError
+eller exitkode. IPC inneholder ikke rå unntak, stier eller dokumentinnhold.
+Ved manglende lesersvar skilles mislykket prosessstart, protokollfeil og
+bekreftet avbrudd; prosessreservasjon beholdes til NotRunning.
+Isolert, avgrenset Work-lesing, obligatorisk preflight og Source-/Work-
+integritetskontrakter er uendret. Ingen ny indeks ved kvitteringsklikk.
+Native Qt-regresjon simulerer faktisk klikk og mislykket prosessstart;
+praktisk Windows-test og årsaken til den rapporterte a33-feilen gjenstår.
+
+## Indekskvitteringer og kontrollpunkt (v0.3.0-a33)
+
+Kvitteringsvisningen er avgrenset lesing av autoritativ job.json og
+noark5_evidence/insight_index_runs (maks. 1000 oppføringer, 1 MB per
+JSON-fil), uten rekursiv gjennomgang, Source, rapport-/indeksdatabase
+eller indekslås. Lesefaser instrumenteres før potensielt blokkerende
+Work-oppslag, jobbidentitet, kataloglisting, kvitteringslesing og
+sluttkontroll. Bare valgt UID og eventuell eksplisitt rapportbinding
+godtas; lagrede ulike rapportrevisjoner er historikk, ikke nyverifisert
+status. Eldre kvitteringer uten a30-diagnostikk, fremmede, ugyldige eller
+uleselige kvitteringer telles separat. Ingen automatisk bygging.
+
+a32-sporet hadde avgrenset kvitteringslesing, men gjentatte
+Work-oppslag uten fremdriftssignaler og en kooperativ ventetråd.
+Eksakt årsak på nettverksdisk er ikke bekreftet. a33 isolerer denne
+lesingen i en egen QProcess, som kan stoppes uten å avbryte en
+indeksskriver; operasjonskjeden beholdes til prosessen faktisk er
+avsluttet. Ingen tvungen QThread-terminering.
+
+A280s eksisterende per-fil SQLite-transaksjon binder filstatus, FTS-rad
+og kontrollpunkt atomisk. Avbrudd inne i en fil lar den stå pending;
+avbrudd under commit observeres ved neste sikre grense. Ved
+transaksjonsfeil rulles filstatus og FTS tilbake. Første publisering
+bruker avgrenset Windows-retry med avbrudds-/bindingskontroll og uten
+overskriving. Uferdig staging er ikke et kontrollpunkt. Syntetiske
+tester kontrollerer samme-klient-fortsettelse, ingen duplikater,
+endret Source/policy, feil/avbrudd ved lagring og uendret ordinært
+kontrollgrunnlag. Full revalidering før A280 beholdes. Flytting til
+annen klient og praktisk ytelse på store uttrekk må verifiseres senere.
+
+
+## Forhåndskontroll og fremdrift (v0.3.0-a32)
+
+Preflight binder rapport og Work-jobb med eksisterende verifikasjonsregler.
+Gjenbruk den allerede fullt verifiserte Source-bindingen fra samme
+leseoperasjon; ikke en cache fra forrige åpning. Ved manglende A37
+kreves fortsatt verifisert Source. A280 alene bruker inventaret fra
+dokumentplanen til anslaget, ikke to like inventeringsløp. Et anslag er
+ingen skriveautorisasjon: før faktisk start kontrolleres godkjent
+rapport, XML, policy, inventar, diskplass og kontrollpunkt på nytt.
+Post-bind SHA-256-verifisering i ordinær Innsyn beholdes.
+
+Hashing rapporterer reelle byte mot filstørrelse, inventar oppføringer
+mot ukjent total, SQLite gir avgrensede progress-handler-signaler og
+kooperativ avbruddssjekk, ressursberegning sjekker hvert element.
+Enkelte OS-kall på nettverksdisk kan ikke avbrytes fra Python; ingen
+falsk avbruddsbekreftelse eller destruktiv tvangsavslutning. Full
+kryptografisk cache over operasjoner er ikke implementert.
+
+## Lesende indeksstatus og etterarbeid – v0.3.0-a31
+
+Indeksstatus åpner uten avkryssede etterarbeidsoppgaver. En egen
+avbrytbar Qt-arbeider undersøker hver valgt arbeidsjobbs registrerte
+Work og gjeldende depotrapport. Oppdater status alle krever ikke
+avkryssing. Radvalg viser detaljer; Forhåndskontroll valgte beregner
+ressursbehov separat. Lukk under lesing avbryter og avventer sikker
+arbeideravslutning før dialogen kan slettes eller erstattes.
+
+A270 bruker eksisterende A37-objektgrunnlag og rot-XML-leser: sjekk
+rapport-/jobbidentitet, objektindeks, manifest og fullføringsmarkør,
+SQLite-hash, tabellstruktur og radtall. Kontroller registrerte
+rot-XML-fingeravtrykk før og etter åpning. Vis objekttall adskilt fra
+indekserte verdier, bytes og fravær for arkivstruktur, løpende journal,
+offentlig journal og endringslogg. Arkivuttrekk.xml inngår ikke.
+Dette er teknisk projeksjonsdekning, ikke en garanti om full
+verdidekning eller faglig godkjenning. Dersom Source er frakoblet,
+kan et kompatibelt historisk grunnlag være lesbart, men ikke
+verifisert mot dagens Source. Avvik og skadet/ufullstendig artefakt
+skal ikke presenteres som tilgjengelig.
+
+A280 vurderes separat med sin eksisterende inventar-/rapport-/policy-
+binding og lesende SQLite-kontroll. Dersom ingen dokumentindeks
+finnes, kreves ikke dokumentinventering; A270 kan brukes alene.
+Ingen nye indekser, Source-endringer, eller endringer av lagrede
+kontrollresultater ved statuslesing. Statusobservasjoner kan lagres i
+klientlokal cache, aldri som godkjenningsgrunnlag. Avkryssing og
+eksplisitt bekreftelse er påkrevd for etterarbeid; gjeldende
+forhåndskontroller og skrivesperrer beholdes.
+
+A31 skiller identitet (job-ID, vedvarende UID, Source/Work, plan og
+policy) fra visningsdata (radvalg, autosave, etikett, fremdrift).
+Kontrollpunkt kontrolleres ved skriving. Faktisk endret binding må
+undersøkes på nytt; observasjoner fra gammelt grunnlag forkastes.
+Teknisk A270-diagnostikk eksporteres bare etter forhåndsvisning og
+eksplisitt valg av ny lokal fil utenfor de registrerte Source/Work-
+mappene; bruk a30-tillattfeltskjema. Ingen arkivverdier, ID eller stier
+i eksporterte felt.
+
+Praktisk akseptanse: åpne en allerede fullført A270 og kontroller
+at status er verifisert uten ny hovedkjøring. Test metadataoppslag
+lokalt, med kjent verdi, og at A280 ikke er nødvendig. Kontroller
+Analyse, Resultat og Kvalitetssikring. Gjenta åpning/lukking og lukk
+under statuslesing; kjør native Qt-testene på Windows.
+
+## A270: kapasitet, publisering og diagnostikk – v0.3.0-a30
+
+Den tidligere grensen på 20 000 000 metadatafeltrader var samlet for
+fire rot-XML-typer, ikke per fil. Radkapasitet følger nå SQLite INTEGER
+PRIMARY KEY (2^63−1), og reell kapasitet begrenses blant annet av plass,
+SQLite-versjon og filsystem. Feltstier (32 768 tegn), enkeltverdier
+(2 000 000 tegn), XML-dybde (128), objekttype (250 tegn) og sikker
+parserkonfigurasjon beholdes. Objektindeksen har fortsatt sin eksisterende
+avgrensede, markerte visningsprojeksjon; rot-XML-indeksen avkorter ikke
+verdier for å komme under en grense. Ingen normative Noark-regler endres.
+
+SQLite-cache er avgrenset til ca. 32 MiB, midlertidige SQLite-tabeller
+legges på disk, og inntil 10 000 nye rader per fase inngår i en
+staging-transaksjon (sluttindeksbygging kommer i tillegg). En
+generasjon blir tilgjengelig først med ferdig database og komplett
+manifest. Kontroller skjema, radantall, feltstikobling, SQLite quick_check
+og SHA-256. Behold gammel komplett generasjon og ordinære kontrollresultater.
+Arbeidsflytfortsettelse fra feilet A270 innebærer bare A270 og eventuelt
+senere valgte deljobber. Verifisert ferdig objekt-/rot-XML-indeks kan
+gjenbrukes; staging-batcher er ikke checkpoint for ny prosess. A31
+følger opp robust livssyklus og gjenopptak. Ingen Source-skriving.
+
+Kjent rot-XML-omfang er arkivstruktur.xml, loependejournal.xml,
+offentligjournal.xml og endringslogg.xml. Kontrollinventar kan omfatte
+flere XML-typer, blant annet arkivuttrekk.xml. Tallene har ulike omfang
+og objekter og metadatafelt er ulike telleenheter. Ved ukjent total:
+vis målt antall, rate og tid; ikke konstruer prosent eller ETA.
+
+Grensefeil angir kode, fase, numerisk grense, målt teller og kjent
+XML-type. Ny A270-kvittering i Work (noark5_evidence/insight_index_runs)
+inneholder separat teknisk diagnostikk. Forhåndsvis lokalt:
+
+```bat
+py -m app.index_diagnostics_v030_a30 "sti-til-indekskvittering.json"
+```
+
+Legg eventuelt til `> teknisk-diagnostikk-a30.json` for å lagre en ny fil
+utenfor Source. Tillattfeltskjemaet ekskluderer fritekst, dynamiske stier,
+identifikatorer, arkivinnhold og ukjente/nøstede verdier. Bare eksplisitt
+valgte tekniske data eksporteres; vurder resultatet før deling.
+Ingen automatisk oversending. Vanlig intern Work-kvittering skal ikke
+forveksles med denne delbare varianten. GUI-eksport er planlagt i a31.
+
+Test: grenseverdier på/over, flere filer, tidligere generasjoner,
+disk-/minnefeil, avbrudd, nytt forsøk med bevart A260-grunnlag og
+sensitive syntetiske markører. Stor syntetisk test kan kjøres med
+`DWM_A30_LARGE_ROWS=20000001` som miljøvariabel; vanlig regresjon
+bruker 200 000 rader. Praktisk Windows/SMB-akseptanse gjenstår.
+
+## Ressursplan og indeksstatus i v0.3.0-a19
+
+A270 og A280 er registrerte, valgfrie deljobber. De historiske a53-avsnittene
+nedenfor beskriver utgangspunktet. Nye jobber kan ha ingen, én eller begge
+indekser. Planen følger jobben. Ved fortsettelse ligger den fast, og bare
+gjenstående trinn fra lagret posisjon inngår i startanslaget. Etter A260
+henter full undersøkelse grunnlaget fra det tilhørende utkastet og manifestet.
+Ved manglende eller endret binding vises en sperre. A280 trenger A37 selv
+når A270 er valgt bort. Ferdige kontroller kan suppleres via separat etterarbeid.
+
+### Undersøkelse før start
+
+- **Rask vurdering** måler rot-XML og ledig plass. Den kan kontrollere inntil
+  10 000 kjente dokument- og mappesignaturer per jobb i samme økt. Ved
+  manglende eller større grunnlag vises ukjent dokumentanslag. Ingen ny
+  gjennomgang av dokumentmappene starter her.
+- **Full undersøkelse** går gjennom XML først, deretter valgte dokumentfaser.
+  Jobb-UID, Source, Work, profil, status, kontrollpunkt og Work-historikk
+  avgrenser gjenbruk. Fil- og mappesignaturene kontrolleres på nytt. Endret
+  dokumentpolicy krever nytt dokumentanslag. Rapportbundne restanslag
+  kontrolleres på nytt hver gang. Avbrudd beholder fullførte delanslag.
+- Størrelser og ledig plass er målt. Tid, sluttstørrelse og ekstra plass er
+  beregnede intervaller. Per volum summeres Work-behov, største samtidige
+  tempbehov og reserve. Ufullstendig grunnlag gir ukjent total. Ved journal
+  som krever gjenoppretting er resttid ukjent og plass beregnes konservativt.
+  Direkte start gjør det mulig å gå til motorens ordinære gjenoppretting.
+- En undersøkelse gir aldri skrivetillatelse. Identitet, rapport, Source,
+  ledig plass og kontrollpunkt kontrolleres ved faktisk indeksstart.
+
+### Valg og kjøring
+
+Ved ordinær start følger alle valgte jobber den bekreftede planen. Sperre i
+den samlede planvurderingen krever avklaring. Startmodus for ordinær kjøring
+lagres lokalt per jobblistesti. Separat etterarbeid har eget lokalt modusvalg.
+Valgte A270/A280 i etterarbeid endrer ikke hovedjobben eller kontrollresultatet.
+
+| Startmåte i etterarbeid | Virkning |
+| --- | --- |
+| Gjennomgå før start | Forhåndskontroll viser anslag og sperrer. Brukeren godkjenner før utførelse. |
+| Automatisk | Etter én bekreftelse kontrolleres hele utvalget. Jobber som består kontrollen, kjøres i rekkefølge. |
+| Direkte | Etter én bekreftelse kontrolleres hver jobb rett før den kjøres. |
+
+De to siste startmåtene viser sperre per jobb og fortsetter med uavhengige
+jobber. Gjentatt Work-mål sperrer begge forekomstene. Feil i en deljobb
+stopper neste indeksoperasjon for samme jobb. Avbryt stopper køen ved sikkert
+kontrollpunkt. Nettverks-I/O kan forsinke stopp.
+
+Setup-grensene på klienten brukes ved undersøkelsen og bindes til kjøringen.
+Standardgrensene er 128 MiB per fil, 2 000 PDF-sider, 2 millioner tegn,
+48 MiB DOCX-XML, 45 sekunder, 768 MiB prosessminne, 500 000 oppføringer,
+dybde 64 og 64 MiB diskreserve. En eksplisitt endring av indekspolicy og ny
+A280-kjøring gir egen revisjon der tidligere utelatelser kan vurderes på nytt.
+Fortsett på samme revisjon behandler kun ventende filer. Selektivt nytt
+forsøk på terminale utelatelser med uendret policy gjenstår.
+
+### Status og sporbarhet
+
+Klienten lagrer inntil 5 000 observasjoner i egen
+`diagnostics/index_observations.sqlite` under DWM-brukerområdet. Identiteten
+omfatter UID, Work-sti, indeksoperasjon, rapporthash, revisjon, policy og type
+observasjon der disse er kjent. Siste observasjon leses inn ved åpning og
+merkes historisk. Kjøreutfall, lagret deljobbstatus og faktisk tekstdekning
+vises separat. Ved endret policy eller frakoblet Work må brukeren kontrollere
+status på nytt. Ingen bakgrunnsskanning eller automatisk gjenoppbygging.
+Uleselig lokal status hindrer ikke ordinær kontroll. Detaljer kan inneholde
+lokale stier og feilmeldinger. Behandle databasen som lokal diagnostikk.
+
+Work beholder kjørelogg og indekskvitteringer. Nye målinger angir nybygg,
+fortsettelse eller gjenbruk, tidsanslag, medgått tid for denne kjøringen,
+anslått sluttstørrelse og faktisk indeksstørrelse. Tiden inkluderer kontroll
+og oppslag. Faktisk indeksstørrelse omfatter ferdig eller delvis database,
+uten måling av høyeste midlertidige diskbruk. Kvitteringene inneholder ikke
+ekstrahert dokumenttekst. Eksisterende kvitteringer omskrives ikke.
+
 ## Formål og plassering
 
 A53 utvider ordinært Innsyn med en separat, frivillig dokumentfulltekstindeks.
@@ -571,11 +823,14 @@ Noark-regel eller indeksrevisjon innføres av denne planleggingskontrakten.
   kjøreplan, API-generasjon og observerte Work-historikkstier må samsvare.
   Komplett fase registrerer tidsstempel og signaturer for rot, besøkte
   mapper (også tomme), ordinære filer og XML. Utrygg eller usikker observasjon
-  kan ikke gjenbrukes. Ved gjenbruk stat-verifiseres kjente signaturer uten
-  ny katalogenumerering, sortering/inventarhash eller dokumenttekstlesing;
+  kan ikke gjenbrukes. Ved gjenbruk verifiseres kjente signaturer **og**
+  direkte mappenavn/filnavn i omfanget, også i tidligere tomme mapper.
+  Windows/nettverksdisk kan beholde mappetidsstemplet ved nye filer;
+  medlemskontrollen avdekker dette uten ny beregning av ressursanslag,
+  sortering/inventarhash eller dokumenttekstlesing;
   ny ledig diskplass hentes. Dette kan fortsatt ta tid på stort/tregt volum,
-  men er avbrytbart. Ingen løfter om deteksjon av endring som beholder alle
-  observerte signaturer; faktisk A270/A280 beholder eksakt rapport-/kildebinding.
+  men er avbrytbart. Ingen løfter om deteksjon av innholdsendring som beholder alle
+  observerte signaturer og navn; faktisk A270/A280 beholder eksakt rapport-/kildebinding.
   Ingen gjenbruk på tvers av omstart uten nytt grunnlag. Etter avbrutt
   dokumentfase er bare ferdige, verifiserbare metadata-/dokumentfaser
   tilgjengelige; ikke-ferdig fase får ukjent anslag og avbrutt-status.
@@ -806,3 +1061,106 @@ og adaptive anslag før SSD-/RAM-pilot; alle YT-01–08 er åpne.
 Akseptanse: syntetiske milliontellere, langsom/stillestående deljobb med
 livstegn, nye jobber, sluttkontroll, avbrudd, gjenopptatt og gjenbrukt
 indeks, og begge modi. Fullt Qt- og Windows-grensesnitt må retestes.
+
+
+## Praktisk oppfølging fra v0.3.0-a6 til a12
+
+A270 og A280 er valgfri indeksering i kjøreprofilen. Praktisk gjennomgang
+av en komplett arbeidsflyt bekreftet at begge operasjonene kunne fullføres;
+fulltekstindeksering tok hoveddelen av kjøretiden i det observerte tilfellet.
+Det er ikke en universell ytelseskarakteristikk.
+
+- Verifiser også stopp og senere fortsett av A280 i ordinær hovedjobb
+  (ikke bare separat etterarbeid), inklusive lukking/gjenåpning av DWM:
+  behold ferdige deljobber, gjenbruk gyldig filkontrollpunkt, kontroller
+  kilde-/indeksbinding og unngå dobbeltbehandling eller manglende filer.
+  Avbrudd ble ikke prøvd i den aktuelle fullførte kjøringen.
+- Vis lagret A270/A280-deljobbstatus i Oversikt etter avsluttet jobb og
+  gjenåpning (rettet i a8). «Deljobb fullført» er ikke ny integritets- eller
+  aktualitetskontroll; behold dette skillet ved separat indeksstatus.
+- Praktisk miljø kan kombinere rask laptop med treg ekstern USB-lagring.
+  Faktisk A280-parallellitet er ikke fastslått av GUI-observasjonen.
+  Et arbeiderantall i XSD-ressursloggen beviser ikke antall aktive
+  fulltekstindekseringsarbeidere.
+- Registrer i autorisert lokal målelogg: maskin, kilde-/Work-/temp-lagring,
+  cachetilstand, filantall og -miks, faktisk tid, behandlet/med tekst,
+  gjennomsnittlig og momentan rate, kjøreprofil og effektiv workergrense.
+  Sammenlign like grunnlag på ekstern disk og intern SSD og med seriell
+  og avgrenset parallell behandling der dette støttes. Ingen reelle
+  uttrekkstall eller målelogger legges i repoet.
+
+## A17 – vindus- og operasjonskontrakt
+
+Ressursplan, separat metadata-/dokumentindeksering og ventedialoger bruker
+en felles ikke-modal Qt-kjede. Synkron retur til eksisterende kallere
+beholdes ved en lokal hendelsesløkke, ikke ved applikasjonsmodal dialog.
+Ett hovedvindu har én autoritativ kjede; en underdialog kan låne
+reservasjonen fra sin eier. Ny start eller risikabel hovedhandling
+avvises og aktiv dialog bringes frem. Hovedvinduets ordinære, uendrede
+jobbvalg er ikke et nytt ressursgrunnlag. Eierens scope-/generasjons- og
+preflightkontroll er fortsatt obligatorisk. Den opprinnelige dialogen
+beskyttes ved underarbeid; avbrudd ber worker stanse ved et sikkert punkt
+før ferdigsignal og opprydding. Blokkert disk-I/O kan forsinke dette.
+Ingen nye ressurs- eller indeksberegninger, formatregler eller endringer
+i originalfiler. Full Windows-akseptanse og GUI-049 ved faktisk
+motor-kjøring er åpne i GUI-ToDo.
+
+
+## A20 – dokumentdekning, eksport og selektivt nytt forsøk
+
+Dekning skiller antall oppføringer med tekst (inkludert avgrenset tekst),
+ventende, terminale uten tekst og blokkerte oppføringer. Uten lagret
+indeksstatus eller ved recovery er dekning ukjent. Blokkert mappe har ukjent
+antall fysiske dokumentfiler. Samlet visning summerer bare jobber med kjent
+status og viser antall øvrige jobber. Hver jobb undersøkes separat, under
+gjeldende policy, uten å bygge ny indeks eller endre operasjonsvalg.
+
+Dokumentstatus kan åpne valgt fil med A280-hash og inventarsignatur.
+Når denne hashen mangler kreves entydig A37-referanse med verifiserbar
+original sjekksum. Endret fil sperres. CSV fra valgt statusfilter per jobb eller jobbutvalg
+strømmes fra SQLite og inneholder jobb-UID, revisjon, relativ referanse,
+status, størrelse, tegnantall, årsak og SHA-256. Ingen fulltekst.
+Ukjent jobb får eksplisitt unknown-rad uten filantall.
+Eksklusiv opprettelse utenfor Source og Work, formelbeskyttelse og
+fjerning av ufullstendig eksport ved feil/avbrudd.
+
+Nytt forsøk klargjøres eksplisitt fra valgte statusrader. Bare empty,
+error, timeout og protected med lagret SHA-256, uendret fysisk inventar
+og gjeldende policy kan settes tilbake til pending. Innledende
+policyutelatelser, blokkerte oppføringer og lagret søkbar tekst beholdes.
+Samme SQLite-transaksjon under Work-skriverlåsen lagrer forrige resultat
+i retry_history_a20 og ny ventestatus. Tidligere utfall kan leses fra
+statusdialogen. Ingen nye tekstprosesser startes før ordinær Fortsett
+med preflight. Andre ventende filer behandles også. Ingen endring av
+kontrollresultat. Endret policy/inventar bruker eksisterende ny revisjon.
+
+Akseptanse omfatter avbrudd, atomisk avvisning av uegnet flervalg,
+ny behandling uten reekstraksjon av ferdige filer og bevart historikk,
+samt CSV over flere sider og kildemutasjon. Full Windows, nettverkslås
+og praktisk storfil-/multijobbtest gjenstår.
+
+## Tidlig ressursgrunnlag og oppstartsbeslutning (v0.3.0-a29)
+
+Ressursanslag er ikke integritetsattest eller kjøre-/skrivetillatelse.
+For avgrenset inventar er et endret rotmappetidsstempel alene ikke
+tilstrekkelig til å forkaste målingen: fysisk rotidentitet må stemme,
+relevante rotnavn må samsvare, og hver registrert filsignatur og
+dokumentundermappes signatur/medlemskap verifiseres. Ved manglende
+identitet beholdes konservativ signatursjekk. Ingen ny hashattest
+for originalinnhold hevdes. Endrede relevante filer, rotnavn eller
+mappeidentitet kasserer anslaget; tilby ny undersøkelse før godkjenning.
+
+I Enkel standardoppstart for én jobb kan rask undersøkelse kjøres
+automatisk når Setup tillater det. Gyldig komplett delanslag for valgte
+faser er tilstrekkelig for å tilby eksplisitt start. Det gjelder også
+A270 uten A280 etter rask XML-/plassvurdering. Ukjent A280-anslag krever
+full undersøkelse eller uttrykkelig direkte oppstart med uendret
+obligatorisk preflight. Beregningsmodell og rapportbundet indekskontroll
+er uendret.
+
+Revisjon a29-r02: innledende og avsluttende kontroll av valgt
+dokumentmappe bruker uavhengig fysisk mappeidentitet. Inventarets egne
+før-/etter-signaturer forblir separate; nye filer under omkontroll
+skal fortsatt forkaste dokumentfasen uten å forkaste gyldig XML-fase.
+Regresjonen for utskifting av dokumentmappe bruker avgrenset retry ved
+midlertidig Windows-lås, uten å omgå selve utskiftingen.

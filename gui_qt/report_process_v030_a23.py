@@ -1,0 +1,219 @@
+"""Frozen A32 report preview, explicit export, and archive-owner correspondence."""
+from pathlib import Path
+from datetime import datetime, date
+
+from PySide6.QtCore import Qt, QThread, Signal, QUrl, QSettings
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QComboBox,
+    QLineEdit,QPlainTextEdit,QTextBrowser,QPushButton,QFileDialog,QMessageBox,QDialogButtonBox)
+from noark5_workflow.reporting import report_process_v030_a23 as core
+
+
+def label(text,parent):
+    w=QLabel(text,parent);w.setWordWrap(True);w.setTextFormat(Qt.TextFormat.PlainText);return w
+
+class _Worker(QThread):
+    ready=Signal(object);failed=Signal(str);progress=Signal(int)
+    def __init__(self,parent,operation):
+        super().__init__(parent);self.operation=operation;self.result=None
+    def run(self):
+        try:
+            self.result=self.operation(self.isInterruptionRequested,self.progress.emit)
+            self.ready.emit(self.result)
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+            self.failed.emit(str(exc))
+
+class FrozenReportDialog(QDialog):
+    def __init__(self,parent,work,snapshot,index,selection,options,initial_scope='ks',last_folder=None):
+        super().__init__(parent)
+        self.work,self.snapshot,self.index,self.selection=work,snapshot,index,selection
+        self.options=dict(options);self.prepared=None;self.worker=None;self.published=None;self.last_folder=last_folder
+        self.setWindowTitle('Rapportprosess – faktisk forhåndsvisning og eksport')
+        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True);self.setSizeGripEnabled(True)
+        self.resize(1150,780);self.setMinimumSize(690,480)
+        layout=QVBoxLayout(self)
+        layout.addWidget(label('1. Velg mottaker og mål. 2. Generer frosset utkast. 3. Les alle sider og vedlegg. 4. Eksporter nøyaktig samme filer. Ikke automatisk deling eller depotvedtak.',self))
+        form=QFormLayout();layout.addLayout(form)
+        self.scope=QComboBox(self)
+        for code,name in core.RECIPIENTS.items():self.scope.addItem(name,code)
+        self.scope.setCurrentIndex(max(0,self.scope.findData(initial_scope)))
+        self.depot=QLineEdit(self);self.depot.setPlaceholderText('Navn på depot – ikke utledet fra METS')
+        self.recipient=QLineEdit(self)
+        from hashlib import sha256
+        self.settings=QSettings('IKAMR','DWM-Qt')
+        self.pref_key='a23/report/'+sha256(str(Path(work).resolve()).encode()).hexdigest()
+        self.depot.setText(str(self.settings.value('a23/depot_name','') or ''))
+        self.header=QComboBox(self)
+        for key in ('small','medium','full'):self.header.addItem(key.capitalize(),key)
+        self.header.setCurrentIndex(1)
+        joblist=None
+        host=parent
+        while host is not None:
+            if hasattr(host,'api'):
+                try:joblist=host.api.workspace().job_list_path
+                except (AttributeError,RuntimeError):pass
+                break
+            host=host.parentWidget()
+        remembered=self.settings.value(self.pref_key,'')
+        self.folder=QLineEdit(str(last_folder or remembered or core.report_target_suggestion(work,joblist)),self)
+        browse=QPushButton('Velg …',self);browse.clicked.connect(self.choose)
+        pathrow=QHBoxLayout();pathrow.addWidget(self.folder,1);pathrow.addWidget(browse)
+        form.addRow('Mottakertype',self.scope);form.addRow('Avsender / depot',self.depot)
+        form.addRow('Mottakernavn',self.recipient);form.addRow('Rapportheader',self.header);form.addRow('Overordnet målmappe',pathrow)
+        self.inputs=[self.scope,self.depot,self.recipient,self.header,self.folder,browse]
+        self.status=label('Alle tekniske funn inngår. Faglige kommentarer følger valgte mottakervalg. Rådata kan inneholde skjermingsverdig informasjon.',self);layout.addWidget(self.status)
+        bar=QHBoxLayout();layout.addLayout(bar)
+        self.build=QPushButton('Generer full forhåndsvisning',self);self.build.clicked.connect(self.prepare);bar.addWidget(self.build)
+        self.files=QComboBox(self);self.files.currentIndexChanged.connect(self.show_file);bar.addWidget(self.files,1)
+        for title,fn in (('Zoom +',lambda:self.browser.zoomIn(1)),('Zoom −',lambda:self.browser.zoomOut(1))):
+            b=QPushButton(title,self);b.clicked.connect(fn);bar.addWidget(b)
+        self.browser=QTextBrowser(self);self.browser.setOpenLinks(False);self.browser.setOpenExternalLinks(False)
+        self.browser.anchorClicked.connect(self.follow);layout.addWidget(self.browser,1)
+        rawrow=QHBoxLayout();layout.addLayout(rawrow)
+        self.raw_prev=QPushButton('Forrige tekstblokk',self);self.raw_next=QPushButton('Neste tekstblokk',self)
+        self.raw_prev.clicked.connect(lambda:self.raw_step(-1));self.raw_next.clicked.connect(lambda:self.raw_step(1))
+        rawrow.addWidget(self.raw_prev);rawrow.addWidget(self.raw_next);self.raw_prev.setEnabled(False);self.raw_next.setEnabled(False)
+        self.offsets=[0];self.raw_page=0;self._current=None
+        bottom=QHBoxLayout();layout.addLayout(bottom)
+        self.export=QPushButton('Eksporter vist pakke …',self);self.export.setEnabled(False);self.export.clicked.connect(self.publish);bottom.addWidget(self.export)
+        self.cancel=QPushButton('Avbryt arbeid',self);self.cancel.setEnabled(False);self.cancel.clicked.connect(self.cancel_work);bottom.addWidget(self.cancel)
+        self.open_folder=QPushButton('Åpne rapportmappe',self);self.open_folder.setEnabled(False);self.open_folder.clicked.connect(lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.published))));bottom.addWidget(self.open_folder)
+        bottom.addStretch(1);close=QPushButton('Lukk / tilbake',self);close.clicked.connect(self.reject);bottom.addWidget(close)
+        self.scope.currentIndexChanged.connect(self.invalidate);self.header.currentIndexChanged.connect(self.invalidate)
+        for w in (self.depot,self.recipient,self.folder):w.textChanged.connect(self.invalidate)
+    def choose(self):
+        value=QFileDialog.getExistingDirectory(self,'Velg sikker overordnet rapportmappe',self.folder.text())
+        if value:self.folder.setText(value)
+    def invalidate(self,*_):
+        if self.worker is not None:return
+        self.export.setEnabled(False);self.files.clear();self.browser.clear()
+        if self.prepared:
+            try:self.prepared.close()
+            except OSError as exc:self.status.setText('Midlertidig rapport må ryddes manuelt: '+str(exc))
+            self.prepared=None
+        self.status.setText('Valg endret – generer ny full forhåndsvisning.')
+    def busy(self,state):
+        for w in self.inputs:w.setEnabled(not state)
+        self.build.setEnabled(not state);self.cancel.setEnabled(state);self.files.setEnabled(not state)
+        self.export.setEnabled(not state and self.prepared is not None and not self.prepared.published)
+    def run_task(self,fn,success):
+        self.busy(True);self.worker=_Worker(self,fn)
+        self.worker.ready.connect(success);self.worker.failed.connect(self.failed)
+        self.worker.progress.connect(lambda n:self.status.setText(f'Behandlet {n} funn …'))
+        self.worker.finished.connect(self._task_finished);self.worker.start()
+    def _task_finished(self):
+        self.worker=None;self.busy(False)
+    def failed(self,message):
+        self.status.setText('Rapportarbeid avbrutt eller feilet: '+message)
+        QMessageBox.warning(self,'Rapportprosess',message)
+    def prepare(self):
+        if self.worker is not None:return
+        self.invalidate()
+        scope=self.scope.currentData()
+        base=Path(self.folder.text())
+        if not base.is_absolute():
+            QMessageBox.warning(self,'Rapportmål','Velg en absolutt målmappe.');return
+        name='DWM_'+scope+'_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+        target=base/name
+        depot,recipient,header=self.depot.text(),self.recipient.text(),self.header.currentData()
+        self.status.setText('Bygger kontrollert, privat rapportutkast …')
+        self.run_task(lambda cancelled,progress:core.prepare_report(self.work,self.snapshot,self.index,target,
+            selection=self.selection,recipient=scope,depot_name=depot,recipient_name=recipient,header=header,
+            cancelled=cancelled,progress=progress,**self.options),self.prepared_ready)
+    def prepared_ready(self,prepared):
+        self.prepared=prepared
+        paths=[prepared.entry]+[p for p in sorted(prepared.files) if p!=prepared.entry]
+        self.files.clear()
+        for p in paths:self.files.addItem(p,p)
+        self.files.setCurrentIndex(0)
+        self.status.setText(f'{len(paths)} faktiske filer – UTKAST. Velg side/vedlegg. Kontroller skjerming før eventuell deling.')
+        self.show_file()
+    def show_file(self,*_):
+        self._current=self.files.currentData();self.offsets=[0];self.raw_page=0
+        self.render()
+    def render(self):
+        if not self.prepared or not self._current:return
+        try:
+            path=core._file(self.prepared.folder,self._current)
+        except (OSError,ValueError) as exc:
+            self.export.setEnabled(False);self.status.setText(str(exc));return
+        if path.suffix=='.html':
+            self.browser.document().setBaseUrl(QUrl.fromLocalFile(str(path)))
+            self.browser.setHtml(path.read_text(encoding='utf-8'))
+            self.raw_prev.setEnabled(False);self.raw_next.setEnabled(False)
+        else:
+            # Text chunks are line-bounded; no whole CSV/JSONL allocation.
+            with path.open('r',encoding='utf-8-sig',errors='replace') as stream:
+                stream.seek(self.offsets[self.raw_page]);text=stream.read(64000);more=bool(stream.read(1))
+                # Use the text stream's opaque cookie rather than byte offset.
+                stream.seek(self.offsets[self.raw_page]);stream.read(len(text));next_pos=stream.tell()
+            self.browser.setPlainText(text)
+            if more and len(self.offsets)==self.raw_page+1:self.offsets.append(next_pos)
+            self.raw_prev.setEnabled(self.raw_page>0);self.raw_next.setEnabled(more)
+    def raw_step(self,delta):
+        n=self.raw_page+delta
+        if 0<=n<len(self.offsets):self.raw_page=n;self.render()
+    def follow(self,url):
+        if not self.prepared or not self._current:return
+        source=self.prepared.folder/self._current
+        resolved=QUrl.fromLocalFile(str(source)).resolved(url)
+        if not resolved.isLocalFile():return
+        path=Path(resolved.toLocalFile()).resolve()
+        if not path.is_relative_to(self.prepared.folder.resolve()):return
+        rel=path.relative_to(self.prepared.folder.resolve()).as_posix()
+        i=self.files.findData(rel)
+        if i>=0:self.files.setCurrentIndex(i)
+    def publish(self):
+        if not self.prepared or self.worker is not None:return
+        prompt='Eksportere nøyaktig vist pakke til '+str(self.prepared.target)+'?\nKontroller mottaker og skjermingsbehov. Ingen automatisk sending.'
+        if QMessageBox.question(self,'Bekreft rapporteksport',prompt,QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:return
+        self.run_task(lambda cancelled,_progress:self.prepared.publish(cancelled=cancelled),self.published_ready)
+    def published_ready(self,path):
+        self.published=path;self.last_folder=path.parent;self.open_folder.setEnabled(True)
+        self.settings.setValue(self.pref_key,str(path.parent));self.settings.setValue('a23/depot_name',self.depot.text())
+        self.files.clear();self.browser.clear();self.status.setText('Eksportert uendret: '+str(path))
+        try:self.prepared.close()
+        except OSError as exc:self.status.setText('Eksportert; midlertidig mappe kunne ikke ryddes: '+str(exc))
+        self.prepared=None
+    def cancel_work(self):
+        if self.worker:self.worker.requestInterruption();self.status.setText('Avventer sikker avbrytelse …')
+    def done(self,result):
+        if self.worker is not None:
+            self.cancel_work()
+            return
+        if self.prepared:
+            try:self.prepared.close()
+            except OSError as exc:QMessageBox.warning(self,'Opprydding',str(exc))
+            self.prepared=None
+        super().done(result)
+    def closeEvent(self,event):
+        if self.worker is not None:
+            self.cancel_work();event.ignore();return
+        super().closeEvent(event)
+
+class OwnerExchangeDialog(QDialog):
+    def __init__(self,parent,work,snapshot,index,user):
+        super().__init__(parent);self.context=(work,snapshot,index);self.user=user;self.saved=None
+        self.setWindowTitle('Arkiveiers innholdskontroll – dokumenter korrespondanse');self.resize(720,520)
+        layout=QVBoxLayout(self);layout.addWidget(label('Registrer faktiske spørsmål, mottatte svar eller bekreftelser. Arkiveier har eget ansvar for innholdskontroll og journalføring. Dette er ikke arkiveierens elektroniske signatur og ikke depotvedtak.',self))
+        form=QFormLayout();layout.addLayout(form)
+        self.kind=QComboBox(self)
+        for k,v in core.OWNER_TYPES.items():self.kind.addItem(v,k)
+        self.question=QComboBox(self);self.question.addItem('Velg registrert spørsmål','')
+        for a in core.owner_questions(*self.context):
+            self.question.addItem(a['text'][:160],a['annotation_id'])
+        self.party=QLineEdit(self);self.journal=QLineEdit(self);self.date=QLineEdit(date.today().isoformat(),self)
+        self.text=QPlainTextEdit(self)
+        form.addRow('Type',self.kind);form.addRow('Spørsmålsreferanse',self.question);form.addRow('Arkiveier / kontakt',self.party)
+        form.addRow('Journalreferanse',self.journal);form.addRow('Dokumentdato',self.date);form.addRow('Faktisk tekst',self.text)
+        self.kind.currentIndexChanged.connect(lambda:self.question.setEnabled(self.kind.currentData()!='question'));self.question.setEnabled(False)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel,self)
+        buttons.accepted.connect(self.save);buttons.rejected.connect(self.reject);layout.addWidget(buttons)
+    def save(self):
+        kind=self.kind.currentData()
+        try:
+            self.saved=core.record_owner_exchange(*self.context,kind=kind,text=self.text.toPlainText(),
+                party=self.party.text(),journal_reference=self.journal.text(),document_date=self.date.text(),
+                question_id=self.question.currentData() if kind!='question' else '',user=self.user)
+        except (ValueError,OSError,RuntimeError) as exc:QMessageBox.warning(self,'Arkiveier',str(exc));return
+        self.accept()

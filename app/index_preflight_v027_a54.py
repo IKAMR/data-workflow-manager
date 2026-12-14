@@ -29,11 +29,18 @@ class Estimate:
     basis: str
 
 
-def document_estimate(entries, status=None, limits=None):
+def document_estimate(entries, status=None, limits=None, *, cancelled=None, progress=None):
     policy = limits or DEFAULT
-    candidates = tuple(e for e in entries if docs._initial(e, limits)[0] == 'pending')
-    total = len(candidates); volume = sum(e.size for e in candidates)
-    largest = max((e.size for e in candidates), default=0)
+    from app.index_activity_v030_a32 import emit
+    total=volume=largest=0
+    emit(progress,'estimate',done=0,total=len(entries),unit='oppføringer')
+    for n,e in enumerate(entries,1):
+        access._check(cancelled)
+        if docs._initial(e, limits)[0] == 'pending':
+            total+=1; volume+=e.size; largest=max(largest,e.size)
+        if n%500==0: emit(progress,'estimate',done=n,total=len(entries),unit='oppføringer')
+    emit(progress,'estimate',done=len(entries),total=len(entries),unit='oppføringer')
+    access._check(cancelled)
     # JSON result, local document copy, parser output; SQLite's transient
     # rollback/journal is accounted for separately in Work estimate.
     temp = largest + docs.extractor.MAX_RESULT_BYTES if total else 0
@@ -42,6 +49,9 @@ def document_estimate(entries, status=None, limits=None):
     remaining = total if pending is None or s.get('state') == 'not_started' else min(total, pending)
     if s.get('state') == 'finished':
         return Estimate((0,0), (existing,existing), (0,0), 0, 'Ferdig lagret indeks; bare verifisering/gjenbruk')
+    # A recovery journal has no verified progress. Keep a conservative
+    # upper space allowance for preflight and mark time explicitly unknown.
+    recovering = s.get('state')=='recovery' and pending is None
     measured = s.get('seconds') or 0
     counts = s.get('counts') or {}
     completed = sum(counts.get(k,0) for k in ('indexed','limited','empty','protected','error','timeout'))
@@ -64,6 +74,9 @@ def document_estimate(entries, status=None, limits=None):
     # when no files contain text. Estimate, never hard cap the DB.
     overhead = 128*1024 if not existing else 0
     lo += overhead; hi += overhead
+    if recovering:
+        basis='Kontrollpunkt må gjenopprettes. Tid ukjent, plass beregnet for hele inventaret'
+        timing=None
     return Estimate(timing, (existing+lo,existing+hi), (lo,hi*2+4*MIB), temp, basis+'; uten OCR')
 
 
@@ -96,6 +109,7 @@ class Preflight:
     blocked: tuple[str, ...]
     notes: tuple[str, ...]
     limits: object = None
+    metadata_revision: str = ""
 
     @property
     def type_counts(self):
@@ -109,9 +123,20 @@ def inspect(selection, *, metadata=True, documents=False, limits=None, cancelled
     if not metadata and not documents:
         raise ValueError('Velg metadata eller dokumentindeksering')
     policy = limits or DEFAULT
+    from app.index_activity_v030_a32 import emit
+    emit(progress,'request')
     snap, rel, report_stamp, job_stamp = prep.snapshot_for_job(selection, cancelled)
-    if progress: progress('Kontrollerer registrert XML-grunnlag…')
-    xml, stamp = prep._source_stamp(snap, cancelled, progress)
+    emit(progress,'source')
+    # Reuse the freshly verified, exactly report-bound Source from this read.
+    # A missing object index still requires independent Source verification.
+    result=prep.prepare_job(selection,cancelled=cancelled,progress=progress)
+    ctx=result.context
+    if ctx is not None:
+        if ctx.source is None or ctx.report.digest != report_stamp.digest or ctx.job.digest != job_stamp.digest:
+            raise access.AccessError('Registrert Source eller rapportbinding endret under ressurskontroll')
+        stamp=ctx.source; xml=ctx.source_root/stamp.relative
+    else:
+        xml, stamp = prep._source_stamp(snap, cancelled, progress)
     validation = snap.report.get('delivery_validation') or {}
     expected = str(validation.get('source_sha256') or '').lower() if validation.get('complete') is True else ''
     selection = replace(selection, job_id=snap.job_id, job_uid=snap.job_uid,
@@ -133,41 +158,47 @@ def inspect(selection, *, metadata=True, documents=False, limits=None, cancelled
             files.append((key, choices[0], sig))
         else: files.append((key, '', ()))
     xml_bytes = sum(sig[0] for _,_,sig in files if sig)
-    notes=[]; blocked=[]; current_index=None; ctx=None; object_bytes=0
-    result=prep.prepare_job(selection,cancelled=cancelled,progress=progress)
-    ctx=result.context
+    notes=[]; blocked=[]; current_index=None; object_bytes=0
     if ctx is not None:
         if ctx.source is None:
             raise access.AccessError('Registrert Source ble frakoblet under ressurskontroll')
         object_bytes=ctx.index.signature[0]
         if metadata:
             # Do not inventory document files when only metadata is selected.
-            source_rows=prep._source_files(ctx,cancelled)
+            emit(progress,'root_xml')
+            source_rows=prep._source_files(ctx,cancelled,progress)
             choices=[r for r in prep.metadata_choices(ctx,cancelled) if prep._source_identity(r['sources'])==prep._source_identity(source_rows)]
             if choices:
-                current_index=prep.open_metadata(ctx,choices[0]['relative'],cancelled)
+                current_index=prep.open_metadata(ctx,choices[0]['relative'],cancelled,progress)
     elif not result.can_build:
         blocked.append(result.message)
     entries=(); inventory_hash=''; ds=None
     if documents:
-        if progress: progress('Kartlegger dokumentmapper, filtyper og størrelser…')
-        entries,_,inventory_hash=docs.scan_inventory(root,limits=limits,cancelled=cancelled,progress=progress)
+        emit(progress,'inventory')
         if ctx is not None:
+            # Plan already contains the inventory from its verified scan.
+            # Actual execution independently rechecks the approved inventory.
+            import json
             plan=docs.make_plan(ctx,limits=limits,cancelled=cancelled,progress=progress)
-            if plan.entries!=entries:
-                raise docs.IndexError('Dokumentinventar endret under forhåndskontroll')
-            ds=docs.status(plan,cancelled=cancelled)
+            entries=plan.entries; inventory_hash=json.loads(plan.binding)['inventory_sha256']
+            ds=docs.status(plan,cancelled=cancelled,progress=progress)
         else:
+            entries,_,inventory_hash=docs.scan_inventory(root,limits=limits,cancelled=cancelled,progress=progress)
             notes.append('Dokumentindeksering trenger arkivstrukturindeks; den klargjøres etter eksplisitt start.')
     # A280 without A270 still needs A37 when missing. Conservatively include
     # the XML estimate in this case, with no claim that root XML will be built.
     me=metadata_estimate(xml_bytes,object_bytes,current_index) if metadata or (documents and ctx is None) else None
-    de=document_estimate(entries,ds,limits) if documents else None
+    de=document_estimate(entries,ds,limits,cancelled=cancelled,progress=progress) if documents else None
+    emit(progress,'space')
+    access._check(cancelled)
     work_free=shutil.disk_usage(snap.work).free
+    access._check(cancelled)
     temp_root=Path(tempfile.gettempdir()).resolve(strict=True)
     if temp_root.is_relative_to(root) or temp_root.is_relative_to(snap.work):
         blocked.append('Midlertidig mappe ligger i Source eller Work')
+    access._check(cancelled)
     temp_free=shutil.disk_usage(temp_root).free
+    access._check(cancelled)
     need_work=sum(e.extra_bytes[1] for e in (me,de) if e and e.extra_bytes)
     need_temp=max((e.temp_bytes for e in (me,de) if e),default=0)
     # Conservative combine if shared volume; Windows st_dev usually differs
@@ -178,18 +209,27 @@ def inspect(selection, *, metadata=True, documents=False, limits=None, cancelled
     if need_work+policy.reserve+(need_temp if same_device else 0)>work_free:
         blocked.append('Øvre planleggingsanslag overstiger ledig Work-plass; vurder mindre utvalg eller mer plass.')
     job_stamp.checked(snap.work); report_stamp.checked(snap.work); stamp.checked(root)
-    return Preflight(selection,tuple(files),entries,inventory_hash,object_bytes,me,de,ds,work_free,temp_free,policy.reserve,tuple(blocked),tuple(notes),limits)
+    access._check(cancelled)
+    return Preflight(selection,tuple(files),entries,inventory_hash,object_bytes,me,de,ds,work_free,temp_free,policy.reserve,tuple(blocked),tuple(notes),limits,
+                     getattr(current_index.database,"relative","") if current_index is not None else "")
 
 
-def format_estimate(p):
+def format_estimate(p, *, cancelled=None, progress=None):
     def mib(n): return f'{n/MIB:,.2f} MiB'.replace(',', ' ')
     def duration(n):
         return f'{n:.1f} s' if n<60 else f'{n/60:.1f} min' if n<3600 else f'{n/3600:.1f} t'
-    lines = ['XML-filer:']
-    lines.extend(f'  {key}: {mib(sig[0]) if sig else "mangler"}' for key,_,sig in p.xml)
+    lines = ['XML-filer:', 'Indeksgrunnlag: fire kjente rot-XML-typer; arkivuttrekk.xml inngår ikke.']
+    lines.extend(f'  {key}: {mib(sig[0])+f" ({sig[0]:,} byte)" if sig else "mangler"}' for key,_,sig in p.xml)
     if p.documents is not None:
-        lines.append(f'Dokumentinventar: {len(p.entries):,} oppføringer · {mib(sum(e.size for e in p.entries))}')
-        lines.append('Filendelser: '+', '.join(f'{name}: {n}' for name,n in p.type_counts))
+        counts=Counter(); size=0
+        from app.index_activity_v030_a32 import emit
+        for n,e in enumerate(p.entries,1):
+            access._check(cancelled)
+            if n%500==0: emit(progress,'format',done=n,total=len(p.entries),unit='oppføringer')
+            size+=e.size; counts['Sperret' if e.blocked else (Path(e.relative).suffix.lower() or '(uten endelse)')]+=1
+        access._check(cancelled)
+        lines.append(f'Dokumentinventar: {len(p.entries):,} oppføringer · {mib(size)} ({size:,} byte)')
+        lines.append('Filendelser: '+', '.join(f'{name}: {n}' for name,n in sorted(counts.items())))
         if p.document_status:
             s=p.document_status; lines.append(f"Dokumentstatus: {s.get('done')} av {s['total']} behandlet, {s.get('indexed')} med søkbar tekst")
     for label,e in (('Metadata',p.metadata),('Dokumentfulltekst',p.documents)):

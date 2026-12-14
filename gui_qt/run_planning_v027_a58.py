@@ -7,8 +7,10 @@ from __future__ import annotations
 
 from app import run_planning_v027_a58 as plan
 from app import resource_survey_v027_a59 as survey
+from app import resource_planning_v030_a19 as resource
 from time import monotonic
-from app.index_policy_v027_a54 import from_settings
+from app.resource_survey_v027_a59 import START_REVIEW, START_AUTO, START_DIRECT
+from app.index_policy_v027_a54 import DEFAULT, from_settings
 from app.run_profiles_v022_a8 import available_profiles, save_custom_profile
 from app.workflow_dependencies_v022_a7 import dependency_label
 
@@ -29,7 +31,7 @@ def _warning(parent, exc):
 
 
 def _key(target, limits):
-    return (target, limits)
+    return (resource.key(target),target.status,target.cursor,limits)
 
 
 def _synchronize(window):
@@ -51,7 +53,10 @@ def _synchronize(window):
         window._sync_basic_status()
 
 
-def apply(window, path, targets, proposals):
+def apply(window, path, targets, proposals, *, owner=None):
+    from .index_windows_v030_a17 import active
+    if active(window) is not None and active(window) is not owner:
+        raise ValueError("Avslutt åpent indeks- eller ressursvindu før kjøreplanen endres.")
     changes = [(t, proposals[t.job_id]) for t in targets if proposals[t.job_id] != t.operations]
     if not changes:
         return ()
@@ -79,6 +84,8 @@ def _snapshot(window):
 
 
 def _edit_one(window, metadata, documents):
+    if getattr(window, '_a16_pending_dialog', None) is not None:
+        open_planner(window); return
     try:
         path, targets = _snapshot(window)
         selected = _selected(window)
@@ -96,10 +103,10 @@ def _edit_one(window, metadata, documents):
 def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapshot=None):
     # Import Qt only when the real window opens the dialog. Older startup tests
     # intentionally exercise minimal Qt doubles.
-    from PySide6.QtCore import Qt, QThread, Signal, Slot, QTimer
+    from PySide6.QtCore import Qt, QThread, Signal, Slot, QTimer, QSettings
     from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QTableWidget,
         QTableWidgetItem, QAbstractItemView, QPushButton, QComboBox, QPlainTextEdit,
-        QMessageBox, QInputDialog, QSplitter, QProgressBar)
+        QMessageBox, QInputDialog, QSplitter, QProgressBar, QScrollArea, QWidget)
     from .detail_viewer_v027_a48 import plain
     from app.operation_metadata import short_name
 
@@ -108,17 +115,20 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
         phase = Signal(str)
         row = Signal(object)
 
-        def __init__(self, parent, scope, rows, manual, cached, require_documents):
+        def __init__(self, parent, scope, rows, plans, cached, mode, reuse):
             super().__init__(parent)
-            self.scope, self.rows, self.manual = scope, rows, manual
-            self.cached, self.require_documents = cached, require_documents
+            self.scope, self.rows, self.plans = scope, rows, plans
+            self.cached, self.mode, self.reuse = cached, mode, reuse
             self.result = None
             self.error = ''
+            self.host_observation = None
 
         def run(self):
             try:
-                self.result = survey.survey(self.scope, self.rows, manual=self.manual,
-                    cached=self.cached, require_documents=self.require_documents,
+                from app.resource_host_v030_a27 import observe
+                self.host_observation = observe(self.rows, self.isInterruptionRequested)
+                self.result = resource.investigate(self.scope, self.rows, self.plans,
+                    cache=self.cached, mode=self.mode, reuse=self.reuse,
                     cancelled=self.isInterruptionRequested, progress=self.progress.emit,
                     phase_changed=self.phase.emit, row_ready=self.row.emit)
             except Exception as exc:
@@ -128,7 +138,12 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
         def __init__(self):
             super().__init__(window)
             self.setWindowTitle('Kjøreplan og ressursbehov' if run_targets is None else 'Før kjøring – indeksvalg og ressursbehov')
-            self.resize(1250, 750)
+            screen = window.screen()
+            available = screen.availableGeometry() if screen is not None else None
+            self.resize(min(1250, max(1, available.width()-48)) if available else 1250,
+                        min(750, max(1, available.height()-80)) if available else 750)
+            from .window_layout_v030_a17 import fit_window, fit_table
+            fit_window(self,'start_plan' if run_targets is not None else 'manual_plan',width=1500,height=750)
             self.setSizeGripEnabled(True)
             self.targets = tuple(targets)
             self.proposals = {t.job_id:t.operations for t in self.targets}
@@ -154,19 +169,50 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             self.pending = None
             self.phase = ''
             self.survey_attempted = False
-            self.auto_pending = self.starting and self.policy != survey.NEVER
+            self.auto_pending = False
+            self.simple_start = self.starting and len(self.targets) == 1 and bool(getattr(window, '_basic_active', False))
+            self.start_mode = START_REVIEW
+            self.survey_complete = False
+            self.survey_records = ()
+            self.host_observation = None
+            self.last_progress = 0.
             self.closed = False
             self.confirming = False
             self.edit_widgets = []
             self.started_at = 0.
-            layout = QVBoxLayout(self)
-            layout.addWidget(plain('Velg A270/A280 individuelt eller samlet. Først undersøkes rot-XML for alle aktuelle jobber, deretter dokumentmapper. Ingen dokumenttekst leses eller indekser bygges her. Ordinære kontroller, preflight og faktisk indeksstart er separate.', self))
+            # The decision buttons and content remain reachable at high DPI
+            # and on laptop displays even when the natural layout is taller.
+            outer = QVBoxLayout(self)
+            area = QScrollArea(self)
+            area.setWidgetResizable(True)
+            body = QWidget(area)
+            layout = QVBoxLayout(body)
+            area.setWidget(body)
+            outer.addWidget(area, 1)
+            layout.addWidget(plain('A270 – Metadataindekser: søk i XML og metadata. A280 – Dokumentfulltekst: søk i støttede dokumenter, uten OCR. Begge er valgfrie; ordinære kontroller er separate.', self))
             self.policy_label = plain('Setup: '+dict(survey.POLICY_CHOICES)[self.policy],self)
             layout.addWidget(self.policy_label)
+            if self.starting:
+                self.policy_label.setToolTip('Rask vurdering og full undersøkelse kan alltid velges manuelt.')
+                self.start_choice = QComboBox(self)
+                for key, label in survey.START_CHOICES:
+                    self.start_choice.addItem(label, key)
+                if path:
+                    from hashlib import sha256
+                    self.start_settings = QSettings('IKAMR', 'DWM-Qt')
+                    self.start_key = 'a16/start-mode/' + sha256(str(path).encode('utf-8')).hexdigest()
+                    previous = self.start_settings.value(self.start_key, START_REVIEW)
+                    index = self.start_choice.findData(previous)
+                    if index >= 0:
+                        self.start_choice.setCurrentIndex(index)
+                        self.start_mode = previous
+                layout.addWidget(self.start_choice)
+                self.start_choice.currentIndexChanged.connect(self.change_start_mode)
+                self.edit_widgets.append(self.start_choice)
             if self.starting and len(self.run_targets)>len(self.targets):
                 layout.addWidget(plain(str(len(self.run_targets)-len(self.targets))+' andre jobber starter med uendret ordinær kjøreplan.',self))
             self.progress_label=plain('Venter på start av ressursundersøkelsen.' if self.auto_pending else
-                'Automatisk tidlig undersøkelse er slått av. Anslag er ukjente inntil manuell undersøkelse.' if self.starting else
+                'Velg oppstartsmodus og indeksplan før ressursundersøkelsen.' if self.starting else
                 'Velg jobber og undersøk ressursbehov.',self)
             layout.addWidget(self.progress_label)
             progress_row=QHBoxLayout();layout.addLayout(progress_row)
@@ -198,7 +244,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                 self.edit_widgets.extend((self.operation,button(edits,'Legg til for valgte',lambda:self.bulk_operation(True)),button(edits,'Fjern fra valgte',lambda:self.bulk_operation(False))))
             split=QSplitter(Qt.Orientation.Vertical,self); split.setChildrenCollapsible(False); layout.addWidget(split,1)
             self.table=QTableWidget(len(self.targets),10,self)
-            self.table.setHorizontalHeaderLabels(('Velg','Jobb / uttrekk','Status','A270','A280','XML','Dokumenter','A270 tid / plass','A280 tid / plass','Deljobber'))
+            self.table.setHorizontalHeaderLabels(('Velg','Jobb / uttrekk','Status','A270 metadata','A280 fulltekst','XML','Dokumenter','A270 tid / plass','A280 tid / plass','Deljobber'))
             self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
             self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
             self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -218,28 +264,57 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                     if not self.editable[t.job_id]: flags |= Qt.ItemFlag.ItemIsUserCheckable
                     box.setFlags(flags); box.setCheckState(Qt.CheckState.Checked if op in t.operations else Qt.CheckState.Unchecked)
                     box.setToolTip(self.editable[t.job_id] or 'Planlagt indeksjobb (ikke kjørt)'); self.table.setItem(i,col,box)
+            fit_table(self.table,'start_plan' if self.starting else 'manual_plan',flexible=1,
+                      compact=(0,2,3,4,5,6,9),numeric=(9,),limits={1:(200,380),7:(185,370),8:(185,370)})
+            self.table.verticalHeader().hide()
+            if self.simple_start:
+                self.table.setMaximumHeight(self.table.horizontalHeader().height() +
+                    self.table.verticalHeader().defaultSectionSize() + 28)
             split.addWidget(self.table)
             self.detail=QPlainTextEdit(self); self.detail.setReadOnly(True); split.addWidget(self.detail); split.setSizes([340,300])
             self.summary=plain('',self); layout.addWidget(self.summary)
             self.edit_widgets.append(self.table)
             control=QHBoxLayout(); layout.addLayout(control)
-            self.inspect_button=button(control,'Undersøk ressursbehov',self.inspect)
+            self.quick_button=button(control,'Rask vurdering',lambda:self.start_survey(manual=True,mode=resource.QUICK))
+            self.quick_button.setToolTip('Måler rot-XML og plass; gjenbruker bare signaturverifisert inventar. Ingen ny dokumentkartlegging.')
+            self.inspect_button=button(control,'Full undersøkelse',self.inspect)
+            self.inspect_button.setToolTip('Kartlegger valgte faser og verifiserer tidligere uendret grunnlag; ved påbegynt jobb kontrolleres A260-grunnlag og restarbeid.')
             self.stop_button=button(control,'Stopp undersøkelsen – behold ferdige anslag',self.stop_survey)
             control.addStretch(1)
-            bottom=QHBoxLayout(); layout.addLayout(bottom)
+            bottom=QHBoxLayout(); outer.addLayout(bottom)
             self.metadata_button=None; self.without_button=None
             if self.starting:
                 self.accept_button=button(bottom,'Kjør med indeksering',lambda:self.request_start('with'))
-                self.metadata_button=button(bottom,'Kjør kun valgt A270',lambda:self.request_start('metadata'))
+                self.metadata_button=button(bottom,'Start kontroll med A270 (uten A280)',lambda:self.request_start('metadata'))
                 self.without_button=button(bottom,'Kjør uten indeksering',lambda:self.request_start('without'))
             else:
                 self.accept_button=button(bottom,'Lagre kjøreplan for valgte',self.finish)
-            bottom.addStretch(1); self.cancel_button=button(bottom,'Avbryt hele oppstarten' if self.starting else 'Lukk',self.reject)
+            bottom.addStretch(1)
+            cancel_row=bottom
+            if available is not None and available.width()<1050 and self.starting:
+                cancel_row=QHBoxLayout(); outer.addLayout(cancel_row); cancel_row.addStretch(1)
+            self.cancel_button=button(cancel_row,'Avbryt hele oppstarten' if self.starting else 'Lukk',self.reject)
             self.table.itemChanged.connect(self.changed)
             self.table.itemSelectionChanged.connect(self._update_view)
             if self.targets:
                 self.table.selectRow(next((i for i,t in enumerate(self.targets)
                                            if t.job_id in ids),0))
+            self._update_view()
+            if (self.simple_start and self.start_mode == START_REVIEW and self.policy != survey.NEVER
+                    and set(self.targets[0].operations).intersection((plan.A270, plan.A280))):
+                self.auto_pending = True
+                self._update_view()
+                QTimer.singleShot(0, self.begin_automatic)
+
+        def change_start_mode(self, *_):
+            self.start_mode = self.start_choice.currentData()
+            if getattr(self, 'start_key', None):
+                self.start_settings.setValue(self.start_key, self.start_mode)
+            if self.starting:
+                self.progress_label.setText(
+                    'Start uten full ressursundersøkelse – obligatorisk preflight beholdes.' if self.start_mode == START_DIRECT
+                    else 'Undersøk først – ' + ('starter automatisk hvis godkjent.' if self.start_mode == START_AUTO else 'venter på godkjenning.'))
+
             self._update_view()
 
         def selected(self):
@@ -334,7 +409,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
 
         def tick(self):
             if self.worker is not None:
-                self.elapsed_label.setText('Medgått '+plan.time_text(monotonic()-self.started_at))
+                self.elapsed_label.setText('Medgått '+plan.time_text(monotonic()-self.started_at) + (' · siste fremdrift '+plan.time_text(monotonic()-self.last_progress)+' siden' if self.last_progress else ''))
 
         @Slot(str)
         def set_phase(self, phase):
@@ -350,6 +425,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
         @Slot(str)
         def on_progress(self, message):
             if self.worker is not None and self.sender() is self.worker and not self.worker.isInterruptionRequested():
+                self.last_progress = monotonic()
                 self.progress_label.setText(message)
 
         @Slot(object)
@@ -375,42 +451,42 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
         def begin_automatic(self):
             if self.closed or not self.auto_pending:return
             self.auto_pending=False
-            self.start_survey(manual=False)
+            self.start_survey(manual=False, mode=resource.QUICK if self.simple_start else resource.FULL)
 
         def inspect(self):
             self.auto_pending=False
             return self.start_survey(manual=True)
 
-        def start_survey(self, *, manual):
+        def start_survey(self, *, manual, mode=resource.FULL):
             if self.closed or self.worker is not None or self.confirming:return False
             selected=self.selected()
-            # Resuming a checkpoint is not a new run plan. Do not require a
-            # full new document inventory merely to continue an existing job.
-            if self.starting:
-                selected=tuple(t for t in selected if not self.run_targets[t.job_id][1])
+            # Remaining phases are estimated for resumed jobs without touching
+            # the frozen plan or marking completed operations pending again.
             if not selected:
-                self.progress_label.setText('Ingen ny kjøreplan å undersøke. Fortsettelse beholder ordinær kontroll.')
+                self.progress_label.setText('Velg minst én jobb å undersøke.')
                 self._update_view();return False
             try:
                 if survey.scope(window.api)!=self.scope:
                     raise ValueError('Jobbliste eller Setup er endret. Åpne planleggeren på nytt.')
+                self.survey_complete=False
+                self.survey_records=()
                 self.inventories.clear();self.clear_rows()
                 estimates=getattr(window,'_a58_estimates',{})
                 for t in selected:estimates.pop(_key(t,self.limits),None)
-                if manual:window._a59_manual=None
                 self.survey_attempted=True;self.phase='';self.pending=None
-                self.started_at=monotonic()
-                # Metadata-only manual evidence may cover a metadata-only
-                # plan. Otherwise require a complete document-phase record.
-                wants=[self.proposals[t.job_id] for t in selected]
-                require_docs=manual or any(plan.A280 in ids for ids in wants) or not any(plan.A270 in ids for ids in wants)
-                cache=getattr(window,'_a59_manual',None)
-                self.worker=SurveyWorker(self,self.scope,selected,manual,cache,require_docs)
+                self.started_at=monotonic();self.last_progress=self.started_at
+                plans=resource.selected_plans(selected,self.proposals,self.continuing())
+                cache=dict(getattr(window,'_a19_resource_cache',{}))
+                if not manual and self.policy==survey.NEVER:
+                    self.progress_label.setText('Automatisk undersøkelse er av i Setup.')
+                    self._update_view();return False
+                self.worker=SurveyWorker(self,self.scope,selected,plans,cache,mode,
+                                         reuse=self.policy!=survey.ALWAYS)
                 self.worker.progress.connect(self.on_progress)
                 self.worker.phase.connect(self.set_phase)
                 self.worker.row.connect(self.on_row)
                 self.worker.finished.connect(self.survey_finished)
-                self.progress_label.setText('Starter '+('manuell' if manual else 'automatisk')+' ressursundersøkelse…')
+                self.progress_label.setText('Undersøker – starter automatisk hvis godkjent…' if self.start_mode == START_AUTO and self.starting else 'Undersøker – venter på godkjenning…')
                 self.progress_bar.show();self.timer.start();self.tick();self._update_view()
                 self.worker.start();return True
             except (ValueError,RuntimeError,OSError) as exc:
@@ -432,6 +508,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             # QThread.finished is emitted only after run returns. Wait for its
             # final cleanup before permitting the existing runner to start.
             worker.wait();self.timer.stop();self.progress_bar.hide();self.tick()
+            interrupted=worker.isInterruptionRequested()
             result,error=worker.result,worker.error
             pending=self.pending;self.pending=None;self.worker=None
             worker.deleteLater()
@@ -446,43 +523,55 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                     self.inventories.clear();self.clear_rows()
                     self.progress_label.setText('Undersøkelse feilet: '+error)
                 elif result is not None:
-                    if result.manual is not None:window._a59_manual=result.manual
-                    if getattr(window,'_a59_estimate_scope',None)!=self.scope or not hasattr(window,'_a58_estimates'):
+                    self.host_observation = getattr(worker, "host_observation", None)
+                    window._a19_resource_cache=result.cache
+                    if not hasattr(window,'_a58_estimates'):
                         window._a58_estimates={}
                     window._a59_estimate_scope=self.scope
                     for inv in self.inventories.values():window._a58_estimates[_key(inv.target,self.limits)]=inv
                     if result.cancelled:
                         self.progress_label.setText('Undersøkelse avbrutt. Bare fullførte faseanslag er beholdt.')
+                    elif result.quick:
+                        self.progress_label.setText('Rask vurdering ferdig. Ukjente faser krever full undersøkelse eller eksplisitt direkte start.')
                     elif result.reused:
-                        self.progress_label.setText('Gyldig manuell undersøkelse gjenbrukt; ledig plass kontrollert på nytt.')
+                        self.progress_label.setText('Gyldige delanslag gjenbrukt; endrede faser undersøkt på nytt.')
                     else:
-                        self.progress_label.setText('Ressursundersøkelse ferdig. Se eventuelle ukjente anslag og sperrer.')
+                        self.progress_label.setText('Ressursundersøkelse fullført. Neste steg: velg kjøring; se eventuelle sperrer.')
+                    self.survey_complete = not result.cancelled and not result.quick
+                    self.survey_records = result.records
                 refresh(window)
             except (ValueError,RuntimeError,OSError) as exc:
                 self.inventories.clear();self.clear_rows();self.progress_label.setText(str(exc))
                 _warning(self,exc);pending=None
             self.phase='';self._update_view()
+            if (pending is None and not interrupted and self.starting and self.start_mode == START_AUTO and self.survey_complete
+                    and not error and self.permitted('with')):
+                self.finish_start('with', automatic=True)
+                return
             if pending in ('with','metadata','without'):
                 # A queued choice remains explicit; no new scan is scheduled.
                 self.finish_start(pending)
 
         def continuing(self):
+            if not self.starting:
+                return tuple(t.job_id for t in self.targets if t.cursor>0 and t.cursor<len(t.operations))
             return tuple(jid for jid,(_,cont) in self.run_targets.items() if cont)
 
         def candidate(self, action):
+            if action == 'with' and not any(set(self.proposals[t.job_id]).intersection((plan.A270,plan.A280)) for t in self.selected()):
+                action = 'unchanged'
             return survey.start_plan(self.selected(), self.proposals, action,
                     locked=tuple(jid for jid,reason in self.editable.items() if reason))
 
         def cap(self, proposals=None):
-            proposed=proposals if proposals is not None else self.proposals
-            actual={t.job_id:(() if t.job_id in self.continuing() else proposed[t.job_id]) for t in self.selected()}
-            # An absent observation is not zero cost. missing_phases below
-            # distinguishes unknown totals from complete capacity estimates.
-            return plan.capacity((self.inventories[t.job_id] for t in self.selected() if t.job_id in self.inventories),actual,limits=self.limits)
+            rows=self.selected()
+            chosen=resource.selected_plans(rows,proposals if proposals is not None else self.proposals,self.continuing())
+            return resource.capacity(rows,chosen,self.inventories,limits=self.limits)[0]
 
         def missing(self, proposals=None):
-            return survey.missing_phases(self.selected(),proposals if proposals is not None else self.proposals,
-                                         self.inventories,continuing=self.continuing())
+            rows=self.selected()
+            chosen=resource.selected_plans(rows,proposals if proposals is not None else self.proposals,self.continuing())
+            return resource.missing_phases(rows,chosen,self.inventories)
 
         def permitted(self, action, *, working=False):
             if not self.selected() or self.confirming or self.pending is not None:return False
@@ -494,22 +583,25 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             c=self.cap(proposed)
             if c.blocked:return False
             if missing:
-                # Only Setup 'never', before any requested manual survey,
-                # permits an explicitly unknown early estimate. Mandatory
-                # report-bound actual index preflight is never bypassed.
-                return self.policy==survey.NEVER and not self.survey_attempted and not working
+                # Only direct start can proceed with unknown planning totals.
+                # Exact report-bound preflight remains mandatory.
+                return self.start_mode == START_DIRECT and not working
             return True
 
         def _update_view(self):
-            if self.updating:return
+            if self.updating or self.closed:return
             rows=self.selected(); missing=self.missing(); c=self.cap()
             examined=sum(t.job_id in self.inventories and self.inventories[t.job_id].metadata is not None for t in rows)
             text=f'{len(rows)} valgt · metadata undersøkt for {examined}\n'
             if missing:
                 text+='Samlet indeksanslag: UKJENT (mangler '+', '.join(missing)+').\nKjente delanslag, ikke komplett totalsum:\n'
-            text+=plan.format_capacity(c)
+            if missing and not c.volumes:
+                text+='Ingen målte delanslag er tilgjengelige ennå.'
+                text+=''.join('\nSPERRET: '+reason for reason in c.blocked)
+            else:
+                text+=plan.format_capacity(c)
             if self.starting and self.continuing():
-                text+='\nFortsettelse: eksisterende kjøreplan og kontrollpunkt beholdes; obligatorisk preflight gjelder.'
+                text+='\nFortsettelse: anslaget omfatter resterende faser fra lagret kontrollpunkt. Planen beholdes; obligatorisk preflight gjelder.'
             if self.starting and any(self.editable[t.job_id] and set(self.proposals[t.job_id]).intersection((plan.A270,plan.A280)) for t in rows):
                 text+='\nHistoriske/påbegynte indeksvalg kan ikke fjernes her.'
             self.summary.setText(text)
@@ -517,25 +609,65 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             if 0<=i<len(self.targets):
                 t=self.targets[i];inv=self.inventories.get(t.job_id)
                 detail=plan.format_inventory(inv) if inv else t.job_id+' · Ressursbehov ikke undersøkt.'
-                detail+='\n\nKjøreplan ('+str(len(self.proposals[t.job_id]))+' deljobber):\n'+'\n'.join(dependency_label(op)+' · '+op for op in self.proposals[t.job_id])
+                if self.host_observation is not None:
+                    from app.resource_host_v030_a27 import format_observation
+                    detail += '\n\n' + format_observation(self.host_observation, t.job_id)
+                detail+='\n\nForhåndskontroll: ressursanslag er ikke kjøre- eller skrivetillatelse. Obligatorisk preflight kontrollerer Source, Work og valgt plan ved start.'
+                detail+='\n\nKjøreplan ('+str(len(self.proposals[t.job_id]))+' deljobber):\n'+'\n'.join(dependency_label(op)+' · '+short_name(op,op)+' ('+op+')' for op in self.proposals[t.job_id])
                 if self.editable[t.job_id]:detail+='\n\n'+self.editable[t.job_id]
                 self.detail.setPlainText(detail)
             else:self.detail.clear()
             working=self.worker is not None or self.auto_pending
             stopping=bool(self.worker is not None and self.worker.isInterruptionRequested())
             for widget in self.edit_widgets:widget.setEnabled(not working and not self.confirming)
+            if self.starting and self.start_mode==START_AUTO:
+                self.inspect_button.setText('Undersøk og start godkjent plan')
+            else:
+                self.inspect_button.setText('Full undersøkelse på nytt' if self.survey_complete else 'Full undersøkelse')
             self.inspect_button.setEnabled(bool(rows) and not working and not self.confirming)
-            self.stop_button.setEnabled(working and not stopping and self.pending is None)
+            self.quick_button.setEnabled(bool(rows) and not working and not self.confirming)
+            self.stop_button.setEnabled(self.worker is not None and not stopping and self.pending is None)
             self.cancel_button.setEnabled(not self.confirming and self.pending!='reject')
             if self.starting:
+                selected_indices = set().union(*(set(self.proposals[t.job_id]).intersection((plan.A270,plan.A280)) for t in rows))
+                if len(rows) == 1:
+                    ids = self.proposals[rows[0].job_id]
+                    continuing = rows[0].job_id in self.continuing()
+                    if continuing:
+                        ids = resource.remaining_plan(rows[0], ids, True)
+                    codes = ' + '.join(code for op,code in ((plan.A270,'A270'),(plan.A280,'A280')) if op in ids)
+                    if continuing:
+                        self.accept_button.setText('Fortsett jobb' + (' med '+codes if codes else '') +
+                            f' ({len(ids)} gjenstående deljobb' + ('er' if len(ids)!=1 else '') + ')')
+                    else:
+                        self.accept_button.setText('Start kontroll' + (' med '+codes if codes else '') + f' ({len(ids)} deljobber)')
+                    self.metadata_button.setVisible(not continuing and plan.A270 in selected_indices and plan.A280 in selected_indices)
+                    self.without_button.setVisible(not continuing and bool(selected_indices))
+                    try:
+                        without = self.candidate('without')[rows[0].job_id]
+                        self.without_button.setText(f'Kjør uten indeksering ({len(without)} deljobber)')
+                    except ValueError:
+                        self.without_button.setText('Kjør uten indeksering')
+                else:
+                    self.accept_button.setText('Start kontroll med valgte indekser' if selected_indices else 'Start valgt kjøreplan')
+                    self.metadata_button.setVisible(True)
+                    self.without_button.setVisible(True)
                 self.accept_button.setEnabled(not stopping and self.permitted('with',working=working))
                 self.metadata_button.setEnabled(not stopping and self.permitted('metadata',working=working))
                 self.without_button.setEnabled(not stopping and self.permitted('without',working=working))
             else:self.accept_button.setEnabled(bool(rows) and not working and not self.confirming)
 
         def validate_scope(self):
-            if survey.scope(window.api)!=self.scope:
-                raise ValueError('Jobbliste, kjøreplan, kjøregenerasjon eller indekspolicy er endret. Åpne dialogen på nytt.')
+            from .index_windows_v030_a17 import active
+            if active(window) is not self or _busy(window):
+                raise ValueError('Denne ressursvurderingen er ikke lenger aktiv. Ingen kontroll er startet.')
+            current = survey.scope(window.api)
+            if current != self.scope:
+                changes = approval_changes(self.scope.path, self.scope.targets, self.scope.limits, self.scope.policy,
+                                           current.path, current.targets, current.limits, current.policy)
+                if self.scope.generation != current.generation:
+                    changes.append('Jobbgrunnlaget ble oppdatert i denne økten.')
+                raise ValueError('\n'.join(changes) + '\nÅpne kjøreplanen for en ny ressursvurdering.')
 
         def request_start(self, action):
             working=self.worker is not None or self.auto_pending
@@ -547,33 +679,76 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             if was_pending:self.progress_label.setText('Tidlig undersøkelse er utelatt for denne startforespørselen.')
             self.finish_start(action)
 
-        def finish_start(self, action):
+        def finish_start(self, action, *, automatic=False):
             if self.worker is not None or self.confirming or self.closed:return
             try:
                 rows=self.selected();proposed=self.candidate(action)
                 self.validate_scope()
+                # Check measured root/XML signatures again immediately before start.
+                # Actual document-index preflight still validates full inventory.
+                if self.start_mode != START_DIRECT:
+                    for record in self.survey_records:
+                        if (record.metadata_complete and record.metadata_proof and not survey.verify_proof(
+                                record.inventory.target, record.metadata_proof)):
+                            self.survey_complete=False
+                            self.inventories.clear()
+                            self.clear_rows()
+                            self._update_view()
+                            self.survey_records=()
+                            self.progress_label.setText(record.inventory.target.job_id +
+                                ': Fil- eller mappesignatur i XML-grunnlaget avviker. Dette er ikke bevis på endret filinnhold.')
+                            if QMessageBox.question(self, 'Ressursgrunnlaget må kontrolleres',
+                                record.inventory.target.job_id + ': XML-grunnlagets fil- eller mappesignatur avviker. '
+                                'Ingen kjøring startet. Gjør en ny ressursundersøkelse nå?',
+                                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                QMessageBox.StandardButton.Yes) == QMessageBox.StandardButton.Yes:
+                                if self.start_mode == START_AUTO:
+                                    self.start_choice.setCurrentIndex(self.start_choice.findData(START_REVIEW))
+                                self.start_survey(manual=True, mode=resource.FULL)
+                            return
+                if self.start_mode == START_DIRECT:
+                    for t in rows:
+                        if not set(resource.remaining_plan(t,proposed[t.job_id],t.job_id in self.continuing())).intersection((plan.A270,plan.A280)):
+                            continue
+                        inv = plan.refresh_volumes(plan.Inventory(t))
+                        if inv.volume_error or inv.work is None or inv.temp is None:
+                            raise ValueError(t.job_id+': '+(inv.volume_error or 'Lagringskapasitet ukjent'))
+                        if min(inv.work.free, inv.temp.free) < (self.limits or DEFAULT).reserve:
+                            raise ValueError(t.job_id+': ledig plass under reservegrensen')
+                else:
+                    for jid, inv in tuple(self.inventories.items()):
+                        self.inventories[jid] = plan.refresh_volumes(inv)
                 if not self.permitted(action):
-                    raise ValueError('Valgt start krever ferdige faseanslag eller eksplisitt deaktivert automatikk. Løs eventuelle sperrer.')
+                    raise ValueError('Fullfør undersøkelsen eller velg direkte start. Løs eventuelle sperrer først.')
                 changes=[]; lines=[]
                 for t in rows:
                     before=t.operations;after=proposed[t.job_id]
                     def codes(ids):return ' + '.join(code for op,code in ((plan.A270,'A270'),(plan.A280,'A280')) if op in ids) or 'ingen indekser'
-                    lines.append(f'{t.job_id}: {codes(after)} · {len(after)} deljobber')
+                    continuing=t.job_id in self.continuing()
+                    remaining=resource.remaining_plan(t,after,continuing)
+                    if continuing:
+                        phase=codes(remaining) if set(remaining).intersection((plan.A270,plan.A280)) else 'ordinære deljobber'
+                        lines.append(f'{t.job_id}: Fortsett med {phase} – {len(remaining)} gjenstående deljobb(er) av {len(after)} totalt')
+                    else:
+                        lines.append(f'{t.job_id}: {codes(after)} · {len(after)} deljobber')
                     if before!=after:changes.append(t.job_id+': '+codes(before)+' → '+codes(after))
-                message='Start ordinær kjøring med denne planen?\n\n'+'\n'.join(lines)
+                message=('Fortsett jobb(er) fra lagret kontrollpunkt?' if all(t.job_id in self.continuing() for t in rows) else 'Start / fortsett ordinær kjøring med denne planen?' if any(t.job_id in self.continuing() for t in rows) else 'Start ordinær kjøring med denne planen?')+'\n\n'+'\n'.join(lines)
                 if self.missing(proposed):message+='\n\nTidlig ressursanslag er ukjent. Obligatorisk kapasitet og sikkerhet kontrolleres ved faktisk indeksstart.'
                 if changes:message+='\n\nFølgende endringer lagres i de valgte jobbene før ordinær preflight (også om denne senere avbrytes):\n'+'\n'.join(changes)
                 message+='\n\nUtelatte indekser kan kjøres senere. Profilmaler, øvrige jobber og historikk endres ikke. Ordinær preflight beholdes.'
                 self.confirming=True;self._update_view()
                 try:
-                    answer=QMessageBox.question(self,'Bekreft kjøring',message,
+                    answer=QMessageBox.StandardButton.Yes if automatic else QMessageBox.question(self,'Bekreft kjøring',message,
                         QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)
                     if answer!=QMessageBox.StandardButton.Yes:return
                     self.validate_scope()
-                    apply(window,path,rows,proposed)
+                    apply(window,path,rows,proposed,owner=self)
                     self.proposals.update(proposed)
-                    self.closed=True;self.accept()
-                finally:self.confirming=False;self._update_view()
+                    self.closed=True
+                    self.accept()
+                finally:
+                    self.confirming=False
+                    if not self.closed:self._update_view()
             except (ValueError,RuntimeError,OSError) as exc:_warning(self,exc)
 
         def finish(self):
@@ -587,7 +762,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
                     if QMessageBox.question(self,'Bekreft kjøreplan',f'Lagre endret kjøreplan for {changes} valgte jobber? Ingen kjøring startes.',
                         QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:return
                     self.validate_scope()
-                    apply(window,path,rows,self.proposals)
+                    apply(window,path,rows,self.proposals,owner=self)
                 self.closed=True;self.accept()
             except (ValueError,RuntimeError,OSError) as exc:_warning(self,exc)
 
@@ -598,6 +773,8 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             self.closed=True;super().reject()
 
         def closeEvent(self,event):
+            if self.starting and not self.closed:
+                self.hide();event.ignore();return
             if self.worker is not None:
                 self.reject();event.ignore();return
             self.auto_pending=False;self.closed=True;super().closeEvent(event)
@@ -612,6 +789,8 @@ def open_planner(window, *, selected_ids=None, inspect=False):
     Explicit empty/stale selections are rejected, not replaced by another job.
     """
     from .advanced_planning_v027_a61 import planner_ids
+    from .index_windows_v030_a17 import blocked, open_dialog
+    if blocked(window):return
     try:
         if selected_ids is None and not getattr(window,'_basic_active',False):
             controller=getattr(window,'_a61_advanced',None)
@@ -624,12 +803,8 @@ def open_planner(window, *, selected_ids=None, inspect=False):
         if not targets:raise ValueError('Ingen registrerte Noark 5-jobber.')
         ids=planner_ids(targets,_selected(window),selected_ids)
         dialog=_dialog(window,path,targets,selected_ids=ids,snapshot=snapshot)
-        if inspect:
-            from PySide6.QtCore import QTimer
-            # First show the existing cancellable dialog, then start only the
-            # manual inventory. No runner or independent resource cache.
-            QTimer.singleShot(0,dialog.inspect)
-        dialog.exec()
+        # Start inspection only once the dialog owns its reservation.
+        open_dialog(dialog, started=dialog.inspect if inspect else None)
     except (ValueError,RuntimeError,OSError) as exc:_warning(window,exc)
     finally:
         refresh(window)
@@ -640,8 +815,9 @@ def open_planner(window, *, selected_ids=None, inspect=False):
 def before_start(window, jobs):
     """Called once on the actual single/batch workflow start, before worker."""
     from PySide6.QtWidgets import QDialog
+    from .index_windows_v030_a17 import blocked, wait_dialog
     try:
-        if _busy(window):return False
+        if blocked(window) or _busy(window):return False
         snapshot=survey.scope(window.api)
         path,all_targets=snapshot.path,snapshot.targets
         lookup={t.job_id:t for t in all_targets}
@@ -650,9 +826,32 @@ def before_start(window, jobs):
         if not targets:return True
         dialog=_dialog(window,path,targets,selected_ids=tuple(t.job_id for t in targets),run_targets=jobs,snapshot=snapshot)
         from PySide6.QtCore import QTimer
-        if dialog.auto_pending:
-            QTimer.singleShot(0,dialog.begin_automatic)
-        if dialog.exec()!=QDialog.DialogCode.Accepted:return False
+        # Non-modal window; retain synchronous caller contract without QDialog.exec.
+        if getattr(window,'_a16_pending_dialog',None) is not None:
+            return False
+        window._a16_pending_dialog=dialog
+        reopen = getattr(window, '_a16_reopen', None)
+        if reopen is not None:
+            reopen.setVisible(True)
+        window._a8_waiting_for_plan = True
+        try:
+            if callable(getattr(window, '_sync_basic_status', None)):
+                window._sync_basic_status()
+            accepted = wait_dialog(dialog) == QDialog.DialogCode.Accepted
+        finally:
+            window._a8_waiting_for_plan = False
+            window._a16_pending_dialog = None
+            if reopen is not None:
+                reopen.setVisible(False)
+            # No persistent modal window or delayed survey callback may survive
+            # into the ordinary worker/preflight path.
+            dialog.hide()
+            dialog.deleteLater()
+            if callable(getattr(window, '_sync_basic_status', None)):
+                window._sync_basic_status()
+        if not accepted:return False
+        window.raise_()
+        window.activateWindow()
         approved=survey.scope(window.api)
         window._a58_approved=(approved.path,approved.targets,approved.limits,approved.policy)
         return True
@@ -660,55 +859,116 @@ def before_start(window, jobs):
         _warning(window,exc);return False
 
 
-def still_approved(window):
-    approval=getattr(window,'_a58_approved',None)
-    if approval is None:return True
-    path,targets,limits,policy=approval
-    current_path,current=window.api.planning_targets()
-    lookup={t.job_id:t for t in current}
-    if path!=current_path or limits!=from_settings(window.api.settings) or policy!=survey.auto_policy(window.api.settings):return False
-    if tuple(t.job_id for t in targets)!=tuple(t.job_id for t in current):return False
+def approval_changes(path, targets, limits, policy, current_path, current, current_limits,
+                     current_policy, *, allow_path=False, bound_draft=None):
+    """Describe actual differences; never equate a changed path with Source bytes."""
+    changes = []
+    if path != current_path and not allow_path:
+        changes.append(f'Jobblistesti: {path or "(ikke lagret)"} → {current_path or "(ikke lagret)"}')
+    if limits != current_limits or policy != current_policy:
+        changes.append('Indekspolicy eller ressursinnstillinger er endret i Setup.')
+    if tuple(t.job_id for t in targets) != tuple(t.job_id for t in current):
+        changes.append('Jobbene eller rekkefølgen i jobblisten er endret.')
+    lookup = {t.job_id: t for t in current}
     for t in targets:
-        now=lookup.get(t.job_id)
-        if now is None:return False
-        # Provisioning can bind a new draft to its first real Work UUID.
-        # All execution/resource inputs must otherwise remain unchanged.
-        if (not t.uid.startswith('draft:') and now.uid!=t.uid) or (now.source,now.work,now.operations,now.status,now.cursor,now.progress)!=(t.source,t.work,t.operations,t.status,t.cursor,t.progress):
+        now = lookup.get(t.job_id)
+        if now is None:
+            changes.append(t.job_id + ': jobben finnes ikke lenger.')
+            continue
+        if t.uid != now.uid and not (bound_draft and bound_draft(t, now)):
+            changes.append(t.job_id + ': jobbidentiteten er endret.')
+        for field, label in (('source', 'Source-sti'), ('work', 'Work-sti'),
+                             ('name', 'Jobbnavn'), ('profile', 'Jobbprofil'),
+                             ('status', 'Status'), ('cursor', 'Kontrollpunkt'),
+                             ('progress', 'Fremdrift')):
+            old, new = getattr(t, field), getattr(now, field)
+            if old != new:
+                changes.append(f'{t.job_id}: {label}: {old or "(tom)"} → {new or "(tom)"}')
+        if t.operations != now.operations:
+            changes.append(t.job_id + ': kjøreplan: ' + ', '.join(t.operations) +
+                           ' → ' + ', '.join(now.operations))
+    return changes
+
+
+def approval_issues(window):
+    approval = getattr(window, '_a58_approved', None)
+    if approval is None:
+        return []
+    path, targets, limits, policy = approval
+    current_path, current = window.api.planning_targets()
+
+    def bound_draft(old, new):
+        # Only the originally approved in-memory object may gain its first
+        # persistent Work identity through obligatory provisioning.
+        require = getattr(window.api, '_require_job', None)
+        if not old.uid.startswith('draft:') or not callable(require):
             return False
-    return True
+        job = require(old.job_id)
+        ref = getattr(window.api, '_work_references', {}).get(old.job_id)
+        return (old.uid == f'draft:{id(job)}' and bool(new.uid)
+                and str(getattr(job, 'job_uid', '')) == new.uid and ref is not None
+                and str(ref.parent) == new.work)
+
+    return approval_changes(path, targets, limits, policy, current_path, current,
+        from_settings(window.api.settings), survey.auto_policy(window.api.settings),
+        bound_draft=bound_draft)
+
+
+def still_approved(window):
+    return not approval_issues(window)
 
 
 def refresh(window):
     if not getattr(window,'_a58_installed',False):return
     from PySide6.QtCore import Qt,QSignalBlocker
     busy=_busy(window)
-    for widget in window._a58_actions:widget.setEnabled(not busy)
-    for box in window._a58_checks:box.setEnabled(False)
-    if busy:return
+    from app.work_registration_v030_a26 import set_enabled
+    for widget in window._a58_actions:set_enabled(widget,not busy)
+    if busy:
+        for box in window._a58_checks:set_enabled(box,False)
+        return
     try:
         snapshot=survey.scope(window.api);targets=snapshot.targets;limits=snapshot.limits
-        if getattr(window,'_a59_estimate_scope',None)!=snapshot:
-            window._a58_estimates.clear()
-        if getattr(window,'_a59_manual',None) is not None and window._a59_manual.scope!=snapshot:
-            window._a59_manual=None
-    except (AttributeError,ValueError,RuntimeError):return
+        # Display previous estimates for unchanged job inputs, but never
+        # treat display cache as approval. Worker revalidates per phase.
+    except (AttributeError,OSError,ValueError,RuntimeError):
+        for box in window._a58_checks:set_enabled(box,False)
+        return
     views={t.job_id:t for t in targets};selected=views.get(_selected(window))
     valid={_key(t,limits) for t in targets}
     for key in tuple(window._a58_estimates):
         if key not in valid:del window._a58_estimates[key]
     for op,box in zip((plan.A270,plan.A280),window._a58_checks):
         with QSignalBlocker(box):box.setChecked(bool(selected and op in selected.operations))
-        box.setEnabled(bool(selected and selected.fresh))
+        set_enabled(box,bool(selected and selected.fresh))
     label=window._a58_label
     if label is not None:
         inv=window._a58_estimates.get(_key(selected,limits)) if selected else None
-        label.setText(('Sist undersøkt (anslag): A270 '+plan.estimate_text(inv.metadata)+' · A280 '+plan.estimate_text(inv.documents)) if inv else 'Indeksressursbehov: ikke undersøkt. '+('Automatikk av i Setup.' if snapshot.policy==survey.NEVER else 'Kontrolleres før start.'))
-        label.setToolTip(plan.format_inventory(inv) if inv else dict(survey.POLICY_CHOICES)[snapshot.policy])
+        from .index_projection_v027_a55 import completed_index_operations
+        view = next((v for v in window.api.workspace().jobs if selected and v.job_id == selected.job_id), None)
+        done = completed_index_operations(window, view)
+        completed = ' · '.join(code+' fullført' for op,code in ((plan.A270,'A270'),(plan.A280,'A280')) if op in done)
+        estimate = ('Sist undersøkt (anslag): A270 '+plan.estimate_text(inv.metadata)+' · A280 '+plan.estimate_text(inv.documents)) if inv else 'Ressursanslag ikke tilgjengelig.'
+        if not done and not inv:
+            estimate += ' '+('Automatikk av i Setup.' if snapshot.policy==survey.NEVER else 'Kontrolleres før start.')
+        from app.index_workflow_status_v030_a30 import summary
+        workflow = summary(selected)
+        text = ' '.join(x for x in (workflow, (completed+' (lagret deljobbstatus).') if completed else '', estimate) if x)
+        if label.text()!=text: label.setText(text)
+        tooltip = plan.format_inventory(inv) if inv else dict(survey.POLICY_CHOICES)[snapshot.policy]
+        if selected and selected.status in ('Feil','Avbrutt') and selected.cursor < len(selected.operations) and selected.operations[selected.cursor] in (plan.A270,plan.A280):
+            try:
+                msg = window.api.job_details(selected.job_id).message
+                if msg: tooltip = str(msg)+'\n'+tooltip
+            except (AttributeError,KeyError,ValueError,RuntimeError): pass
+        label.setToolTip(tooltip)
     tree=window.jobs_tree
     for i in range(tree.topLevelItemCount()):
         item=tree.topLevelItem(i);t=views.get(item.data(0,Qt.ItemDataRole.UserRole))
         inv=window._a58_estimates.get(_key(t,limits)) if t else None
-        values=[('Valgt' if op in t.operations else 'Ikke valgt') if t else '' for op in (plan.A270,plan.A280)]
+        from app.index_workflow_status_v030_a30 import index_states
+        states=index_states(t)
+        values=[states.get(op,'') for op in (plan.A270,plan.A280)]
         values.append(('A270 '+plan.estimate_text(inv.metadata)+' | A280 '+plan.estimate_text(inv.documents)) if inv else 'Ikke undersøkt')
         for col,value in zip(window._a58_columns,values):
             if item.text(col)!=value:item.setText(col,value)
@@ -723,7 +983,7 @@ def install(window):
     tree=window.jobs_tree
     first=tree.columnCount();tree.setColumnCount(first+3)
     window._a58_columns=(first,first+1,first+2)
-    for col,title,width in zip(window._a58_columns,('A270 plan','A280 plan','Indeksanslag – sist undersøkt'),(105,105,315)):
+    for col,title,width in zip(window._a58_columns,('A270 status','A280 status','Indeksanslag – sist undersøkt'),(150,150,315)):
         tree.headerItem().setText(col,title);tree.header().setSectionResizeMode(col,QHeaderView.ResizeMode.Interactive);tree.setColumnWidth(col,width)
     window._a58_estimates={};window._a59_manual=None;window._a59_estimate_scope=None;window._a58_checks=[];window._a58_actions=[];window._a58_label=None
     action=QAction('Kjøreplan og indekser…',window);action.setToolTip('Endre deljobber og profil for valgte jobber; undersøk indeksressurser.')
@@ -731,6 +991,10 @@ def install(window):
     for a in window.menuBar().actions():
         if a.menu() and a.text().replace('&','').strip()=='Kjør':a.menu().addAction(action);break
     window._toolbar.addAction(action)
+    reopen=QAction('Vis indeks-/ressursvindu',window)
+    from .index_windows_v030_a17 import active, bring_forward
+    reopen.triggered.connect(lambda:bring_forward(active(window)))
+    reopen.setVisible(False);window._toolbar.addAction(reopen);window._a16_reopen=reopen
     group=getattr(window,'_a2_step_groups',{}).get('run')
     if group is not None and group.layout() is not None:
         panel=QGroupBox('Innsyn og indeksering – valgfrie deljobber',group)

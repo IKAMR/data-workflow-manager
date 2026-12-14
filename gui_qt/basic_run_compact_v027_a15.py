@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.aftercare_v027_a15 import aftercare_summary
+from gui_qt.run_buttons_v030_a27 import busy as run_busy, set_visible, set_changed, reserve_run_geometry
 from app.aftercare_overview_v027_a26 import should_sync_basic_job
 
 
@@ -96,10 +97,11 @@ def _refresh_simple_run(window):
     status_label = getattr(window, '_a15_aftercare_status', None)
     if status_label is None:
         return
-    busy = bool(getattr(window, '_worker', None) is not None
-                or window.api.running)
+    busy = run_busy(window)
     _a26_follow_completed_batch(window, busy)
-    job_id = getattr(window, '_active_id', None)
+    job_id = getattr(window, '_basic_job_id', None) if getattr(window, '_basic_active', False) else getattr(window, '_active_id', None)
+    if getattr(window, '_v022_draft', False):
+        job_id = None
     if job_id:
         try:
             job = window.api._require_job(job_id)
@@ -109,8 +111,9 @@ def _refresh_simple_run(window):
             message, state = '', ''
     else:
         message, state = '', ''
-    status_label.setText(message)
-    status_label.setVisible(bool(message))
+    if not getattr(window, '_a35_ready', False):
+        set_changed(status_label, 'text', 'setText', message)
+        set_visible(status_label, bool(message))
     # Basic's old overview showed only "3 av 4"; list the actual families.
     overview = getattr(window, '_a2_overview_labels', {}).get('Valg')
     if overview is not None:
@@ -124,28 +127,31 @@ def _refresh_simple_run(window):
             summary = f'{len(chosen)} av 4: ' + ', '.join(chosen)
             if overview.text() != summary:
                 overview.setText(summary)
-    for name in ('a10_basic_all_button', 'v025_a3_basic_button'):
-        button = getattr(window, name, None)
-        if button is not None:
-            match = re.search(r'\((\d+)\)', button.text())
-            count = int(match.group(1)) if match else 0
-            button.setVisible(count > 0)
+    # Batch Continue belongs to A39, not this older timer. Never show it
+    # before A39 hides it. Keep the single-job command in a stable slot.
+    button = getattr(window, 'a10_basic_all_button', None)
+    if button is not None:
+        match = re.search(r'\((\d+)\)', button.text())
+        set_visible(button, bool(match and int(match.group(1))) and not busy)
     run = getattr(window, 'basic_run_button', None)
     if run is not None:
-        run.setVisible(state != 'Ferdig' and not busy)
-    stop = getattr(window, 'basic_stop_button', None)
-    if stop is not None:
-        stop.setVisible(busy)
+        set_visible(run, True)
+    reserve_run_geometry(window)
+    # Stop/progress visibility is owned by Basic's pinned running status.
     extra = getattr(window, 'a14_basic_button', None)
     if extra is not None:
         extra.setEnabled(not busy)
     menu = getattr(window, '_a15_more_actions', {})
     if 'rerun' in menu and run is not None:
-        menu['rerun'].setEnabled(state == 'Ferdig' and not busy)
+        from gui_qt.run_buttons_v030_a27 import primary_allowed
+        set_changed(menu['rerun'], 'isEnabled', 'setEnabled',
+                    primary_allowed(window, state == 'Ferdig' and not busy))
     if getattr(window, '_a35_ready', False):
         from gui_qt.run_protection_v027_a35 import refresh
         refresh(window)
 
+
+_refresh_simple_run._a27_visibility_owner = True
 
 def install_compact_simple_run(window) -> None:
     if getattr(window, '_a15_compact_installed', False):
@@ -286,3 +292,4 @@ def install_compact_simple_run(window) -> None:
     from gui_qt.aftercare_overview_v027_a26 import install_aftercare_overview
     install_aftercare_overview(window, popup)
     _refresh_simple_run(window)
+

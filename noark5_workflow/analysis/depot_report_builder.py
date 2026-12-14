@@ -355,6 +355,19 @@ def write_depot_report_html(model: dict[str, Any], path: str | Path) -> None:
             "</div>"
         )
 
+    formal_html = ""
+    formal = (model.get("assessment") or {}).get("formal_decision")
+    if formal is not None:
+        from noark5_workflow.analysis.depot_assessment import validate_formal_decision, FORMAL_OUTCOMES
+        formal = validate_formal_decision(formal, model["assessment"]["status"])
+        formal_html = (
+            "<h3>Registrert formell depotbeslutning</h3><p>" + esc(FORMAL_OUTCOMES[formal["outcome"]][1])
+            + "</p><p>Myndighet: " + esc(formal["authority"]) + "</p><p>Journalreferanse: "
+            + esc(formal["journal_reference"]) + "</p><p>Vilkår / restavvik: " + esc(formal["conditions"] or "Ikke oppgitt")
+            + "</p><p>Beslutningsdato: " + esc(model["assessment"].get("reviewed_at"))
+            + "</p><p>Ingen automatisk journalføring eller utsending.</p>"
+        )
+
     summary = model["summary"]
     technical = model["technical_validation"]
     tech = technical["summary"]
@@ -551,6 +564,7 @@ h3 {{ margin: 2px 0 4px; font-size: 1.15rem; }}
   <div class="assessment">
     <strong>Status: {esc(model['assessment']['status'])}</strong>
     <p>{esc(model['assessment']['reason'])}</p>
+    {formal_html}
     <p>{esc(model['assessment']['archive_creator_responsibility'])}</p>
     <p>{esc(model['assessment']['new_extraction_guidance'])}</p>
   </div>

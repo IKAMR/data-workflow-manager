@@ -158,3 +158,54 @@ Arbeidsbeskrivelse, fem rapportfiler, eksakt PowerShell-kommando og GUI-plasseri
 står i [NOARK5-KRAV-KONTROLL-MATRISE-V021-A10.md](history/alpha/v0.2.1/NOARK5-KRAV-KONTROLL-MATRISE-V021-A10.md).
 Kilde-QA og Saxon/lxml-paritet forblir egne vurderinger; intet normativt
 kildegrunnlag endres av a10.
+
+
+### Kildeproveniens og avgrenset motor-QA (v0.3.0-a21)
+
+Registeret `config/noark5/standards/source_provenance_v1.json` er en
+kildeinventarliste, ikke en ny normativ kontrollkatalog.
+
+- IKAMR/digital-archive-workflow commit
+  `8d28e312e1e38af8cb93bfe05cecef11e09af34f`. Eksakte Git-blobs,
+  SHA-256 for de 15 XSD-ene (5 pr. 3.1/4.0/5.0) og de tre
+  versjonsdelte ADDML-eksemplene er kontrollert. Arkivmanifestet
+  `docs/kilder/noark/SOURCE-MANIFEST.json` har opprinnelige CRLF-bytehash.
+  For alle 18 matcher originalmanifestet eksakt etter LF→CRLF;
+  Git- og arkivhash holdes begge, ikke stille normalisert. Alle 15
+  skjemaer ble kompilert med lxml i kilde-QA. ADDML-eksemplene deklarerer
+  addml.xsd, men dette skjemaet ble ikke funnet i valgt kildecommit;
+  ingen påstand om komplett ADDML-variantvalidering.
+- IKAMR/KDRS_Query commit `a68d809ee04c8aceb75976c668bf9746e26d67cb`.
+  Standard/U1/U2 er byteidentiske med DWM-kopiene. QA-saker for
+  repositoriets eier: (1) eldre uttrykk bruker `sakstatus`/Underbehandling,
+  ikke `saksstatus`/Under behandling; (2) U02/N5.102 etiketten
+  Ekspedert teller journalstatus Utgår mens tilsvarende uttrykk i
+  Standard/U1 bruker Ekspedert; (3) M300 3.1/4.0 XSD har Fysisk medium
+  mens DWM-register har Fysisk arkiv. Konsekvens: ulik semantikk eller
+  verdimengde kan gi ulike tall; behold kilder og vis differanse inntil
+  faglig QA-beslutning. Ingen endring av normative regler.
+- M051–053, M082, M300, M500, M502: eksakt XSD simpleType, direkte
+  restriction-fasetter og linje i hver versjon registrert. V5.0
+  minLength er ikke en enum. Tidligere M500/M502 har ingen direkte
+  enum. Dette er ikke full arvet type-/kardinalitetsanalyse; normativ
+  ordlyd, XSD og DWM-register må vurderes separat.
+
+Lokal, eksplisitt QA uten Source- eller Work-skriving:
+
+```powershell
+py -m app.control_source_audit_v030_a21 schemas --version 5.0 --directory "<valgt skjemamappe>"
+py -m app.control_source_audit_v030_a21 addml --xml "<arkivuttrekk.xml>"
+py -m app.control_source_audit_v030_a21 validate --version 5.0 --directory "<valgt skjemamappe>" --schema arkivstruktur.xsd --xml "<arkivstruktur.xml>"
+py -m app.control_source_audit_v030_a21 engines --xml "<arkivstruktur.xml>"
+```
+
+XSD-kontrollen krever alle fem eksakte skjemaer og bruker privat
+midlertidig skjemakopi, uten nettverk eller eksterne entiteter. Den
+avviser XML over 32 MiB; ordinær storfilmotor beholdes. Rapporten
+gir dokumenthash, faktiske skjemafeil med linje og opptil 500 feilposter.
+Ingen faglig godkjenning. Motor-QA utfører fem faste avgrensede
+Standard/U1/U2-prober med lxml og, hvis `saxonche` er installert,
+faktisk SaxonC på identiske normaliserte bytes; dette er ikke hele
+originale KDRS Query-programmet. Manglende Saxon merkes ikke kjørt.
+Full verifisert Saxon/KDRS-paritet, normativ kravdekning og
+komplette ADDML-skjemaer gjenstår.

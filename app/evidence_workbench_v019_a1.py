@@ -9,13 +9,14 @@ from __future__ import annotations
 import csv
 import html
 import json
-import os
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, Callable, Iterable, Mapping
+
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 
 
 @dataclass(frozen=True)
@@ -334,7 +335,11 @@ def export_inventory(target: str | Path, records: Iterable[SourceRow], snapshots
                                      suffix=".tmp", delete=False, newline="") as fp:
                 tmpname = fp.name
                 fp.write(payload)
-            os.replace(tmpname, destination)
+            def verify_target():
+                if _safe_export_target(Path(target), shots, json_reader=json_reader) != destination:
+                    raise ValueError("Eksportmålet er endret siden bekreftelsen.")
+
+            publish_atomic(Path(tmpname), destination, before_attempt=verify_target)
         finally:
             if tmpname and Path(tmpname).exists():
                 Path(tmpname).unlink()

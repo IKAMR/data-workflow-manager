@@ -178,22 +178,38 @@ def native():
 class IndexPresentationTests(unittest.TestCase):
     def test_index_details_follow_selected_row_not_old_current_row(self):
         from app.subjob_history_v018_a9 import format_run_timestamp
+        from app.index_status_v027_a55 import Observation
+        from app.index_observation_v030_a19 import policy_key
+        from app.index_policy_v027_a54 import Limits
         path=ROOT/'gui_qt/index_batch_v027_a54.py'
         tree=ast.parse(path.read_text(encoding='utf-8'))
         cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='IndexBatchDialog')
         method=next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=='detail_for_row')
-        ns={'A270':'meta','A280':'doc','format_run_timestamp':format_run_timestamp}
+        # The isolated method resolves package-relative helpers just as it
+        # does in DWM. The Qt dialog itself is not needed for this test.
+        from importlib.util import spec_from_file_location
+        spec=spec_from_file_location('gui_qt.index_batch_v027_a54',path)
+        ns={'__name__':spec.name,'__package__':spec.parent,'__spec__':spec,
+            'A270':'meta','A280':'doc','format_run_timestamp':format_run_timestamp}
         exec(compile(ast.Module(body=[method],type_ignores=[]),str(path),'exec'),ns)
         stamp='2026-01-02T12:30:00+00:00'; selection=[]
-        p=NS(table=NS(selectionModel=lambda:NS(selectedRows=lambda _col:selection),currentRow=lambda:0),
+        p=NS(window=NS(api=NS(settings={})),
+             table=NS(selectionModel=lambda:NS(selectedRows=lambda _col:selection),currentRow=lambda:0),
              jobs=(NS(job_id='A'),NS(job_id='B')), details=Mock(), saved_details={}, histories={},
-             observations={('A','meta'):NS(label='OLD',checked_at=stamp,detail='Old'),
-                           ('B','meta'):NS(label='NEW',checked_at=stamp,detail='New')})
+             observations={('A','meta'):Observation('OLD','Old',stamp,report_sha256='a'*64),
+                           ('B','meta'):Observation('NEW','New',stamp,report_sha256='b'*64,
+                               revision='selected.sqlite',policy_key=policy_key(Limits(timeout=60)),
+                               historical=True)})
         ns['detail_for_row'](p); p.details.clear.assert_called_once()
         selection.append(NS(row=lambda:1)); ns['detail_for_row'](p)
         displayed=p.details.setPlainText.call_args.args[0]
         self.assertIn('NEW',displayed); self.assertNotIn('OLD',displayed)
         self.assertIn(format_run_timestamp(stamp),displayed)
+        self.assertIn('b'*64,displayed)
+        self.assertNotIn('a'*64,displayed)
+        self.assertIn('selected.sqlite',displayed)
+        self.assertIn('historisk',displayed)
+        self.assertIn('endret policy',displayed)
         self.assertEqual(p.observations['B','meta'].checked_at,stamp)
         selection.append(NS(row=lambda:0)); ns['detail_for_row'](p)
         self.assertEqual(p.details.clear.call_count,2)

@@ -1,5 +1,17 @@
 # DWM – portabelt arkivinnsyn og bevaring av innsynsgrunnlag
 
+
+## Innsynsstatus og ventetilstand (v0.3.0-a32)
+
+Tidligere registrert status er alltid historisk ved gjenåpning; ny
+verifisering kreves før påstand om aktuell tilgjengelighet. Ordinær
+direkte Innsyn fra indeksstatus bruker registrert jobb-/Work-binding og
+byteverifisering, ikke historisk status som tilgangsbevis. Ingen
+automatisk klargjøring. Eksisterende skrivebeskyttet historisk innsyn
+kan åpnes uten dokumenttilgang. Ventearbeider viser fase og tid, og
+lukking/avbrudd avventer faktisk avslutning. Se også
+[DOKUMENTFULLTEKST-OG-INDEKSERING.md](DOKUMENTFULLTEKST-OG-INDEKSERING.md).
+
 **Status:** Styrende krav og historisk a44-kodekartlegging, med implementasjonsstatus etter a53 nedenfor. Full portabilitet og mottakeravgrensning er fortsatt ikke ferdig.  
 **Dato:** 2026-12-04.  
 **Kodegrunnlag:** DWM v0.2.7-a44, `dev-0.2.7-alpha`, commit `ec9b16567226a36bccea5e452c77584c8dd09350` (dokumentasjonscommit over a44-koden `ae2c2c40043925026a2ee4d80e690974372988bb`).
@@ -27,6 +39,19 @@ Praktisk lokal metadataindeksering, åpning av ordinært Innsyn og avbrutt/
 fortsatt dokumentindeksering er observert; ikke full portabel akseptanse.
 Se [Dokumentfulltekst og indeksering](DOKUMENTFULLTEKST-OG-INDEKSERING.md)
 for implementert omfang, ressurskrav, syntetiske eksempler og a54-plan.
+
+## Operativ klientportabilitet (v0.3.0-a14)
+
+Ved identisk disk/nettverksrot på en annen Windows-klient kan tidligere
+stasjonsbokstav kobles som klientlokal kompatibilitetsalias. Dette lar
+historiske absoluttstier fortsatt være adresserbare uten å omskrive
+original evidens eller svekke eksisterende kilde-/rapportbindinger.
+En eksisterende individuell Work-jobb kan hentes til en ny jobbliste med
+samme UID og status via allerede implementert Work-rekonstruksjon.
+Se [Jobs and batches](../JOBS-AND-BATCHES.md). Operativt gjenopptak må
+ikke forveksles med separat portabel, skrivebeskyttet innsynspakke.
+Praktisk Windows-flerklienttest, stisignaturer og generell flytting til
+annen relativ mappestruktur gjenstår.
 
 ## 1. Mål: bruk samme verktøy til kontroll og senere innsyn
 
@@ -604,3 +629,40 @@ bevaringspakker eller automatisk utlevering. Fulltekstsøk i distribuert kopi,
 tilgangsfiltrert eksport, felles fleruttrekkskatalog og komplett manifestert
 pakke er fortsatt framtidige krav. INNSYN-T01–T17 beholdes; lokal syntetisk
 a54-regresjon er ikke full akseptanse av portabelt innsyn.
+
+## A17 – responsivt innsyn
+
+Indeks-/innsynsvinduer og tilhørende ventearbeid vises ikke-modalt i en
+eid kjede. Valgt kontekst er fremdeles bundet til opprinnelig jobb,
+rapport, Work og eventuelt verifisert Source; å velge en annen jobb i
+hovedvinduet bytter ikke datagrunnlag i et åpnet vindu. Underarbeid
+beskytter opprinnelsesdialogen og avbrytes før opprydding. Eksplisitte
+filvalg og sikkerhetsbekreftelser beholdes. Ingen endring av
+portabelt innsynsformat eller integritetskrav.
+
+
+## A20 – sikker felles filåpning og søkeomfang
+
+Den eksisterende A48 tekstviseren og A52 dokumentkopiviseren deler
+verifisert lokal kopiering og eksplisitt programvalg. Støttede typer er
+tekst/evidens (inkl. JSONL), PDF og JPEG/PNG/TIFF. DOCX/XLSX med
+avgrenset ZIP-containerkontroll kan åpnes som lokal kopi i betrodd
+visningsprogram; ingen intern Office-renderer. HTML-rapport vises
+passivt med begrenset størrelse uten aktiv lenkenavigasjon eller
+eksterne ressurser. Øvrige filtyper viser egenskaper eller sperre; ingen
+ukjent binærfil startes. Filhash fra A280 eller dokumentobjekt kontrolleres
+før Source-kopi. For registrerte resultater uten tidligere attest
+beregnes hash ved åpning; det er ingen historisk integritetsgaranti.
+Originalfil sendes aldri til ekstern app. Lokal visningskopi må lukkes
+før innsynsvinduet, og oppryddingsfeil varsles. Kopi-integritet er ikke
+formatvalidering eller garanti mot skadelig innhold.
+
+Felles søk beholder enheten per kilde. Arkivdel-/nivåfilter gjelder
+objekter med faktisk lagret hierarki, og arkivdel for dokumenttreff
+krever eksakt dokumentreferanse. Delte filer kan treffe flere arkivdeler
+uten å telles flere ganger i samme treffgruppe. XML-felt uten sikker
+objektkobling gir ukjent treffantall under arkivdel-/nivåfilter.
+Direkte og eksakt overordnet A5/A37-merknadshistorikk leses fra samme
+rapportbundne register, uten arv av beslutning. Full relasjon til
+samlings- og A50-vurderinger gjenstår. Bevart Work er fortsatt
+skrivebeskyttet og dokumentfulltekst/OCR i portabel kopi er senere plan.

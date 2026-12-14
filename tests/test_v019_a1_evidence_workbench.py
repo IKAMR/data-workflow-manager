@@ -6,6 +6,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
+
+from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+from test_v030_a26_atomic_publish import windows_error
 
 from app.evidence_workbench_v019_a1 import (
     CoverageRow, SourceRow, arkade_coverage, export_inventory, source_inventory,
@@ -205,6 +209,61 @@ class EvidenceWorkbenchV019A1Tests(unittest.TestCase):
         export_inventory(path, (), (self.shot,), overwrite=True,
                          json_reader=self._read_json)
         self.assertNotEqual(path.read_text(), "unchanged")
+
+    def test_export_confirmed_overwrite_retries_transient_windows_lock(self):
+        path = self.root / "already.csv"
+        path.write_text("unchanged", encoding="utf-8")
+        replace = Path.replace
+        attempts = []
+
+        def transient(source, target):
+            attempts.append(source)
+            self.assertEqual(path.read_text(encoding="utf-8"), "unchanged")
+            if len(attempts) <= 2:
+                raise windows_error(5 if len(attempts) == 1 else 32)
+            return replace(source, target)
+
+        with patch.object(Path, "replace", transient), patch.object(
+                atomic, "sleep", wraps=atomic.sleep) as wait:
+            export_inventory(path, (), (self.shot,), overwrite=True,
+                             json_reader=self._read_json)
+        self.assertGreaterEqual(len(attempts), 3)
+        self.assertLessEqual(len(attempts), len(atomic._RETRY_DELAYS) + 1)
+        self.assertEqual(wait.call_count, len(attempts) - 1)
+        self.assertIn("job_uid;", path.read_text(encoding="utf-8-sig"))
+        self.assertFalse(list(self.root.glob(".dwm-export-*.tmp")))
+
+    def test_export_permanent_windows_lock_preserves_existing_file(self):
+        path = self.root / "already.csv"
+        path.write_text("unchanged", encoding="utf-8")
+        with patch.object(Path, "replace", side_effect=windows_error(5)) as replace, patch.object(
+                atomic, "sleep") as wait:
+            with self.assertRaises(PermissionError):
+                export_inventory(path, (), (self.shot,), overwrite=True,
+                                 json_reader=self._read_json)
+        self.assertEqual(replace.call_count, len(atomic._RETRY_DELAYS) + 1)
+        self.assertEqual(wait.call_count, len(atomic._RETRY_DELAYS))
+        self.assertEqual(path.read_text(encoding="utf-8"), "unchanged")
+        self.assertFalse(list(self.root.glob(".dwm-export-*.tmp")))
+
+    def test_export_rechecks_protected_path_after_windows_lock(self):
+        path = self.root / "new-source" / "already.csv"
+        path.parent.mkdir()
+        path.write_text("unchanged", encoding="utf-8")
+
+        def protect_target(_delay):
+            (self.shot.job.work / "job.json").write_text(
+                json.dumps({"job": {"source_extraction": str(path.parent)}}),
+                encoding="utf-8")
+
+        with patch.object(Path, "replace", side_effect=windows_error(5)) as replace, patch.object(
+                atomic, "sleep", side_effect=protect_target):
+            with self.assertRaisesRegex(ValueError, "Source, Work eller AIP"):
+                export_inventory(path, (), (self.shot,), overwrite=True,
+                                 json_reader=self._read_json)
+        self.assertEqual(replace.call_count, 1)
+        self.assertEqual(path.read_text(encoding="utf-8"), "unchanged")
+        self.assertFalse(list(path.parent.glob(".dwm-export-*.tmp")))
 
     def test_export_never_writes_inside_work(self):
         with self.assertRaisesRegex(ValueError, "Source, Work eller AIP"):

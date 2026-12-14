@@ -60,16 +60,32 @@ class IndexContracts(unittest.TestCase):
 
     def test_independent_status_checks_and_history(self):
         p=approval(); q=approval('JOB-002')
-        def inspect(selection,**kwargs):
-            if selection==p.selection and kwargs['metadata']: raise ValueError('Sperret metadata')
-            return p if selection==p.selection else q
-        with patch.object(preflight,'inspect',side_effect=inspect), patch.object(preflight,'format_estimate',return_value='Anslag'), patch.object(status,'history',return_value='Historikk'):
-            rows=status.inspect_all((p.selection,q.selection))
+        # Since a31, status reads the bound artifacts, not a run preflight.
+        contexts={x.selection.job_uid:NS(job_uid=x.selection.job_uid,
+                  report=NS(digest=x.selection.report_sha256)) for x in (p,q)}
+        def prepare(selection,**kwargs):
+            self.assertFalse(kwargs['build'])
+            return prep.Preparation(contexts[selection.job_uid],'Lesbar')
+        def metadata_choices(context,cancelled=None):
+            if context.job_uid==p.selection.job_uid:
+                raise ValueError('Sperret metadata')
+            return ()
+        workflow={p.selection.job_id:{A280:'Ikke startet'}}
+        with patch.object(prep,'prepare_job',side_effect=prepare), \
+             patch.object(execution,'_identity',side_effect=lambda selection,*_: (selection.work,None)), \
+             patch.object(status,'_artifact_names',return_value=()), \
+             patch.object(prep,'metadata_choices',side_effect=metadata_choices), \
+             patch.object(preflight,'inspect',side_effect=AssertionError('Status skal ikke kjøre forhåndskontroll')), \
+             patch.object(status,'history',return_value='Historikk') as history:
+            rows=status.inspect_all((p.selection,q.selection),workflow=workflow)
         self.assertEqual(len(rows),2)
-        self.assertIn('sperret',rows[0][1][A270].label)
+        self.assertEqual(rows[0][1][A270].label,'Utilgjengelig / ikke verifisert')
+        self.assertIn('Sperret metadata',rows[0][1][A270].detail)
         self.assertIn('Ikke startet',rows[0][1][A280].label)
         self.assertIn('Mangler',rows[1][1][A270].label)
+        self.assertEqual(rows[0][2],'Historikk')
         self.assertEqual(rows[1][2],'Historikk')
+        self.assertEqual(history.call_count,2)
 
     def test_failed_scope_does_not_suppress_next_job(self):
         p=approval(); q=approval('JOB-002'); events=[]

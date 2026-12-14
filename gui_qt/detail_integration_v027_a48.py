@@ -181,6 +181,13 @@ def extend_main(base):
                 if controller: controller.after_switch(previous)
 
         def closeEvent(self,event):
+            from .index_windows_v030_a17 import blocked
+            if blocked(self):
+                event.ignore();return
+            pending=getattr(self,'_a16_pending_dialog',None)
+            if pending is not None:
+                pending.showNormal();pending.raise_();pending.activateWindow()
+                event.ignore();return
             controller=getattr(self,'_a57_mode_geometry',None)
             if controller: controller.save()
             return super().closeEvent(event)
@@ -190,33 +197,86 @@ def extend_main(base):
             self._a57_primary_kind=result[1]
             return result
 
+        def _sync_basic_status(self):
+            result = super()._sync_basic_status()
+            waiting = bool(getattr(self, '_a8_waiting_for_plan', False))
+            panel = getattr(self, 'basic_pinned_panel', None)
+            if panel is not None and waiting and getattr(self, '_basic_active', False):
+                panel.show()
+                self.basic_pinned_status.setText('Venter på brukerens valg av indeksering – ingen deljobb startet.')
+                self.basic_pinned_operation.setText('Kjøreplan og indekser… åpner ventende ressursvindu igjen.')
+                self.basic_pinned_message.setText('Ressursundersøkelsen er separat fra ordinær kjøring.')
+                for bar in (self.basic_pinned_progress, self.basic_pinned_operation_progress):
+                    bar.setRange(0, 100)
+                    bar.setValue(0)
+                    bar.hide()
+                self.basic_pinned_stop_button.setEnabled(False)
+                self._a8_waiting_ui = True
+            elif panel is not None and getattr(self, '_a8_waiting_ui', False):
+                self.basic_pinned_progress.show()
+                self.basic_pinned_operation_progress.show()
+                self._a8_waiting_ui = False
+            return result
+
         def _start_worker(self, jobs, *, request_id=None):
             # Both existing ordinary single/batch routes enter here. Selective
             # afterwork retains its separate, report-bound preflight.
-            if getattr(self, '_a59_start_pending', False):
+            from .index_windows_v030_a17 import blocked
+            if blocked(self) or getattr(self, '_a59_start_pending', False):
                 return None
             self._a59_start_pending = True
             try:
                 if getattr(self, '_a58_installed', False):
                     jobs = list(jobs)
                     from .run_planning_v027_a58 import before_start
+                    if jobs and callable(getattr(getattr(self, 'api', None), 'planning_targets', None)):
+                        from .start_registration_v030_a29 import prepare_start
+                        if not prepare_start(self, jobs):
+                            return None
                     if jobs and not before_start(self, jobs):
                         return None
-                if request_id is None:
-                    return super()._start_worker(jobs)
-                return super()._start_worker(jobs, request_id=request_id)
+                self._a29_reinspect = False
+                self._a29_reinspect_offered = False
+                while True:
+                    result = (super()._start_worker(jobs) if request_id is None
+                              else super()._start_worker(jobs, request_id=request_id))
+                    if not self._a29_reinspect:
+                        return result
+                    self._a29_reinspect = False
+                    self._a29_reinspect_offered = True
+                    self._a58_approved = None
+                    if not before_start(self, jobs):
+                        return None
             finally:
                 self._a58_approved = None
+                self._a29_save_checked = False
+                self._a29_reinspect = False
+                self._a29_reinspect_offered = False
+                self._a3_run_without_joblist = False
                 self._a59_start_pending = False
 
         def _review_preflight(self, job_ids, *, operation_id=None):
+            from .index_windows_v030_a17 import blocked
+            if blocked(self):return None
+            pending=getattr(self,'_a16_pending_dialog',None)
+            if pending is not None:
+                pending.showNormal();pending.raise_();pending.activateWindow()
+                return None
             result=(super()._review_preflight(job_ids) if operation_id is None
                     else super()._review_preflight(job_ids, operation_id=operation_id))
             if result is not None and operation_id is None and getattr(self,'_a58_approved',None):
-                from .run_planning_v027_a58 import still_approved, _warning
+                from .run_planning_v027_a58 import approval_issues, _warning
                 try:
-                    if not still_approved(self):
-                        _warning(self,'Source, Work, jobbliste eller plan ble endret. Start på nytt for nytt ressursanslag.')
+                    issues = approval_issues(self)
+                    if issues:
+                        from .start_registration_v030_a29 import offer_reinspection
+                        if (getattr(self, '_a29_save_checked', False)
+                                and not getattr(self, '_a29_reinspect_offered', False)
+                                and offer_reinspection(self, issues)):
+                            self._a29_reinspect = True
+                        else:
+                            _warning(self, '\n'.join(issues) +
+                                     '\nIngen kjøring startet. Kontroller endringen og velg Start kontroll for nytt ressursanslag.')
                         return None
                 except (OSError,ValueError,RuntimeError) as exc:
                     _warning(self,exc);return None
@@ -334,7 +394,8 @@ def extend_main(base):
                         if not p.is_relative_to(root): raise data.DetailError('Resultat ligger utenfor Work')
                         if not link.is_directory and p.suffix.lower() not in ('.pdf','.html','.htm','.xlsx','.docx','.png','.jpg','.jpeg','.zip','.sqlite'):
                             raise data.DetailError('Filtypen åpnes ikke automatisk. Bruk Work-mappen ved behov.')
-                        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(p))): raise data.DetailError('Kunne ikke åpne resultat')
+                        from .file_insight_v030_a20 import open_registered
+                        open_registered(dialog,p,root=root,context='Registrert resultat')
                 except (OSError,ValueError,RuntimeError) as exc: QMessageBox.warning(dialog,'Resultater',str(exc))
             row=QHBoxLayout(); view=QPushButton('Vis valgt resultat',dialog); view.clicked.connect(show); row.addWidget(view)
             def update_view():
@@ -352,7 +413,8 @@ def extend_main(base):
             for button in dialog.findChildren(QPushButton):
                 button.setAutoDefault(False); button.setDefault(False)
             dialog.exec()
-    return MainWithDetail
+    from .index_windows_v030_a17 import guard_main_class
+    return guard_main_class(MainWithDetail)
 
 
 def install_analysis(window):
@@ -409,7 +471,10 @@ def install_analysis(window):
             menu_group('Arkivstruktur', [('Åpne arkivstruktur',getattr(self,'object_button',None))])
             menu_group('Noark 5-nivåer', [('Metadata og verdifordelinger…',getattr(self,'a47_metadata_button',None)),
                                         ('Individuelle analyser / U1/U2…',getattr(self,'a46_individual_button',None))])
-            menu_group('Dokumenter / filformater', [('Noark 5-kontroller / PUID',getattr(self,'controls_button',None))])
+            # Document statistics already have a navigation item in the
+            # Analysis sidebar. Keep only the contextual a4/a5 PUID action;
+            # remove and hide the legacy top-level specialist control.
+            take(getattr(self,'controls_button',None))
             menu_group('Faglige vurderinger', [('Standardtekster…',standard),('Faglig status…',known.get('v027_a33_analysis_professional_status')),
                 ('Gjenbruk standardtekst på flere referanser…',next((b for b in self.findChildren(QPushButton) if b.text().startswith('Gjenbruk standardtekst på flere referanser')),None))])
             menu_group('Sammenlign uttrekk', [('Sammenlign uttrekk',known.get('v027_a34_analysis_compare'))])
@@ -509,3 +574,4 @@ def install(window):
     install_compact_basic(window)
     from .advanced_planning_v027_a61 import install as install_advanced_planning
     install_advanced_planning(window)
+

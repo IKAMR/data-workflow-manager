@@ -163,9 +163,10 @@ def _nav(scope: str, n: int, pages: int) -> str:
 
 class _ScopeWriter:
     """One independent, recipient-filtered output; O(page_size) HTML memory."""
-    def __init__(self, root: Path, scope: str, total: int, page_rows: int):
+    def __init__(self, root: Path, scope: str, total: int, page_rows: int, part_titles=None):
         self.scope, self.total, self.page_rows = scope, total, page_rows
         self.root = root
+        self.part_titles = part_titles or {}
         self.pages = max(1, (total + page_rows - 1) // page_rows)
         self.folder = root / (scope + '-detaljer')
         self.folder.mkdir()
@@ -212,18 +213,28 @@ class _ScopeWriter:
         self.json_fp.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + '\n')
         self.csv_writer.writerow({k: _csv_cell(row.get(k)) for k in CSV_FIELDS})
         self.selected_reviews += int(row['review_selected_for_report'])
+        sid = row.get('archive_part_id')
+        part_title = self.part_titles.get(sid) if isinstance(sid,str) else None
+        part_name = (part_title + ' · ' + sid) if part_title else (sid or 'Ikke entydig registrert')
         xml_trace = ('<b>XML:</b> ' + _h(row.get('file')) + ' · linje ' + _h(row.get('lines'))
                      + '<p><b>XPath:</b> ' + _h(row.get('xpath'))
                      + '</p><p><b>Objekt:</b> ' + _h(row.get('object_id'))
-                     + ' · <b>Arkivdel:</b> ' + _h(row.get('archive_part_id'))
+                     + ' · <b>Arkivdel:</b> ' + _h(part_name)
                      + '</p><p class="small"><b>Work:</b> ' + _h(row.get('source_ref'))
                      + ' · SHA/UID: ' + _h(row.get('finding_uid') or row.get('finding_key')) + '</p>')
-        comment = '<b>' + _h(row['professional_status']) + '</b>'
+        status_labels = {'accepted':'Faglig akseptert (ikke vedtak)',
+                         'accepted_with_deviation':'Akseptert med avvik (ikke vedtak)',
+                         'requires_clarification':'Krever avklaring','new_extraction_required':'Nytt uttrekk kreves',
+                         'rejected':'Avvist', 'reviewed':'Vurdert', 'pending':'Ikke vurdert',
+                         'context_documented':'Kontekst dokumentert','acceptable_deviation':'Akseptabelt avvik (ikke vedtak)',
+                         'not_relevant':'Ikke relevant – begrunnet'}
+        severity_labels = {'ERROR':'Feil','WARNING':'Advarsel','REVIEW':'Må vurderes','NOTE':'Merknad','INFORMATION':'Informasjon'}
+        comment = '<b>' + _h(status_labels.get(row['professional_status'],row['professional_status'])) + '</b>'
         if row['review_comment']:
             comment += '<p>' + _h(row['review_comment']) + '</p><p class="small">' + _h(row['reviewed_by']) + ' · ' + _h(row['reviewed_at']) + '</p>'
         self.page_fp.write('<tr><td>' + str(ordinal) + '</td><td><b>'
                            + _h(row.get('test_id')) + '</b><p>' + _h(row.get('source'))
-                           + '</p></td><td>' + _h(row.get('severity')) + '</td><td>'
+                           + '</p></td><td>' + _h(severity_labels.get(row.get('severity'),row.get('severity'))) + '</td><td>'
                            + _h(row.get('message')) + '<p>' + _h(row.get('context'))
                            + '</p>' + xml_trace + '</td><td>' + comment + '</td></tr>\n')
         self.count += 1
@@ -431,9 +442,13 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
     writers = []
     committed = False
     try:
-        ks = _ScopeWriter(stage, 'ks', total, page_rows)
+        parts = [p for p in (snapshot.get('archive_parts') or []) if isinstance(p,dict)]
+        ids = Counter(p.get('system_id') for p in parts if isinstance(p.get('system_id'),str) and p.get('system_id'))
+        titles = {p['system_id']:p['title'] for p in parts if isinstance(p.get('system_id'),str)
+                  and ids[p['system_id']]==1 and isinstance(p.get('title'),str) and p['title']}
+        ks = _ScopeWriter(stage, 'ks', total, page_rows, titles)
         writers.append(ks)
-        depot = _ScopeWriter(stage, 'depot', total, page_rows)
+        depot = _ScopeWriter(stage, 'depot', total, page_rows, titles)
         writers.append(depot)
         counts = Counter()
         by_source = Counter()

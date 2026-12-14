@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from html import escape
 from pathlib import Path
+import sqlite3
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QTextCursor
@@ -20,11 +21,11 @@ from app.noark5_document_workbench_v027_a6 import (
     PSEUDO, format_annotations, format_policy_label, latest_assessment,
 )
 from app.noark5_format_overview_v027_a7 import (
-    copy_with_history, export_history, file_page_seek, puid_overview,
+    copy_with_history, export_history, operation_history, file_page_seek, puid_overview,
 )
 from .noark5_document_workbench_v027_a6 import (
     AnalysisWorkspaceDialogV6, DocumentWorker, LEVELS, Noark5ControlWorkspace,
-    _h,
+    _h, show_copy_result,
 )
 
 
@@ -35,7 +36,7 @@ class DocumentWorkerV7(DocumentWorker):
         try:
             if self.copy_args:
                 result = copy_with_history(
-                    self.snapshot, **self.copy_args,
+                    self.snapshot, **self.copy_args, continue_on_error=True,
                     cancelled=self.isInterruptionRequested,
                     progress=lambda n, total: self.progress.emit(n, total))
             else:
@@ -45,6 +46,14 @@ class DocumentWorkerV7(DocumentWorker):
                     progress=lambda n: self.progress.emit(n, 0))
             self.success.emit(result)
         except Exception as exc:
+            journal = getattr(self, '_a18_journal', None)
+            if journal is not None:
+                meta = self.copy_args.get('meta', {}) if self.copy_args else {}
+                journal.record('puid.copy_error' if self.copy_args else 'puid.index_error',
+                    status='error', job_id=self.snapshot.job_id,
+                    job_uid=meta.get('job_uid') or getattr(self.snapshot,'job_uid',''),
+                    operation_id='PUID_COPY' if self.copy_args else 'PUID_INDEX',
+                    message=str(exc))
             self.failure.emit(str(exc))
 
 
@@ -502,6 +511,12 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
         if copying:
             # Replace only the copy worker, preserving A6's fully-verified copy.
             worker = DocumentWorkerV7(self.snapshot, copy_args=worker.copy_args, parent=self)
+        parent = self
+        while parent is not None:
+            if getattr(parent,'_a18_diagnostic',None) is not None:
+                worker._a18_journal = parent._a18_diagnostic
+                break
+            parent = parent.parentWidget()
         return super()._launch(worker, copying=copying)
 
     def _progress(self, done, total):
@@ -515,18 +530,8 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
         if not self._copy_mode:
             return super()._completed(value)
         self._copy_result = value
-        self.status.setText('Kopiert ' + str(value['files_copied']) + ' filer til ' + value['path'])
-        if value.get('history_state') != 'recorded':
-            QMessageBox.warning(
-                self, 'Kopiering ferdig – historikk må kontrolleres',
-                'Filene er kopiert og verifisert til:\n' + value['path']
-                + '\n\nKopihistorikk ble ikke registrert i Work: '
-                + str(value.get('history_warning') or 'ukjent feil'))
-        else:
-            QMessageBox.information(
-                self, 'Kopiering og historikk fullført',
-                str(value['files_copied']) + ' filer kopiert og registrert i Work.\n\n'
-                + 'Mål: ' + value['path'] + '\nManifest: ' + value['manifest'])
+        self.status.setText(f"Kopiert {value['files_copied']} filer; {value.get('files_failed', 0)} feilet. {value['path']}")
+        self._request_copy_retry(value)
 
     def _finished(self):
         was_copy = self._copy_mode
@@ -538,36 +543,144 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
         if not self.meta:
             return
         try:
-            records = export_history(self.snapshot, self.meta)
-        except (OSError, ValueError) as exc:
+            records = operation_history(self.snapshot, self.meta)
+        except (OSError, ValueError, sqlite3.Error) as exc:
             QMessageBox.warning(self, 'Kopihistorikk', str(exc))
             return
         dialog = QDialog(self)
         dialog.setWindowTitle('Kopihistorikk – ' + self.snapshot.job_id)
-        dialog.resize(1050, 560)
+        from datetime import datetime
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        from app.noark5_document_workbench_v027_a6 import _linked
+        from .window_layout_v030_a17 import fit_window, fit_table
+        fit_window(dialog,'copy_history',width=1600,height=min(560, max(270, 160+len(records)*31)))
+        dialog.setSizeGripEnabled(True)
         layout = QVBoxLayout(dialog)
-        layout.addWidget(QLabel('Registrerte, fullførte kopieringer fra a7. '
-                                'Eldre a6-eksporter inngår ikke automatisk.', dialog))
-        table = QTableWidget(len(records), 6, dialog)
-        table.setHorizontalHeaderLabels(('Dato (UTC)', 'Filer', 'PUID-grupper',
-                                         'Struktur', 'Arkivdel', 'Målmappe'))
+        layout.addWidget(QLabel('Kopieringsoperasjoner for valgt jobb og filregister. Eldre opplysninger kan mangle.', dialog))
+        table = QTableWidget(len(records), 10, dialog)
+        table.setHorizontalHeaderLabels(('Dato (lokal)', 'Valgt', 'Verifisert', 'Feilet',
+                                         'Status', 'Tid (s)', 'PUID-grupper', 'Struktur', 'Arkivdel', 'Målmappe'))
         table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         table.verticalHeader().hide()
-        table.setColumnWidth(0, 185)
-        table.setColumnWidth(1, 80)
-        table.setColumnWidth(2, 105)
-        table.setColumnWidth(3, 120)
-        table.setColumnWidth(4, 115)
         table.horizontalHeader().setStretchLastSection(True)
         for i, record in enumerate(records):
-            for col, text in enumerate((record['date'], record['files'],
-                                        record['puid_count'], record['layout'],
-                                        record['part_id'] or 'Hele uttrekket', record['output'])):
-                table.setItem(i, col, QTableWidgetItem(str(text)))
+            try:
+                date = datetime.fromisoformat(record['date']).astimezone().strftime('%Y-%m-%d %H:%M:%S')
+            except (TypeError, ValueError):
+                date = record['date']
+            status = {'complete':'Fullført','partial':'Delvis fullført','failed':'Feilet'}.get(record.get('status'), 'Ukjent')
+            elapsed = record.get('elapsed')
+            for col, value in enumerate((date, record.get('requested'), record['files'], record.get('failed'),
+                                         status, round(elapsed, 1) if elapsed is not None else None,
+                                         record['puid_count'], record['layout'], record['part_id'] or 'Hele uttrekket', record['output'])):
+                item = QTableWidgetItem('–' if value is None else str(value))
+                item.setToolTip(str(record['date'] if col == 0 else item.text()))
+                table.setItem(i, col, item)
+        fit_table(table,'copy_history',flexible=9,compact=tuple(range(9)),
+                  numeric=(1,2,3,5,6),limits={0:(155,230),4:(110,230),8:(110,280),9:(240,750)})
         layout.addWidget(table, 1)
-        finish = QPushButton('Lukk', dialog)
-        finish.clicked.connect(dialog.accept)
-        layout.addWidget(finish)
+        controls = QHBoxLayout(); layout.addLayout(controls)
+        def target(kind):
+            selected = table.selectionModel().selectedRows(0)
+            i = selected[0].row() if len(selected)==1 else -1
+            if not 0 <= i < len(records):
+                return None
+            folder = Path(records[i]['output'])
+            if kind == 'mappe':
+                path = folder
+            elif kind == 'logg':
+                path = folder.parent / (folder.name + '-kopilogg.jsonl')
+            elif kind == 'manifest':
+                path = folder / 'kopimanifest.jsonl'
+            else:
+                path = folder / 'kopifeil.jsonl'
+            if not path.is_absolute() or any(_linked(p) for p in (path, *path.parents)):
+                return None
+            if kind == 'mappe':
+                return path if path.is_dir() else None
+            if not path.is_file():
+                return None
+            if kind == 'feil':
+                try:
+                    if path.stat().st_size == 0: return None
+                except OSError:
+                    return None
+            return path
+        def show(kind):
+            path = target(kind)
+            if path is None:
+                QMessageBox.warning(dialog,'Kopihistorikk','Filen eller mappen er ikke tilgjengelig.')
+            else:
+                from .file_insight_v030_a20 import open_registered
+                open_registered(dialog,path,context='Kopihistorikk')
+        buttons = []
+        for title, kind in (('Åpne målmappe','mappe'),('Åpne kopilogg','logg'),
+                            ('Åpne kopimanifest','manifest'),('Åpne feilliste','feil')):
+            button = QPushButton(title, dialog)
+            button.clicked.connect(lambda checked=False, k=kind: show(k))
+            controls.addWidget(button); buttons.append((button,kind))
+        from app.context_log_v030_a18 import historical_retry_args
+        retry = QPushButton('Prøv gjenværende feil…', dialog)
+        controls.addWidget(retry)
+        def retry_args():
+            selected = table.selectionModel().selectedRows(0)
+            if len(selected) != 1 or self._worker_running():
+                return None
+            try:
+                return historical_retry_args(records[selected[0].row()], self.meta)
+            except (OSError, ValueError, KeyError, TypeError):
+                return None
+        def retry_selected():
+            args = retry_args()
+            if args is None:
+                return
+            if QMessageBox.question(dialog, 'Nytt forsøk',
+                    'Prøv bare registrerte feilede filer fra valgt eksport? '
+                    'Samme kildegrunnlag kontrolleres; ny resultatmappe opprettes.') != QMessageBox.StandardButton.Yes:
+                return
+            dialog.accept()
+            self._schedule_retry(args)
+        retry.clicked.connect(retry_selected)
+        retry.setToolTip('Krever samme filregister, originalt PUID-utvalg og dokumentert feilliste.')
+        context_button = QPushButton('Kontekstlogg', dialog)
+        controls.addWidget(context_button)
+        def main_for_context():
+            parent = self
+            while parent is not None:
+                if getattr(parent,'_a18_diagnostic',None) is not None and hasattr(parent,'api'):
+                    try:
+                        from app.context_log_v030_a18 import job_uid
+                        if job_uid(parent.api,self.snapshot.job_id) == self.meta['job_uid']:
+                            return parent
+                    except (ValueError,KeyError,RuntimeError):
+                        pass
+                    return None
+                parent = parent.parentWidget()
+            return None
+        def context_selected():
+            main = main_for_context()
+            selected = table.selectionModel().selectedRows(0)
+            if main is not None and len(selected)==1:
+                from .context_log_v030_a18 import open_context_log
+                run_id = Path(records[selected[0].row()]['output']).name
+                dialog.accept()
+                open_context_log(main,main.api,initial_job=self.snapshot.job_id,
+                                 run_id=run_id,operation_id='PUID_COPY')
+        context_button.clicked.connect(context_selected)
+        def update():
+            for button,kind in buttons:
+                button.setEnabled(target(kind) is not None)
+            retry.setEnabled(retry_args() is not None)
+            context_button.setEnabled(main_for_context() is not None and len(table.selectionModel().selectedRows(0))==1)
+        table.itemSelectionChanged.connect(update)
+        if records: table.selectRow(0)
+        update()
+        controls.addStretch(1)
+        close = QPushButton('Lukk', dialog); close.clicked.connect(dialog.accept)
+        controls.addWidget(close)
         dialog.exec()
 
 

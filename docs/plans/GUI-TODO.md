@@ -1,5 +1,98 @@
 # DWM – løpende GUI-ToDo
 
+## Releaseovergang v0.3.0 (2026-12-14)
+
+- [x] Samle a1–a35 i ordinær release med uendret funksjonalitet ved
+  selve versjonsbyttet. Se [releasenotater](../RELEASE-v0.3.0.md).
+- [ ] Full `test.bat` på sluttversjon og praktisk Windows-akseptanse.
+  Utestående punkter nedenfor videreføres uten automatisk lukking.
+
+## Indeksdialog og feildiagnostikk – v0.3.0-a35 (2026-12-14)
+
+- [x] Rett konkret window()-kollisjon, synlig markert jobb og loggfilter
+  for eksakt kvitteringsforsøk. Ingen endring av indeksvalg.
+- [x] Lokal strukturert stack/årsakskjede, fasetider, teknisk råhendelse
+  og skjermet forhåndsvist standardeksport; syntetiske markørtester.
+- [ ] Native Windows-akseptanse: ingen avkryssing, les/lukk/gjenåpne,
+  avbrudd under I/O og flervalgsbinding; observer A280 alene etter preflight.
+  Felles diagnostikk og global retensjon utenfor kvitteringsflyten gjenstår.
+
+## Indekskvitteringer og Applogg – v0.3.0-a34 (2026-12-13)
+
+- [x] Synlig klikkrespons, forklaring ved sperre og konkret feilmelding ved
+  import, oppstart, prosess- eller svarfeil. Et åpent undervindu hentes frem
+  ved klikk på sperret opphav. Ingen stille retur uten status.
+- [x] Applogg i Vis/hovedverktøylinje og indeks-/lesevindu; sistnevnte
+  åpner med operasjonsfilter INDEX_RECEIPTS. Lokal logg uten Work-oppslag.
+- [ ] Praktisk Windows-test: faktisk knappetrykk, synlig lesedialog,
+  feilmelding, åpne applogg, gjentatt åpning/lukking og A280-preflight.
+  Den konkrete årsaken til a33s rapporterte manglende klikkrespons er ikke
+  bekreftet. Native Qt-regresjoner må kjøres der.
+
+## Responsiv indekskvittering – v0.3.0-a33 (2026-12-13)
+
+- [x] Isolert historisk A270-kvitteringsleser, avgrensede Work-oppslag,
+  lesefaser, feilårsaker og nøytral status ved manglende målt fremdrift.
+- [x] Avbryt/X stopper kun leserprosessen og avventer faktisk avslutning
+  uten å avslutte hovedvinduet. Behold preflight, avkrysning og historikk.
+- [ ] Praktisk Windows/SMB: kvittering på eksisterende A270, gjentatt
+  åpning/lukking, treg I/O før og etter signal, QHeaderView, A280-start
+  og avbrudd/fortsettelse. Faktisk rotårsak til tidligere treghet
+  ikke bekreftet; native regresjoner må kjøres på testklient.
+
+
+## Observerbart indeksarbeid – v0.3.0-a32 (2026-12-13)
+
+- [x] Egen preflight-arbeider med tidskort, fase, målt/ukjent total og
+  arbeidersignaler; avbrudd ventende til faktisk avslutning. Radvalg
+  tilgjengelig, kjørevalg låst mens arbeid pågår. Feil sperrer start til
+  ny kontroll/nytt valg.
+- [x] Historisk hurtigvisning ved gjenåpning, eksplisitt Oppdater status alle,
+  A270 Metadatasøk / A280 Dokumentfulltekst, direkte Innsyn med verifisert
+  grunnlag. Ressursanslag vises separat fra artefaktstatus og historikk.
+- [x] Øktdiagnostikk fra siste 20 indeksoperasjoner i appøkten: aggregert
+  fase/tid/måling/utfall, også avbrutt/feilet preflight uten kvittering.
+  Eksport er lokal og uten fritekst, stier eller arkivverdier.
+- [ ] Akseptanse Windows/SMB: lang A280 alene, avbrudd i alle faser, X,
+  gjenåpning, feil, statusoppdatering, hovedmodusbytte, stor indeks,
+  lite vindu, QHeaderView, reell endring og bevart historikk.
+- [ ] Videre: felles statuskomponent i alle lange arbeidsflater,
+  strukturert teknisk detaljtabell med ekspanderbare seksjoner,
+  sikker kryptografisk verifikasjonscache dersom egnet.
+
+## Indeksstatus og vinduslivssyklus – v0.3.0-a31 (2026-12-13)
+
+- [x] Automatisk asynkron, lesende status ved åpning; radvalg er ikke
+  avkryssing for etterarbeid. Ingen ny A270/A280 fra statuskontrollen.
+- [x] Rapportér konkret endret jobbidentitet, Source, Work, plan,
+  policy eller kontrollpunkt. Løpende fremdrift og autosave er ikke
+  endret indeksgrunnlag. Skriveoperasjoner beholder sikkerhetskravene.
+- [x] Sikre timer/header-livssyklus, avbrudd og lukking. Ny dialog
+  får egen statusarbeider og egne observasjoner.
+- [x] Se indeksdekning, lagret kjørestatus, målegrunnlag og historikk.
+  Eksporter tillatte A270-diagnostikkfelt via lokal forhåndsvisning.
+- [x] Vis faktisk gjenværende deljobber ved fortsettelse, ikke
+  historisk total som ny kjøring.
+- [ ] Praktisk Windows-test: eksisterende ferdig A270 uten A280,
+  metadataoppslag, 10 åpninger/lukkinger og lukking under kontroll;
+  begge hovedmoduser, flere jobber, layout og uendrede kontrollresultater.
+- [ ] a32-kandidat: målte faser, projeksjonsdekning, korrekt kjent/ukjent
+  total og ressursanslag; kontrollerte checkpoints der format støtter det.
+
+## A270-status og diagnostikk – v0.3.0-a30 (2026-12-13)
+
+- [x] Ved fortsettelse vis bare gjenstående plan, f.eks. A270.
+  Ikke tilby konkurrerende endring av historisk plan.
+- [x] Skill kjøremarkør for ordinære kontroller fra valgfrie indeksfaser.
+  Vis feilet, avbrutt, ikke valgt/ikke startet og fullført; en passert
+  kjøremarkør er ikke faglig godkjenning eller integritetsattest.
+- [x] Målt rate ved ukjent total, medgått tid i kjørevisning.
+  Forklar ulikt XML-omfang for inventar og indeks.
+- [x] a31: knapp «Eksporter teknisk diagnostikk …» med lokal forhåndsvisning
+  og eksplisitt lagringssted; bruk tillattfeltskjemaet fra a30.
+- [ ] Windows/SMB-akseptanse på eksisterende feilet jobb, status,
+  loggdetaljer, livstegn og stabil layout i begge hovedmoduser.
+
 Midlertidig, levende arbeidsliste for kosmetikk, ergonomi, lesbarhet og
 mindre navigasjonsfeil funnet under praktisk testing. Fast filsti slik at
 nye punkter kan registreres og committes fortløpende uten nytt alpha-notat.
@@ -11,6 +104,36 @@ rapportering følger [faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-
 Feil i beregninger, evidens, lagring, jobbsikkerhet eller fagstatus er ikke
 bare kosmetikk: eskaler dem til den relevante faglige planen eller
 [konsolidert backlog](DWM-BACKLOG-CONSOLIDATED.md).
+
+
+## Generelt GUI-prinsipp – dimensjonering og lesbarhet (GUI-057)
+
+Gjelder **alle vinduer, dialoger, paneler og tabeller i DWM**, i både Enkel
+og Avansert modus, inkludert MIN/MAX og fristilte vinduer.
+
+- Ved første åpning skal vindu og paneler dimensjoneres etter faktisk
+  innhold, tilgjengelig arbeidsområde og DPI, ikke ensartede kolonnebredder
+  eller unødig stor tom flate. Bruk hensiktsmessige minimums- og maksimumsmål;
+  ved få rader skal dialoghøyden være kompakt når øvrige kontroller tillater det.
+- Beregn kolonnebredder ut fra overskrift og relevant innhold. Dato og
+  klokkeslett skal vises fullstendig; tallkolonner skal være kompakte og
+  høyrejusterte. Status- og identifikasjonskolonner skal være lesbare.
+  Lange fritekst-/stikolonner får tilgjengelig restbredde; full verdi
+  skal kunne leses via tooltip eller detaljvisning og kopieres ved behov.
+- Tilpass ved åpning, endring av vindusstørrelse, DPI/skjerm og MIN/MAX
+  uten å overstyre eksplisitte brukerjusteringer. Husk manuell geometri,
+  splitterforhold og kolonnebredder lokalt per arbeidsflate; bruk trygge
+  standardverdier hvis lagret størrelse ikke passer dagens skjerm.
+  Tilby tilbakestilling til automatisk dimensjonering.
+- Behold synlige viktige kontroller og nødvendig rulling på små skjermer.
+  Radavhengige handlinger skal deaktiveres når valgt rad mangler
+  aktuelt grunnlag, for eksempel «Åpne feilliste» ved manglende eller tom liste.
+- Gjenbruk felles Qt-mekanismer; ingen endring i data, evidens eller
+  funksjonskontrakter bare for å rette visning.
+
+Akseptanse: test første åpning, få/mange/ingen rader, korte/lange verdier,
+manuell justering, gjenåpning, DPI og små/store skjermer. Kontroller
+særskilt at dato, antall, status og nødvendige knapper er lesbare.
 
 ## Arbeidsmåte
 
@@ -27,6 +150,15 @@ bare kosmetikk: eskaler dem til den relevante faglige planen eller
   dokumentert i riktig kanonisk dokument/CHANGELOG; Git bevarer historikken.
 - Behold de samme handlings- og datakontraktene i Enkel/Avansert. Ingen
   endring i Source eller Work bare for å rette visning.
+
+## a14 – eksisterende jobber
+
+- [ ] GUI-061: «Eksisterende jobber…» synlig også i tom Enkel jobbliste,
+  samme handlinger i Avansert. Koble klientlokal stasjonsalias og åpne
+  eksisterende liste på nytt; ikke kast ulagret oppsett.
+- [ ] GUI-062: Hent enkeltjobb via Work/job.json, forhåndsvis UID/status,
+  avvis duplikat, behold tidligere resultatgrunnlag. Test flere jobber,
+  lagre/gjenåpne liste, faglig validering uten teknisk rekjøring.
 
 ## Åpne punkter og retest
 
@@ -87,7 +219,7 @@ bare kosmetikk: eskaler dem til den relevante faglige planen eller
 | GUI-048 | H | Felles status for aktiv deljobb i Enkel, Avansert, integrerte og fristilte kjøreflater: separat alder på livstegn og målbar fremdrift, medgått deljobbtid, eksakt antall behandlede og total (eller ukjent total), søkbar tekst der relevant, målt hastighet og forsiktig resttidsanslag. Gjentatte identiske meldinger og GUI-ticks skal ikke nullstille målbar fremdrift. Skill klargjøring, filbehandling, sluttkontroll og lagret fullføring. Periodiske innholdsfrie milepæler ved store datasett; begrens meldingsmengden. | a64: felles telemetri, A280-tellere/periodisk logg, A270-tellere med ukjent total og kjente Siegfried-tellere; praktisk Windows, andre produsenter, ytelseskalibrering og avbrutt/gjenopptatt kjøring gjenstår. |
 | GUI-049 | H | Under pågående enkelt-/flerjobbkjøring: skill faktisk kjørende jobb fra valgt jobb for skrivebeskyttet visning. Tillat bytte til andre jobber, innsyn i ferdige jobbers resultater/indekser og historikk uten å endre kjøreplan, status, Source eller Work. Behold sperrer mot endring, nullstilling, ny kjøring og utrygge samtidige lesere. Gjelder begge modi og fristilte vinduer. | Åpen; observert ved a63. Ikke løst ved frigjøring etter avslutning i GUI-046. |
 | GUI-050 | M | Kjøredetaljer: fristilt vindustittel, aktiv jobb, deljobbliste, historikk og logg skal ha samsvarende jobbkontekst ved overgang til neste jobb. Fast historisk visning skal være eksplisitt merket, ikke få ny jobbdata under gammel tittel. | Åpen; observert ved flerjobbkjøring i a63. |
-| GUI-051 | H | Før fortsettelse: ressursundersøkelse/totalanslag skal omfatte gjenværende A270/A280 også for påbegynt jobb, uten å endre dens plan eller kontrollpunkt. Hvis bare nye jobber undersøkes, vis eksplisitt delomfang og ukjent totalsum. | Åpen; observert ved a63. |
+| GUI-051 | H | Før fortsettelse: ressursundersøkelse/totalanslag skal omfatte gjenværende A270/A280 også for påbegynt jobb, uten å endre dens plan eller kontrollpunkt. Hvis bare nye jobber undersøkes, vis eksplisitt delomfang og ukjent totalsum. | Implementert i a19. Praktisk flerjobbtest på Windows gjenstår. |
 
 ## Avsluttede punkter
 
@@ -383,3 +515,375 @@ Work- og tempvolumer, begrenset RAM, endret maskin/lagringsoppsett,
 oppdatering av resttid og begge modi. Se samlet backlog YT-01–08 og
 indeksarkitekturen. Gjeldende omfang: GUI-001–045 og NAV-01–54.
 Ingen nye krav lukkes; de blokkerer ikke pågående praktisk a62-test.
+
+
+## Praktisk GUI-oppfølging fra v0.3.0-a8 til a12
+
+| ID | Arbeidsflate og krav | Status |
+|---|---|---|
+| GUI-052 | Analyse/PUID: redundant inngang fjernet i a9; gjenstående navn på PUID-/filutkopieringsknapp avklares ved helhetlig finjustering. Lesbare kolonnebredder, justering og husket visning i alle tabeller; bruk tilgjengelig bredde. MIN som standard er akseptabelt; automatisk MAX på widescreen er ikke besluttet. | Kontroller / åpen finjustering |
+| GUI-053 | PUID: én modusavhengig knapp på samme handlingsrad for enkeltfiler og formatopptelling; behold utvalg og filter ved retur. | Rettet i a12 – praktisk grunnflyt observert; full akseptanse gjenstår |
+| GUI-054 | PUID: fremdrift øverst med fargede statusfelt, faktiske tellere og medgått tid også i MIN/MAX. A11 viste fremdrift nederst; a12 flytter den opp. Test alle faser, feil og avslutning. | Rettet i a12 – praktisk grunnflyt observert; full akseptanse gjenstår |
+| GUI-055 | PUID: synlig avkrysset utvalg, tydelig forskjell fra markert rad; unngå utilsiktet medkopiering fra tidligere valg og vis nøyaktig antall ved bekreftelse. | Åpen |
+| GUI-056 | Oversikt: vis lagret A270/A280-status etter ferdig jobb og gjenåpning, uten å blande den med faktisk ny indekskontroll. | Rettet i a8, praktisk visning observert; regresjonstest videre |
+| GUI-057 | Helhetlig layoutgjennomgang i alle vinduer (navn, plassering av kontroller, panelstørrelse, DPI, små skjermer og widescreen). Behold funksjonalitet og brukerens mulighet til å justere. | Åpen – senere finjustering |
+
+Se [PUID-kopiering](../quality/NOARK5-PUID-OVERSIKT-KOPIHISTORIKK.md) for
+detaljert funksjonskontrakt. Klassifiseringsregister og manuell offisiell PUID
+er fag-/datakrav, ikke bare layout; følges i konsolidert backlog og
+[formatklassifisering](../quality/NOARK5-KONTROLLNIVAER-OG-FILFORMATER.md).
+
+
+## Oppfølging v0.3.0-a13
+
+| ID | Arbeidsflate og krav | Status |
+|---|---|---|
+| GUI-058 | Supplert formatoversikt i PUID-vinduet: original, tilordnet, omklassifisert ut og supplert; søk, åpning av supplerende gruppe, retur til original, tydelig at ordinære kopivalg gjelder original. | A13 levert, praktisk MIN/MAX, omfang og gjenåpning gjenstår |
+| GUI-059 | Direkte manuell PRONOM-tilordning og eksakt masterovergang med begrunnelse/proveniens, valgt omfang, avbrudd og lesbar historikk. | A13 levert på DWM-siden; praktisk test og DAKM-publisering gjenstår |
+| GUI-060 | Kopifremdrift: behold toppstatus fra a12; vurder målt hastighet og resttid når tilstrekkelig målegrunnlag foreligger. | Senere finjustering |
+
+Ingen faktisk uttrekksdata skal registreres i repoet. Kontrollér i Windows
+at markert rad, filtre og avkrysset kopivalg ikke forveksles (GUI-055).
+
+
+## Oppfølging v0.3.0-a15
+
+| ID | Arbeidsflate og krav | Status |
+|---|---|---|
+| GUI-063 | PUID: delvis resultat, verifisert/ønsket/feilet, nytt forsøk og direkte tilgang til kopilogg/feilliste fra sluttdialog. | Implementert; praktisk Windows-test gjenstår |
+| GUI-064 | Felles kontekstuell loggvisning og eksport for alle operasjoner, inkludert tidligere PUID-eksporter og tidlige feil. | Delvis implementert a18; Windows og bredere operasjonsdekning gjenstår. |
+
+## Oppfølging v0.3.0-a16
+
+- GUI-035–037 / GUI-056: velg manuell godkjenning, automatisk start etter
+  undersøkelse eller direkte start; ikke-modalt startvindu, tydelig A270/A280
+  og fremdrift. Praktisk flerjobb-/Windows-akseptanse gjenstår.
+- GUI-063: vis feilliste og nytt eksplisitt forsøk bare på feilede filer;
+  kopihistorikk åpner logg, manifest, feilliste og målmappe. Test også
+  null vellykkede, manglende gamle logger og reell kildeendring.
+- GUI-052/057: MAX tilpasser panelbredder til tilgjengelig plass; manuell
+  splitterjustering beholdes i vinduet. Praktisk DPI-/widescreen-test gjenstår.
+- GUI-064: felles kontekstuell loggvisning på tvers av alle operasjoner
+  er fortsatt åpen. PUID-kopihistorikk er første konkretiserte inngang.
+
+## Oppfølging v0.3.0-a17 (2026-12-11)
+
+- GUI-035–037 / GUI-049: felles ikke-modal vinduskjede og reservasjon for
+  manuell kjøreplan, ordinær oppstart, indeksklargjøring, etterarbeid,
+  ventedialoger og portabelt innsyn. Valgt jobb kan endres uten å lagre
+  uendret Work på nytt i Enkel. Ny konkurrerende kjøring, sentrale
+  jobb-/plan-/Setup-endringer og hovedvinduets lukking avvises mens
+  kjeden eier operasjonen. Eksplisitte sikkerhetsbekreftelser beholdes.
+  Praktisk akseptanse av alle innganger, skifte mellom ferdige jobber,
+  separate Analyse-/KS-vinduer og to samtidige klienter er fortsatt åpen.
+  Full GUI-049 (jobbvalg under faktisk ordinær motor-kjøring) er ikke
+  løst av en reservasjon under planlegging/indeksklargjøring.
+- GUI-057: Kopihistorikk hadde avkortet dato og målsti og uforholdsmessig
+  brede tallkolonner; manuelt større vindu viste korrekte verdier.
+  A17 innfører felles førstegangs dimensjonering, fleksibel tekstkolonne,
+  kompakte tall, tooltip, lokal manuell bredde og reset i kopihistorikk
+  og utvalgte indeks-/ressursvinduer. Samme krav gjelder alle nye flater.
+  Helhetlig migrering av resterende tabeller, splitterlagring, små skjermer,
+  Windows-DPI og temaer gjenstår.
+- GUI-063: feillisteknappen deaktiveres ved fraværende/tom liste.
+  Behold a15/a16 filvis retry og SHA-256, ingen omklassifisering pga kopifeil.
+- Historisk Detaljer-lukkefeil: behold Qt QDialog.done-kontrakten, test
+  reject, X, Escape, done etter worker og opprydding. Praktisk test i
+  koblede hovedvinduer gjenstår.
+- GUI-064: felles kontekstlogg fortsatt åpen (foreslått a18).
+- Testoppfølging 2026-12-12: fire eldre a61-rutetester brukte modal
+  `exec()`-testdobbel og traff den nye Qt-vindushjelperen uten PySide6.
+  Testdoblene er tilpasset a17-kontrakten, inkludert utsatt
+  inspeksjonsstart etter reservasjon. Native a61-test kontrollerer nå
+  faktisk A270-veksling, også for en profil der A270 allerede er valgt.
+  Rutetestene skal bestå uten Qt;
+  native Qt-tester kjøres separat når PySide6 finnes. Ingen endring i
+  produksjonskode eller versjon; ny full Windows-test gjenstår.
+
+
+## Oppfølging v0.3.0-a18 (2026-12-12)
+
+- GUI-064: hovedverktøylinjens Kontekstlogg, eksakt jobb-/run-/operasjonsfilter,
+  lokal klientdiagnostikk og ny eksport; fra Kopihistorikk og kontekstmeny
+  på Kjørelogg i Kjøreløp. Bruk a17-vindus-/tabelltilpasning.
+- GUI-008/050: UTC i data, lokaltid i visning; fristilt kontekstlogg må
+  ikke følge en annen jobbliste eller gjenbrukt jobbnummer.
+- GUI-063: nytt forsøk av gjenværende feil fra tidligere ordinær
+  PUID/UNKNOWN-eksport på samme register. Test ekte delvis/ingen verifiserte
+  kopier, endret SHA, frakoblet mål, avbrudd og omstart.
+- GUI-007/046/047/048/049: eksisterende kjøre-/checkpoint-/livstegnsmekanismer
+  beholdt. Ny kontekstlogg skiller lagret status fra aktiv kjøring; full
+  live- og flerjobbtest samt øvrige fristilte vinduer er fortsatt åpne.
+- Recovery: test lagring med diskfeil, prosessavbrudd, gammelt midlertidig
+  artefakt og nyere data fra annen klient. Ingen automatisk gjenopptak.
+- Praktisk akseptanse før ferdigmarkering; se LOGGING-PROVENANCE og backlog.
+
+
+## Oppfølging v0.3.0-a19 (2026-12-12)
+
+- GUI-029/031–037/048/051/056. Test rask og full undersøkelse, endring av
+  ett utvalg, avbrudd og gjenåpning. Kontroller samme anslag i Enkel og
+  Avansert, fase, tid, livstegn, ukjent total og låst plan ved fortsettelse.
+- Etterarbeid. Test gjennomgang, automatisk og direkte start med én sperret
+  jobb mellom to gyldige. Kontroller én bekreftelse, sperretekst, rekkefølge,
+  avslutning og separate Work-kvitteringer. Kontroller at frakoblet Work og
+  historisk status aldri gir inntrykk av en aktiv skriver.
+- GUI-060. Målt hastighet og resttid ved PUID-kopiering står fortsatt åpent.
+- Gjenstår også praktisk akseptanse på Windows/SMB, høy DPI, klientbytte og
+  selektiv ny behandling av utelatelser under samme policy.
+- GUI-056, a19 testretting r01 (2026-12-12). Regresjonstesten for
+  indeksdetaljer bruker nå samme pakkekontekst og observasjonsmodell som
+  dialogen. Ved valg av én rad skal tidspunkt, rapporthash, indeksrevisjon
+  og policymerknad tilhøre valgt jobb selv om den aktive cellen er på en
+  annen rad. Null eller flere valgte rader skal tømme detaljfeltet.
+
+
+## v0.3.0-a20 (2026-12-12) – filinnsyn, dekning og felles søk
+
+- GUI-015/016. Felles lesing av registrerte logg-/manifestfiler, tekst og
+  støttede PDF/bilder og ekstern kopiåpning for DOCX/XLSX i Resultater, kopihistorikk og Innsyn. HTML får
+  avgrenset passiv visning. Ekstern åpning krever verifisert lokal kopi,
+  bekreftelse og valgt/systemtilknyttet program for støttet format.
+  Ukjent binærfil får egenskaper og mappeplassering. Praktisk Windows-
+  test av filtilknytninger, låste midlertidige filer og DPI gjenstår.
+- GUI-028/029/030. Dokumenttreff og statusrader kan åpnes via attest fra
+  A280 eller eksakt objekt fra A37 med SHA-256/SHA-512. Valgt arkivdel
+  avgrenser dokumenttreff via eksakte referanser; nivåfilter avgrenser
+  objektkilden. Rot-XML-felt uten sikker kobling får ukjent treffantall
+  ved disse filtrene. Test storfil, delte referanser og tilbakeflyt.
+- GUI-029/033. Dokumentdekning for valgt jobb, avkryssede A280-jobber
+  eller hele jobblisten via indeksstatus. Ukjente jobber og blokkerte
+  oppføringer holdes separate. CSV av alle filtrerte sider per jobb og jobbutvalg
+  uten tekst, eksplisitt mål utenfor Source/Work. Valgte terminale
+  utelatelser med lagret hash kan klargjøres for nytt forsøk;
+  original status/årsak beholdes, ordinær Fortsett kjører A280.
+- GUI-015/028 / NAV-26–29. Direkte og eksakt overordnet A5/A37-
+  merknadshistorikk i Innsyn, uten statusarv. Full samlings-/A50-
+  historikk, komplett PUID-/innsynsparitet og portabel fulltekst/OCR
+  står fortsatt åpne (a21–22, a31, a33).
+- Akseptanse. Syntetiske regresjoner dekker blant annet fullside-CSV,
+  ukjent dekning, endrede bytes, retry og faktisk Qt-utvalg. Full
+  test.bat og praktisk Windows/SMB-akseptanse gjenstår.
+
+
+## v0.3.0-a21 (2026-12-12) – faglig kontrolldekning
+
+- GUI-018/023/026: ny inngang fra Analyse og Kanoniske resultatdata.
+  Én kjøring per visning; filtrer på test-/metadata-ID, navn og
+  utførelsesstatus. Direkte individuelt resultat og SHA-bundet åpning;
+  behold separat kildestatus, faktiske måleverdier og faglig vurdering.
+- Velg referanseversjon eksplisitt og se XSD-fasetter og DWM-register
+  hver for seg. Historiske referanser teller ikke ekstra observasjoner.
+- Åpent: full forekomst-/hierarki-/årsfordeling, samlings- og
+  KS-vurderingsbinding, semantisk overlapp mellom motorene og integrert
+  faktisk Saxon/KDRS-kjøring. Windows/Qt, storfil og nettverksdisk
+  gjenstår som praktisk akseptanse.
+
+### a22 – status for faglig inngangsoversikt / veiledet KS
+
+- Faglig validering i Enkel/Avansert får samme inngangsoversikt med
+  rapportidentitet, prioriteringer, nivå 1–9 og sammenlignbar arkivdel-
+  tabell. Analyse inngang er bundet til eksakt valgt jobb/Work.
+- Arkivdel- og avklaringsfilter i full KS, eksisterende ulagret-vakt
+  og rullbar vurderingseditor. Oppdatering av validering etter lukking
+  av KS; øvrige eldre vinduer skal oppdateres eksplisitt.
+- Akseptanse åpen: små skjermer/DPI, samtidige vinduer, alle tidligere
+  arbeidsflater, store KS-datasett, full relasjons-/bobletellingsparitet
+  og M051–053/DAKM i representative uttrekk. Ingen automatisk
+  godkjenning eller endring i Source.
+
+### a23 – rapportarbeidsflate og depotbeslutning (GUI-021/027, 25–29)
+
+- Implementert: eksplisitt mottaker, faglig rapportvalg og full frosset
+  forhåndsvisning i eget vindu, side-/tekstblokknavigasjon og zoom,
+  eksplisitt eksakt eksport, åpne faktisk rapportmappe.
+- Implementert: mottakeravgrensning, klientlokalt husket mål, enkel
+  Small/Medium/Full header, arkiveiers spørsmål/svar/bekreftelse og
+  formell depotbeslutning i eksisterende registre.
+- Automatisert syntetisk mottaker-/revisjons-/historikktest. Praktisk
+  Windows/Qt, skjerm/DPI, stor rapport, mottakerkontroll og gjenåpning
+  er fortsatt åpne. Full METS-/logo-/brevprofil, valgte dokumentvedlegg
+  og skjerming/gjennomgang av tekniske rådata videreføres; ingen
+  automatisk deling eller journalføring.
+
+
+### a24 – global skriftstørrelse og diskregister
+
+- [ ] GUI-065 (H, 2026-12-12): A−, A+, A0 i Enkel og Avansert,
+  Ctrl+pluss/minus/0 også i åpne Qt-vinduer og dialoger. Gjeninnfør
+  samme trinnvise globale prinsipp som eldre GUI/SIARD FontRegistry
+  (offset -3 til +8), uten å endre farger eller lokale rapportzoomer.
+  Husk offset per bruker i Qt-innstillinger, ikke i jobbliste/Work.
+  Oppdater font, lokale eksplisitte fontstørrelser, QSS og layout; behold
+  manuelle kolonnebredder. Praktisk akseptanse: tabeller, menyer, verktøylinjer,
+  dialoger som allerede er åpne eller åpnes etter endring, tre temaer,
+  lokal zoom, DPI og restart. Faste dimensjoner og native Windows-dialoger
+  kan trenge særskilt tilpasning; gjenstår å verifisere.
+  Status a24: første felles Qt-implementasjon, native akseptanse åpen.
+  DWM_SAFE_MODE omgår den nye globale Qt-hooken.
+- [ ] GUI-066 (H): diskregister fra Eksisterende jobber i begge modi.
+  Status, volumidentitet, kapasitet, leveranser, inventarhistorikk,
+  sidevis fildetalj og eksplisitt katalogimport/eksport. Bekreft samme
+  fysisk volum før kobling av kandidat på annen klient; ingen automatisk
+  endring av bokstav eller historiske stier. Test F/G, offline, nettverk,
+  konflikt, avbrudd, flere jobber og gjenopptatt validering på Windows.
+
+
+### a25 – fysisk arbeidsområde og verifisert overføring
+
+- [ ] GUI-067 (H): egen ikke-modal arbeidsflate fra Start/Arbeidsområde
+  og Eksisterende jobber. Velg eksisterende område/nytt mål, formål/profil
+  og helt eller selektivt utvalg. Planlegg/hash før bekreftelse av start.
+  Tydelig bytes/ledig plass, progresjon, avbrudd, delvis/feilet og nytt
+  forsøk, lokal/mål-logg og målmappe. Ingen endret jobbstatus eller
+  duplisert Work. Bruk a17-mutasjonsvern under aktiv worker.
+- [ ] Praktisk Windows/Qt: små/store filer, Unicode/langsti, de fire
+  formålene, nettverksbrudd, faktisk Robocopy /Z, manglende plass,
+  endret kilde/mål, gjentatt forsøk, to klienter og ingen overskriving.
+  Registrer eksisterende arbeid uten kopiering. Kontroller progress,
+  logg, separate PREMIS-/antivirus-/fagstatus og global skriftstørrelse.
+
+### a26 – Work-registrering og stabil brukerflate (2026-12-12)
+
+- [ ] GUI-068 (H): unngå periodisk av/på av knapper og avkryssinger.
+  Endre bare faktisk tilstand; respekter aktiv kjøring. Implementert for
+  de berørte Enkel-/Avansert-kontrollene og A270/A280. Akseptanse IKKE
+  bestått: på én klient veksler knappene «Kjør kontroll på nytt» og
+  «Fortsett jobb (5/18)» i bredde uten endret jobbstatus; på en annen
+  klient er fenomenet ikke observert. Kodeårsaken er ikke bekreftet.
+  Videreføres som prioritert feil i a27, GUI-077.
+- [ ] GUI-069 (H): LABEL skal følge registrering, jobbliste og Work.
+  Ny jobb og godkjent oppdatering føres via eksisterende jobb-API, ikke
+  et midlertidig GUI-navn. Test gjenåpning, planlegging, rapport og bytte
+  av aktiv jobb. Ikke endre eldre kontrollresultater.
+  Akseptanse fortsatt åpen: eldre jobb viser LABEL «n5-u-dok».
+  Avklar kilden til LABEL og korriger via trygg, eksplisitt jobboppdatering
+  i a27 (GUI-078); ikke gjett riktig LABEL eller overskriv evidens.
+- [ ] GUI-070 (H): profilbasert, kompakt Work-velger med status/handling,
+  eksisterende mapper, neste ledige aNN og full sti. Avgrenset lesing i
+  bakgrunn; ingen automatisk opprettelse. Vis lagret jobbstatus kun fra
+  sammenfallende definisjon/status. Ubundet kildeevidens er ikke tom Work.
+  Test nettverk offline/tilbake, native mappevelger, DPI og laptop.
+- [ ] GUI-071 (H): resultatnettleser bruker eksplisitt oppdatering fremfor
+  QFileSystemModel-overvåking; ikke skjul Qt-advarsler globalt. Verifiser
+  nettverksstabilitet og åpning av nye resultater på Windows.
+- [ ] GUI-072 (M): beskrivende deljobbnavn inklusive ID, tydeligere
+  ressurs-/forhåndskontroll og norske Work-bekreftelser. a26 første
+  forbedring, bred dialogoversettelse og adaptiv ressursmåling gjenstår.
+- [ ] GUI-073 (M): mottakslogg/sjekksum med eksplisitt forventet SHA-256,
+  dokumentert tidligere operasjon, dato, utførende, verktøy og evidens.
+  Faktisk checksum og eksternt oppgitt resultat må kunne skilles.
+  Praktisk Qt-akseptanse og videre mottaks-/karanteneflyt gjenstår.
+
+Alle punktene er implementerte delsteg eller akseptanse/restarbeid – ikke
+merk dem som ferdig testet. Behold den kompakte a23-jobblisteflyten.
+
+### a27 – Finn flere, individuell Work og a26-regresjoner (2026-12-12)
+
+- [ ] GUI-074 (H): «Finn flere Noark 5-uttrekk» skal foreslå neste ledige
+  kjøringsundermappe (aNN) per uttrekk når felles forslag er opptatt.
+  Felles verdi er standardforslag, ikke et krav om samme mappe for alle.
+  Vis kandidat, status, årsak og full faktisk sti. Ingen mapper opprettes
+  ved søk eller valg; kontroller tilgjengelighet på nytt ved bekreftet
+  import. Ikke overskriv en opptatt mappe.
+- [ ] GUI-075 (H): individuell Work-velger per funnet uttrekk, også for
+  rader med opptatt standardforslag. Velg eksisterende Work, neste ledige
+  eller annen gyldig mappe per rad. For eksisterende Work, tilby gjenbruk/
+  registrering av eksisterende jobb når Source- og jobbidentitet er
+  verifisert via ordinær gjenoppretting. Behold UID, LABEL, historikk,
+  resultat, kontrollpunkt og status. Ubundet kildeevidens, annen Source
+  eller uavklart identitet skal ikke godtas som ny/tom Work. Konflikt
+  blokkerer berørt rad, ikke øvrige gyldige uttrekk. Vis korrekt antall
+  valgbare/valgte og støtt blandet import av nye og eksisterende jobber.
+  Bekreft handlingene eksplisitt før import; aldri automatisk ny kjøring.
+- [ ] GUI-076 (H): «Finn flere» bruker samme profilbaserte Source-
+  gjenkjenning som enkeltvalg, også IKAMR content/_work der det er
+  konfigurert som alternativ. Ikke endre normative kildekrav; kontroller
+  forventet uttrekksinnhold og håndter flere plausible Source-mapper
+  som et eksplisitt valg fremfor å gjette.
+- [ ] GUI-077 (H): a26 flimring er fortsatt observert. Knappene
+  «Kjør kontroll på nytt» og «Fortsett jobb (5/18)» veksler i bredde
+  ved uendret jobbstatus. Undersøk konkurrerende oppdateringer, timer/
+  signaler, synlighet, størrelsespolicy, størrelsehint og layoutberegning;
+  etabler stabil geometri og tilstand, også ved gjentatt identisk
+  oppdatering. Feilårsaken er ikke bekreftet. Test samme jobb/status på
+  begge klienter, inkludert ventende kontrollpunkt, aktive/avbrutte jobber,
+  skriftstørrelse, DPI og nettverksdisk. Legg inn regresjonstest for
+  geometri og tilstand, ikke bare enable/disable. Ingen antakelse om at
+  én klient uten symptom beviser retting.
+- [ ] GUI-078 (H): følg opp eldre jobb hvor LABEL fortsatt vises som
+  «n5-u-dok». Spor faktisk DIAS-/jobbgrunnlag og vis korrekt, dokumentert
+  LABEL i Enkel, Avansert, jobbliste, planlegging og rapport. Ved manglende
+  eller motstridende grunnlag tilby eksplisitt korrigering; ikke gjett
+  eller endre historiske resultater. Test gjenåpning og jobbbytte.
+
+Akseptanse a27: syntetisk flerjobbsøk med ledig/opptatt Work, alternativ
+Source, korrekt og feil identitet, individuelle valg og bevaring av
+eksisterende kontrollresultater; praktisk Windows-test på begge klienter.
+Disse punktene er tillegg til planlagt YT-01–08, ikke implementert i a26.
+
+
+### a27 – implementasjonsstatus 2026-12-13
+
+GUI-074–076: forslag og individuelle valg levert. Gjenbruk er eksplisitt,
+begrenset til profilens arbeidsområde og kompatibel job.json/status/UID,
+med revalidering før innhenting. Om samme pakke har flere plausible Source,
+velges én eksplisitt; ikke alle automatisk. Test reell mappedeling og klienter.
+
+GUI-077: A15 skrev synlighet uavhengig av A39/A40; den tidligere A40-løsningen
+gjaldt bare én jobb. A15 skrev også valgt-jobb-status til en etikett som A35
+overskrev. A27 fjerner disse konkurrerende produksjonsoppdateringene,
+bruker eksplisitt isHidden, idempotente settere og fontberegnet stabil bredde.
+A24 eier Continue-tekst/status for valgt jobb, A39 batchsynlighet, A35 lås.
+Avvent praktisk akseptanse på begge klienter; årsak til den konkrete
+Windows-observasjonen er ikke bevist med reproduksjon.
+
+GUI-078: bruk «Bruk lagret LABEL som jobbnavn» dersom lagret DIAS LABEL og
+jobbnavnet avviker. Ved feil i selve LABEL må arkivaren korrigere metadata
+eksplisitt i Info.xml – Les / endre. Nye METS-batchjobber får lagret LABEL.
+Full verifisering av historiske rapporter og gamle regionale jobbdata gjenstår.
+
+YT-01 delvis: CPU, ledig RAM og Source/Work-kapasitet vises etter undersøkelse.
+Øvrige YT-krav holdes åpne, ingen ny parallell runner.
+
+### GUI-079 – Work-forslag i steg 2 · v0.3.0-a28 (2026-12-13)
+
+- [x] Vis effektiv Setup-profil, tilby lokalt profilbytte og «Finn Work-forslag».
+  Skjul tom tabell og vis årsak og neste handling. Behold manuelt valgt Work.
+- [ ] Windows: prøv feil profil med content/_work, bytt mens søket pågår,
+  sjekk forslag og manuelt valg på laptop. Kontroller også frakoblet disk.
+
+### GUI-080–084 – stabil oppstart og Work · v0.3.0-a29 (2026-12-13)
+
+- [x] GUI-080: første lagringsvalg før ressursvurdering (ja/nei/avbryt
+  i Enkel; påkrevd første lagring i Avansert). Skill lagringssti fra
+  Source/Work-/jobb-/planidentitet. Én startkjede, ordinær preflight og
+  ny godkjenning ved nytt ressursgrunnlag. Vis konkrete avvik; gi direkte
+  tilbud om én ny vurdering for samme jobber uten endret status/kontrollpunkt.
+- [x] GUI-081: behold valgt Work ved oppdaterte forslag. Vis aktivt
+  godkjent utkast som registrering, ikke som fremmed Work. Verifiser
+  eksplisitt åpnet metadatautkast mot fysisk mappeidentitet og kildebevis;
+  ukjent eller annen Source forblir sperret. Oppdater etter registrering.
+- [x] GUI-082 delvis: rask automatisk vurdering ved én jobb i Enkel under
+  ordinær undersøk-og-godkjenn-modus når Setup tillater den; hovedknapp
+  med valgte indekser og faktisk deljobbantall. A270 med gyldig rask
+  vurdering er kjørbar etter godkjenning og preflight; A280 krever fortsatt
+  sine faser eller eksplisitt direkte start. Begrens høyden på énrads tabell.
+  Ikke åpne Analyse automatisk etter feil/hoppet over; eksplisitt åpning beholdes.
+- [ ] GUI-082: ytterligere kompakt ressursvisning, norske deljobbnavn og
+  optimal kolonne-/splittergeometri ved høy DPI og liten skjerm.
+- [ ] GUI-083: stabil knappgeometri i steg 3, alle standarddialogknapper
+  på norsk og korrekt skille mellom anvendt kjøreprofil og lagret fil.
+  Retest nettverksmappeovervåking, LABEL og flimring på ulike klienter.
+- [ ] GUI-084: mål omfang og forklar forskjellen mellom A100-inventar og
+  indeksens rot-XML, kontroller faktorer, vurder RAM-varsel og tidlig
+  dokumentmappe-preflight for eksakt operasjon. Nåværende generelle
+  preflight kontrollerer uttrekkskjennetegn, ikke alle dokumentmapper.
+  Ingen endring i Noark-regler eller produksjonsanslag er gjort her.
+
+Akseptanse på Windows: ny ulagret og eksisterende jobbliste, Ja/Nei/Avbryt,
+avbrutt filvalg, endret Source/Work/plan, bytte av jobb, flere jobber og
+gjentatt startklikk. Test gjenåpnet, verifiserbart metadatautkast med
+ordinær preflight uten å overskrive tidligere Work. Test A270 uten A280,
+A280 med manglende anslag, og avvik i relevante filsignaturer. Syntetiske
+regresjoner er lagt til; praktisk Windows-/Qt-akseptanse gjenstår.

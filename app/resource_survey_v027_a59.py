@@ -2,7 +2,7 @@
 
 A completed manual inventory can be reused only for its unchanged job-list
 scope and verified file/directory signatures. Revalidation is cancellable
-stat-only work, not a second directory traversal or text extraction.
+name and signature checks, not a new resource estimate or text extraction.
 """
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from pathlib import Path
 from datetime import datetime
 from time import monotonic
 import re
+import os
 from app import run_planning_v027_a58 as plan
 from app.index_policy_v027_a54 import from_settings
 
@@ -20,6 +21,12 @@ POLICY_CHOICES = (
     (CONDITIONAL, 'Automatisk hvis gyldig manuell undersøkelse mangler (standard)'),
     (NEVER, 'Ikke kjør automatisk'),
     (ALWAYS, 'Kjør alltid automatisk'),
+)
+START_REVIEW, START_AUTO, START_DIRECT = 'review', 'auto', 'direct'
+START_CHOICES = (
+    (START_REVIEW, 'Undersøk først – vent på godkjenning (standard)'),
+    (START_AUTO, 'Undersøk først – start automatisk hvis godkjent'),
+    (START_DIRECT, 'Start uten full ressursundersøkelse'),
 )
 METADATA, DOCUMENTS, VERIFY, VERIFY_DOCUMENTS = 'metadata', 'documents', 'verify', 'verify_documents'
 
@@ -148,29 +155,95 @@ class Result:
 
 
 def verify_proof(target, proof, *, cancelled=None, progress=None):
-    """Stat known entries and directory signatures without re-enumeration.
+    """Verify scoped directory membership as well as known signatures.
 
-    Directory changes detect additions/removals (including empty dirs);
-    file signatures detect in-place edits. No content is read. On uncertain
-    or inaccessible metadata (including excluded links) do not reuse.
+    Windows and network filesystems may retain directory timestamps after
+    additions. Compare names even for empty directories. No file content or
+    unrelated root subtree is read, and no estimate is recalculated.
     """
     if not proof or proof[0][0] != '.':
         return False
-    from app.portable_insight_v027_a52 import _root
+    from app.portable_insight_v027_a52 import _root, _component
+    from app.insight_preparation_v027_a52 import ROOTS
+    from app.document_scope_v027_a29 import DOCUMENT_NAMES
     try:
         root = _root(Path(target.source))
-        last = monotonic()
-        for i, (relative, expected) in enumerate(proof, 1):
+        signatures = {}
+        children = {}
+        for relative, expected in proof:
             check_cancel(cancelled)
-            if expected is None:
+            if expected is None or relative in signatures:
                 return False
+            if relative != '.':
+                if not all(_component(part) for part in relative.split('/')):
+                    return False
+                parent, _, name = relative.rpartition('/')
+                children.setdefault(parent or '.', set()).add(name)
+            signatures[relative] = expected
+        if not children.keys() <= signatures.keys():
+            return False
+        top = children.get('.', set())
+        if top and all(name.casefold() in ROOTS for name in top):
+            root_names = ROOTS
+            metadata = True
+            if len(signatures) != len(top) + 1:
+                return False
+        elif len(top) == 1 and next(iter(top)).casefold() in DOCUMENT_NAMES:
+            root_names = DOCUMENT_NAMES
+            metadata = False
+        else:
+            return False
+
+        last = monotonic()
+        pending = ['.']
+        i = 0
+        while pending:
+            check_cancel(cancelled)
+            relative = pending.pop()
             p = root / relative
-            if _stat(p) != expected:
+            expected = signatures[relative]
+            actual_sig = _stat(p)
+            if relative == '.':
+                if not plan.same_inventory_root(expected, actual_sig):
+                    return False
+            elif actual_sig != expected:
                 return False
+            expected_names = children.get(relative, set())
+            if p.is_dir():
+                if metadata and relative != '.':
+                    return False
+                actual = set()
+                with os.scandir(p) as entries:
+                    for entry in entries:
+                        check_cancel(cancelled)
+                        if relative != '.' or entry.name.casefold() in root_names:
+                            actual.add(entry.name)
+                final_sig = _stat(p)
+                if actual != expected_names:
+                    return False
+                if relative == '.':
+                    if not plan.same_inventory_root(expected, final_sig):
+                        return False
+                elif final_sig != expected:
+                    return False
+                for name in expected_names:
+                    pending.append(name if relative == '.' else relative + '/' + name)
+            elif expected_names or relative == '.' or (not metadata and relative in top):
+                return False
+            i += 1
             if progress and monotonic() - last >= .2:
                 progress(f'{target.job_id}: verifiserer manuelt grunnlag, {i:,} av {len(proof):,} signaturer')
                 last = monotonic()
-        return True
+        # The root stamp can legitimately change, but the scoped names and
+        # root identity must still be exact after the complete traversal.
+        final_names = set()
+        with os.scandir(root) as root_entries:
+            for entry in root_entries:
+                check_cancel(cancelled)
+                if entry.name.casefold() in root_names:
+                    final_names.add(entry.name)
+        return (i == len(signatures) and final_names == top
+                and plan.same_inventory_root(signatures['.'], _stat(root)))
     except (OSError, ValueError, RuntimeError):
         check_cancel(cancelled)
         return False
@@ -222,7 +295,7 @@ def reusable(snapshot, targets, cached, *, require_documents=True, cancelled=Non
     return tuple(rows)
 
 
-def survey(snapshot, targets, *, manual=False, cached=None, require_documents=True,
+def survey(snapshot, targets, *, manual=False, cached=None, require_documents=True, document_job_ids=None,
            cancelled=None, progress=None, phase_changed=None, row_ready=None):
     """Complete the XML phase for every row before touching any doc folder.
 
@@ -267,6 +340,8 @@ def survey(snapshot, targets, *, manual=False, cached=None, require_documents=Tr
             show(Record(inv,tuple(proof)))
         announce(DOCUMENTS)
         for i,t in enumerate(targets,1):
+            if not require_documents or (document_job_ids is not None and t.job_id not in document_job_ids):
+                continue
             check_cancel(cancelled)
             proof=[]
             report(t,i,'Dokumenter')
