@@ -7,6 +7,16 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a3
+
+- A29: objektnære referanseobservasjoner for hardkodede/absolutte, manglende,
+  ubrukbare og ikke-matchende dokumentfilreferanser. Gjentatt bruk skilles
+  fra avvik. Synlig i Oversikt, Dokumentobjekt og Dokumentfil.
+- Sidevis detaljvisning i valgt omfang med XML-kontekst og registrering av
+  manuelle KS-funn via eksisterende brukerprofil og avviksregister.
+- Eldre dokumentregistre beholdes; detaljene klargjøres eksplisitt fra
+  verifisert XML og lagret inventar, uten ny Siegfried/A280.
+
 ## v0.3.1-a2
 
 - Synlig «Åpne jobbliste…» i felles overskrift for alle fire trinn i

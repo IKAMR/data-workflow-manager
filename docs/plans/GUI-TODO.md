@@ -1,5 +1,11 @@
 # DWM – løpende GUI-ToDo
 
+## Dokumentreferanser – v0.3.1-a3 (2026-12-14)
+
+- Ny knapp Dokumentreferanser på 0/8/9 med filtrering, paging, XML-kontekst
+  og vanlig manuell KS-registrering. Gjenstår native Windows-akseptanse,
+  inkludert store registre, arkivdelvalg og visning av registrerte funn i KS.
+
 ## Jobbliste og A280 – v0.3.1-a2 (2026-12-14)
 
 - [x] Fast «Åpne jobbliste…» i Enkel modus, også i Source, Work

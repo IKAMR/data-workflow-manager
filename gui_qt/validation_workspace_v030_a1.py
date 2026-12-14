@@ -227,6 +227,7 @@ class ValidationDialog(QDialog):
         self.source_button = button('\u00c5pne evidens ...', actions, right, self.open_source)
         self.target_button = button('G\u00e5 til niv\u00e5', actions, right, self.open_target)
         self.meta_button = button('Metadata / vurderinger ...', actions, right, self.open_metadata)
+        self.reference_button = button('Dokumentreferanser ...', actions, right, self.open_references)
         rl.addLayout(actions)
         split.addWidget(self.levels); split.addWidget(right); split.setSizes([220,1040]); split.setStretchFactor(1,1); layout.addWidget(split,1)
         nav = QHBoxLayout(); self.prev = button('Forrige', nav, self, lambda: self.step(-1))
@@ -583,7 +584,8 @@ class ValidationDialog(QDialog):
         self.doc_tab_button.setEnabled(bool(loaded and self.legacy))
         self.assess_button.setEnabled(bool(loaded))
         self.info_button.setEnabled(bool(loaded))
-        self.prepare_doc_button.setEnabled(bool(loaded and self.level()==9))
+        self.prepare_doc_button.setEnabled(bool(loaded and self.level() in (0,8,9)))
+        self.reference_button.setEnabled(bool(loaded and self.level() in (0,8,9)))
         self.find_mode.setEnabled(bool(loaded));self.group_open.setEnabled(bool(loaded and self.find_mode.currentData()=='groups' and self.findings.selected()))
         self.group_reset.setEnabled(bool(loaded and (self._group or self.find_mode.currentData()=='groups')))
         self.status_button.setEnabled(bool(loaded)); self.catalogue_button.setEnabled(idle)
@@ -643,12 +645,39 @@ class ValidationDialog(QDialog):
         self.refresh_document_panel()
         self.status.setText('Dokumentregister: '+self._doc_terminal)
 
+    def open_references(self):
+        if self.worker is not None or self.session is None:return
+        from app.document_scope_v027_a29 import REFERENCE_MODEL
+        from app.noark5_document_workbench_v027_a6 import find_document_index
+        from app.document_index_v027_a29 import reference_database
+        from .document_references_v031_a3 import ReferenceDialog
+        session, part = self.session, self._part
+        def operation(cancelled, progress):
+            data.check_revision(session,cancelled)
+            meta = session.document_meta or find_document_index(session.snapshot)
+            if not meta or meta.get('reference_model') != REFERENCE_MODEL or (
+                    meta.get('reconciliation') or {}).get('state') != 'work_sha256_verified':
+                return False, None
+            progress('Verifiserer lagret A29-referanseregister')
+            return meta, reference_database(session.snapshot,meta)
+        def completed(result):
+            meta, db = result
+            if not meta:
+                if QMessageBox.question(self,'Dokumentreferanser',
+                    'Referansedetaljer mangler. Klargjøre A29 fra lagret Siegfried og kildeverifisert XML?') == QMessageBox.StandardButton.Yes:
+                    self.prepare_documents()
+                return
+            dialog=ReferenceDialog(self,session,part,meta,db)
+            dialog.exec()
+            if dialog.saved:self.reload()
+        self._run(operation,completed)
+
     def prepare_documents(self):
-        if self.worker is not None or self.session is None or self.level()!=9:return
+        if self.worker is not None or self.session is None or self.level() not in (0,8,9):return
         from .index_batch_v027_a54 import confirm
         if not confirm(self,'Dokumentregister',
             'Klargjør eller verifiser A29-register for hele uttrekket fra lagret Siegfried-evidens og verifisert XML. '
-            'Gyldig register gjenbrukes. Ingen ny Siegfried- eller A280-kjøring. Fortsette?'):return
+            'Gyldig register med referansedetaljer gjenbrukes. Eldre register beholdes. Ingen ny Siegfried- eller A280-kjøring. Fortsette?'):return
         session=self.session;part=self._part
         self._doc_terminal='';self._doc_started=monotonic();self._doc_count=None
         # A210 inventory can describe a different historical run than A29.

@@ -196,3 +196,29 @@ og åpne den faktiske rapportmappen. Eksisterende KS/Resultatvisninger
 er fortsatt autoritative for arkiveierregistreringer og depotbeslutning.
 Formell beslutning for hele uttrekket er adskilt fra teknisk resultat
 og vanlig faglig vurdering. Se fagrapportkontrakten og åpne GUI-punkter.
+
+
+## v0.3.1-a3 – objektnære dokumentreferanser
+
+A29 er en operativ avstemming, ikke en ny normativ Noark-test. Kildekontroll
+mot IKAMR/digital-archive-workflow commit
+`8d28e312e1e38af8cb93bfe05cecef11e09af34f`: v3.1, v4.0 og v5.0 hver for seg
+under `docs/kilder/noark/noark5/<versjon>/schemas/`, `arkivstruktur.xsd`
+(dokumentobjekt/referanseDokumentfil) og `metadatakatalog.xsd` (M218).
+XSD-elementet alene beviser ikke at referansen matcher fysisk inventar.
+Historisk KDRS Query er kontrollert i commit `a68d809ee04c8aceb75976c668bf9746e26d67cb`,
+`doc/xml-queries_noark5_2026-05-26.txt` (dokumentbeskrivelse og dokumentobjekt).
+Ingen endring av kildekrav eller historiske XPath-regler.
+
+Ved eksplisitt A29-klargjøring lagres én detalj per berørt objekt (første
+referanse ved flere, maksimalt 4096 tegn med forkortelsesmarkør), objektnummer,
+arkivdel, dokumentbeskrivelse og XML-linje. Manglende fysisk match betyr
+manglende match i det lagrede inventaret, ikke fersk filkontroll. Delt
+filreferanse er observasjon. Unike manglende referanser og berørte objekter
+er forskjellige måltall. Eldre indekser beholdes og vises ikke som null avvik.
+Oversikt og nivå 8/9 viser samme valgte omfang. Bruker kan registrere manuelt
+KS-funn gjennom eksisterende append-only register, med kilde, indeks-SHA,
+rad, objektkontekst, valgt nivå og egen kommentar. Funnene vises under hele uttrekket og vurderes videre i
+KS; automatiske A29-observasjoner er ikke automatisk A260/KS-funn.
+Praktisk Windows-akseptanse, bredere M-ID-dekningsmatrise og systematisk
+automatisk integrasjon av normative funn gjenstår.

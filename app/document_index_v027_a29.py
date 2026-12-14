@@ -16,7 +16,7 @@ import tempfile
 from uuid import uuid4
 
 from . import noark5_document_workbench_v027_a6 as a6
-from .document_scope_v027_a29 import SCOPE_POLICY, document_root, inventory_key, reference_key, scope_name
+from .document_scope_v027_a29 import SCOPE_POLICY, document_root, inventory_key, reference_key, scope_name, REFERENCE_MODEL, REFERENCE_LABELS, reference_issue
 
 
 def _scope(run):
@@ -37,7 +37,9 @@ def _cached(snapshot, run, scope):
             continue
         try:
             meta = a6._json(path)
-            if (meta.get('scope_policy') != SCOPE_POLICY or meta.get('source_scope') != scope
+            if (meta.get('reference_model') != REFERENCE_MODEL
+                    or (meta.get('reconciliation') or {}).get('state') != 'work_sha256_verified'
+                    or meta.get('scope_policy') != SCOPE_POLICY or meta.get('source_scope') != scope
                     or meta.get('run_id') != run['manifest']['run_id']
                     or meta.get('run_raw_sha256') != run['raw_sha']
                     or meta.get('run_inventory_sha256') != run['inventory_sha']
@@ -71,6 +73,10 @@ def map_attested_xml(conn, xml: Path, expected: str, *, cancelled=None):
     conn.execute('CREATE TABLE xml_refs (rel TEXT PRIMARY KEY, part_id TEXT NOT NULL, '
                  'object_id TEXT NOT NULL, description_id TEXT NOT NULL, line INTEGER NOT NULL, '
                  'occurrences INTEGER NOT NULL, present INTEGER NOT NULL DEFAULT 0)')
+    conn.execute('CREATE TABLE reference_diagnostics (id INTEGER PRIMARY KEY, part_id TEXT NOT NULL, '
+                 'object_id TEXT NOT NULL, description_id TEXT NOT NULL, line INTEGER NOT NULL, '
+                 'reference TEXT NOT NULL, reference_count INTEGER NOT NULL, truncated INTEGER NOT NULL, '
+                 'rel TEXT NOT NULL, category TEXT NOT NULL)')
     frames = []
     objects = descriptions = unresolved = events = 0
     if cancelled and cancelled():
@@ -93,18 +99,25 @@ def map_attested_xml(conn, xml: Path, expected: str, *, cancelled=None):
                     frames[-2]['id'] = (element.text or '').strip()[:500]
                 if (name == 'referanseDokumentfil' and len(frames) >= 2
                         and frames[-2]['name'] == 'dokumentobjekt'):
-                    frames[-2]['ref'] = (element.text or '').strip()
+                    if frames[-2]['n'] == 0:
+                        frames[-2]['ref'] = element.text or ''
                     frames[-2]['n'] += 1
                 if name == 'dokumentbeskrivelse':
                     descriptions += 1
                 if name == 'dokumentobjekt':
                     objects += 1
                     key = reference_key(frame['ref']) if frame['n'] == 1 else ''
+                    part = next((x['id'] for x in reversed(frames[:-1]) if x['name'] == 'arkivdel'), '')
+                    desc = next((x['id'] for x in reversed(frames[:-1]) if x['name'] == 'dokumentbeskrivelse'), '')
+                    raw_ref = frame['ref']
+                    issue = reference_issue(raw_ref, frame['n'])
+                    conn.execute('INSERT INTO reference_diagnostics(part_id,object_id,description_id,line,'
+                                 'reference,reference_count,truncated,rel,category) VALUES(?,?,?,?,?,?,?,?,?)',
+                                 (part, frame['id'], desc, frame['line'], raw_ref[:4096], frame['n'],
+                                  int(len(raw_ref)>4096), key, issue or ('invalid' if not key else '')))
                     if not key:
                         unresolved += 1
                     else:
-                        part = next((x['id'] for x in reversed(frames[:-1]) if x['name'] == 'arkivdel'), '')
-                        desc = next((x['id'] for x in reversed(frames[:-1]) if x['name'] == 'dokumentbeskrivelse'), '')
                         conn.execute('INSERT INTO xml_refs(rel,part_id,object_id,description_id,line,occurrences) '
                                      'VALUES(?,?,?,?,?,1) ON CONFLICT(rel) DO UPDATE SET occurrences=occurrences+1',
                                      (key, part, frame['id'], desc, frame['line']))
@@ -144,7 +157,15 @@ def finish_reconciliation(conn, mapping, total):
     unique = mapping['unique_references']
     if found > min(unique, total):
         raise a6.DocumentWorkbenchError('Filreferanser og fysisk inventar stemmer ikke')
-    return dict(mapping, files_total=total, matched_references=found,
+    conn.execute("UPDATE reference_diagnostics SET category='missing_file' WHERE category='' "
+                 "AND rel IN (SELECT rel FROM xml_refs WHERE present=0)")
+    conn.execute("UPDATE reference_diagnostics SET category='shared' WHERE category='' "
+                 "AND rel IN (SELECT rel FROM xml_refs WHERE occurrences>1)")
+    conn.execute("DELETE FROM reference_diagnostics WHERE category=''")
+    conn.execute('CREATE INDEX ref_category ON reference_diagnostics(category,id)')
+    conn.execute('CREATE INDEX ref_part ON reference_diagnostics(part_id,category,id)')
+    detail_counts = dict(conn.execute('SELECT category,count(*) FROM reference_diagnostics GROUP BY category'))
+    return dict(mapping, reference_counts=detail_counts, files_total=total, matched_references=found,
                 missing_references=unique-found, files_without_usable_reference=total-found,
                 files_minus_objects=total-mapping['document_objects'])
 
@@ -237,7 +258,7 @@ def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True)
         db.close()
         db = None
         destination = folder / (uuid4().hex + '.sqlite')
-        meta = dict(model_id=a6.MODEL, complete=True, scope_policy=SCOPE_POLICY,
+        meta = dict(model_id=a6.MODEL, complete=True, scope_policy=SCOPE_POLICY, reference_model=REFERENCE_MODEL,
                     source_scope=scope, job_uid=run['uid'], report_sha256=run['report_sha'],
                     run_id=run['manifest']['run_id'], run_raw_sha256=run['raw_sha'],
                     run_inventory_sha256=run['inventory_sha'], source_root=str(run['source']),
@@ -261,3 +282,48 @@ def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True)
         stage.unlink(missing_ok=True)
         if published is not None and not published.with_suffix('.json').is_file():
             published.unlink(missing_ok=True)
+
+
+def reference_database(snapshot, meta):
+    if (not meta or meta.get('reference_model') != REFERENCE_MODEL
+            or (meta.get('reconciliation') or {}).get('state') != 'work_sha256_verified'):
+        raise a6.DocumentWorkbenchError('Detaljer ikke tilgjengelige. Klargjør dokumentregisteret (A29).')
+    return a6._checked_db(snapshot, meta, digest=True)
+
+
+def reference_counts(db, part_id=''):
+    from contextlib import closing
+    where, args = (' WHERE part_id=?', (part_id,)) if part_id else ('', ())
+    with closing(sqlite3.connect(db.as_uri()+'?mode=ro', uri=True)) as conn:
+        return dict(conn.execute('SELECT category,count(*) FROM reference_diagnostics'+where+
+                                 ' GROUP BY category', args))
+
+
+def reference_page(db, part_id='', category='', offset=0, limit=100):
+    from contextlib import closing
+    if category and category not in REFERENCE_LABELS or not 1 <= limit <= 100 or offset < 0:
+        raise ValueError('Ugyldig referansefilter')
+    clauses, args = [], []
+    if part_id:
+        clauses.append('part_id=?'); args.append(part_id)
+    if category:
+        clauses.append('category=?'); args.append(category)
+    where = ' WHERE '+' AND '.join(clauses) if clauses else ''
+    with closing(sqlite3.connect(db.as_uri()+'?mode=ro', uri=True)) as conn:
+        conn.row_factory = sqlite3.Row
+        total = conn.execute('SELECT count(*) FROM reference_diagnostics'+where, args).fetchone()[0]
+        rows = conn.execute('SELECT * FROM reference_diagnostics'+where+
+                            ' ORDER BY id LIMIT ? OFFSET ?', [*args,limit,offset])
+        return total, [dict(row) for row in rows]
+
+
+def observation_fields(row, meta):
+    label = REFERENCE_LABELS[row['category']]
+    ref = row['reference']
+    suffix = ' [forkortet]' if row['truncated'] or len(ref)>1800 else ''
+    message = f"{label}. Lagret referanse: {ref[:1800]!r}{suffix}. "
+    # Keep the index and row identity even if the source IDs are exceptionally long.
+    context = (f"Dokumentobjekt | A29 {meta['index_sha256']} | rad {row['id']} | "
+               f"linje {row['line']} | arkivdel {row['part_id'][:400]} | "
+               f"dokumentbeskrivelse {row['description_id'][:400]} | dokumentobjekt {row['object_id'][:400]}")
+    return message, context

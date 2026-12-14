@@ -510,6 +510,32 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
                 category='missing' if type(n) is not int else ('ok' if n==0 else 'review') if key in ('missing_references','objects_without_usable_reference','files_without_usable_reference') else 'info'
                 r=Row('Dokumentavstemming (A29)',title,text(n),'Lagret referanseavstemming',category,detail='A29-register: '+str(document_meta.get('run_id') or '')+'\nIndeks-SHA: '+str(document_meta.get('index_sha256') or ''),target=9)
                 rows[0].append(r);rows[9].append(r)
+    if include_documents:
+        from app.document_scope_v027_a29 import REFERENCE_LABELS, REFERENCE_MODEL
+        from app.document_index_v027_a29 import reference_counts, reference_database
+        counts = None
+        if accepted and document_meta.get('reference_model') == REFERENCE_MODEL and (
+                document_meta.get('reconciliation') or {}).get('state') == 'work_sha256_verified':
+            try:
+                counts = (reference_counts(reference_database(session.snapshot, document_meta), part_id)
+                          if part_id else document_meta['reconciliation']['reference_counts'])
+            except (OSError, ValueError, sqlite3.Error, KeyError):
+                counts = None
+        if counts is None:
+            r = Row('Dokumentreferanser (A29)', 'Referansedetaljer', 'Ikke tilgjengelig',
+                    'Klargjør dokumentregister', 'missing', detail='Eldre register har ikke objektdetaljer. '
+                    'Ingen konklusjon om fravær av referanseavvik.', target=8)
+            for level in (0,8,9): rows[level].append(r)
+        else:
+            for code, title in REFERENCE_LABELS.items():
+                count = counts.get(code, 0)
+                r = Row('Dokumentreferanser (A29)', title, text(count),
+                        'Lagret observasjon – ikke normativ konklusjon',
+                        'info' if code == 'shared' else 'review' if count else 'ok',
+                        detail='Antall dokumentobjekter i valgt omfang. Kildeverifisert XML og lagret '
+                        'Siegfried-inventar; ingen ny kontroll av filene. Åpne Dokumentreferanser for detaljer.',
+                        target=8)
+                for level in (0,8,9): rows[level].append(r)
     if inventory:
         # Always retain the separate A46 index rows, including unavailable
         # state. Do not silently merge historical and current index runs.

@@ -299,13 +299,13 @@ def overview_rows(rows, level):
     from app.validation_workspace_v030_a1 import Row
     if level == 9:
         groups={'Hovedtall','Dokumentregister (A29)','Siegfried – PUID-fordeling','Siegfried – PUID-fordeling (A29)',
-                'Dokumentavstemming (A29)','Siegfried – A210','U1/U2-dekning'}
+                'Dokumentavstemming (A29)','Dokumentreferanser (A29)','Siegfried – A210','U1/U2-dekning'}
         return [r for r in rows if r.group in groups or r.category in ('error','warning','review','missing')
                 or (r.test_id=='siegfried.inventory' and r.label in ('Antall PUID-grupper','Filer i A29-register (valgt omfang)'))]
     if level != 0:
         # Prefer identity and headline counts. All metric rows stay in their
         # original tab, including duplicate independent source observations.
-        return [r for r in rows if r.group in ('Hovedtall','Arkivdeler','U1/U2-dekning') or r.category in ('error','warning','review','missing')]
+        return [r for r in rows if r.group in ('Hovedtall','Arkivdeler','U1/U2-dekning','Dokumentreferanser (A29)') or r.category in ('error','warning','review','missing')]
     result=[]
     for engine in ('DWM XPath','Arkade 5 Noark'):
         engine_rows=[r for r in rows if r.group==engine]
@@ -327,7 +327,7 @@ def overview_rows(rows, level):
                               '\n'.join(f'{r.label}: {r.value}' for r in engine_rows)))
         else:result.extend(engine_rows)
     base_groups={'Hovedtall','Kontrollstatus','Kontrollgrunnlag','Faglig grunnlag','Faglig status','KS-funn',
-                 'KS-funn (direkte binding)','KS-funn (inkl. kildekontekst)','Arkivdelgrunnlag','Dokumentavstemming (A29)','Dokumentregister (A29)'}
+                 'KS-funn (direkte binding)','KS-funn (inkl. kildekontekst)','Arkivdelgrunnlag','Dokumentavstemming (A29)','Dokumentregister (A29)','Dokumentreferanser (A29)'}
     result.extend(r for r in rows if r.group in base_groups)
     # Distinct report-level reconciliation comparisons only. The full A46
     # per-test reconciliation collection remains in Måleverdier.

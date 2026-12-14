@@ -468,7 +468,7 @@ def find_document_index(snapshot: Any) -> dict | None:
         folder = work / INDEX_DIR
         if _linked(folder) or not folder.is_dir():
             return None
-        for candidate in sorted(folder.glob('*.json'), reverse=True)[:100]:
+        for candidate in sorted(folder.glob('*.json'), key=lambda p: p.lstat().st_mtime_ns, reverse=True)[:100]:
             try:
                 if _linked(candidate) or not re.fullmatch(r'[a-f0-9]{32}\.json', candidate.name):
                     continue

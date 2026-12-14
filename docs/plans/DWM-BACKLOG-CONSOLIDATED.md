@@ -1,5 +1,13 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## Dokumentreferanser – v0.3.1-a3 (2026-12-14)
+
+- Implementert A29-detaljer for dokumentreferanser, synlig under 0/8/9 med
+  manuell KS-registrering. Operativ avstemming, ikke ny normativ test.
+- Gjenstår: 1525_003 og øvrige Windows-uttrekk; avstemming mot Arkade 5,
+  dekningsmatrise for normative krav per versjon, automatisk KS-integrasjon
+  og øvrige dokumentbeskrivelse-/dokumentobjektkontroller.
+
 ## A280 og Enkel modus – v0.3.1-a2 (2026-12-14)
 
 - [x] Avgrensede lesefeil, forsøk, transaksjonell status og valgt nytt

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import json
 import os
+import re
 
 DOCUMENT_NAMES = frozenset(('dokument', 'dokumenter'))
 SCOPE_POLICY = 'noark5-document-folder-v1'
@@ -54,6 +55,42 @@ def reference_key(value, *, windows: bool | None = None) -> str:
     if windows:
         parts = [p.casefold() for p in parts]
     return '/'.join(parts)
+
+
+REFERENCE_MODEL = 'dwm.a29.reference-diagnostics.v1'
+REFERENCE_LABELS = {
+    'missing': 'Manglende / tom filreferanse',
+    'multiple': 'Flere filreferanser i samme dokumentobjekt',
+    'absolute': 'Absolutt filsti (hardkodet)',
+    'drive_relative': 'Stasjonsavhengig relativ filsti',
+    'traversal': 'Filsti med ..-segment',
+    'outside_scope': 'Filsti utenfor dokumentmappen',
+    'invalid': 'Ubrukbar filreferanse',
+    'missing_file': 'Ingen match i lagret dokumentinventar',
+    'shared': 'Gjentatt bruk av samme filreferanse',
+}
+
+
+def reference_issue(value: str, count: int) -> str:
+    """Explain an A29 matching limitation, not an independent normative test."""
+    if count > 1:
+        return 'multiple'
+    path = value.strip().replace('\\', '/')
+    if not path:
+        return 'missing'
+    if path.startswith('/') or re.match(r'^[A-Za-z]:/', path):
+        return 'absolute'
+    if re.match(r'^[A-Za-z]:', path):
+        return 'drive_relative'
+    while path.startswith('./'):
+        path = path[2:]
+    if '..' in path.split('/'):
+        return 'traversal'
+    if reference_key(value):
+        return ''
+    if path.split('/', 1)[0].casefold() not in DOCUMENT_NAMES:
+        return 'outside_scope'
+    return 'invalid'
 
 
 def inventory_key(relative: str, scope: str) -> str:
