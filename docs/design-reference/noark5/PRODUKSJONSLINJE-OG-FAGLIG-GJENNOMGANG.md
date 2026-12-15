@@ -137,6 +137,30 @@ og konsekvens før lagring. Ingen automatisk aksept av uentydige funn.
   utdatert bokmerke, avbrudd og delvis lagring, retur fra Analyse,
   100 % vurdert uten påstand om kravdekning. Native Windows gjenstår.
 
+### a15 – periode, journal og sammenheng (MP-06)
+
+- To lesende faner inne i Innhold og metadata. Nivåmenyen og de eksisterende
+  måleverdi-/funnfanene beholdes. Kontekstfaner gjelder valgt omfang på tvers av nivå.
+- Periode og år: oppgitt leveransemetadata (ikke SHA-bundet til rapport),
+  arkivuttrekk.xml eller valgt arkivdels arkivperiode og opprettet/avsluttet
+  separat. Vis fem dateringsgrunnlag, samt løpende/offentlig journal og
+  endringslogg for hele uttrekket. Radvalg viser årsfordeling, opphav og
+  rapport-SHA. Observerte år utenfor oppgitte ytterår er deskriptiv
+  informasjon; endringslogg er ikke arkivperiode.
+- Journaler og sammenheng: projiser samme A46-målerader, ikke nye
+  tester. Grunnlag som mangler eller ikke gjelder omfanget vises eksplisitt.
+  Samme rader på flere nivåer vises én gang. En journalavstemming vises
+  bare når alle tre serier er dokumentert og et sammenligningsfunn finnes.
+- Tematisk Analyse åpnes på Perioder og år eller Bevaring og skjerming
+  med samme arkivdel. Eksisterende kontrollmatrise på alle nivåer
+  er tilgjengelig; ikke implisitt normativ dekning. Ingen endring i Work.
+- Native akseptanse: heluttrekk og én arkivdel, ulike ytterår, tom/
+  manglende årsserie, journalfiler som ikke er arkivdelbundet, retur fra
+  Analyse, visning av kilde og SHA, bytte nivå/scope, ingen ny kjøring.
+  Fullstendig årstabell og diagram beholdes i Analyse; ikke duplisert.
+  Importert KDRS-evidens og eksisterende periodevurdering forblir i
+  sine etablerte spesialistvisninger, ikke blandet med DWM-rapporten.
+
 ## 6. Analyse – den frie arbeidsbenken
 
 ![Analyse syntetisk målbilde](16-analyse-mal.png)

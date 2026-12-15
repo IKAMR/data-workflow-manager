@@ -12,6 +12,7 @@ from app import professional_review_v031_a6 as data
 from app import validation_workspace_v030_a1 as validation
 from app import document_workflow_v031_a7 as documents
 from app import review_overview_v031_a13 as overview
+from app import review_context_v031_a15 as context
 from app.validation_presentation_v030_a2 import finding_detail
 from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES
 from .validation_workspace_v030_a1 import LoadTask, Rows, label, button
@@ -176,6 +177,26 @@ class GuidedReview(QDialog):
         self.content_table.header().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
         self.content_table.currentItemChanged.connect(self.content_selection)
         self.themes.currentIndexChanged.connect(self.fill_content)
+        # Cross-cutting read views use the same revision-bound scope cache.
+        self.context_tables={}
+        for name,caption,theme in (
+            ('Periode og år','Oppgitt periode og separate observerte datofelt. Velg en rad for årstall og kilde.','Perioder og år'),
+            ('Journaler og sammenheng','Lagrede måleverdier i valgt omfang, på tvers av Noark-nivåer. Ikke nye kontroller.','Bevaring og skjerming')):
+            page=QWidget(self.content_tabs);layout=QVBoxLayout(page)
+            note=label(caption,page);layout.addWidget(note)
+            split=QSplitter(Qt.Orientation.Horizontal,page);layout.addWidget(split,1)
+            table=Rows(('Tema','Egenskap / kilde','Verdi','Grunnlag / status'),split)
+            for i,w in enumerate((195,300,175,210)):table.header().resizeSection(i,w)
+            table.header().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
+            detail=QPlainTextEdit(split);detail.setReadOnly(True)
+            split.addWidget(table);split.addWidget(detail);split.setSizes([760,320])
+            table.currentItemChanged.connect(lambda *_,t=table,d=detail:self.context_selection(t,d))
+            table.itemDoubleClicked.connect(lambda *_,t=table,d=detail:self.context_selection(t,d))
+            actions=QHBoxLayout();layout.addLayout(actions)
+            button('Åpne Analyse – '+theme,actions,page,lambda checked=False,t=theme:self.open_analysis(t))
+            button('Krav og dekning – alle nivåer …',actions,page,lambda:self.show_matrix(all_levels=True))
+            self.context_tables[name]=(table,detail,note,caption)
+            self.content_tabs.addTab(page,name)
         self.views.addTab(content,'Innhold og metadata')
         findings=QWidget(self.views);fl=QVBoxLayout(findings)
         self.heading=label('',findings);fl.addWidget(self.heading)
@@ -314,6 +335,8 @@ class GuidedReview(QDialog):
             self.remember_columns();super().reject();return
         if value is None or cancelled:
             self.status.setText(('Lagring ikke bekreftet: ' if was_save else 'Grunnlag utilgjengelig: ')+(error or 'avbrutt'))
+            if not was_save and all(not t.topLevelItemCount() for t,_,_,_ in self.context_tables.values()):
+                self.set_context([], [], 'Grunnlag utilgjengelig: '+(error or 'avbrutt'))
             if was_save:
                 # On ambiguous failure never present the old status as current.
                 self._page_result=None;self.table.fill([]);self.progress.clear();self.review_summary.clear();self.progress_bar.hide()
@@ -326,6 +349,7 @@ class GuidedReview(QDialog):
         if self.worker is not None or self.closing:return
         self.remember()
         self.session=None;self.doc_summaries.clear();self.content_cache.clear();self._page_result=None;self.table.fill([]);self.detail.clear();self.review_summary.clear();self.progress.clear();self.progress_bar.hide();self.set_content([], 'Leser grunnlag …')
+        self.set_context([], [], 'Leser grunnlag …')
         self.status.setText('Leser og verifiserer lagret grunnlag …')
         t=self.target
         self.start(lambda c,p:validation.load_session(t.work,t.job_id,t.name,t.uid,cancelled=c,progress=p,
@@ -420,6 +444,12 @@ class GuidedReview(QDialog):
             self.set_content(content_from_report(session,part,lev),
                              'Leser lagrede måleverdier …' if cached is None else 'Lagrede måleverdier fra denne økten.')
         else:self.set_content([], '')
+        context_anchors={}
+        if content_selection is not None:
+            for name,(table,_,_,_) in self.context_tables.items():
+                selected=table.selected()
+                if selected:context_anchors[name]=(selected.group,selected.label,selected.test_id)
+        self.set_context([], [], 'Leser lagret grunnlag …' if structure else '')
         def operation(c,p):
             result=None;finding_error=''
             try:
@@ -445,9 +475,27 @@ class GuidedReview(QDialog):
                     summary={'counts':ref[2]} if ref is not None else {'counts':None}
                 except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
                     summary={'counts':None,'error':str(exc)}
-            return result,summary,content,content_error,finding_error
+            period=[]; thematic=[]
+            if structure:
+                try:
+                    validation.check_revision(session,c)
+                    period=context.period_rows(session,part)
+                    thematic=context.context_rows(content,part,error=content_error)
+                    validation.check_revision(session,c)
+                except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
+                    if c():raise InterruptedError('Avbrutt')
+                    period=[validation.Row('Periode','Grunnlag','Utilgjengelig','Ikke verifisert','missing',detail=str(exc))]
+                    thematic=context.context_rows(None,part,error=str(exc))
+            return result,summary,content,content_error,finding_error,period,thematic
         def completed(value):
-            result,summary,content,content_error,finding_error=value
+            result,summary,content,content_error,finding_error,period,thematic=value
+            if structure:
+                self.set_context(period,thematic,self.part.currentText())
+                for name,anchor in context_anchors.items():
+                    table=self.context_tables[name][0]
+                    for i,r in enumerate(table._values):
+                        if (r.group,r.label,r.test_id)==anchor:
+                            table.setCurrentItem(table.topLevelItem(i));break
             if structure:
                 from app.structure_review_v031_a8 import content_view_rows,content_from_report
                 if content is not None:
@@ -573,12 +621,14 @@ class GuidedReview(QDialog):
         if self.session is not None and self.worker is None and 0<=level<len(validation.LEVELS):
             self.level.setCurrentIndex(self.level.findData(level))
 
-    def open_analysis(self):
+    def open_analysis(self,theme=None):
         if self.session is None or self.worker is not None or not self.guard() or not callable(self.analysis_route):return
         # Modal child uses the active Analyse implementation; this review is
         # kept alive, so its selection, filters and cursor remain untouched.
         try:
-            if self.analysis_route(self.session,self.part.currentData() or '') is True:
+            args=(self.session,self.part.currentData() or '')
+            result=self.analysis_route(*args,theme=theme) if isinstance(theme,str) else self.analysis_route(*args)
+            if result is True:
                 self.views.setCurrentIndex(1)
             self.content_cache.clear()
             self._refresh_after_specialist()
@@ -695,6 +745,18 @@ class GuidedReview(QDialog):
         self.overview_table.fill([((r.group,r.label,r.value,r.status),r) for r in overview.overview_rows(rows,lev)])
         self.overview_selection()
         self.fill_content()
+
+    def set_context(self,period,thematic,message):
+        for name,rows in (('Periode og år',period),('Journaler og sammenheng',thematic)):
+            table,detail,note,caption=self.context_tables[name]
+            note.setText(caption+' · '+message if message else caption)
+            table.fill([((r.group,r.label,r.value,r.status),r) for r in rows])
+            self.context_selection(table,detail)
+
+    def context_selection(self,table,detail):
+        row=table.selected()
+        detail.setPlainText('\n'.join(x for x in (row.detail,row.source,
+            'SHA-256: '+row.sha if row.sha else '') if x) if row else '')
 
     def fill_content(self,*_):
         theme=self.themes.currentData()
@@ -843,11 +905,11 @@ class GuidedReview(QDialog):
         self.status.setText('Leser formatprofil og KS-vurderinger …')
         self.start(operation,completed)
 
-    def show_matrix(self):
+    def show_matrix(self,*,all_levels=False):
         if not self.session or self.worker is not None:return
         from app.structure_review_v031_a8 import matrix
         from .structure_review_v031_a8 import matrix_dialog
-        s=self.session;part=self.part.currentData() or "";lev=max(0,self.level.currentData() or 0)
+        s=self.session;part=self.part.currentData() or "";lev=0 if all_levels else max(0,self.level.currentData() or 0)
         self.status.setText("Leser versjonsreferanse og individuelle kontrollutfall …")
         self.start(lambda c,p:matrix(s,lev,part,cancelled=c,progress=p),
                    lambda rows:matrix_dialog(self,rows,s.version,self.part.currentText()))

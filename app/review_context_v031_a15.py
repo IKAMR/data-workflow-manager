@@ -1,0 +1,149 @@
+"""Read-only thematic projection of existing report and A46 measurements.
+
+No new tests, decisions, aggregation of external imports or writes to Work.
+"""
+from __future__ import annotations
+
+import re
+from app.validation_workspace_v030_a1 import Row, selected_part, text
+
+SERIES = (
+    ('folder_created', 'Mappe – opprettet', 'C09'),
+    ('registration_created', 'Registrering – opprettet', 'C16'),
+    ('journal_date_archive_structure', 'Journalpost – journaldato', 'C16'),
+    ('document_description_created', 'Dokumentbeskrivelse – opprettet', 'C21'),
+    ('document_object_parent_created', 'Dokumentobjekt – forelders opprettelsesdato', 'C24'),
+    ('running_journal', 'Løpende journal – journaldato', 'H02'),
+    ('public_journal', 'Offentlig journal – journaldato', 'H06'),
+    ('change_log', 'Endringslogg – endringsdato (ikke arkivperiode)', 'J01'),
+)
+JOURNAL = frozenset(('kdrs.c14','kdrs.c15','kdrs.c15_01','kdrs.c16','kdrs.c16_r6',
+                     'kdrs.c16_01_r7'))
+TOPICS = (
+    ('Journalposter og dokumenttilknytning', JOURNAL),
+    ('Løpende og offentlig journal / krysskontroll', frozenset('kdrs.'+i for i in
+        ('h01','h02','h03','h04','h05','h06','h07','i01','i02'))),
+    ('Avskrivning og dokumentflyt', frozenset(('kdrs.f06','kdrs.f07'))),
+    ('Skjerming og gradering', frozenset(('kdrs.f08','kdrs.f09'))),
+    ('Endringslogg', frozenset(('kdrs.j01',))),
+)
+
+
+def _dict(value):
+    return value if isinstance(value,dict) else {}
+
+
+def _counts(item):
+    raw=_dict(item).get('counts')
+    if not isinstance(raw,dict) or not raw or not all(
+        isinstance(y,str) and re.fullmatch(r'[0-9]{4}',y) and type(n) is int and n>=0
+        for y,n in raw.items()):
+        return None
+    return dict(sorted(raw.items()))
+
+
+def period_rows(session, part_id=''):
+    report=session.snapshot.report
+    part=selected_part(report,part_id)
+    rec=_dict(report.get('period_reconciliation'))
+    rows=[]
+    def add(group,label,value,status,detail,*,bound=True,missing=False,raw=None):
+        rows.append(Row(group,label,value,status,'missing' if missing else 'info',
+                        session.report_rel if bound else '',session.report_sha if bound else '',
+                        detail,raw_preview=raw))
+    def declared(label,start,end,*,bound=True,detail=''):
+        add('Deklarert / oppgitt',label,text(start)+' – '+text(end),
+            'Oppgitt, ikke observert' if start and end else 'Delvis / ikke dokumentert',
+            detail,bound=bound,missing=not(start and end))
+    if part is None:
+        meta=_dict(_dict(session.snapshot.metadata).get('current'))
+        declared('DIAS / lagret leveransemetadata',meta.get('period_start'),meta.get('period_end'),
+                 bound=False,detail='Lagret gjeldende leveransemetadata; kan inneholde manuelle endringer. Ikke SHA-bundet til depotrapporten.')
+        d=_dict(rec.get('declared_period'))
+        declared('arkivuttrekk.xml',d.get('start_date'),d.get('end_date'),
+                 detail='Oppgitt i lagret depotrapport / period_reconciliation.')
+        obs=_dict(rec.get('observed_series'))
+        bounds=(d.get('start_date'),d.get('end_date'))
+    else:
+        identity=_dict(part.get('archive_part'))
+        declared('Valgt arkivdel – arkivperiode',identity.get('archive_period_start_date'),
+                 identity.get('archive_period_end_date'),detail='Rapportert arkivdel med system-ID '+part_id)
+        declared('Valgt arkivdel – opprettet / avsluttet',identity.get('created_date'),
+                 identity.get('closed_date'),detail='Objektets datoer, ikke oppgitt arkivperiode.')
+        bounds=(identity.get('archive_period_start_date'),identity.get('archive_period_end_date'))
+        matches=[p for p in (rec.get('archive_parts') or []) if isinstance(p,dict)
+                 and _dict(p.get('archive_part')).get('system_id')==part_id]
+        obs=_dict(matches[0].get('metrics')) if len(matches)==1 else {}
+        obs={**obs,'journal_date_archive_structure':obs.get('journal_date')}
+    for i,(key,label,test) in enumerate(SERIES):
+        group='Observerte år – arkivstruktur' if i<5 else 'Separate kildefiler'
+        if part_id and i>=5:
+            add(group,label,'Ikke fordelt','Utenfor valgt omfang',
+                'Kilde på uttrekksnivå; ingen sikker arkivdelkobling.',missing=True)
+            continue
+        item=_dict(obs.get(key))
+        counts=_counts(item)
+        # Do not substitute an extraction total for a missing part series.
+        # C24's date semantics are always the parent's date.
+        source=str(item.get('source') or test)
+        active=[y for y,n in (counts or {}).items() if n>0]
+        span=(active[0]+' – '+active[-1] if active else
+              'Ingen positive registrerte år' if counts is not None else 'Ikke dokumentert')
+        detail=source+' · '+label+'\n'+(
+            '\n'.join(f'{y}: {text(n)}' for y,n in counts.items()) if counts is not None else
+            'Årsserie mangler eller er tom/ugyldig; ikke tolket som null.')
+        # Descriptive comparison at year granularity, never a compliance test.
+        if i<5 and active and all(isinstance(b,str) and re.match(r'^[0-9]{4}(?:-|$)',b) for b in bounds):
+            lo,hi=(b[:4] for b in bounds)
+            if lo<=hi:
+                outside=[y for y in active if y<lo or y>hi]
+                detail+='\nObserverte år utenfor oppgitte ytterår: '+(', '.join(outside) if outside else 'Ingen i denne årsserien')+'. Ikke normativ konklusjon.'
+        add(group,label,span,'Lagret årsserie' if counts is not None else 'Utilgjengelig',
+            detail,missing=counts is None,raw=counts)
+    if not part_id:
+        # Existing descriptive finding only; false/default alone is not a
+        # documented mismatch. Never compare unlike populations as a verdict.
+        keys=('journal_date_archive_structure','running_journal','public_journal')
+        findings=[f for f in (rec.get('findings') or []) if isinstance(f,dict)
+                  and f.get('category')=='journal_cross_source_reconciliation']
+        complete=all(_counts(obs.get(k)) is not None for k in keys)
+        f=findings[0] if complete and len(findings)==1 else {}
+        state=f.get('status')
+        add('Journalavstemming','Årsfordeling mellom tre journalgrunnlag',
+            {'match':'Rapportert lik','review':'Rapportert ulik'}.get(state,'Ikke dokumentert'),
+            'Lagret observasjon – ikke normativ konklusjon' if state in ('match','review') else 'Utilgjengelig',
+            str(f.get('summary') or 'Krever tre dokumenterte årsserier og lagret sammenligningsfunn.')+
+            '\nPopulasjoner og kildefiler kan være forskjellige. Ikke en faglig godkjenning.',
+            missing=state not in ('match','review'))
+    return rows
+
+
+def context_rows(rows_by_level, part_id='', *, error=''):
+    """Reuse original Row identities, source digests and raw previews once."""
+    result=[]
+    for title,ids in TOPICS:
+        selected=[]
+        seen=set()
+        outside=bool(part_id and (title.startswith('Løpende') or title=='Endringslogg'))
+        if not outside:
+            for level,rows in sorted((rows_by_level or {}).items()):
+                for r in rows:
+                    key=(r.test_id,r.group,r.label,r.source,r.sha,r.detail)
+                    if r.test_id in ids and key not in seen:
+                        seen.add(key)
+                        from dataclasses import replace
+                        selected.append(replace(r,group=title,detail=r.group+'\n'+r.detail))
+        if selected:
+            present={r.test_id for r in selected}
+            absent=sorted(ids-present)
+            if absent:
+                selected.append(Row(title,'Øvrige kilde-ID-er','Ikke vist i målegrunnlaget',
+                     'Ikke dokumentert i valgt omfang','missing',
+                     detail=', '.join(absent)+'. Ikke en påstand om at testene skulle vært kjørt.'))
+        if not selected:
+            selected=[Row(title,'Lagret målegrunnlag','Ikke dokumentert',
+                          'Utenfor valgt omfang' if outside else 'Utilgjengelig','missing',
+                          detail='Kilden gjelder hele uttrekket.' if outside else
+                          error or 'Ingen tilgjengelig tematisk målerad; ikke null funn.')]
+        result.extend(selected)
+    return result

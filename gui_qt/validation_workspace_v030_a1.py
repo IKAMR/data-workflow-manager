@@ -954,7 +954,7 @@ def install(window):
             profile=next(label for key,label,_ in FORMAT_SOURCES if key==mode)
             return binding,profile
 
-        def thematic_analysis(snapshot, part_id='', *, binding=None, model=None, from_review=False):
+        def thematic_analysis(snapshot, part_id='', *, binding=None, model=None, from_review=False, theme=None):
             # Resolve the actual installed class at invocation (including
             # DAKM, detail integration and PUID/export wrappers).
             from app.review_overview_v031_a13 import analysis_part_index
@@ -963,6 +963,11 @@ def install(window):
             dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
             if idx is not None:
                 dialog.part.setCurrentIndex(dialog.part.findData(idx))
+            if theme:
+                for i in range(dialog.areas.count()):
+                    if dialog.areas.item(i).text()==theme:
+                        dialog.areas.setCurrentRow(i)
+                        break
             # KS is not an Analyse annotation. Open the same revision-bound
             # guided ledger, never infer a KS decision from a thematic row.
             go_to_ks=[False]
@@ -1013,11 +1018,11 @@ def install(window):
                         a46._digest(snap.report_path)!=model.get('report_sha') or
                         part_id not in dict(data.part_choices(snap.report)[0])):
                         return nav.info(window,'Rapport eller arkivdel er endret. Oppdater uttrekksoversikten.')
-                def open_review_analysis(session,part):
+                def open_review_analysis(session,part,*,theme=None):
                     if not guard():return
                     from app.validation_workspace_v030_a1 import check_revision
                     check_revision(session)
-                    return thematic_analysis(session.snapshot,part,from_review=True)
+                    return thematic_analysis(session.snapshot,part,from_review=True,theme=theme)
                 from .professional_review_v031_a6 import GuidedReview
                 dialog=GuidedReview(target,chosen_format_source(window.api.settings),window,
                                     guard=guard,mode=mode,part=part_id,settings=window.api.settings,

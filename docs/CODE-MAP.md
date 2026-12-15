@@ -9,6 +9,7 @@
 | Tematisk Analyse | Installeres via `gui_qt/__main__.py` og `analysis_workspace_v027_a2`/a4 med senere wrappers frem til aktiv `window._analysis_dialog_class` (DAKM, PUID, detalj, tabellbredder). a13: `thematic_analysis` i `validation_workspace_v030_a1` åpner denne, ikke en ny tematisk arbeidsflate. |
 | PUID/filreferanser | Se tabellen nedenfor; a29, a46, document_workflow_v031_a7 og metadata_distribution_v027_a47. |
 | Avvik og vurdering | eksisterende `app/validation_findings_v031_a4.py`, `app/professional_review_v031_a6.py`, `gui_qt/ks_paged_v023_a12.py`; a14: read-only query med filteruavhengige statusantall, egen prioritet, group_preview/save_group via save_existing; GuidedReview viser faktisk funnfremdrift; KS-lenke i thematic_analysis. Bokmerke i QSettings, ikke Work-ledger; tester test_v031_a14_review_progress |
+| Periode / journal / sammenheng | `app/review_context_v031_a15.py`: rapportens period_reconciliation, A46 Rows fra valgt omfang; `GuidedReview` kontekstfaner, temainngang i thematic_analysis, eksisterende matrix. Ingen ny kjøring eller vurderingslager. Tester test_v031_a15_review_context. |
 | Trinn 7 | kartlegg etablert rapport-/beslutningskjede og GUI, se faglig kontroll og rapportering før implementasjon |
 
 Målbilde og akseptanse: [designreferanse](design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md).

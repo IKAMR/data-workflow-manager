@@ -7,6 +7,20 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a15
+
+- Faglig gjennomgang: egne lesende faner Periode og år og Journaler og
+  sammenheng på tvers av Noark-nivå, i valgt uttrekk eller arkivdel.
+- Oppgitte perioder fra leveransemetadata, arkivuttrekk.xml og arkivdel
+  holdes adskilt fra observerte årsserier. Dokumentobjekt bruker
+  forelders dato; endringslogg inngår ikke i arkivperioden.
+- Løpende/offentlig journal, journaltyper, avskrivning, dokumentflyt,
+  skjerming, gradering og endringslogg gjenbruker eksisterende A46-rader.
+  Kilde, SHA og hull vises uten normativ godkjenning. Journalfiler og
+  endringslogg overføres ikke til arkivdel.
+- Direkte Analyse (år / bevaring og skjerming), samt kontrollmatrise
+  for alle nivåer i valgt omfang. Native Windows-akseptanse gjenstår.
+
 ## v0.3.1-a14
 
 - Avviksveien: kildegrad, treff/total per funngruppe og separate faglige

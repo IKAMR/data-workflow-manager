@@ -16,7 +16,10 @@ eksakt arkivdel og maks 20 nye funn. Faglig fremdrift uten kravdekning.
 Analyse har KS-inngang; Fortsett viser rapportbundet sist lagret posisjon
 med verifisering ved åpning. Windows: gjennomfør målbildet 15,
 tastatur, sidegrenser, delvis feil, bytt jobb/rapport og verifiser retur.
-a15 periode/journal.
+a15 levert i delta: Periode og år og Journaler og sammenheng i trinn 6,
+valg av rad viser separate dateringsgrunnlag og SHA; direkte Analyse og
+kontrollmatrise alle nivåer. Windows: prøv hele uttrekk og arkivdel,
+ulik deklarert/observert periode, manglende serier og retur.
 a16: trinn 7 med restpunkter og rapport. a17+: Windows-akseptanse.
 
 
