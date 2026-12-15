@@ -95,13 +95,14 @@ class ExtractionHomePanel(QWidget):
         self.resume_review.hide()  # Only the guided step host enables this route.
         foot.setColumnStretch(2,1)
         self.reload=QPushButton('Oppdater oversikt',self);self.reload.clicked.connect(self.start);foot.addWidget(self.reload,0,3)
-        self.close_button=QPushButton('Lukk uttrekksoversikt',self)
+        self.close_button=QPushButton('← Tilbake til 4. Oversikt',self)
         self.close_button.setObjectName('v031_a5_close_extraction')
         self.close_button.setToolTip('Tilbake til 4. Oversikt – DWM forblir åpen.')
         self.close_button.clicked.connect(self.closeRequested.emit);foot.addWidget(self.close_button,0,4)
         self.close_button.hide()  # Compatibility dialog owns its own Close button.
         from .action_priority_v031_a20 import emphasize
         emphasize(self.resume_review,'navigation')
+        emphasize(self.close_button,'navigation')
         self._set_actions()
         self._reflow()
 
@@ -309,7 +310,9 @@ class ExtractionHome(QDialog):
         self.setWindowTitle('DWM – Uttrekksoversikt');self.resize(1120,740)
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
         root=QVBoxLayout(self);self.panel=ExtractionHomePanel(self);root.addWidget(self.panel)
-        close=QPushButton('Lukk',self);close.clicked.connect(self.reject);root.addWidget(close)
+        close=QPushButton('Lukk / tilbake',self);close.clicked.connect(self.reject);root.addWidget(close)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(close)
         self.panel.routeRequested.connect(self._choose);self.panel.idle.connect(self._idle)
         for key in ('buttons','cards','parts','structure','scope'):
             setattr(self,key,getattr(self.panel,key))

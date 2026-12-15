@@ -229,6 +229,9 @@
   Behold tekst, fokus, deaktivert tilstand og ordinære skriftmål.
   Ingen funksjons- eller standardhandlingsendring på grunn av farge.
   Gjenbruk `gui_qt/action_priority_v031_a20.py`; ikke match knappetekst.
+  PUID og sentrale spesialistinnganger samt knapper som returnerer til
+  faktisk foregående arbeidsflate får samme navigasjonsrolle. Bruk
+  norsk, kontekstriktig returtekst; Avbryt lesing er ikke navigasjon.
 
 - Alle vinduer og tabeller dimensjoneres etter innhold, skjerm/DPI og
   viktigste kontroller. Full dato/klokkeslett, kompakte høyrejusterte

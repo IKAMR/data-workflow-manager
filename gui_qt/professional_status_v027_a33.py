@@ -198,6 +198,9 @@ class ProfessionalStatusDialog(QDialog):
                    'øvrige merknader telles som egne registreringer, aldri som tekniske funn. '
                    '«Uten påvist kobling» er ikke en depotbeslutning.', self))
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=self)
+        self.return_button = buttons.button(QDialogButtonBox.StandardButton.Close)
+        self.return_button.setText('Lukk / tilbake')
+        emphasize_navigation(self.return_button)
         buttons.rejected.connect(self.reject)
         outer.addWidget(buttons)
         self._start()

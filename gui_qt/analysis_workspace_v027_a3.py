@@ -230,7 +230,9 @@ class AnalysisWorkspaceDialogV3(_A2Workspace):
         reload_button = QPushButton('Oppdater fra Work', self)
         reload_button.clicked.connect(self._reload)
         footer.addWidget(reload_button)
-        close = QPushButton('Lukk', self)
+        close = QPushButton('Lukk / tilbake', self)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(close)
         close.clicked.connect(self.close)
         footer.addWidget(close)
         layout.addLayout(footer)

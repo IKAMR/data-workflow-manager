@@ -65,14 +65,24 @@ def role_colors(role, profile, ordinary):
     return (*safe, fg)
 
 
-def _style(button, profile, ordinary):
-    role = button.property('dwmActionPriority')
-    normal, hover, pressed, fg = role_colors(role, profile, ordinary)
-    old = button.styleSheet()
+def _without_priority(old):
     start = old.find(_BEGIN)
     end = old.find(_END, start)
     if start >= 0 and end >= 0:
         old = old[:start] + old[end+len(_END):]
+    return old.rstrip()
+
+
+def clear_priority(button):
+    """Restore the ordinary style when a return button becomes a cancel action."""
+    button.setProperty('dwmActionPriority', None)
+    button.setStyleSheet(_without_priority(button.styleSheet()))
+
+
+def _style(button, profile, ordinary):
+    role = button.property('dwmActionPriority')
+    normal, hover, pressed, fg = role_colors(role, profile, ordinary)
+    old = _without_priority(button.styleSheet())
     # Enabled only: preserve ordinary disabled styling. Keep regular font
     # metrics so priority does not consume the width reserved for captions.
     css = f"""

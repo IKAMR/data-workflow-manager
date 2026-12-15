@@ -1,0 +1,104 @@
+# Masterplan – status etter v0.3.1-a21-r02
+
+15. desember 2026. Vurdert mot masterplanens 11 punkter, målbilder 13–17,
+supplerende prinsippskisser 18–23, tilgjengelig a21-r02-kode og praktisk
+skjermgjennomgang. GitHub-grenen dev-0.3.1-alpha hadde ved kontroll
+fortsatt a20-r02-versjon av roadmap, backlog, GUI-TODO og målbildedokumentet;
+denne vurderingen gjelder den senere lokalt leverte kandidaten. Bruker
+rapporterer at siste endringer så langt virker. Full Windows-akseptanse
+er ikke dokumentert som bestått.
+
+## Status mot alle 11 punkter
+
+| Punkt | Status | Vurdering og gjenstående |
+| --- | --- | --- |
+| 1. Gjenbruk av styrker | I hovedsak levert | Aktiv Analyse, PUID, objektleser, kontrollgrunnlag og registre er videreført. Praktisk verifiser spesialistfunksjoner. |
+| 2. A–D: struktur, analyse, oversikt, veiledning | Funksjonelt levert, visuell delvis | Fri Analyse og to arbeidsveier; standardflaten viser fortsatt ofte en generisk tabell. |
+| 3. Syv trinn | Levert, observert | 1–7, separat teknisk og faglig status. Trinn 7 egen dialog. |
+| 4. Uttrekksoversikt | Nær målbildet, observert | Hovedtall, arkivdelstabell, dobbeltklikk, Neste/Fortsett og Analyse. Kontroller retur og gjenopptak. |
+| 5. Struktur- og avviksvei | Levert, delvis visuelt | Fast nivåmeny, tilpassede målerader, direkte vurderinger, objektutforsker, funngrupper og prioritering. Mer faglige nøkkeltall og mer fremtredende avviks-/statusoversikt gjenstår. Full praktisk verifikasjon av begge veier. |
+| 6. Analyse | Gjenbrukt og integrert | Tematisk arbeidsbenk og spesialistvisninger; PUID praktisk observert. Diagrammer, omfang og merknadsflyt må prøves på Windows. |
+| 7. Tre detaljnivåer | Delvis visuelt | Helhetsoversikt, komplette målerader og kilde-/kontrollvisninger finnes. Standard bør være mer faglig og mindre råtabellpreget. |
+| 8. Status og fremdrift | Funksjonelt i hovedsak levert | Nivå/rad/objekt og direkte KS har særskilte tellere, status og historikk. Farge i relevante celler og fremdriftslinje i funnfanen. Kontroller konsekvent fargebruk i alle profiler; ikke bland status og navigasjonsknappfarger. Ingen automatisk godkjenning. |
+| 9. Samlet faglig vurdering | Funksjonelt langt på vei; visuelt delvis | A33-scope, restpunktstabell, registreringer, A19-depotvurdering og A32/A23-rapportprosess. Ikke full tematisk oppsummering som målbilde 17. Uavklarbare funn bør kunne åpnes direkte for oppfølging. |
+| 10. Videreført funksjonalitet | I hovedsak levert | Se kodekart og MP-01–12; ikke en ny faglig database eller teknisk kontrollmotor. |
+| 11. Roadmap og release | Sluttkandidat | a12–a21-r02 levert som inkrementer; MP-08, konkret rapport- og beslutningsflyt og full Windows-test gjenstår. |
+
+Status angir implementasjon og observert GUI, ikke prosent av kravdekning,
+prosjektets godkjenning eller bestått ende-til-ende-akseptanse.
+
+## Trinn 7 – vurdering og foreslått sluttføring
+
+Målbildet 17 er en konklusjonsflate med tematisk oversikt, restpunkter og
+eksplisitt rapport/konklusjon. Dagens CombinedReview er først og fremst
+en tabellarisk status- og oppfølgingsflate, med detaljer og eksisterende
+spesialistinnganger. Godt fundament, men ikke helt målbildet.
+
+- Et valgt omfang uten sikker arkivdel viser funn, men alle tre handlinger
+  kan være deaktivert. CombinedReview._scope_changed og checked_part
+  bruker scope_part; unassigned returnerer None. Det er riktig å
+  sperre beslutning/rapport for dette omfanget, men ikke en god arbeidsflyt
+  å sperre også oppfølging av identifiserbare funn.
+- Hele uttrekket skal være en tydelig, eksplisitt inngang; behold arkivdel
+  og gruppen uten sikker tilordning separat. Ikke gjenvelg et annet omfang
+  ved filtrering; ikke gjett arkivdel. Unngå at sortering av tabell skjuler
+  hele-uttrekket-oppsummeringen.
+- Egen lesende oppfølging av uten-arkivdel/uttrekksfunn, med eksakt
+  gruppe/ledger-identitet og revisjon; åpne eksisterende KS-arbeidsflate
+  med korrekt filter. Direkte vurdering av et funn er bare tillatt når
+  funnet selv er entydig og kildebundet. Behold sperrer for uavklarte
+  identiteter og formell depotbeslutning; ingen automatisk overgang til
+  hele uttrekket.
+- Vis hovedstatus samlet: teknisk kontroll, KS vurdert/ikke vurdert,
+  avklaringer/oppfølging, strukturvurderinger, sjekkliste/kravgrunnlag
+  og formell beslutning. Skill manglende registrering fra null faktiske
+  avvik og tell registrerte mål separat fra gjennomgangsdekning.
+- Vis de ni temaene fra masterplanens punkt 9 og målbildet 17:
+  Leveranse og dokumentasjon; arkivstruktur og innhold; perioder og
+  sammenheng; dokumenter og filformater; bevaring og skjerming;
+  kvalitetssikring og avvik; uavklarte forhold; samlet faglig konklusjon;
+  rapporter og beslutningsgrunnlag. Gjenbruk A33-projeksjon
+  og spesialistvisninger. Restpunkter kan være første standardvalg.
+  Behold arkivdeltabell og full status som detaljvisning.
+- Vis lagret konklusjon og status, med beslutning og rapport som
+  eksplisitte handlinger. Ikke introduser nytt register eller tillat
+  beslutning basert på ufullstendig identitet. Rapport gjelder fortsatt
+  hele uttrekket og eksisterende valgs-/forhåndsvisning-/eksportprosess.
+- Ved faktisk bruk: åpne og behandle et KS-funn, nivå-, målerad- og
+  objektvurdering i test-Work; gå til trinn 7 og se samme status,
+  merknad og historikk; åpne restpunkt og returner; velg poster til
+  rapport, forhåndsvis og eksporter, sammenlign innhold og binding.
+  Prøv andre arkivdeler, manglende grunnlag, endret revisjon og
+  uavklarte funn. Full test.bat på kandidat og release.
+
+## Prioritert forslag til beslutning
+
+1. **a22 (foreslått, ikke implementert):** Trinn 7 – tydelig helhetsomfang,
+   åpne uavklarte funn uten omfangsgjetting, tematisk konklusjonsoversikt
+   og korrekt rapport-/beslutningsinngang.
+2. **Praktisk akseptanse:** Gjennomfør hele vurderings-/rapportkjeden i
+   test-Work, begge veier, gjenopptak, PUID, omfang/retur, native GUI
+   og full test.bat.
+3. **v0.3.1 release:** Etter bestått nødvendig akseptanse. Videre visuelt
+   løft av nivåoversikter og avvikskort kan tas etterpå dersom
+   prosjekteier godtar avvik fra opprinnelig visuelt målbilde. Ikke
+   merk dem som ferdige ved å skjule gjenstående punkter.
+
+## Supplerende prinsippskisser
+
+Disse kompletterer, men erstatter ikke, syntetiske målbilder 13–17.
+Fem opprinnelige prinsippskisser er kopiert uendret; avviksbildet er
+nytegnet med samme illustrative innhold uten faktisk uttrekks-ID.
+Historiske «planlagt»-markeringer i bildene er designhistorikk, ikke
+dagens status. Prinsippskisser er ikke krav om identisk pixel-layout.
+
+- [18 – Arbeidsflyt trinn 5–7](prinsippskisser/18-arbeidsflyt-trinn-5-7.webp)
+- [19 – Fremdrift og rekkefølge](prinsippskisser/19-fremdrift-og-rekkefolge.webp)
+- [20 – Faglige statusfarger](prinsippskisser/20-faglige-statusfarger.webp)
+- [21 – Kvalitet og avvik (syntetisk)](prinsippskisser/21-kvalitet-og-avvik-syntetisk.png)
+- [22 – To arbeidsveier](prinsippskisser/22-to-arbeidsveier.webp)
+- [23 – Syv trinn](prinsippskisser/23-syv-trinn.webp)
+
+Den faktiske skjermdumpen fra trinn 7 og Word-masterplanen med konkrete
+arkivopplysninger skal ligge i autorisert arbeidsdokumentasjon utenfor
+repoet, jf. AGENTS.md. Ingen runtimefiler endres med dette dokumentasjonsdeltaet.

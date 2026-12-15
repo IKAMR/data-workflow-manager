@@ -7,6 +7,27 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a21
+
+- r02: Praktisk GUI-tilbakemelding: Utforsk objekter, Dokumentreferanser
+  og Analyse er ordinære snarveier; trinn 7 i strukturveiens footer er
+  også ordinær snarvei. PUID, MIN/MAX, Forrige/Neste og hovedretur har
+  navigasjonsfarge.
+- r02: Objektutforsker beholder eksakt inngangsnivå etter innlasting;
+  globalt objektnivåbytte 1–8 uavhengig av tomme klasser, atomisk
+  nullstilling av filter ved drilldown og retur til globalt utvalg.
+  Tomt resultat forklares mot rapportert antall der tilgjengelig.
+  Eksplisitt ny objektindeks i Work med bekreftelse, ellers gjenbruk.
+  Ingen endring av XML-tolkning, vurderingsmodell eller testgrunnlag.
+
+- PUID, dokumentreferanser og sentrale spesialist-/returknapper i trinn 5–7
+  bruker samme navigasjonsfarge i aktiv profil.
+- Trinn 7 viser eksplisitt retur til faglig gjennomgang eller uttrekksoversikt
+  etter faktisk inngang; retur fra restpunkt tilbake til trinn 7. Ingen
+  endring av lagring, kontroll eller lukking under innlasting.
+- Syntetisk ende-til-ende-regresjon for struktur, KS-status, depotvurdering
+  og frosset rapport. Siste planlagte alpha; native akseptanse før release.
+
 ## v0.3.1-a20
 
 - Samlet faglig vurdering viser nivå-, målerad- og objektvurderinger

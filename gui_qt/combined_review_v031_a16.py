@@ -10,13 +10,14 @@ from .professional_status_v027_a33 import ProfessionalStatusDialog, _label, _tab
 
 
 class CombinedReview(ProfessionalStatusDialog):
-    def __init__(self, parent, session, *, part='', guard, route):
+    def __init__(self, parent, session, *, part='', guard, route, return_label='← Tilbake til uttrekksoversikt'):
         self.session=session;self.guard=guard;self.route=route;self._close_result=None
         super().__init__(parent,work=session.snapshot.work,snapshot=session.qa_snapshot,
                          index=session.qa_index,initial_scope='part:'+part if part else 'extract')
         self.setObjectName('v031_a16_combined_review')
         self.setWindowTitle('DWM – 7. Samlet faglig vurdering')
         self.heading.setText('7. Samlet faglig vurdering')
+        self.return_button.setText(return_label)
         self.binding_note=_label(session.report_rel+' · SHA-256: '+session.report_sha,self)
         self.layout().insertWidget(2,self.binding_note)
         self.full_columns=QCheckBox('Vis alle statuskolonner',self)

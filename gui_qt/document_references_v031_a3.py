@@ -13,7 +13,7 @@ from noark5_workflow.reporting.qa_workflow_v022_a3 import build_review_snapshot_
 
 
 class ReferenceDialog(QDialog):
-    def __init__(self, parent, session, part, meta, db, *, counts=None, controls=None, issues=(), prepare=None):
+    def __init__(self, parent, session, part, meta, db, *, counts=None, controls=None, issues=(), prepare=None, return_label='← Tilbake'):
         super().__init__(parent, Qt.WindowType.Window)
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         self.setWindowFlag(Qt.WindowType.WindowMinimizeButtonHint, True)
@@ -73,7 +73,8 @@ class ReferenceDialog(QDialog):
         from .action_priority_v031_a20 import emphasize
         emphasize(self.prev,'navigation');emphasize(self.next,'navigation')
         self.counter=QLabel(self);self.register=QPushButton('Registrer merknad / avvik ...',self)
-        close=QPushButton('Lukk',self)
+        close=QPushButton(return_label,self)
+        emphasize(close,'navigation')
         for w in (self.prev,self.counter,self.next,self.register):
             if isinstance(w,QPushButton):w.setAutoDefault(False);w.setDefault(False)
             nav.addWidget(w)

@@ -1,5 +1,23 @@
 # Faglig valideringsarbeidsflate
 
+## Sluttkandidat – v0.3.1-a21
+
+r02: praktisk rapportert objektstopp ved Klasse og for mange uthevede
+snarveier. ObjectBrowserV37/A8 beholder valgt inngangstype under innlasting;
+uavhengig objektnivåbytte i eksakt omfang, drilldown med rensede filtre
+og retur til globalt utvalg. Tomt resultat forklares, ved uoverensstemmelse
+med rapporten kan eksisterende indeks bygges på nytt etter eksplisitt valg.
+Ingen endring av XML-tolkning, objekthistorikk eller tekniske kontroller.
+Årsak på faktisk Work og native verifikasjon gjenstår. MIN/MAX utheves;
+Utforsk objekter, Dokumentreferanser og Analyse følger ordinær profilfarge.
+
+Ingen ny kontroll eller vurderingsmodell. PUID og sentrale returknapper
+bruker samme navigasjonsfarge. Trinn 7 returnerer til sin faktiske inngang;
+restpunktsgjennomgang tilbake til samlet vurdering. Syntetisk integrasjonstest
+dekker aktuell strukturstatus/historikk, separat KS og depotvurdering, samt
+frosset KS-rapport. KS-leser/målsjekk er simulert i denne test-fixturen;
+Windows-test og praktisk ende-til-ende-akseptanse i GUI-ToDo gjenstår.
+
 ## Samlet rapportgrunnlag – v0.3.1-a20
 
 Eksisterende A32-katalog projiserer siste hendelse per entydige

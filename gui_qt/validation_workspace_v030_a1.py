@@ -250,7 +250,8 @@ class ValidationDialog(QDialog):
         self.status_button = button('Samlet faglig status ...', bottom, self, self.open_professional)
         self.ks_button = button('Kvalitetssikring ...', bottom, self, lambda: self.open_legacy('ks'))
         self.classic_button = button('Resultatvisninger ...', bottom, self, lambda: self.open_legacy('classic'))
-        bottom.addStretch(1); button('Lukk', bottom, self, self.reject); outer.addLayout(bottom)
+        bottom.addStretch(1); close = button('Lukk / tilbake', bottom, self, self.reject); outer.addLayout(bottom)
+        emphasize_navigation(close)
         self.levels.setCurrentRow(0)
         self.levels.currentRowChanged.connect(self.change_level)
         self.scope.currentIndexChanged.connect(self.change_scope)
@@ -1031,8 +1032,10 @@ def install(window):
                 dialog=GuidedReview(target,chosen_format_source(window.api.settings),window,
                                     guard=guard,mode=mode,part=part_id,settings=window.api.settings,
                                     initial_level=initial_level,open_analysis=open_review_analysis,
-                                    initial_theme=initial_theme,open_combined=None if from_combined else lambda session,part:open_combined(session=session,part=part,binding=binding),
+                                    initial_theme=initial_theme,open_combined=None if from_combined else lambda session,part:open_combined(session=session,part=part,binding=binding,
+                                        return_label='← Tilbake til faglig gjennomgang'),
                                     expected_report_sha=model.get('report_sha','') if (part_id or initial_level is not None) and model else '')
+                if from_combined:dialog.close_btn.setText('← Tilbake til samlet faglig vurdering')
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
                 dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
                 try:dialog.exec()
@@ -1040,7 +1043,8 @@ def install(window):
             except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
                 QMessageBox.warning(window,'Faglig gjennomgang',str(exc))
 
-        def open_combined(*,session=None,part='',binding=None,model=None):
+        def open_combined(*,session=None,part='',binding=None,model=None,
+                          return_label='← Tilbake til uttrekksoversikt'):
             try:
                 current=data.validation_target(window.api,nav.selected(window))
                 if binding is not None and current!=binding:
@@ -1072,7 +1076,7 @@ def install(window):
                         initial_level=0 if key in ('new','clarification') else 9 if key=='formats' else 8 if key=='references' else 1,
                         initial_theme={'period':'period','preservation':'thematic','formats':'formats','new':'new','clarification':'clarification'}.get(key),from_combined=True)
                 from .combined_review_v031_a16 import CombinedReview
-                dialog=CombinedReview(window,session,part=part,guard=guard,route=route)
+                dialog=CombinedReview(window,session,part=part,guard=guard,route=route,return_label=return_label)
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
                 dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
                 try:dialog.exec()
@@ -1118,6 +1122,7 @@ def install(window):
                             return nav.info(window,'Rapporten er endret. Oppdater uttrekksoversikten.')
                     dialog=individual.Noark5ControlWorkspaceV46(snap,window.api.settings,window)
                     dialog.level.setCurrentIndex(dialog.level.findData('dokumentfil'))
+                    dialog.close_button.setText('← Tilbake til uttrekksoversikt')
                     dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.exec()
                     return
                 return nav.open_workspace(window,{'reports':'ks','classic':'classic'}[key])

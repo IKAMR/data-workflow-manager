@@ -107,7 +107,8 @@ class ObjectReview(QDialog):
         self.save_next=button('Vurder / lagre og neste …',nav,self,lambda:self.review(True))
         from .action_priority_v031_a20 import emphasize
         emphasize(self.save_next,'primary')
-        self.cancel=button('Lukk',nav,self,self.reject)
+        self.cancel=button('← Tilbake',nav,self,self.reject)
+        emphasize_navigation(self.cancel)
         self.fill()
 
     def fill(self,*_):
@@ -178,13 +179,17 @@ class ObjectReview(QDialog):
         self.callback=callback;self.worker=LoadTask(op,self)
         self.worker.progress.connect(self.status.setText,Qt.ConnectionType.QueuedConnection)
         self.worker.finished.connect(self.finished_task,Qt.ConnectionType.QueuedConnection)
+        from .action_priority_v031_a20 import clear_priority
+        clear_priority(self.cancel)
         self.cancel.setText('Avbryt lesing');self.selection();self.worker.start()
 
     @Slot()
     def finished_task(self):
         w=self.worker
         if w is None or self.sender() is not w:return
-        w.wait();self.worker=None;self.cancel.setText('Lukk')
+        w.wait();self.worker=None;self.cancel.setText('← Tilbake')
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.cancel)
         try:
             if w.cancelled or w.error:self.status.setText(w.error or 'Lesing avbrutt')
             else:self.callback(w.result)

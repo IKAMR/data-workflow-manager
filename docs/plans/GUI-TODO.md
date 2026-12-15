@@ -71,7 +71,36 @@ ny strømmetelling av tomt tekstfelt er rettet.
   KS/depot separat i rapportkatalogen, sjekk forhåndsvisning/eksport,
   kildeendring, sperrer, omfang og historikk. Kontroller knappene i
   lyst/mørkt/depot-tema, fokus, deaktivert tilstand og DPI.
-  a21 eventuell sluttport.
+  a21 siste planlagte sluttport. a20 Windows-test 6 292 uten feil; skjermene
+  bekrefter symmetrisk navigasjonsfarge, ikke komplett faglig akseptanse.
+- [x] a21-delta: PUID og dokumentreferanser, objektinnsyn, Analyse og
+  sentrale returknapper utheves som navigasjon. Trinn 7 fra trinn 6:
+  «Tilbake til faglig gjennomgang»; direkte fra trinn 5:
+  «Tilbake til uttrekksoversikt». Fra restpunkt i trinn 7 tilbake til
+  samlet vurdering. PUID fra trinn 5 returnerer til uttrekksoversikt.
+  Avbryt lesing beholder ordinær handling, lagring egen handlingsrolle.
+- [ ] a21 native: test begge innganger til trinn 7, returknapp og X,
+  også under innlasting. Åpne PUID og dokumentreferanser fra nivå 9/8,
+  naviger tilbake til uendret nivå/omfang, bytt profil og kjør full
+  akseptansematrise nedenfor. Test-Work med egne syntetiske vurderinger:
+  nivå/rad/objekt/KS, gjenåpning, historikk, restpunkter, depotbeslutning
+  og separate rapportmottakere; verifiser eksakt forhåndsvisning/eksport.
+  Syntetisk A21-regresjon er ikke dokumentasjon av native akseptanse.
+- [x] a21-r02: ordinær Utforsk objekter, Dokumentreferanser og Analyse; footer
+  trinn 7 ordinær snarvei i strukturveien, PUID MIN/MAX og reell
+  navigasjon/retur i kontrastfarge. Objektutforskeren viser eksakt objekttype
+  og har selvstendig Forrige/Neste objektnivå i valgt omfang; tom klasse
+  sperrer ikke globalt nivåbytte. Ingen overgang til annet nivå ved tom liste.
+- [ ] a21-r02 native: åpne direkte fra Klasse, Mappe, Registrering,
+  Dokumentbeskrivelse og Dokumentobjekt i trinn 6. Dobbeltklikk klasse med
+  barn og gå tilbake; tom klasse → Neste objektnivå; sjekk omfang, filter,
+  side og tomt resultat. Hvis rapporten viser objekter som indeksen ikke
+  viser, dokumenter indeksstatus; prøv eksplisitt ny objektindeks (kun Work).
+  Gjenta PUID MIN/MAX og vurder kontrast i andre profiler.
+
+### Foreslått MP-13 – trinn 7 mot målbildet
+
+Se [masterplanstatus](../design-reference/noark5/MASTERPLAN-STATUS-OG-SLUTTAKSEPTANSE.md). Tydelig heluttrekksvalg, temaoppsummering, lesende oppfølging av funn uten sikker arkivdel, behold eksplisitte beslutnings-/rapportsperrer. Ikke implementert; avklar før a22.
 
 ### MP-08 – akseptansematrise før v0.3.1
 

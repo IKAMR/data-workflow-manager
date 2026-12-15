@@ -259,12 +259,12 @@ class GuidedReview(QDialog):
         footer.addStretch(1)
         self.combined_btn=button('7. Samlet faglig vurdering …',footer,self,self.open_combined)
         self.combined_btn.setVisible(callable(self.combined_route))
-        self.close_btn=button('Avslutt / fortsett senere',footer,self,self.reject)
+        self.close_btn=button('← Avslutt / fortsett senere',footer,self,self.reject)
         for combo in (self.mode,self.part,self.level,self.status_filter,self.severity,self.order):
             combo.currentIndexChanged.connect(self.filter_changed)
         from .action_priority_v031_a20 import emphasize
         for b in (self.prev_level,self.next_level,self.prev,self.next,self.back_groups,
-                  self.combined_btn,self.open_btn):emphasize(b,'navigation')
+                  self.combined_btn,self.open_btn,self.puids,self.close_btn):emphasize(b,'navigation')
         for b in (self.save_next,self.level_review_next,self.row_review_next):emphasize(b,'primary')
         self._actions()
         self.start_timer=QTimer(self);self.start_timer.setSingleShot(True)
@@ -301,6 +301,14 @@ class GuidedReview(QDialog):
         self.next_level.setText(validation.LEVELS[lev+1]+' →' if 0<=lev<9 else '7. Samlet faglig vurdering →')
         self.analysis_btn.setEnabled(ready and callable(self.analysis_route))
         self.combined_btn.setEnabled(ready and callable(self.combined_route))
+        # In the structure route step 7 is a shortcut; the ordered
+        # next-level button owns the accent, including the final 9 → 7.
+        from .action_priority_v031_a20 import emphasize, clear_priority
+        if structure:
+            if self.combined_btn.property('dwmActionPriority') is not None:
+                clear_priority(self.combined_btn)
+        elif self.combined_btn.property('dwmActionPriority') != 'navigation':
+            emphasize(self.combined_btn,'navigation')
         self.prev_level.setEnabled(ready and structure and lev>0)
         self.next_level.setEnabled(ready and structure and (lev<9 or callable(self.combined_route)))
         objects, references, puids = data.specialist_actions(lev)
@@ -1033,7 +1041,8 @@ class GuidedReview(QDialog):
                 self.doc_summaries[part]={'counts':answer[0][2]};self.show_summary()
                 return answer[0]
             dialog=ReferenceDialog(self,session,part,meta,db,counts=counts,
-                                   controls=controls,issues=issues,prepare=prepare)
+                                   controls=controls,issues=issues,prepare=prepare,
+                                   return_label='← Tilbake til faglig gjennomgang')
             self.status.setText('Lagrede dokumentreferansekontroller lest – ingen ny kontroll.')
             dialog.exec()
             if dialog.saved or session.document_meta!=old_meta:
