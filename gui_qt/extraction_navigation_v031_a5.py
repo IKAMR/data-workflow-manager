@@ -84,6 +84,9 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
         if review is not None:
             review_step=QPushButton('6. Faglig gjennomgang',parent)
             review_step.setMinimumHeight(40)
+            review_step.setToolTip('Start faglig gjennomgang på Arkiv for hele uttrekket.')
+            panel.resume_review.show()
+            panel.resumeReviewRequested.connect(lambda:window._a2_set_step('review_resume'))
             navigation.insertWidget(5,review_step,1)
             review_step.clicked.connect(lambda _=False:window._a2_set_step('review'))
             window._a6_review_step=review_step
@@ -160,14 +163,14 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
         old_set=window._a2_set_step
         def set_step(key):
             current=getattr(window,'_a2_current_step','')
-            if key=='review' and review is not None:
+            if key in ('review','review_resume') and review is not None:
                 # A dedicated modal pins the job; the underlying step 5
                 # remains in place and has no empty return page.
                 if nav.busy(window):
                     return nav.info(window,'Avslutt aktiv kjøring først.')
                 if current!='extraction':
                     set_step('extraction')
-                return review()
+                return review('structure') if key=='review' else review()
             changing=(current!=key and 'extraction' in (current,key))
             ordinary=extraction=None
             if changing:

@@ -151,6 +151,7 @@ class Noark5ControlWorkspace(QDialog):
                        'Filformatene kommer fra dokumentert Siegfried-evidens, '
                        'vurderingsgrunnlaget fra Setup og kommentarer fra samme Work-register som Analyse.', self)
         intro.setWordWrap(True)
+        self.intro = intro
         outer.addWidget(intro)
 
         selections = QHBoxLayout()
@@ -295,12 +296,16 @@ class Noark5ControlWorkspace(QDialog):
         self.copy_button = QPushButton('Kopier filtrerte filtyper til valgt område…', self)
         self.copy_button.clicked.connect(self._copy_selected)
         action_row.addWidget(self.copy_button, 2)
-        close_button = QPushButton('Lukk', self)
-        close_button.clicked.connect(self.reject)
-        action_row.addWidget(close_button)
+        self.close_button = QPushButton('Lukk', self)
+        self.close_button.setAutoDefault(False)
+        self.close_button.clicked.connect(self.reject)
+        action_row.addWidget(self.close_button)
         outer.addLayout(action_row)
         self._shell()
-        QTimer.singleShot(0, self._start_index)
+        self._index_start_timer = QTimer(self)
+        self._index_start_timer.setSingleShot(True)
+        self._index_start_timer.timeout.connect(self._start_index)
+        self._index_start_timer.start(0)
 
     def _level_changed(self, *_):
         self._page = 0
@@ -360,6 +365,7 @@ class Noark5ControlWorkspace(QDialog):
     def _launch(self, worker, *, copying):
         self._worker = worker
         self._copy_mode = copying
+        self._groups_refreshed_on_success = False
         worker.progress.connect(self._progress)
         worker.success.connect(self._completed)
         worker.failure.connect(self._failed)
@@ -378,15 +384,22 @@ class Noark5ControlWorkspace(QDialog):
             self.status.setText(f"Kopiert {value['files_copied']} filer; {value.get('files_failed', 0)} feilet. {value['path']}")
             self._request_copy_retry(value)
             return
+        # Success is emitted at the very end of the reader. Drain it before
+        # rendering so the subsequent finished signal does not render twice.
+        if self._worker is not None:self._worker.wait()
+        if self._close_later:return
         self.meta = value
-        self._raf = arkade_raf_by_puid(Path(self.snapshot.work))
+        prepared=getattr(self._worker,'prepared_raf',None)
+        self._raf = prepared if prepared is not None else arkade_raf_by_puid(Path(self.snapshot.work))
         self._load_assessment_cache()
         self.status.setText('Siegfried: ' + str(value['files_total']) + ' individuelle filer, '
                             + str(value['formats_total']) + ' PUID-/identifikasjonsgrupper. '
                             'Arkivdelkobling: ' + str(value.get('xml_mapping', {}).get('state') or 'ukjent')
                             + ' (' + str(value.get('linked_files', 0)) + ' koblet, '
                             + str(value.get('unlinked_files', 0)) + ' uten entydig kobling).')
-        self._refresh_groups()
+        if not self._close_later and not self._worker_running():
+            self._refresh_groups()
+            self._groups_refreshed_on_success = True
 
     def _request_copy_retry(self, value):
         worker = self._worker
@@ -416,7 +429,8 @@ class Noark5ControlWorkspace(QDialog):
         if worker is not None:
             worker.deleteLater()
         self._buttons()
-        if not self._copy_mode and self.meta is not None and not self._close_later:
+        if (not self._copy_mode and self.meta is not None and not self._close_later
+                and not getattr(self,'_groups_refreshed_on_success',False)):
             self._refresh_groups()
         retry = getattr(self, '_a16_retry_args', None)
         self._a16_retry_args = None
@@ -426,7 +440,7 @@ class Noark5ControlWorkspace(QDialog):
             self._schedule_retry(retry)
 
     def _buttons(self):
-        busy = self._worker_running()
+        busy = self._worker is not None
         self.reload.setEnabled(not busy)
         self.copy_button.setEnabled(not busy and bool(self.meta) and self.level.currentData() in (
             'dokumentfil', 'dokumentobjekt', 'dokumentbeskrivelse'))
@@ -710,7 +724,8 @@ class Noark5ControlWorkspace(QDialog):
         self._launch(DocumentWorker(self.snapshot, copy_args=args, parent=self), copying=True)
 
     def reject(self):
-        if self._worker_running():
+        self._index_start_timer.stop()
+        if self._worker is not None:
             self._worker.requestInterruption()
             self._close_later = True
             self.status.setText('Avbryter uten å publisere delvis indeks eller kopiering…')
@@ -718,7 +733,8 @@ class Noark5ControlWorkspace(QDialog):
         super().reject()
 
     def closeEvent(self, event):
-        if self._worker_running():
+        self._index_start_timer.stop()
+        if self._worker is not None:
             self._worker.requestInterruption()
             self._close_later = True
             event.ignore()

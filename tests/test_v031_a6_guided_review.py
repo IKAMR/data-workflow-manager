@@ -160,7 +160,7 @@ class GuidedTests(unittest.TestCase):
         session=SimpleNamespace(version='5.0',report_rel='report.json',report_sha='report',
             qa_index={'index_sha256':'a','job_uid':'uid'},choices=[('part-a','A'),('part-b','B')],
             snapshot=SimpleNamespace(report={'summary':{},'archive_parts':[{'archive_part':{'system_id':'part-a'}},{'archive_part':{'system_id':'part-b'}}]}),
-            inventory={},coverage={},qa_error='',coverage_error='')
+            inventory={},coverage={},qa_error='',coverage_error='',document_meta=None)
         t=SimpleNamespace(job_id='JOB-001',name='Synthetic',uid='uid',work='work')
         def wait(d):
             for _ in range(300):
@@ -186,8 +186,33 @@ class GuidedTests(unittest.TestCase):
             self.assertEqual(d._page_result['scope_total'],111)
             self.assertEqual(d.views.currentIndex(),0);self.assertEqual(d.content_table.topLevelItemCount(),1)
             self.assertTrue(d.references.isVisible())
-            self.assertTrue(d.puids.isVisible())
+            self.assertFalse(d.puids.isVisible())
+            self.assertTrue(d.objects.isVisible())
             self.assertIn('manglende',d.summary.text())
             self.assertIn('Mangler',d.coverage_note.text())
+            d.level.setCurrentIndex(d.level.findData(9));wait(d)
+            self.assertFalse(d.references.isVisible());self.assertFalse(d.objects.isVisible())
+            self.assertTrue(d.puids.isVisible())
+            # Pure navigation with the existing specialist must not reload or
+            # shift the selected structural level. The specialist itself is
+            # separately tested with its real MIN/MAX widgets in a7.
+            from unittest.mock import MagicMock
+            from PySide6.QtCore import Qt
+            specialist=MagicMock()
+            specialist.meta=None
+            specialist.authority.findData.return_value=-1
+            specialist.windowState.return_value=Qt.WindowState.WindowNoState
+            prior=(d.level.currentData(),d.part.currentData(),d.views.currentIndex(),d.status.text())
+            with patch('gui_qt.individual_analysis_v027_a46.Noark5ControlWorkspaceV46',return_value=specialist), \
+                 patch('app.document_workflow_v031_a7.format_table',return_value=[]), \
+                 patch.object(d,'refresh',wraps=d.refresh) as refreshed:
+                d.puids.click();wait(d)
+                specialist.exec.assert_called_once()
+                specialist.configure_guided_entry.assert_called_once()
+                refreshed.assert_not_called()
+            self.assertEqual(prior,(d.level.currentData(),d.part.currentData(),d.views.currentIndex(),d.status.text()))
+            d.level.setCurrentIndex(d.level.findData(7));wait(d)
+            self.assertFalse(d.references.isVisible());self.assertFalse(d.puids.isVisible())
+            self.assertTrue(d.objects.isVisible())
             d.reject();self.assertFalse(d.isVisible())
             d.deleteLater()

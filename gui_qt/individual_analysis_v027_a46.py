@@ -439,6 +439,20 @@ class Noark5ControlWorkspaceV46(Noark5ControlWorkspaceV37):
                 self.scope.addItem('Valgt arkivdel – ikke entydig', initial_part)
                 self.scope.setCurrentIndex(self.scope.count() - 1)
 
+    def configure_guided_entry(self):
+        """Keep structural navigation in the owning step-6 review."""
+        self.setWindowTitle('DWM – Dokumentfil / PUID og formatprofil – ' + self.snapshot.job_id)
+        self.level.setCurrentIndex(self.level.findData('dokumentfil'))
+        self.intro.setText('Filformater fra lagret Siegfried-evidens, valgt formatprofil og eksisterende faglige vurderinger.')
+        self.level.setEnabled(False)
+        self.level_up.hide()
+        self.level_down.hide()
+        self.level_path.hide()
+        self.a46_button.hide()
+        self.a47_metadata_button.hide()
+        self.close_button.setText('Tilbake til faglig gjennomgang')
+        self.close_button.setToolTip('Tilbake til samme område og omfang; ikke forrige Noark-nivå.')
+
     def attach_guided_ks(self, rows, error, *, editor):
         """Extend the established PUID table only for the guided entry route."""
         self._guided_ks_rows=rows

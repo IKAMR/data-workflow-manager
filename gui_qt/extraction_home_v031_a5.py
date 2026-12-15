@@ -19,6 +19,7 @@ class ExtractionHomePanel(QWidget):
     routeRequested = Signal(str, str)
     idle = Signal()
     closeRequested = Signal()
+    resumeReviewRequested = Signal()
 
     def __init__(self,parent=None):
         super().__init__(parent)
@@ -76,6 +77,13 @@ class ExtractionHomePanel(QWidget):
         # Retain the direct primary action; separate review entry in its immediate vicinity.
         self.findings=QPushButton('Funnvurdering …',self)
         self.findings.clicked.connect(lambda:self.choose('findings'));foot.addWidget(self.findings,0,1)
+        self.resume_review=QPushButton('Fortsett faglig gjennomgang',self)
+        self.resume_review.setObjectName('v031_a11_resume_review')
+        self.resume_review.setToolTip('Gjenoppta sist lagrede posisjon for denne jobben og kontrollgrunnlaget. '
+                                      'Uten lagret posisjon starter gjennomgangen på Arkiv.')
+        self.resume_review.clicked.connect(self.resumeReviewRequested.emit)
+        foot.addWidget(self.resume_review,0,2)
+        self.resume_review.hide()  # Only the guided step host enables this route.
         foot.setColumnStretch(2,1)
         self.reload=QPushButton('Oppdater oversikt',self);self.reload.clicked.connect(self.start);foot.addWidget(self.reload,0,3)
         self.close_button=QPushButton('Lukk uttrekksoversikt',self)
@@ -92,6 +100,7 @@ class ExtractionHomePanel(QWidget):
         for b in self.buttons.values():b.setEnabled(ready and self.model is not None)
         self.more.setEnabled(ready and self.model is not None)
         self.findings.setEnabled(ready and self.model is not None)
+        self.resume_review.setEnabled(ready and self.model is not None)
 
     def _reset(self):
         self.model=None;self.part_id=''
@@ -221,14 +230,20 @@ class ExtractionHomePanel(QWidget):
             for i in range(4):grid.setColumnStretch(i,int(i<cols))
             for i,widget in enumerate(items):grid.addWidget(widget,i//cols,i%cols)
         compact=mode=='small'
-        for widget in (self.more,self.findings,self.reload,self.close_button):
+        for widget in (self.more,self.findings,self.resume_review,self.reload,self.close_button):
             self.footer_grid.removeWidget(widget)
         for i in range(5):self.footer_grid.setColumnStretch(i,0)
         self.footer_grid.addWidget(self.more,0,0)
         self.footer_grid.addWidget(self.findings,0,1)
-        self.footer_grid.setColumnStretch(2,1)
-        self.footer_grid.addWidget(self.reload,1 if compact else 0,0 if compact else 3)
-        self.footer_grid.addWidget(self.close_button,1 if compact else 0,1 if compact else 4)
+        if mode=='large':
+            self.footer_grid.addWidget(self.resume_review,0,2)
+            self.footer_grid.setColumnStretch(2,1)
+            self.footer_grid.addWidget(self.reload,0,3)
+            self.footer_grid.addWidget(self.close_button,0,4)
+        else:
+            self.footer_grid.addWidget(self.resume_review,1,0,1,2)
+            self.footer_grid.addWidget(self.reload,2,0)
+            self.footer_grid.addWidget(self.close_button,2,1)
         vertical=mode=='small'
         self.split.setOrientation(Qt.Orientation.Vertical if vertical else Qt.Orientation.Horizontal)
         self.structure.setMinimumHeight(160 if vertical else 140)

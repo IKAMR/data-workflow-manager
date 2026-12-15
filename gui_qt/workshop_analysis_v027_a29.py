@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from html import escape
+from pathlib import Path
 from PySide6.QtCore import Qt, QSignalBlocker, Signal
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QGridLayout, QLabel,
@@ -59,16 +60,28 @@ def _reconciliation_lines(meta, report):
 
 class DocumentWorkerV29(DocumentWorker):
     phase = Signal(str)
-    def __init__(self,snapshot,*,parent=None,reuse_only=False,inventory=None):
+    def __init__(self,snapshot,*,parent=None,reuse_only=False,inventory=None,initial_part=None):
         super().__init__(snapshot,parent=parent)
         self.reuse_only=reuse_only
         self.inventory=inventory
+        self.initial_part=initial_part
+        self.prepared_groups=None
+        self.prepared_raf=None
 
     def run(self):
         try:
-            self.success.emit(build_document_index(self.snapshot, cancelled=self.isInterruptionRequested,
-                                                   progress=lambda n: self.progress.emit(n, 0),
-                                                   reuse_only=self.reuse_only,phase=self.phase.emit,inventory=self.inventory))
+            meta=build_document_index(self.snapshot, cancelled=self.isInterruptionRequested,
+                                      progress=lambda n: self.progress.emit(n, 0),
+                                      reuse_only=self.reuse_only,phase=self.phase.emit,inventory=self.inventory)
+            if meta is not None and self.initial_part is not None and not self.isInterruptionRequested():
+                from app.noark5_format_overview_v027_a7 import puid_overview
+                from app.noark5_document_workbench_v027_a6 import arkade_raf_by_puid
+                self.phase.emit('Leser lagrede PUID-grupper og kopihistorikk …')
+                if not self.initial_part or (meta.get('xml_mapping') or {}).get('state')=='work_sha256_verified':
+                    self.prepared_groups=(self.initial_part,puid_overview(self.snapshot,meta,part_id=self.initial_part))
+                if not self.isInterruptionRequested():
+                    self.prepared_raf=arkade_raf_by_puid(Path(self.snapshot.work))
+            self.success.emit(meta)
         except Exception as exc:
             self.failure.emit(str(exc))
 
@@ -173,7 +186,8 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
         self.status.setText('Søker etter verifisert lagret register …' if reuse_only else 'Klargjør dokumentregister i Work …')
         self._inventory_summary()
         worker=DocumentWorkerV29(self.snapshot,parent=self,reuse_only=reuse_only,
-            inventory=self._guided_inventory if guided else None)
+            inventory=self._guided_inventory if guided else None,
+            initial_part=self._part() if guided else None)
         if guided:
             self._render_saved_inventory()
             self._guided_cancelled=False
@@ -200,11 +214,12 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
                 self._guided_activity.finish('cancelled')
                 self.status.setText('Registerlesing avbrutt. Lagret statistikk beholdes.')
                 return
-            self._guided_activity.finish('finished' if value is not None else 'incomplete')
+            if value is None:self._guided_activity.finish('incomplete')
             if value is None:
                 self.status.setText('Ingen verifisert gjenbrukbar A29-indeks. Klargjør bare ved behov.')
                 self._render_saved_inventory()
                 return
+            self._guided_initial_groups=getattr(self._worker,'prepared_groups',None)
             self._guided_preview.hide()
             self.reload.setText('Oppdater filregisteret')
             self.splitter.setVisible(self.level.currentData() in ('dokumentfil','dokumentobjekt','dokumentbeskrivelse'))
@@ -213,10 +228,23 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
             self._inventory_summary()
 
     def _finished(self):
-        if hasattr(self,'_guided_activity') and not self._copy_mode:
+        guided=hasattr(self,'_guided_activity') and not self._copy_mode
+        super()._finished()
+        if guided:
             self._guided_cancel.hide()
             self._render_saved_inventory()
-        super()._finished()
+            if self.meta and not self._close_later:
+                self._guided_activity.finish('finished')
+            self._guided_activity.hide()
+            if self.meta and not self._close_later:
+                self.layout().activate()
+                fit=getattr(self,'_a16_fit_splitter',None)
+                if fit:fit()
+
+    def _buttons(self):
+        super()._buttons()
+        if hasattr(self,'_guided_preview'):
+            self.scope.setEnabled(self._worker is None)
 
     def _failed(self, message):
         if hasattr(self,'_guided_activity') and not self._copy_mode:

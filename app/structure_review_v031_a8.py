@@ -108,7 +108,8 @@ def matrix(session, level, part='', *, cancelled=None, progress=None):
 def content_from_report(session, part, level):
     """Immediate, report-bound facts, independent of availability of the KS index."""
     report=session.snapshot.report
-    rows=[r for r in validation.count_rows(report,part,(),session.report_rel,session.report_sha)
+    totals=validation.count_rows(report,part,(),session.report_rel,session.report_sha)
+    rows=[r for r in validation.inventory_total_rows(totals,session.inventory,part)
           if level==0 or r.target==level]
     def add(group,label,value,detail=''):
         rows.append(validation.Row(group,label,validation.text(value),'Lagret rapport',
@@ -139,12 +140,6 @@ def content_from_report(session, part, level):
                 for key,label in (('system_id','System-ID'),('status','Arkivdelstatus'),
                     ('archive_period_start_date','Deklarert fra'),('archive_period_end_date','Deklarert til')):
                     add('Arkivdel',label,identity.get(key))
-    if level==9 and not part and session.inventory:
-        add('Lagret inventar','Dokumentfiler',session.inventory.get('files')) 
-        # Correct evidence anchor for the separate previously verified inventory.
-        from dataclasses import replace
-        rows[-1]=replace(rows[-1],status='Lagret Siegfried-inventar',
-                         source=session.inventory.get('source',''),sha=session.inventory.get('sha',''))
     return rows
 
 

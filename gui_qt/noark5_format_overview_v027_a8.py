@@ -198,7 +198,10 @@ class Noark5ControlWorkspaceV8(Noark5ControlWorkspaceV7):
                 or self.level.currentData() != 'dokumentfil'):
             return
         try:
-            result = puid_overview(self.snapshot, self.meta, part_id=self._part())
+            initial=getattr(self,'_guided_initial_groups',None)
+            self._guided_initial_groups=None  # use only the just-verified initial read
+            result = initial[1] if initial is not None and initial[0]==self._part() else \
+                puid_overview(self.snapshot, self.meta, part_id=self._part())
         except (ValueError, OSError) as exc:
             self.status.setText(str(exc))
             self._a7_groups = ()

@@ -1,5 +1,19 @@
 # DWM – løpende GUI-ToDo
 
+## GUI – faglig gjennomgang a11
+
+Se FR-01–06 i [backlog](DWM-BACKLOG-CONSOLIDATED.md). Trinn 6 eier
+struktursekvensen; PUID er en spesialist for Dokumentfil, ikke en ny
+struktursekvens. Neste og 6. Faglig gjennomgang starter på Arkiv for hele
+uttrekket, uavhengig av tidligere valg. «Fortsett faglig gjennomgang»
+i trinn 5 gjenopptar sist lagrede, revisjonsbundne navigasjonsposisjon.
+«Tilbake til faglig gjennomgang» skal beholde startnivå,
+omfang, tema og funnvalg. Dokumentreferanser åpnes fra Dokumentobjekt.
+MIN/MAX og det etablerte DWM-layoutsystemet beholdes, ferdig fremdrift
+skjules. Praktisk akseptanse: stor jobb, gjentatt åpning, X/lukk/retur,
+min/max, dropdown på ultrabred skjerm, avbrudd og gjenstart. Ingen
+målt Windows-ytelse eller bekreftet løst native feil før utprøving.
+
 ## GUI – etterarbeid og klargjøring (a10, delvis implementert)
 
 A10 viser A265-historikk i trinn 4 og eksakt A210-grunnlag i trinn 6.

@@ -7,6 +7,18 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a11
+
+- Neste og trinn 6 starter på Arkiv for hele uttrekket; eget valg
+  «Fortsett faglig gjennomgang» gjenopptar sist lagrede posisjon.
+
+- Ett logisk spesialistvalg per nivå i faglig gjennomgang: Dokumentreferanser
+  på Dokumentobjekt, eksisterende PUID MIN/MAX på Dokumentfil.
+- Retur til samme gjennomgang uten unødvendig oppdatering ved ren lesing.
+- Samme lagrede A210-filantall i samlet oversikt og Dokumentfil.
+- Første PUID-gruppelesing i worker; ryddet fremdrift, maksimering,
+  splitter og avslutningslivsløp. Ingen ny kontroll ved visning.
+
 ## v0.3.1-a10
 
 - Rettet gjenbruk ved Windows-kortstier/frakoblet Source; bevarer

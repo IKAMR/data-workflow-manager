@@ -137,7 +137,11 @@ s=S(job_id='JOB-001',parts=[{'archive_part':{'system_id':'p1','title':'Synthetic
     work=Path(sys.argv[1]),report={},report_path=Path(sys.argv[1])/'report.json')
 with patch.object(cls,'_start_index'),patch.object(cls,'_show_details'),patch.object(cls,'_refresh_groups'):
     d=cls(s)
+    d.configure_guided_entry()
     d.show();app.processEvents()
+    assert d.level.currentData()=='dokumentfil' and not d.level.isEnabled()
+    assert d.level_up.isHidden() and d.level_down.isHidden()
+    assert d.close_button.text()=='Tilbake til faglig gjennomgang'
     assert d._a4_restored_workbench and d._a5_puid_layout
     d.meta={'files_total':10}
     d._a7_groups=({'puid':'fmt/16','group':'PDF','mime':'application/pdf','format':'PDF','version':'1.2',

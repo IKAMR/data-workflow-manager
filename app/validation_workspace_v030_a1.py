@@ -195,6 +195,17 @@ def count_rows(report, part_id, metrics, report_rel, report_sha):
     return rows
 
 
+def inventory_total_rows(rows, inventory, part_id):
+    """Use the exact whole-extraction A210 count, not an observation count."""
+    count = (inventory or {}).get('files')
+    if part_id or type(count) is not int or count < 0:
+        return rows
+    return [Row('Hovedtall', 'Fysiske dokumentfiler', text(count),
+                'Lagret Siegfried-inventar (A210)', 'info', inventory.get('source',''),
+                inventory.get('sha',''), 'SHA-bundet lagret dokumentstatistikk. Ikke ny filkontroll. Kjøring: '
+                + inventory.get('run_id',''), 9) if r.target == 9 else r for r in rows]
+
+
 def control_rows(coverage, report_rel, report_sha, error='', refs=None):
     rows = []
     for key, title in (('dwm_xpath', 'DWM XPath'), ('arkade_noark', 'Arkade 5 Noark')):
@@ -413,7 +424,7 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
     totals = count_rows(report, part_id, model.get('metrics', ()), session.report_rel, session.report_sha)
     # A29 file-level index is not required for a whole-extraction count from
     # the exact A210 statistics. Never copy that count into a selected part.
-    inventory = session.inventory if not part_id and include_documents else {}
+    inventory = session.inventory if not part_id else {}
     if inventory:
         root=Path(session.snapshot.work).resolve(strict=True)
         for rel,digest in ((inventory['source'],inventory['sha']),(inventory['manifest'],inventory['manifest_sha'])):
@@ -422,10 +433,7 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
     if part_id and totals[-1].category != 'missing':
         totals[-1] = replace(totals[-1], label='Filer med entydig arkivdelkobling',
                              status='Lagret dokumentregister – ikke fullstendig filinventar per arkivdel')
-    if inventory and totals[-1].category == 'missing':
-        totals[-1] = Row('Hovedtall', 'Fysiske dokumentfiler', text(inventory['files']),
-                        'Lagret Siegfried-inventar (A210)', 'info', inventory['source'], inventory['sha'],
-                        'SHA-bundet lagret dokumentstatistikk. Ikke ny filkontroll. Kjøring: '+inventory['run_id'], 9)
+    totals = inventory_total_rows(totals, inventory, part_id)
     rows[0].extend(totals)
     for row in totals:
         if row.target is not None: rows[row.target].append(row)
@@ -534,10 +542,10 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
                         'Lagret observasjon – ikke normativ konklusjon',
                         'info' if code == 'shared' else 'review' if count else 'ok',
                         detail='Antall dokumentobjekter i valgt omfang. Kildeverifisert XML og lagret '
-                        'Siegfried-inventar; ingen ny kontroll av filene. Åpne Dokumentreferanser for detaljer.',
+                        'Siegfried-inventar; ingen ny kontroll av filene. Åpne Dokumentobjekt → Dokumentreferanser for detaljer.',
                         target=8)
                 for level in (0,8,9): rows[level].append(r)
-    if inventory:
+    if inventory and include_documents:
         # Always retain the separate A46 index rows, including unavailable
         # state. Do not silently merge historical and current index runs.
         rows[9].append(Row('Siegfried – A210', 'Lagret filantall', text(inventory['files']),

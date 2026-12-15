@@ -12,17 +12,18 @@ for tekniske kontrakter, eksisterende kode og akseptanse.
 | --- | --- | --- |
 | v0.3.1-a1–a8 | Fundament, struktur og faglig gjennomgang | Levert; a8 committet/pushet ifølge prosjekteier. Praktisk ren gjenstart etter a8-r04 bekreftet. |
 | v0.3.1-a9 | Dokumentreferanser, PUID MIN/MAX og evidenslesing | Levert. Praktisk observasjon: tidligere Work viser nå verifisert A29 og lagret Arkade-grunnlag. Committet og pushet ifølge prosjekteier; full Windows-test ikke dokumentert her. |
-| v0.3.1-a10 | Automatisk planlagt etterarbeid og selektiv klargjøring | Implementert for utprøving: A265 planlegger eksisterende A29 etter A260 i nye DWM-profiler med Siegfried. Eksakt A210-binding og behovsstyrt klargjøring av eldre Work. Praktisk akseptanse og bredere EW-status/audit gjenstår. |
-| v0.3.1-a11 | Periode, journaler og sammenheng | Planlagt: deklarert/observert periode, årsfordelinger, løpende/offentlig journal, avskrivning, skjerming, endringslogg og videre kontrollmatrise. |
-| v0.3.1-a12 | Samlet faglig vurdering og rapportering | Planlagt: gjennomgangsdekning, restpunkter, KS-rapport og beslutningsgrunnlag i trinn 7; gjenbruk rapport- og vurderingsregister. |
+| v0.3.1-a10 | Automatisk planlagt etterarbeid og selektiv klargjøring | Committet og pushet (4138a9f710). A265 planlegger eksisterende A29 etter A260 i nye DWM-profiler med Siegfried. Eksakt A210-binding og behovsstyrt klargjøring av eldre Work. Praktisk akseptanse og bredere EW-status/audit gjenstår. |
+| v0.3.1-a11 | Stabilisering av trinn 6 / PUID | Implementert for utprøving: nivåspesifikke innganger, Neste fra Arkiv, eksplisitt gjenopptakelse, retur til samme område, gjenbruk av A210-filantall, lesefremdrift og vinduslivsløp. Praktisk akseptanse gjenstår. |
+| v0.3.1-a12 | Periode, journaler og sammenheng | Planlagt: deklarert/observert periode, årsfordelinger, løpende/offentlig journal, avskrivning, skjerming, endringslogg og videre kontrollmatrise. |
+| v0.3.1-a13 | Samlet faglig vurdering og rapportering | Planlagt: gjennomgangsdekning, restpunkter, KS-rapport og beslutningsgrunnlag i trinn 7; gjenbruk rapport- og vurderingsregister. |
 | v0.3.1 (release) | Stabilisering og praktisk akseptanse | Ingen fast dato: full Windows-test, nye/eldre Work, store uttrekk, omfang, visning, avbrudd, normal avslutning og rapportsporbarhet. Åpne blokkerende feil må avklares. |
 
 **Retning:** Gjenbruk lagret, verifisert testgrunnlag. Skill teknisk kjøring,
 etterarbeid, faglige funn og depotbeslutning. Ingen ny kontroll bare fordi
 DWM oppgraderes. Ingen automatisk depotgodkjenning. A270/A280 beholder
-eksisterende valg og ressursgrenser. a10–a12 er foreslåtte inkrementgrenser;
-endelig scope avklares før implementasjon. Periode og rapportering er
-forskjøvet ett inkrement for å prioritere etterarbeid, ikke fjernet.
+eksisterende valg og ressursgrenser. Periode og rapportering er flyttet til
+a12 og a13 for å prioritere a11-stabilisering; ikke fjernet. Endelig scope
+avklares før implementasjon.
 
 
 ## v0.3.1-a9 – lagrede dokumentreferansekontroller og behovsstyrt register

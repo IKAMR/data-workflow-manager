@@ -6,7 +6,7 @@ import sqlite3
 from PySide6.QtCore import Qt, QSignalBlocker, QTimer, Slot
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
     QComboBox, QPushButton, QPlainTextEdit, QCheckBox, QMessageBox, QDialogButtonBox,
-    QWidget, QHeaderView, QTabWidget, QSplitter)
+    QWidget, QHeaderView, QTabWidget, QSplitter, QApplication)
 from app import professional_review_v031_a6 as data
 from app import validation_workspace_v030_a1 as validation
 from app import document_workflow_v031_a7 as documents
@@ -77,6 +77,15 @@ def review_operation(parent, operation, *, saving=False):
     return task.result
 
 
+class ReviewCombo(QComboBox):
+    def showPopup(self):
+        # Use the existing popup-local controller on direct mouse/keyboard
+        # activation as well as focus changes; no global filter or eager popup.
+        anchor=getattr(QApplication.instance(),'_dwm_local_combo_anchor_v024_a3',None)
+        if anchor is not None:anchor._attach(self)
+        super().showPopup()
+
+
 class GuidedReview(QDialog):
     def __init__(self, target, format_source, parent, *, guard, mode=None, part='', settings=None, expected_report_sha=''):
         super().__init__(parent, Qt.WindowType.Window)
@@ -121,7 +130,7 @@ class GuidedReview(QDialog):
         self.views=QTabWidget(self);root.addWidget(self.views,1)
         content=QWidget(self.views);cl=QVBoxLayout(content)
         self.content_hint=label('Velg et hovedområde for å se rapportert innhold.',content);cl.addWidget(self.content_hint)
-        self.themes=QComboBox(content);cl.addWidget(self.themes)
+        self.themes=ReviewCombo(content);cl.addWidget(self.themes)
         split=QSplitter(Qt.Orientation.Vertical,content);cl.addWidget(split,1)
         self.content_table=Rows(('Tema','Egenskap','Verdi','Grunnlag / status'),split)
         self.content_detail=QPlainTextEdit(split);self.content_detail.setReadOnly(True)
@@ -169,7 +178,7 @@ class GuidedReview(QDialog):
 
     def combo(self,grid,row,col,title,items):
         field_label=QLabel(title,self);grid.addWidget(field_label,row,col)
-        combo=QComboBox(self);combo._field_label=field_label;combo.setMinimumContentsLength(8)
+        combo=ReviewCombo(self);combo._field_label=field_label;combo.setMinimumContentsLength(8)
         combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         for name,value in items:combo.addItem(name,value)
         grid.addWidget(combo,row,col+1);return combo
@@ -187,16 +196,18 @@ class GuidedReview(QDialog):
         lev=int(self.level.currentData() or 0)
         self.prev_level.setEnabled(ready and structure and lev>1)
         self.next_level.setEnabled(ready and structure and lev<9)
-        self.objects.setEnabled(ready and structure and 1<=lev<=9)
+        objects, references, puids = data.specialist_actions(lev)
+        self.objects.setVisible(objects)
+        self.objects.setEnabled(ready and structure and objects)
         self.views.tabBar().setVisible(structure)
         self.views.setEnabled(idle)
         finding_view=self.views.currentIndex()==1
         for combo in (self.status_filter,self.severity,self.order):
             combo.setVisible(finding_view)
             combo._field_label.setVisible(finding_view)
-        self.doc_actions.setVisible(lev in (7,8,9))
-        self.references.setEnabled(ready)
-        self.puids.setEnabled(ready)
+        self.doc_actions.setVisible(references or puids)
+        self.references.setVisible(references);self.references.setEnabled(ready and references)
+        self.puids.setVisible(puids);self.puids.setEnabled(ready and puids)
         self.coverage.setEnabled(ready)
         self.control_summary.setEnabled(ready)
         self.reload.setEnabled(idle)
@@ -270,13 +281,10 @@ class GuidedReview(QDialog):
             ('' if profile.get('available') else ' (formatgrunnlag utilgjengelig)'))
         self.identity.setToolTip(f'{session.report_rel}\nSHA-256: {session.report_sha}')
         key=data.preference_key(session)
-        cursor=data.safe_cursor(self.prefs.value(key) if self.prefs is not None else None,dict(session.choices))
-        if not self._ready and self.initial_mode:
-            cursor.update(mode=self.initial_mode,level=1 if self.initial_mode=='structure' else 0,
-                          group='',key='',page=0,index=0)
-            if self.initial_part in dict(session.choices):
-                cursor['part']=self.initial_part
-                if self.initial_mode=='structure':cursor['level']=2
+        cursor=data.entry_cursor(self.prefs.value(key) if self.prefs is not None else None,
+                                 dict(session.choices),
+                                 mode=self.initial_mode if not self._ready else None,
+                                 part=self.initial_part if not self._ready else '')
         self._filling=True
         try:
             self.part.clear();self.part.addItem('Hele uttrekket','')
@@ -327,7 +335,7 @@ class GuidedReview(QDialog):
                 self.views.setCurrentIndex(0 if self.mode.currentData()=='structure' and self.level.currentData()!=-1 else 1)
         self.refresh(0)
 
-    def refresh(self,page=0,*,key='',index=0,advance_after=''):
+    def refresh(self,page=0,*,key='',index=0,advance_after='',content_selection=None):
         if self.worker is not None or not self.session:return
         self._page_result=None;self.table.fill([]);self.detail.clear();self.progress.clear()
         self.views.setTabText(1,'Funn og vurderinger')
@@ -390,6 +398,13 @@ class GuidedReview(QDialog):
                     self.content_cache.pop(cache_key,None)
                     self.set_content(content_from_report(session,part,lev),
                         'Kun rapportgrunnlag fra åpningen. Måleverdier utilgjengelige: '+content_error)
+            if content_selection is not None and structure:
+                theme,selected=content_selection
+                self.themes.setCurrentIndex(max(0,self.themes.findData(theme)))
+                for i in range(self.content_table.topLevelItemCount()):
+                    item=self.content_table.topLevelItem(i)
+                    if (item.text(0),item.text(1))==selected:
+                        self.content_table.setCurrentItem(item);break
             if summary is not None:self.doc_summaries[part]=summary
             self.show_summary()
             if result is not None:self.show_page(result,key,index,advance_after)
@@ -551,8 +566,18 @@ class GuidedReview(QDialog):
     def open_metrics(self):
         self.views.setCurrentIndex(0)
 
+    def _refresh_after_specialist(self, *, register_changed=False):
+        if register_changed:
+            self.doc_summaries.clear();self.content_cache.clear()
+        item=self.content_table.currentItem()
+        content=(self.themes.currentData(),(item.text(0),item.text(1)) if item else None)
+        row=self.table.selected() or {}
+        self.refresh(self.page,key=row.get('finding_key') or row.get('key',''),
+                     index=self.position()%data.PAGE_SIZE,content_selection=content)
+
     def open_references(self):
-        if not self.session or self.worker is not None or not self.guard():return
+        if not self.session or self.worker is not None or self.level.currentData()!=8 or not self.guard():return
+        old_meta=self.session.document_meta
         session=self.session;part=self.part.currentData() or ''
         self.status.setText('Leser lagrede dokumentreferansekontroller …')
         def operation(c,p):
@@ -603,13 +628,15 @@ class GuidedReview(QDialog):
                                    controls=controls,issues=issues,prepare=prepare)
             self.status.setText('Lagrede dokumentreferansekontroller lest – ingen ny kontroll.')
             dialog.exec()
-            if dialog.saved:self.load()
+            if dialog.saved or session.document_meta!=old_meta:
+                self._refresh_after_specialist(register_changed=session.document_meta!=old_meta)
         self.start(operation,completed)
 
     def open_formats(self):
-        if not self.session or self.worker is not None or not self.guard():return
+        if not self.session or self.worker is not None or self.level.currentData()!=9 or not self.guard():return
         part=self.part.currentData() or ''
         session=self.session
+        previous_status=self.status.text()
         def operation(c,p):
             try:
                 return documents.format_table(session,cancelled=c,progress=p),''
@@ -620,7 +647,10 @@ class GuidedReview(QDialog):
             if not self.guard():return
             from .individual_analysis_v027_a46 import Noark5ControlWorkspaceV46
             d=Noark5ControlWorkspaceV46(session.snapshot,self.settings,self,initial_part=part)
+            d.configure_guided_entry()
+            changed=False
             def edit(row):
+                nonlocal changed
                 if not self.guard():raise ValueError('Aktivt uttrekk er endret.')
                 from app.validation_findings_v031_a4 import save_existing
                 def verify(c,p):
@@ -641,14 +671,23 @@ class GuidedReview(QDialog):
                     verify(c,p)
                     save_existing(session,finding,**values)
                     return documents.format_table(session,cancelled=c,progress=p)
+                # Even an ambiguous save must refresh the parent KS projection.
+                changed=True
                 return review_operation(d,save,saving=True)
             chosen=d.authority.findData(self.format_source)
             if chosen>=0:d.authority.setCurrentIndex(chosen)
             d.attach_guided_ks(*value,editor=edit)
             d.attach_saved_inventory(session.inventory,session.inventory_error)
-            d.showMaximized();d.exec()
-            self.refresh(self.page,key=(self.table.selected() or {}).get('finding_key',''),
-                         index=self.position()%data.PAGE_SIZE)
+            d.setWindowState(d.windowState() | Qt.WindowState.WindowMaximized)
+            d.exec()
+            meta=d.meta
+            register_changed=bool(meta and meta!=session.document_meta)
+            if register_changed:session.document_meta=meta
+            if changed or register_changed:
+                self._refresh_after_specialist(register_changed=register_changed)
+            else:
+                self.status.setText(previous_status)
+            d.deleteLater()
         self.status.setText('Leser formatprofil og KS-vurderinger …')
         self.start(operation,completed)
 
@@ -681,9 +720,7 @@ class GuidedReview(QDialog):
     def open_objects(self):
         if not self.session or self.worker is not None or not self.guard():return
         lev=self.level.currentData();part=self.part.currentData() or ''
-        if lev==9:
-            self.open_formats()
-            return
+        if not 1<=lev<=8:return
         if QMessageBox.question(self,'Utforsk objekter',
             'Åpner eksisterende spesialistvisning. Ved behov kan denne klargjøre en objekt-/dokumentindeks. Fortsette?')!=QMessageBox.StandardButton.Yes:return
         try:
@@ -692,7 +729,7 @@ class GuidedReview(QDialog):
                 from .structure_review_v031_a8 import ObjectBrowserA8
                 d=ObjectBrowserA8(self.session,self,guard=self.guard,initial_kind=validation.CODES[lev-1],archive_part=part)
             else:return
-            d.showMaximized();d.exec()
+            d.setWindowState(d.windowState() | Qt.WindowState.WindowMaximized);d.exec()
             self.refresh(self.page,key=(self.table.selected() or {}).get('finding_key',''),index=self.position()%data.PAGE_SIZE)
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             QMessageBox.warning(self,'Utforsk objekter',str(exc))

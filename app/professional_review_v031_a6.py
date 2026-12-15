@@ -64,6 +64,23 @@ def safe_cursor(raw, parts):
                 index=integer('index',0,PAGE_SIZE-1,0))
 
 
+def entry_cursor(raw, parts, *, mode=None, part=''):
+    """Explicit fresh entry ignores saved navigation, resume restores it.
+
+    Scope-specific specialist entries remain explicit; an absent/invalid
+    saved cursor falls back to Arkiv in the whole extraction.
+    """
+    if mode is None:
+        return safe_cursor(raw,parts)
+    cursor=safe_cursor(None,parts)
+    cursor['mode']=mode
+    cursor['level']=1 if mode=='structure' else 0
+    if part and part in parts:
+        cursor['part']=part
+        if mode=='structure':cursor['level']=2
+    return cursor
+
+
 def query(db, *, parts, mapping, version, reviews, part='', level=0, status='open',
           severity='all', order='severity', group='', grouped=True, page=0, anchor='', cancelled=None):
     """Read-only full-scope counts and bounded pages, not a list of all objects.
@@ -171,6 +188,10 @@ def page(session, *, cancelled=None, **params):
 
 def structure_summary(session, part, level):
     rows=validation.count_rows(session.snapshot.report,part,(),session.report_rel,session.report_sha)
-    if level==9 and not part and session.inventory:
-        return f"Lagret filinventar: {session.inventory.get('files','Ukjent')}"
+    rows=validation.inventory_total_rows(rows,session.inventory,part)
     return ' · '.join(f'{row.label}: {row.value}' for row in rows if row.target==level or level==0)
+
+
+def specialist_actions(level):
+    """A single, level-specific entrance to each existing specialist."""
+    return (1 <= level <= 8, level == 8, level == 9)

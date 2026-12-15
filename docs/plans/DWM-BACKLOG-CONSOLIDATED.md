@@ -1,5 +1,20 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## Trinn 6 – stabilisering v0.3.1-a11 (2026-12-15)
+
+| ID | Oppgave / leveranse | Akseptanse |
+| --- | --- | --- |
+| FR-01 | Én inngang på hvert nivå: objektleser 1–8, Dokumentreferanser på Dokumentobjekt, PUID på Dokumentfil. | Ingen doble PUID-knapper; MIN/MAX, filvalg, kopiering og KS beholdes. |
+| FR-02 | Retur fra eksisterende PUID til samme steg, nivå, omfang, tema og funnvalg. | Ingen opprykk til Dokumentobjekt eller ny lesing ved ren retur; endret register/KS oppdateres. |
+| FR-03 | A210-tall i Alle hovedområder og Dokumentfil. | Eksakt inventaromfang; ikke hele uttrekkets antall på valgt arkivdel. |
+| FR-04 | Initial PUID-grupper og RAF leses i eksisterende worker; unngå dobbel gruppeoppdatering. | Synlig fremdrift mens lesing pågår, ferdigpanel bort, korrekt splitter; mål svartid med stort Work. |
+| FR-05 | Ekte maksimering før modal åpning, behold Qt-ankring for dropdown; avvent ferdig signal ved lukking. | Ingen tom tittelstripe, popup på riktig skjerm, ingen feil ved gjentatt åpning/lukking. |
+| FR-06 | Neste og trinn 6 starter ny strukturgjennomgang på Arkiv; eget valg i trinn 5 for å fortsette. | Gammel posisjon, omfang og filtre påvirker ikke ny start; Fortsett gjenbruker revisjonsbundet posisjon; uten lagret posisjon start på Arkiv. Ingen endring i KS-vurderinger. |
+
+Implementert for utprøving. Native Windows-akseptanse (inkl. flerskjerm,
+store jobber, avbrudd, MIN/MAX og gjenstart) gjenstår. Ingen ny testmotor
+eller endring av Source. Periode/journal a12 og samlet vurdering a13.
+
 ## Prioritert etterarbeidsbacklog – v0.3.1-a10 (implementering og restpunkter)
 
 Gjeldende prioritering: [roadmap](../TODO-ROADMAP.md). Teknisk plan:
@@ -24,7 +39,7 @@ Status etter a10:
 | EW-07 | Testmatrise automatisk og praktisk. | Ny kjøring, eldre Work, gjenbruk, ulik/manglende/tuklet kilde, omfang, avbrudd, flere jobber, storfil, lukking/start og native Windows test.bat. |
 | EW-08 | Auditér øvrig avledet grunnlag (A37, A46, KS mv.). | Registrer eksisterende produsent/forbruker, avhengighet og behov; ikke innfør blanket automatisk bygging. A270/A280 forblir valgfrie. |
 
-a11 og a12 følger roadmap; historiske krav nedenfor består. Ikke marker
+a12 og a13 følger roadmap; historiske krav nedenfor består. Ikke marker
 fremtidige funksjoner som levert før kode, tester og akseptanse er bekreftet.
 
 

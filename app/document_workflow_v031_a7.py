@@ -81,7 +81,7 @@ def reference_note(summary):
         return 'A29: manglende eller ikke verifisert referansegrunnlag. Ingen konklusjon om referanseavvik.'
     return (f"A29 (verifisert ved innlasting): {counts['absolute']} absolutte stier · "
             f"{counts['missing_file']} uten inventarmatch · {counts['missing']} tomme/manglende referanser · "
-            f"{sum(counts.values())} observasjoner i alt. Se Dokumentreferanser.")
+            f"{sum(counts.values())} observasjoner i alt. Se Dokumentobjekt → Dokumentreferanser.")
 
 def format_rows(counts, names, policy, findings, reviews):
     """One PUID per row; counts are observations, not distinct files."""

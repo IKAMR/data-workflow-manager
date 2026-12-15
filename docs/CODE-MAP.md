@@ -1,6 +1,6 @@
 # Code map og samspill mellom kilder
 
-## Snarvei: kontrollgrunnlag, dokumentreferanser, PUID og etterarbeid (a10)
+## Snarvei: kontrollgrunnlag, dokumentreferanser, PUID og etterarbeid (a11)
 
 Se [teknisk etterarbeidsplan](workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md)
 for grenser, status og akseptanse. Filnavn inneholder historiske versjoner;
@@ -16,6 +16,8 @@ før endring.
 | Valgt rapportrevisjon, lagret Arkade/Siegfried | `app/validation_workspace_v030_a1.py`; `app/validation_presentation_v030_a2.py` – `verified_arkade_source`, `saved_inventory`; `noark5_workflow/reporting/qa_control_coverage_v023_a18.py`; `app/control_coverage_v030_a21.py` – `arkade_report_rows` | `tests/test_v023_a18_control_coverage.py`, `tests/test_v030_a21_control_coverage.py`, `tests/test_v031_a9_saved_document_controls.py` |
 | A29, filregister og avstemming | `app/document_index_v027_a29.py` – `build_document_index`, `_cached`, `map_attested_xml`, `reference_database`, `reference_counts`, `reference_page`; `app/noark5_document_workbench_v027_a6.py` – register- og filkontrakt | `tests/test_v031_a3_reference_diagnostics.py`, `tests/test_v031_a7_document_workflow.py`, `tests/test_v027_a29_workshop.py` |
 | Trinn 6 dokumentreferanser og PUID | `gui_qt/professional_review_v031_a6.py` – `open_references`, `open_formats`; `app/document_workflow_v031_a7.py` – `reference_controls`, `reference_summary`; `gui_qt/document_references_v031_a3.py` – `ReferenceDialog` | `tests/test_v031_a9_saved_document_controls.py`, `tests/test_v031_a7_document_workflow.py` |
+| Ny start / fortsett i trinn 6 | `gui_qt/extraction_navigation_v031_a5.py` – `set_step`; `gui_qt/extraction_home_v031_a5.py` – `resume_review`; `app/professional_review_v031_a6.py` – `entry_cursor`, `preference_key` | `tests/test_v031_a11_review_navigation.py`, `tests/test_v031_a5_r02_navigation_profile.py` |
+| Nivåspesifikk navigasjon og A210-hovedtall | `app/professional_review_v031_a6.py` – `specialist_actions`, `structure_summary`; `app/validation_workspace_v030_a1.py` – `inventory_total_rows`; `gui_qt/professional_review_v031_a6.py` – `_refresh_after_specialist`; `gui_qt/individual_analysis_v027_a46.py` – `configure_guided_entry` | `tests/test_v031_a11_review_navigation.py` |
 | Eksisterende PUID MIN/MAX | `gui_qt/workshop_analysis_v027_a29.py` – `Noark5ControlWorkspaceV29.attach_saved_inventory`, `_start_index`; eksisterende A6-workbench og senere utvidelser | `tests/test_v027_a29_workshop.py`, `tests/test_v031_a9_saved_document_controls.py` |
 
 Målet med dette dokumentet er at en utvikler eller AI raskt skal finne riktig lag uten å lese hele kodebasen først.

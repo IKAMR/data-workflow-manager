@@ -1,5 +1,29 @@
 # Etterkontroll og avhengig etterbehandling
 
+## Navigasjon og gjenbruk i v0.3.1-a11
+
+- Trinn 6: `gui_qt/professional_review_v031_a6.py` bruker
+  `specialist_actions` fra `app/professional_review_v031_a6.py`.
+  Dokumentobjekt → A29-referanser; Dokumentfil → eksisterende
+  `Noark5ControlWorkspaceV46` inkludert MIN/MAX fra v0.3.0.
+- A210-totalen i `validation_workspace_v030_a1.inventory_total_rows`
+  brukes for hele uttrekket også uten å åpne A29. Kilde og SHA beholdes;
+  det gis ingen arkivdelstotal ut fra hele inventaret.
+- Den eksisterende A29-worker klargjør første PUID-gruppevisning og RAF
+  i bakgrunn. Kun den ferske, omfangsbundne projeksjonen brukes én gang.
+  SHA- og manifestkontroll ved lesing/gjenbruk opprettholdes.
+- Ren retur utløser ikke ny KS-lesing; endret register invaliderer
+  innholdscache/avstemmingssummer, og endret KS leses på nytt. Ingen ny
+  faglig eller teknisk kontroll ved åpning.
+- Neste og direkte trinn 6 bruker eksplisitt strukturinngang med
+  `entry_cursor` (Arkiv, hele uttrekket, standardfiltre). Egen Fortsett-knapp
+  i trinn 5 bruker eksisterende QSettings-posisjon med jobb-/rapport-/
+  KS-indeksbinding. Ingen lagret posisjon gir samme start på Arkiv.
+  Ny start erstatter navigasjonsposisjonen etter innlasting, ikke KS-data.
+  Avgrensede direkte innganger og oppdatering i åpen dialog beholdes.
+- Akseptanse: FR-01–06 i backlog. Native Windows og faktisk svartid på
+  stort Work med flere hundre tusen filer må verifiseres av prosjekteier.
+
 ## Implementert i v0.3.1-a10 (2026-12-15)
 
 - A265 = `prepare_noark5_document_register`, etter A260 og før valgfrie
