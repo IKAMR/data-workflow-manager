@@ -1,5 +1,16 @@
 # Faglig valideringsarbeidsflate
 
+## a10 – klargjort dokumentregister ved nye kontroller
+
+A265 er etterbehandling av A210/Siegfried og kildeverifisert XML etter A260.
+Nye relevante DWM-profiler inkluderer A265; eldre jobber beholdes uendret.
+Lagret A29-register kontrolleres mot eksakt valgt evidens, og dokumentreferanser
+og PUID gjenbruker eksisterende produkt. Manglende testgrunnlag og manglende
+register er separate forhold; ingen ny Arkade-/Siegfried-kjøring, ingen
+automatisk depotgodkjenning. A270/A280 er fortsatt valgfrie.
+Se [etterarbeidskontrakten](../workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md).
+
+
 ## Praktisk observasjon og status etter a9 (2026-12-15)
 
 Prosjekteier åpnet et tidligere kontrollert uttrekk. A29-registeret var

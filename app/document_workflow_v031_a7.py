@@ -57,7 +57,12 @@ def reference_summary(session, part, *, cancelled=None, progress=None):
     if part and part not in dict(session.choices):
         raise ValueError('Arkivdel er ikke entydig i valgt rapport')
     validation.check_revision(session, cancelled)
-    meta = session.document_meta or find_document_index(session.snapshot)
+    inventory=getattr(session,'inventory',None)
+    if inventory and inventory.get('canonical_sha'):
+        from app.document_index_v027_a29 import find_saved_register
+        meta=find_saved_register(session.snapshot,inventory,cancelled=cancelled,verify_raw=True)
+    else:
+        meta = session.document_meta or find_document_index(session.snapshot)
     if not meta or meta.get('reference_model') != REFERENCE_MODEL or (
             meta.get('reconciliation') or {}).get('state') != 'work_sha256_verified':
         return None

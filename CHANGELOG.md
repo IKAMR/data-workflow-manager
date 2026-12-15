@@ -7,6 +7,20 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a10
+
+- Rettet gjenbruk ved Windows-kortstier/frakoblet Source; bevarer
+  SHA-verifisering av rågrunnlag ved registergjenbruk.
+
+- Planlagt A265 etter A260 i nye DWM-profiler med Siegfried: klargjør eller
+  gjenbruk eksisterende A29-dokumentregister og referanseavstemming.
+- Eksakt A210-kildevalg, kontroll av manifest/kildehash og register,
+  konservativ plasskontroll, fasevis fremdrift og avbrudd.
+- Trinn 4 viser lagret A265-kjørestatus; trinn 6 gjenbruker PUID MIN/MAX
+  og dokumentreferanser, med forklaring når A210 mangler.
+- Eldre jobblister og KS beholdes; ingen ny test ved selektiv klargjøring.
+  A270/A280 forblir valgfrie. Oppdatert roadmap, EW-backlog og kodekart.
+
 ## v0.3.1-a9
 
 - Dokumentreferanser åpner lagrede Arkade Noark-kontroller (N5.28/30/32/33/34)

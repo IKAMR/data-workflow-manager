@@ -11,8 +11,8 @@ for tekniske kontrakter, eksisterende kode og akseptanse.
 | Versjon | Prioritet | Status / leveransemål |
 | --- | --- | --- |
 | v0.3.1-a1–a8 | Fundament, struktur og faglig gjennomgang | Levert; a8 committet/pushet ifølge prosjekteier. Praktisk ren gjenstart etter a8-r04 bekreftet. |
-| v0.3.1-a9 | Dokumentreferanser, PUID MIN/MAX og evidenslesing | Levert. Praktisk observasjon: tidligere Work viser nå verifisert A29 og lagret Arkade-grunnlag. Full Windows-test og commit for a9 ikke bekreftet. |
-| v0.3.1-a10 | Automatisk planlagt etterarbeid og selektiv klargjøring | Planlagt: nye komplette kjøringer med relevante kilder skal klargjøre nødvendig register før faglig gjennomgang; eldre Work undersøkes og manglende avledet grunnlag kan klargjøres separat. Gjenbruk eksisterende tjenester og GUI. |
+| v0.3.1-a9 | Dokumentreferanser, PUID MIN/MAX og evidenslesing | Levert. Praktisk observasjon: tidligere Work viser nå verifisert A29 og lagret Arkade-grunnlag. Committet og pushet ifølge prosjekteier; full Windows-test ikke dokumentert her. |
+| v0.3.1-a10 | Automatisk planlagt etterarbeid og selektiv klargjøring | Implementert for utprøving: A265 planlegger eksisterende A29 etter A260 i nye DWM-profiler med Siegfried. Eksakt A210-binding og behovsstyrt klargjøring av eldre Work. Praktisk akseptanse og bredere EW-status/audit gjenstår. |
 | v0.3.1-a11 | Periode, journaler og sammenheng | Planlagt: deklarert/observert periode, årsfordelinger, løpende/offentlig journal, avskrivning, skjerming, endringslogg og videre kontrollmatrise. |
 | v0.3.1-a12 | Samlet faglig vurdering og rapportering | Planlagt: gjennomgangsdekning, restpunkter, KS-rapport og beslutningsgrunnlag i trinn 7; gjenbruk rapport- og vurderingsregister. |
 | v0.3.1 (release) | Stabilisering og praktisk akseptanse | Ingen fast dato: full Windows-test, nye/eldre Work, store uttrekk, omfang, visning, avbrudd, normal avslutning og rapportsporbarhet. Åpne blokkerende feil må avklares. |

@@ -20,7 +20,7 @@ from app.additional_subjobs_v027_a14 import (
 )
 from app.run_log_history_v018_a8 import RunLogStore
 from app.workflow_dependencies_v022_a7 import (
-    BY_ID, BY_NUMBER, OPTIONAL_INDEX_IDS, dependency_label,
+    BY_ID, BY_NUMBER, OPTIONAL_INDEX_IDS, DOCUMENT_REGISTER_ID, dependency_label,
 )
 from app import depot_binding_v027_a36 as a36
 
@@ -30,7 +30,7 @@ STATE_KEY = 'dwm_a15_aftercare'
 # A changed report binding invalidates index reuse through the index service;
 # do not start potentially expensive indexing as a side effect of A140.
 PROCESSING = frozenset(oid for oid, spec in BY_ID.items()
-                       if spec.phase == 'processing' and oid not in OPTIONAL_INDEX_IDS)
+                       if spec.phase == 'processing' and oid not in (*OPTIONAL_INDEX_IDS, DOCUMENT_REGISTER_ID))
 ROOT = 'noark5_evidence'
 
 
@@ -319,8 +319,8 @@ def execute_aftercare(api, job_id: str, changed_id: str, *,
         for field in ('pending', 'deferred', 'not_configured'):
             values = record.get(field, [])
             if isinstance(values, (list, tuple)):
-                detached.extend(oid for oid in values if oid in OPTIONAL_INDEX_IDS)
-                record[field] = [oid for oid in values if oid not in OPTIONAL_INDEX_IDS]
+                detached.extend(oid for oid in values if oid in (*OPTIONAL_INDEX_IDS, DOCUMENT_REGISTER_ID))
+                record[field] = [oid for oid in values if oid not in (*OPTIONAL_INDEX_IDS, DOCUMENT_REGISTER_ID)]
         record['status'] = 'running'
         record['error'] = ''
     else:

@@ -199,7 +199,8 @@ def saved_inventory(ctx, *, cancelled=None):
     # of every physical document. Preserve every format-group row, not just
     # the first 80 PUID groups from the detailed A46 view.
     return dict(files=summary.files,scope=scope,run_id=m['run_id'],groups=stat['format_groups'],
-                source=rel,sha=ref['sha256'],manifest=ref['manifest'],manifest_sha=ref['manifest_sha256'])
+                source=rel,sha=ref['sha256'],manifest=ref['manifest'],manifest_sha=ref['manifest_sha256'],
+                canonical_sha=ctx.anchors['noark5_evidence/canonical-results.json'])
 
 
 def scope_binding(row, known):

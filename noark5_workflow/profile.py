@@ -26,6 +26,8 @@ from noark5_workflow.operations.insight_indices_v027_a54 import (
     PrepareMetadataIndexOperation, PrepareDocumentIndexOperation,
 )
 
+from noark5_workflow.operations.document_register_v031_a10 import PrepareDocumentRegisterOperation
+
 NOARK5_CATEGORIES = (
     'Pipeline', 'Integritet', 'Sikkerhet', 'Innhold',
     'Systemspesifikt', 'Kompatibilitet', 'Rapport', 'Metadata',
@@ -63,6 +65,7 @@ NOARK5_PROFILE = WorkflowProfile(
         ComposeNoark5ViewsOperation,
         BuildNoark5DepotReportOperation,
         BuildNoark5QaDraftOperation,
+        PrepareDocumentRegisterOperation,
         PrepareMetadataIndexOperation,
         PrepareDocumentIndexOperation,
         ValidateXmlSchemaOperation,

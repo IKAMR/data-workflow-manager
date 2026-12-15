@@ -1,8 +1,9 @@
 # DWM – løpende GUI-ToDo
 
-## Neste GUI-arbeid – etterarbeid og klargjøring (a10, planlagt)
+## GUI – etterarbeid og klargjøring (a10, delvis implementert)
 
-Se EW-02/04/06/07 i [backlog](DWM-BACKLOG-CONSOLIDATED.md) og
+A10 viser A265-historikk i trinn 4 og eksakt A210-grunnlag i trinn 6.
+Felles statusmodell og praktisk GUI-akseptanse gjenstår. Se EW-02/04/06/07 i [backlog](DWM-BACKLOG-CONSOLIDATED.md) og
 [gjeldende roadmap](../TODO-ROADMAP.md).
 
 - Trinn 4: vis teknisk kjørestatus og klargjøringsstatus separat. Klikk til

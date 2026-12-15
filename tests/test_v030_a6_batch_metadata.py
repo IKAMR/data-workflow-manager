@@ -75,7 +75,7 @@ class A6BatchTests(unittest.TestCase):
             job_id = create_direct_work_job(api, candidate, targets[candidate.source],
                                             workflow_ids=builtin_profiles()[-1].operation_ids)
             self.assertIsNone(import_optional_info(api.jobs[job_id], targets[candidate.source], choice))
-            self.assertEqual(len(api.jobs[job_id].workflow_ids), 19)
+            self.assertEqual(len(api.jobs[job_id].workflow_ids), 20)
             self.assertFalse((targets[candidate.source] / 'metadata').exists())
             self.assertEqual((candidate.source.parent / 'info.xml').read_bytes(), LEGACY)
         self.assertEqual(len(api.jobs), 5)
@@ -134,7 +134,7 @@ class A6BatchTests(unittest.TestCase):
 
     def test_four_profiles_keep_existing_operations(self):
         profiles = builtin_profiles()
-        self.assertEqual([len(p.operation_ids) for p in profiles], [11, 14, 17, 19])
+        self.assertEqual([len(p.operation_ids) for p in profiles], [12, 15, 18, 20])
         new = profiles[-1]
         self.assertEqual(new.operation_ids, profiles[-2].operation_ids + OPTIONAL_INDEX_IDS)
         self.assertEqual(validate_dependencies(new.operation_ids), ())

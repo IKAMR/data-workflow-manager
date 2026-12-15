@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sqlite3
+import shutil
 import tempfile
 from uuid import uuid4
 
@@ -28,11 +29,27 @@ def _scope(run):
     return scope
 
 
+def _source_matches(meta, run):
+    # The live builder resolves Windows 8.3 paths to long paths. The
+    # offline reader cannot resolve Source (and must not access it).
+    # Preserve both the verified canonical path and the recorded spelling.
+    def token(value):
+        return os.path.normcase(os.path.normpath(str(value or '')))
+    recorded = run['manifest'].get('source_root')
+    saved_recorded = meta.get('source_root_recorded')
+    if saved_recorded is not None:
+        if not recorded or token(saved_recorded) != token(recorded):
+            return False
+        if run.get('work_only'):
+            return True
+    return token(meta.get('source_root')) == token(run['source'])
+
+
 def _cached(snapshot, run, scope):
     folder = run['work'] / a6.INDEX_DIR
-    if a6._linked(folder) or not folder.is_dir():
+    if a6._linked(folder.parent) or a6._linked(folder) or not folder.is_dir():
         return None
-    for path in sorted(folder.glob('*.json'), reverse=True):
+    for path in sorted(folder.glob('*.json'), reverse=True)[:150]:
         if not re.fullmatch(r'[a-f0-9]{32}\.json', path.name) or a6._linked(path):
             continue
         try:
@@ -43,7 +60,10 @@ def _cached(snapshot, run, scope):
                     or meta.get('run_id') != run['manifest']['run_id']
                     or meta.get('run_raw_sha256') != run['raw_sha']
                     or meta.get('run_inventory_sha256') != run['inventory_sha']
-                    or meta.get('source_root') != str(run['source'])):
+                    or not _source_matches(meta, run)):
+                continue
+            from app.noark_object_browser_v027_a5 import _expected_source_sha
+            if (meta.get('reconciliation') or {}).get('xml_sha256') != _expected_source_sha(snapshot):
                 continue
             a6._checked_db(snapshot, meta, digest=True)
             return meta
@@ -170,21 +190,146 @@ def finish_reconciliation(conn, mapping, total):
                 files_minus_objects=total-mapping['document_objects'])
 
 
-def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True, reuse_only=False, phase=None):
+def selected_inventory(snapshot, *, cancelled=None):
+    """A210 is the authority, never the newest directory when A210 exists."""
+    from app import individual_analysis_v027_a46 as a46
+    from app.validation_presentation_v030_a2 import saved_inventory
+    return saved_inventory(a46.bind_context(snapshot, cancelled=cancelled), cancelled=cancelled)
+
+
+def _check_selected(run, inventory, cancelled=None):
+    from app import individual_analysis_v027_a46 as a46
+    if not inventory:
+        raise a6.DocumentWorkbenchError('Ingen verifisert Siegfried-kilde i valgt A210. Kontroller lagret grunnlag.')
+    work = run['work']
+    base = run['folder'].relative_to(work).as_posix()
+    if (inventory.get('manifest') != base+'/manifest.json'
+            or inventory.get('source') != base+'/pronom_statistics.json'
+            or inventory.get('files') != run['total']
+            or inventory.get('scope') != _scope(run)):
+        raise a6.DocumentWorkbenchError('A29 og valgt A210-inventar samsvarer ikke')
+    for rel, key in ((inventory['manifest'],'manifest_sha'),(inventory['source'],'sha'),
+                     ('noark5_evidence/canonical-results.json','canonical_sha')):
+        if a46._digest(a46.work_file(work,rel),cancelled) != inventory.get(key):
+            raise a6.DocumentWorkbenchError('Valgt A210-grunnlag er endret. Last grunnlaget på nytt.')
+    canonical,_=a46._read(a46.work_file(work,'noark5_evidence/canonical-results.json'),
+        expected=inventory['canonical_sha'],cancelled=cancelled)
+    ref=(canonical.get('a7_evidence_sources') or {}).get('siegfried_pronom') or {}
+    if any(ref.get(a)!=inventory.get(b) for a,b in
+           (('file','source'),('sha256','sha'),('manifest','manifest'),('manifest_sha256','manifest_sha'))):
+        raise a6.DocumentWorkbenchError('A29 samsvarer ikke med valgt A210-kildereferanse')
+    if run['work'].is_relative_to(run['source']) or run['source'].is_relative_to(run['work']):
+        raise a6.DocumentWorkbenchError('Source og Work må være separate mapper')
+
+
+def _selected_run(snapshot, inventory, cancelled=None):
+    # Preserve the legacy specialist route for historical Work without A210;
+    # new jobs and guided review always require an exact A210 selection.
+    work = getattr(snapshot,'work',None)
+    if inventory is None and work is not None:
+        canonical = Path(work)/'noark5_evidence/canonical-results.json'
+        if canonical.exists() or a6._linked(canonical):
+            inventory = selected_inventory(snapshot,cancelled=cancelled)
+    if inventory is None:
+        return a6._run(snapshot), None
+    if not inventory or not inventory.get('run_id'):
+        raise a6.DocumentWorkbenchError('Ingen verifisert Siegfried-kilde i valgt A210. Kontroller lagret grunnlag.')
+    run = a6._run(snapshot,selected_run=inventory['run_id'])
+    _check_selected(run,inventory,cancelled)
+    return run,inventory
+
+
+def _preflight(run, snapshot):
+    """Conservative capacity guard, not a promise of final size or ETA."""
+    from app.ks_xml_evidence_v023_a19 import resolve_source_xml
+    xml = resolve_source_xml(snapshot.work,'arkivstruktur.xml')
+    if xml is None:
+        raise a6.DocumentWorkbenchError('Kildeverifisert XML mangler; A29 kan ikke klargjøres')
+    minimum = 2*(run['raw'].stat().st_size + run['inventory'].stat().st_size) + 2*Path(xml).stat().st_size + 64*1024**2
+    if shutil.disk_usage(run['work']).free < minimum:
+        raise a6.DocumentWorkbenchError('For lite ledig Work-plass for konservativt A29-ressursanslag')
+
+
+def find_verified_register(snapshot, inventory=None, *, cancelled=None):
+    """Read-only manifest/DB verification against exact A210; no build."""
+    run,inventory = _selected_run(snapshot,inventory,cancelled)
+    meta = _cached(snapshot,run,_scope(run))
+    if cancelled and cancelled():
+        raise InterruptedError('Avbrutt')
+    return meta
+
+
+def find_saved_register(snapshot, inventory=None, *, cancelled=None, verify_raw=False):
+    """Verify saved A29 against selected A210 using Work only (Source may be offline)."""
+    from app import individual_analysis_v027_a46 as a46
+    if inventory is None:
+        inventory = selected_inventory(snapshot,cancelled=cancelled)
+    if not inventory:
+        return None
+    work,report,uid,report_sha = a6._work(snapshot)
+    canonical = 'noark5_evidence/canonical-results.json'
+    canonical_data,_ = a46._read(a46.work_file(work,canonical),
+        expected=inventory['canonical_sha'],cancelled=cancelled)
+    ref = (canonical_data.get('a7_evidence_sources') or {}).get('siegfried_pronom') or {}
+    if any(ref.get(a)!=inventory.get(b) for a,b in
+           (('file','source'),('sha256','sha'),('manifest','manifest'),('manifest_sha256','manifest_sha'))):
+        return None
+    m,_ = a46._read(a46.work_file(work,inventory['manifest']),
+        expected=inventory['manifest_sha'],cancelled=cancelled)
+    a46._read(a46.work_file(work,inventory['source']),expected=inventory['sha'],cancelled=cancelled)
+    scope=scope_name(m.get('source_scope'))
+    if (m.get('job_uid')!=uid or m.get('run_id')!=inventory['run_id']
+            or m.get('files_total')!=inventory['files'] or not scope or scope!=inventory['scope']
+            or not m.get('source_root') or not all(a6.HEX_SHA.fullmatch(str(m.get(k) or ''))
+                       for k in ('raw_sha256','inventory_sha256'))):
+        return None
+    run=dict(work=work,source=m['source_root'],manifest=m,work_only=True,
+             raw_sha=m['raw_sha256'],inventory_sha=m['inventory_sha256'])
+    meta=_cached(snapshot,run,scope)
+    if meta is not None and verify_raw:
+        base=inventory['manifest'].rsplit('/',1)[0]
+        for rel,digest in ((base+'/siegfried_files.jsonl',run['raw_sha']),
+                           (base+'/file_inventory.jsonl',run['inventory_sha'])):
+            if a46._digest(a46.work_file(work,rel),cancelled)!=digest:
+                raise a6.DocumentWorkbenchError('Siegfried-raw/inventar er endret etter kjøring')
+    a46.check_cancel(cancelled)
+    return meta
+
+
+def register_status(snapshot, inventory, *, cancelled=None):
+    """A read-only inspection. Distinguish absent inputs and failed validation."""
+    if not inventory:
+        return 'missing_input',None,'Siegfried-grunnlag ikke dokumentert/verifisert i valgt A210'
+    try:
+        meta = find_saved_register(snapshot,inventory,cancelled=cancelled,verify_raw=True)
+        if meta is not None:
+            return 'ready',meta,'Verifisert lagret A29-register for valgt A210'
+        return 'missing_or_stale',None,'A29-register mangler eller samsvarer ikke med valgt grunnlag'
+    except (OSError,ValueError,RuntimeError) as exc:
+        if cancelled and cancelled():raise InterruptedError('Avbrutt')
+        return 'blocked',None,str(exc)
+
+
+def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True, reuse_only=False, phase=None, inventory=None):
     if phase: phase('Verifiserer lagret Siegfried-manifest og eksisterende register')
-    run = a6._run(snapshot)
+    run, inventory = _selected_run(snapshot, inventory, cancelled)
     scope = _scope(run)
     if reuse:
         prior = _cached(snapshot, run, scope)
         if prior is not None:
-            if (a6._sha(run['raw']) != run['raw_sha'] or
-                    a6._sha(run['inventory']) != run['inventory_sha']):
+            from app.individual_analysis_v027_a46 import _digest
+            if (_digest(run['raw'],cancelled) != run['raw_sha'] or
+                    _digest(run['inventory'],cancelled) != run['inventory_sha']):
                 raise a6.DocumentWorkbenchError('Siegfried-raw/inventar er endret etter kjøring')
             if cancelled and cancelled(): raise InterruptedError('Avbrutt')
+            if inventory is not None: _check_selected(run,inventory,cancelled)
             return prior
     if reuse_only:
         return None
     if cancelled and cancelled(): raise InterruptedError('Avbrutt')
+    if inventory is not None:
+        if phase: phase('Kontrollerer ledig Work-plass for A29')
+        _preflight(run,snapshot)
     folder = a6._registry_folder(run['work'])
     fd, temporary = tempfile.mkstemp(prefix='.a29-', suffix='.sqlite', dir=folder)
     os.close(fd)
@@ -205,14 +350,16 @@ def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True,
         db.execute('CREATE TABLE inventory_keys (key TEXT PRIMARY KEY)')
         if phase: phase('Verifiserer og leser arkivstruktur.xml')
         mapping = map_xml(db, snapshot, run['source'], cancelled=cancelled)
+        if inventory is not None and mapping['state'] != 'work_sha256_verified':
+            raise a6.DocumentWorkbenchError('A29-referansegrunnlag ikke verifisert: '+mapping.get('reason',mapping['state']))
         if phase: phase('Leser lagret Siegfried og dokumentinventar')
         counts = Counter()
         raw_hash, inventory_hash = sha256(), sha256()
         total = 0
-        with run['raw'].open('rb') as raw, run['inventory'].open('rb') as inventory:
+        with run['raw'].open('rb') as raw, run['inventory'].open('rb') as inventory_stream:
             while True:
                 raw_line = raw.readline(a6.MAX_LINE_BYTES + 1)
-                inv_line = inventory.readline(a6.MAX_LINE_BYTES + 1)
+                inv_line = inventory_stream.readline(a6.MAX_LINE_BYTES + 1)
                 if not raw_line and not inv_line:
                     break
                 if (not raw_line or not inv_line or len(raw_line) > a6.MAX_LINE_BYTES
@@ -270,12 +417,14 @@ def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True,
                     source_scope=scope, job_uid=run['uid'], report_sha256=run['report_sha'],
                     run_id=run['manifest']['run_id'], run_raw_sha256=run['raw_sha'],
                     run_inventory_sha256=run['inventory_sha'], source_root=str(run['source']),
+                    source_root_recorded=run['manifest']['source_root'],
                     index_relative_path=a6.INDEX_DIR+'/'+destination.name,
                     index_sha256=a6._sha(stage), index_size=stage.stat().st_size,
                     index_mtime_ns=stage.stat().st_mtime_ns, files_total=total,
                     formats_total=len(counts), by_puid=dict(sorted(counts.items())),
                     linked_files=linked_files, unlinked_files=total-linked_files,
                     xml_mapping=mapping, reconciliation=reconciliation, automatic_approval=False)
+        if inventory is not None: _check_selected(run,inventory,cancelled)
         if cancelled and cancelled(): raise InterruptedError('Avbrutt før publisering')
         os.replace(stage, destination)
         published = destination

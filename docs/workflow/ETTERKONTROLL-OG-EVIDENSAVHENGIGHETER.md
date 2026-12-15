@@ -1,6 +1,39 @@
 # Etterkontroll og avhengig etterbehandling
 
-## Gjeldende kontrakt fra a9 og plan for a10 (2026-12-15)
+## Implementert i v0.3.1-a10 (2026-12-15)
+
+- A265 = `prepare_noark5_document_register`, etter A260 og før valgfrie
+  A270/A280 i nye DWM-profiler med A130 og A140. Krav: A140, A210, A250,
+  A260. Operasjonen er etterbehandling, ikke en Noark-test. Eksisterende
+  A29 SQLite/manifest, PUID MIN/MAX og referansevindu gjenbrukes.
+- A265 velger eksakt A250 via eksisterende A260-eksportmanifest og A210
+  via A46/saved_inventory. A29 bruker valgt run-ID, SHA-256 for A210,
+  manifest, statistikk, råresultat, inventar og kildeverifisert XML.
+  Kildeverifisering på bygging; ved gjenbruk kontrolleres lagret
+  register og lagret rågrunnlag. Lesende referanseoppslag kontrollerer
+  register og A210 i Work uten å kreve tilkoblet Source. Dette er
+  historisk evidens, ikke ny kontroll av fysisk innhold. Registeret lagrer
+  både verifisert kanonisk Source-sti og manifestets opprinnelige stiform
+  (Windows 8.3), slik at frakoblet oppslag ikke trenger Source.
+- A265 kontrollerer ledig disk før bygging (konservativt anslag, ikke
+  garantert sluttstørrelse). Eksisterende staging/publisering og
+  avbruddslogikk beholdes. Fase/filantall og faktisk tid, ingen fiktiv ETA.
+  Feil/sperre stopper A265 uten å endre tidligere fullførte testresultater.
+- Trinn 4 viser historisk fullført deljobb separat fra verifisering;
+  trinn 6 bruker eksisterende dialoger. Manglende A210-grunnlag
+  sperrer klargjøring med forklaring. Eldre jobblister, cursor og KS
+  migreres ikke. Selektiv klargjøring skjer etter eksplisitt valg.
+- A265 kjøres ikke automatisk av historisk aftercare, og A270/A280
+  beholdes valgfrie. Eldre eksplisitte arbeidsflyter uten A140 får
+  ingen A265; historiske spesialistveier uten kanonisk A210 kan fortsatt
+  bruke eldre A29-kontrakt. Ingen ny normativ kravdekning.
+- Verifikasjon: `tests/test_v031_a10_document_register.py` dekker
+  plan, gammel flyt, reuse-only, eksakt eldre run-ID, frakoblet Source
+  ved Work-oppslag, tuklet raw, manifest, avbrudd og operasjonsresultat.
+  Native Windows og representativ fersk komplett kjøring gjenstår.
+  Felles statusmodell for øvrige produkter og EW-08 er fortsatt åpent.
+
+## Historisk kontrakt fra a9 og plan for a10 (2026-12-15)
 
 Dette avsnittet kompletterer den eksisterende etterkontrollfunksjonen
 beskrevet nedenfor. [Gjeldende roadmap](../TODO-ROADMAP.md) prioriterer a10
@@ -31,7 +64,7 @@ undersøke cache uten bygging; `reference_database` krever verifisert
 avstemming. Aktuell A29-kildevelger og leser må sjekkes opp mot valgt
 A210/rapportrevisjon (nyeste lagrede kjøring er ikke automatisk riktig).
 
-### Målbildet for nye og eldre jobber (planlagt)
+### Målbildet for nye og eldre jobber (a9-plan; delvis implementert i a10)
 
 **Ny komplett kjøring:** Godkjent kjøreplan viser tekniske kontroller,
 evidensproduksjon og nødvendige avledede produkter for valgt profil før

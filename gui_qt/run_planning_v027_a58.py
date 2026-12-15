@@ -189,7 +189,7 @@ def _dialog(window, path, targets, *, selected_ids=(), run_targets=None, snapsho
             layout = QVBoxLayout(body)
             area.setWidget(body)
             outer.addWidget(area, 1)
-            layout.addWidget(plain('A270 – Metadataindekser: søk i XML og metadata. A280 – Dokumentfulltekst: søk i støttede dokumenter, uten OCR. Begge er valgfrie; ordinære kontroller er separate.', self))
+            layout.addWidget(plain('A265 – Dokumentregister: planlagt etterarbeid fra Siegfried i nye relevante profiler. A270 – Metadataindekser: søk i XML og metadata. A280 – Dokumentfulltekst: søk i støttede dokumenter, uten OCR. Begge er valgfrie; ordinære kontroller er separate.', self))
             self.policy_label = plain('Setup: '+dict(survey.POLICY_CHOICES)[self.policy],self)
             layout.addWidget(self.policy_label)
             if self.starting:

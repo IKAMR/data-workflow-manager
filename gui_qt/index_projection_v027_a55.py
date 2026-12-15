@@ -14,6 +14,7 @@ def current_key(window):
     except (AttributeError,ValueError,TypeError):return ''
 
 from app.index_execution_v027_a55 import A270,A280
+from app.workflow_dependencies_v022_a7 import DOCUMENT_REGISTER_ID as A265
 from app.subjob_history_v018_a9 import format_run_timestamp
 
 
@@ -36,7 +37,7 @@ def completed_index_operations(window, view):
     try:
         details = window.api.job_details(view.job_id)
         return frozenset(op.operation_id for op in details.operations
-                         if op.completed and op.operation_id in (A270, A280))
+                         if op.completed and op.operation_id in (A265, A270, A280))
     except (AttributeError, KeyError, RuntimeError, OSError, ValueError):
         return frozenset()
 
@@ -76,7 +77,7 @@ def refresh(window):
                 try:
                     operations=window.api.job_details(view.job_id).operations
                     next_op=next((o.operation_id for o in operations if not o.completed),None)
-                    if next_op in (A270,A280): running[view.job_id]=next_op
+                    if next_op in (A265,A270,A280): running[view.job_id]=next_op
                 except (AttributeError,KeyError,RuntimeError,OSError,ValueError): pass
         return completed[view.job_id]
     policy=current_key(window)
@@ -109,7 +110,9 @@ def refresh(window):
         label.setVisible(view is not None)
         if view:
             m,mt=text(view,A270); d,dt=text(view,A280)
-            content='Indeksstatus (lagret / sist kontrollert): A270 '+m+' | A280 '+d
+            a265='Deljobb fullført (historisk)' if A265 in saved(view) else 'Ikke dokumentert fullført'
+            if running.get(view.job_id)==A265:a265='Pågår'
+            content='A265 dokumentregister: '+a265+' · Se trinn 6 | A270 '+m+' | A280 '+d
             if label.text()!=content: label.setText(content)
             label.setToolTip(mt+'\n'+dt)
 

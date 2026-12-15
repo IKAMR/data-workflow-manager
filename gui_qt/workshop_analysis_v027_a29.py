@@ -59,15 +59,16 @@ def _reconciliation_lines(meta, report):
 
 class DocumentWorkerV29(DocumentWorker):
     phase = Signal(str)
-    def __init__(self,snapshot,*,parent=None,reuse_only=False):
+    def __init__(self,snapshot,*,parent=None,reuse_only=False,inventory=None):
         super().__init__(snapshot,parent=parent)
         self.reuse_only=reuse_only
+        self.inventory=inventory
 
     def run(self):
         try:
             self.success.emit(build_document_index(self.snapshot, cancelled=self.isInterruptionRequested,
                                                    progress=lambda n: self.progress.emit(n, 0),
-                                                   reuse_only=self.reuse_only,phase=self.phase.emit))
+                                                   reuse_only=self.reuse_only,phase=self.phase.emit,inventory=self.inventory))
         except Exception as exc:
             self.failure.emit(str(exc))
 
@@ -144,6 +145,10 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
             return
         guided=hasattr(self,'_guided_preview')
         first=guided and self._guided_first
+        if guided and not self._guided_inventory:
+            self.status.setText('Ingen verifisert A210/Siegfried-kilde. Register kan ikke klargjøres.')
+            self._render_saved_inventory()
+            return
         if guided and not first and self.meta is None:
             if QMessageBox.question(self,'Klargjør dokumentregister',
                 'Klargjøre registeret fra lagret Siegfried og kildeverifisert XML ved behov? '
@@ -167,7 +172,8 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
         self._format_mode = 'groups'
         self.status.setText('Søker etter verifisert lagret register …' if reuse_only else 'Klargjør dokumentregister i Work …')
         self._inventory_summary()
-        worker=DocumentWorkerV29(self.snapshot,parent=self,reuse_only=reuse_only)
+        worker=DocumentWorkerV29(self.snapshot,parent=self,reuse_only=reuse_only,
+            inventory=self._guided_inventory if guided else None)
         if guided:
             self._render_saved_inventory()
             self._guided_cancelled=False

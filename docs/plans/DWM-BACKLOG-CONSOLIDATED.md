@@ -1,11 +1,17 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
-## Prioritert etterarbeidsbacklog – v0.3.1-a10 (åpen)
+## Prioritert etterarbeidsbacklog – v0.3.1-a10 (implementering og restpunkter)
 
 Gjeldende prioritering: [roadmap](../TODO-ROADMAP.md). Teknisk plan:
 [etterkontroll og evidensavhengigheter](../workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md).
-Alle EW-punkter er åpne; en eksisterende tjeneste er ikke det samme som
-en ferdig integrert kjede.
+Status etter a10:
+- EW-01/03: A265 integrert i nye DWM-profiler med A140; eldre plan beholdes.
+- EW-04/05: A29 klargjøring og eksakt A210-binding, verifisert Work-oppslag.
+- EW-02/06: delvis; historisk A265-status og eksisterende fase/filantall,
+  preflight og avbrudd. Felles statusmodell på tvers av produkter gjenstår.
+- EW-07: målrettede automatiske tester; representativ ny komplett kjøring,
+  Windows og praktisk akseptanse gjenstår.
+- EW-08: åpen; auditér andre eksisterende produkter før ny funksjonalitet.
 
 | ID | Oppgave | Akseptanse |
 | --- | --- | --- |

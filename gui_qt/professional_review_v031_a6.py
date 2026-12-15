@@ -572,6 +572,9 @@ class GuidedReview(QDialog):
             from .document_references_v031_a3 import ReferenceDialog
             def prepare(parent):
                 if not self.guard():return None
+                if not session.inventory:
+                    QMessageBox.warning(parent,'A29','Ingen verifisert A210/Siegfried-kilde. '+session.inventory_error)
+                    return None
                 if QMessageBox.question(parent,'Klargjør A29',
                     'Klargjøre hele dokumentregisteret fra lagret Siegfried og kildeverifisert XML? '
                     'Dette kan ta tid. Ingen ny Noark 5-/Siegfried-test.',
@@ -582,7 +585,7 @@ class GuidedReview(QDialog):
                 from app.index_activity_v030_a32 import emit
                 def build(c,p):
                     validation.check_revision(session,c)
-                    meta=build_document_index(session.snapshot,cancelled=c,
+                    meta=build_document_index(session.snapshot,inventory=session.inventory,cancelled=c,
                         phase=p,progress=lambda n:emit(p,'document_run',done=n,unit='filer'))
                     validation.check_revision(session,c)
                     from dataclasses import replace

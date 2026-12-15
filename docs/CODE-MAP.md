@@ -1,6 +1,6 @@
 # Code map og samspill mellom kilder
 
-## Snarvei: kontrollgrunnlag, dokumentreferanser, PUID og etterarbeid (a9)
+## Snarvei: kontrollgrunnlag, dokumentreferanser, PUID og etterarbeid (a10)
 
 Se [teknisk etterarbeidsplan](workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md)
 for grenser, status og akseptanse. Filnavn inneholder historiske versjoner;
@@ -10,6 +10,7 @@ før endring.
 | Funksjon | Eksisterende inngang / kode | Tester |
 | --- | --- | --- |
 | Operasjonsgraf og ny workflow | `app/workflow_dependencies_v022_a7.py` – `BY_ID`, `BY_NUMBER`, `ensure_a7_processing`, `OPTIONAL_INDEX_IDS` | `tests/test_v027_a15_aftercare.py` |
+| A265 planlagt A29 | `noark5_workflow/operations/document_register_v031_a10.py`; `app/document_index_v027_a29.py` – `selected_inventory`, `find_saved_register`, `build_document_index`; `app/run_profiles_v022_a8.py`, `app/run_profiles_v022_a9.py` | `tests/test_v031_a10_document_register.py` |
 | Selektiv etterkontroll | `app/aftercare_v027_a15.py` – `affected_operations`, `aftercare_plan`, `execute_aftercare`; `app/aftercare_overview_v027_a26.py` – `aftercare_rows`; sjekk aktiv wrapper `app/repair_v027_a24.py` | `tests/test_v027_a15_aftercare.py`, `tests/test_v027_a26_aftercare_overview.py` |
 | Lesende indeksstatus, preflight og eksplisitt indeksarbeid | `app/index_status_v027_a55.py` – `inspect_all`; `app/index_preflight_v027_a54.py` – `inspect`; `app/index_execution_v027_a55.py` – `run_afterwork`; `app/index_session_v030_a31.py`, `app/index_activity_v030_a32.py`, `gui_qt/index_activity_v030_a32.py` | `tests/test_v027_a55_index_integration.py`, `tests/test_v030_a31_index_status.py` |
 | Valgt rapportrevisjon, lagret Arkade/Siegfried | `app/validation_workspace_v030_a1.py`; `app/validation_presentation_v030_a2.py` – `verified_arkade_source`, `saved_inventory`; `noark5_workflow/reporting/qa_control_coverage_v023_a18.py`; `app/control_coverage_v030_a21.py` – `arkade_report_rows` | `tests/test_v023_a18_control_coverage.py`, `tests/test_v030_a21_control_coverage.py`, `tests/test_v031_a9_saved_document_controls.py` |

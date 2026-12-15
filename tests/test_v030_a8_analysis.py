@@ -36,12 +36,13 @@ class A8Tests(unittest.TestCase):
 
     def test_only_completed_index_operations_projected(self):
         completed=fn('gui_qt/index_projection_v027_a55.py','completed_index_operations',
-                     {'A270':'metadata','A280':'documents'})
-        ops=[NS(operation_id='metadata',completed=True),
+                     {'A265':'register','A270':'metadata','A280':'documents'})
+        ops=[NS(operation_id='register',completed=True),
+             NS(operation_id='metadata',completed=True),
              NS(operation_id='documents',completed=False),
              NS(operation_id='some_other',completed=True)]
         window=NS(api=NS(job_details=lambda j:NS(operations=ops)))
-        self.assertEqual(completed(window,NS(job_id='j',status='Ferdig')), {'metadata'})
+        self.assertEqual(completed(window,NS(job_id='j',status='Ferdig')), {'metadata','register'})
         self.assertEqual(completed(window,NS(job_id='j',status='Klar')), set())
 
     def test_document_summary_has_no_duplicate_top_button(self):

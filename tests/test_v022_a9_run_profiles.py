@@ -31,7 +31,7 @@ class RunProfilesA9Tests(unittest.TestCase):
                          technical_operations(built))
         self.assertEqual(edit.operation_ids[:3], new_order)
         self.assertFalse(validate_dependencies(edit.operation_ids))
-        self.assertEqual(edit.operation_ids[-1], 'build_noark5_qa_draft')
+        self.assertEqual(edit.operation_ids[-2:], ('build_noark5_qa_draft','prepare_noark5_document_register'))
         self.assertEqual(len(available_profiles(edit.changes)), len(builtin_profiles()) + 1)
 
     def test_dependent_processing_is_inserted_after_tests(self):

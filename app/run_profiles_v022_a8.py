@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import re
 from typing import Mapping, Iterable
 
-from app.workflow_dependencies_v022_a7 import OPTIONAL_INDEX_IDS, ensure_a7_processing, validate_dependencies
+from app.workflow_dependencies_v022_a7 import OPTIONAL_INDEX_IDS, DOCUMENT_REGISTER_ID, ensure_a7_processing, validate_dependencies
 
 DEFAULT_PROFILE_ID = 'dwm_standard'
 ARKADE_NOARK = 'arkade5_noark5_test'
@@ -35,7 +35,7 @@ def _compose(technical: Iterable[str]) -> tuple[str, ...]:
     technical = tuple(technical)
     if len(set(technical)) != len(technical):
         raise ValueError('Dupliserte tekniske deljobber.')
-    ids = ensure_a7_processing(technical)
+    ids = ensure_a7_processing(technical, prepare_register=True)
     problems = validate_dependencies(ids)
     if problems:
         raise ValueError('Ugyldige avhengigheter: ' + '; '.join(problems))
@@ -70,7 +70,7 @@ def toggle_arkade(profile: RunProfile, *, noark: bool, pronom: bool) -> RunProfi
     processing = ('import_arkade5_reports', 'build_noark5_canonical_evidence',
                   'analyze_noark5_external_evidence', 'audit_noark5_evidence',
                   'compose_noark5_views', 'build_noark5_depot_report',
-                  'build_noark5_qa_draft')
+                  'build_noark5_qa_draft', DOCUMENT_REGISTER_ID)
     technical = [op for op in profile.operation_ids if op not in processing]
     if not noark and ARKADE_NOARK in technical:
         technical.remove(ARKADE_NOARK)
@@ -108,7 +108,7 @@ def _validate_custom(item: object) -> RunProfile:
                   ('import_arkade5_reports', 'build_noark5_canonical_evidence',
                    'analyze_noark5_external_evidence', 'audit_noark5_evidence',
                    'compose_noark5_views', 'build_noark5_depot_report',
-                   'build_noark5_qa_draft'))
+                   'build_noark5_qa_draft', DOCUMENT_REGISTER_ID))
     if set(operations) - allowed:
         raise ValueError('Ukjente eller ikke-støttede operasjoner i profilen.')
     issues = validate_dependencies(operations)
@@ -116,10 +116,12 @@ def _validate_custom(item: object) -> RunProfile:
         raise ValueError('; '.join(issues))
     # Newly saved Noark-5 profiles containing a XPath master must always
     # contain the full postprocessing chain.
-    if 'run_noark5_xpath_tests_2026' in operations and _compose(
-            [op for op in operations if op in BASE_IDS + ADVANCED_IDS + ARKADE_IDS + OPTIONAL_INDEX_IDS]
-            ) != operations:
-        raise ValueError('Profilen mangler eller feilplasserer obligatorisk etterbehandling.')
+    if 'run_noark5_xpath_tests_2026' in operations:
+        technical = [op for op in operations if op in BASE_IDS + ADVANCED_IDS + ARKADE_IDS + OPTIONAL_INDEX_IDS]
+        if operations not in (_compose(technical), ensure_a7_processing(technical)):
+            raise ValueError('Profilen mangler eller feilplasserer obligatorisk etterbehandling.')
+        # Upgrade the future-job template only; never mutate saved jobs/settings on load.
+        operations = _compose(technical)
     return RunProfile(profile_id, name.strip(), operations,
                       str(item.get('description', ''))[:500], False)
 

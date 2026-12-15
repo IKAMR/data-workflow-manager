@@ -62,7 +62,7 @@ def compose_profile_operations(ordered_technical: Iterable[str], *, optional_ind
     optional = tuple(optional_indices)
     if len(optional)!=len(set(optional)) or set(optional)-set(OPTIONAL_INDEX_IDS):
         raise ValueError('Ugyldige valgfrie indeksoperasjoner.')
-    flow = ensure_a7_processing((*ids,*optional))
+    flow = ensure_a7_processing((*ids,*optional), prepare_register=True)
     problems = validate_dependencies(flow)
     if problems:
         raise ValueError('Ugyldig avhengighetsrekkefølge: ' + ' | '.join(problems))
