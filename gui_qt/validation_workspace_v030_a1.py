@@ -1031,7 +1031,8 @@ def install(window):
                                     expected_report_sha=model.get('report_sha','') if (part_id or initial_level is not None) and model else '')
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
                 dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
-                dialog.exec()
+                try:dialog.exec()
+                finally:dialog.deleteLater()
             except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
                 QMessageBox.warning(window,'Faglig gjennomgang',str(exc))
 
@@ -1064,13 +1065,14 @@ def install(window):
                     data.check_revision(session)
                     guided_review('findings' if key in ('new','clarification') else 'structure',scope,
                         expected=current,model={'report_rel':session.report_rel,'report_sha':session.report_sha},
-                        initial_level=0 if key in ('new','clarification') else 9 if key=='formats' else 1,
+                        initial_level=0 if key in ('new','clarification') else 9 if key=='formats' else 8 if key=='references' else 1,
                         initial_theme={'period':'period','preservation':'thematic','formats':'formats','new':'new','clarification':'clarification'}.get(key),from_combined=True)
                 from .combined_review_v031_a16 import CombinedReview
                 dialog=CombinedReview(window,session,part=part,guard=guard,route=route)
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
                 dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
-                dialog.exec()
+                try:dialog.exec()
+                finally:dialog.deleteLater()
             except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
                 QMessageBox.warning(window,'Samlet faglig vurdering',str(exc))
 

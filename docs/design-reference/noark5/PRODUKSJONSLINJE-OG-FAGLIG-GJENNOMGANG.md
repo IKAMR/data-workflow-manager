@@ -261,6 +261,29 @@ og eventuelle beslutninger registreres av bemyndiget bruker.
   Restpunkter for kravdekning og detaljert periodevurdering beholder
   etablerte spesialistvisninger; videre målbildetilpasning i MP-08.
 
+### a17 – stabiliseringskandidat mot målbildet
+
+- Kompakt status i trinn 7: omfang, kildestatus, funn, uten direkte KS,
+  avklaringer, sjekkliste og depotvurdering; full A33-tabell kan velges.
+  Restpunkter prioriteres i tilgjengelig plass. Dobbeltklikk omfang åpner
+  restpunktoversikten, dobbeltklikk restpunkt åpner riktig arbeidsflate.
+- Filtrering/oppdatering beholder kun samme eksakte scope-ID. Hvis raden
+  ikke er synlig eller identiteten ikke er verifisert, ingen beslutning
+  eller rapporthandling; eksplisitt valg eller fjern filter. For beslutning
+  revalideres samme omfang ved lagring. Feil/avbrudd viser ikke gammel status.
+- Sperrede poster og sjekkliste får konkrete filtervalg; dokumentobjekt /
+  dokumentreferanser og dokumentfil / PUID er separate nivåinnganger.
+  Kildeverifisert A33-oppdatering erstatter felles Session-status, uten å
+  skrive Work eller opprette nye kontroller. Lukking under innlasting
+  ber om avbrudd og avventer ferdigsignal med synlig status, uten
+  blokkerende venting i trinn 7; modal trinn 6/7 frigjøres etter retur.
+- Årsdiagram viser valgte sumserier også uten tabell (ingen sammenblanding
+  av datofelt), med kilde/SHA i verktøytips og null/ukjent i tabell.
+- Målbildet 17 angir informasjonsprioritering, ikke krav om ny parallell
+  dialog eller nøyaktig pikselreproduksjon. Native Windows-visuell test,
+  praktisk gjennomgang og releaseport er fortsatt åpne; se
+  [MP-08 akseptansematrise](../../plans/GUI-TODO.md#mp-08--akseptansematrise-før-v031).
+
 ## 10. Omfang, gjenbruk og kontroll
 
 Se [kodekart](../../CODE-MAP.md) for faktiske innganger. Ved hver endring:

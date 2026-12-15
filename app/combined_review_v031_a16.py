@@ -28,6 +28,12 @@ def scope_part(bucket):
     return native if native and scope == 'part:' + native else None
 
 
+def exact_scope_row(scope_ids, desired):
+    """Never retarget a pending scoped action when a filter hides its row."""
+    matches = [i for i, key in enumerate(scope_ids) if key == desired]
+    return matches[0] if len(matches) == 1 else -1
+
+
 def restpoints(bucket):
     """Independent units, not a sum of findings or an approval calculation."""
     points = []
@@ -50,6 +56,7 @@ def restpoints(bucket):
                        val.get('status','Ikke dokumentert') if val else 'Ikke registrert',
                        'Eksakt omfang – ingen arv', route))
     points.extend((('Krav og kontrollgrunnlag','Se dekning','Ikke normativ konklusjon','structure'),
+                   ('Dokumentobjekt og filreferanser','Se grunnlag','Objekt-/inventaravstemming','references'),
                    ('Dokumenter og filformater','Se grunnlag','Objekter og filer holdes adskilt','formats'),
                    ('Bevaring og skjerming','Se grunnlag','Lagrede måleverdier','preservation')))
     return points

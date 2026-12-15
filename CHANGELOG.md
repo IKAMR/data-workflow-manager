@@ -7,6 +7,19 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a17
+
+- Trinn 7: kompakt statusoversikt med valgfri full A33-tabell, separat
+  KS-opptelling og tydelig depotstatus. Dobbeltklikk velger oversikt.
+- Filtrert eller bortfalt omfang retargetes aldri automatisk. Eksakt
+  omfang verifiseres også ved lagring; ved avbrutt/feilet oppdatering
+  fjernes gamle statusverdier. Lukking av trinn 7 avventer arbeiderens
+  ferdigsignal uten blokkerende venting på GUI-tråden. Dokumentreferanser har egen inngang;
+  sperrede registreringer og sjekkliste åpnes med egne filtre.
+- Periode og antall: kompakte serievalg, sum også i diagrammodus og
+  kildeverktøytips. MP-08: regresjon og praktisk akseptansematrise;
+  native Windows-test og releaseport gjenstår.
+
 ## v0.3.1-a16
 
 - Trinn 7 Samlet faglig vurdering fra produksjonslinjen og gjennomgangen:

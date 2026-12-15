@@ -12,6 +12,7 @@
 | Periode / journal / sammenheng | `app/review_context_v031_a15.py`: rapportens period_reconciliation, A46 Rows fra valgt omfang; `GuidedReview` kontekstfaner, temainngang i thematic_analysis, eksisterende matrix. Ingen ny kjøring eller vurderingslager. Tester test_v031_a15_review_context. |
 | Periode og antall (a16) | `app/combined_review_v031_a16.py`: annual_projection fra A15 Rows; `gui_qt/review_period_v031_a16.py` bruker YearBarChart i result_center_v018_a13. Ingen nye tellinger. |
 | Trinn 7 (a16) | `gui_qt/combined_review_v031_a16.py` utvider ProfessionalStatusDialog A33, `app/combined_review_v031_a16.py`: restpoints/scope_part. Aktiv installasjon via extraction_navigation_v031_a5 og validation_workspace_v030_a1; eksisterende ReportSelectionDialog A32, FrozenReportDialog A23, DepotDecisionDialog A19 og eksakt Session. Tester test_v031_a16_combined_review. |
+| MP-08 stabilisering (a17) | A33 beholder full status og får seleksjons-/registreringsfilterkroker; CombinedReview bruker eksakt scope-ID med `exact_scope_row`, viser kompakte kolonner, pinnet omfang ved lagring, og oppdaterer den delte Session ved verifisert status. Ingen ny registermodell. AnnualCounts har kildeverktøytips og sum i alle visninger. Tester test_v031_a17_review_stabilization. |
 
 Målbilde og akseptanse: [designreferanse](design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md).
 

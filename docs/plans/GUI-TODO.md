@@ -26,7 +26,35 @@ hele uttrekket (ny innstilling registreres fortsatt i KS-arbeidsflaten).
 Periode og antall: velg diagram, tabell eller begge; separate datofelt,
 serievalg, sum registrerte år og kildevisning. Akseptanse: målbildet 17,
 omfang, klikk/retur, full rapport, store uttrekk, DPI og avbrudd.
-a17+: Windows-akseptanse og releaseport.
+a17: kompakt trinn 7 med full status som valg, separat KS-/depotstatus,
+eksakt omfang uten fallback ved skjuling, filtrert inngang til sperrede
+poster og sjekkliste, dokumentobjekt/filreferanser og sum i diagrammodus.
+Trinn 7 avventer ferdigsignal ved lukking; trinn 6/7 frigjøres etter modal retur.
+Samme A33-tabell, eksisterende registre og rapportprosess. Ingen ny kontroll.
+
+### MP-08 – akseptansematrise før v0.3.1
+
+Status **åpen** = native kontroll gjenstår; testkode eller tidligere
+fulltest er ikke erstatning for praktisk akseptanse. Bruk test-Work ved
+skriving; dokumenter resultat i eksisterende test-/QA-prosess, ikke
+arkivdata eller lokale stier i repo.
+
+| Kontroll | Forventet resultat | Status |
+| --- | --- | --- |
+| Trinn 1–5, ny og tidligere Work | Eksakt jobb, teknisk status, ingen ny kontroll ved åpning. Trinn 5 dobbeltklikk/Enter alle nivåer. | Åpen |
+| Trinn 6, målbildet 14/16 | Neste fra oversikt → Arkiv; Fortsett eksplisitt og rapportbundet; begge veier og helhetsoversikt/måleverdier. | Åpen |
+| Trinn 6, målbildet 15 | KS-kildegrad, filter/uavhengig total, fremdrift, individuell vurdering, gruppeavklaring og retur. | Åpen |
+| Periode og antall | Diagram/tabell/begge, serier og sum også i diagram, null/ukjent, separat forelderdato og journalfiler, arkivdelbytte uten arv. | Åpen |
+| Trinn 7, målbildet 17 | Kompakt visning/full tabell; dobbeltklikk omfang og restpunkt; tydelig teknisk status, KS, sjekkliste og beslutning separat. | Åpen |
+| Omfangsvern trinn 7 | Velg arkivdel A, filtrer til B; ingen valgt rad eller aktive beslutningsknapper; fjern filter og A gjenvelges. Velg B uttrykkelig. Uavklart identitet sperrer beslutning. | Åpen |
+| Retur / rapport | Sperrede registreringer og sjekkliste viser riktig filter. Dokumentreferanser går til nivå 8, formater nivå 9. Eksakt rapport/Work, retur med oppdatert status, frosset rapport, eksplisitt depotvalg. | Åpen |
+| Store uttrekk / eldre register | A29/PUID, avbrutt innlasting, manglende evidens, selektiv klargjøring og ingen ny test uten godkjenning. | Åpen |
+| To jobber, endret rapport | Ingen krysskobling eller arvet beslutning; endret revisjon sperrer handling. | Åpen |
+| GUI / livssyklus | Laptop og bredskjerm, 100/150/200 % DPI; splitter, tabeller, avbrudd, gjentatt åpning/lukking og ren gjenstart. | Åpen |
+| Release | Full test.bat uten feil på kandidat og på v0.3.1; statiske porter, dokumentasjon og separat releasebeslutning. | Åpen |
+
+Rett avvik i nye alpha-inkrementer ved behov. Ikke marker MP-08 ferdig
+før akseptansematrisen er gjennomgått og nødvendige tester er grønne.
 
 
 ## GUI – faglig gjennomgang a11
