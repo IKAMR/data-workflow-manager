@@ -1,5 +1,16 @@
 # Teknisk dokumentasjon – Data Workflow Manager
 
+## Gjeldende status og navigasjon (2026-12-15)
+
+- [Roadmap – aktiv milepælsplan](TODO-ROADMAP.md) – start her for neste inkrement.
+- [Kodekart](CODE-MAP.md) – finn eksisterende funksjon, tjeneste og test før endring.
+- [Etterkontroll og evidensavhengigheter](workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md) – hva finnes, hva må klargjøres, gjenbruk og a10-plan.
+- [Faglig valideringsarbeidsflate](quality/NOARK5-VALIDERINGSARBEIDSFLATE.md) – faktisk leveranse, praktiske observasjoner og åpne testpunkter.
+
+Roadmap styrer rekkefølge; backlog styrer oppgaver; tekniske dokumenter
+styrer kontrakter; arbeidsflatedokumentet beskriver faktisk status.
+Oppdater disse ved endringer, ikke opprett konkurrerende planer.
+
 Dette er dokumentasjonen for **utvikling, drift og teknisk oppbygning**. Enkle brukerveiledninger finnes i [GitHub Wiki](https://github.com/IKAMR/data-workflow-manager/wiki).
 
 ## Start her

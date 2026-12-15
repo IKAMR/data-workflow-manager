@@ -1,5 +1,15 @@
 # Jobs and batches
 
+## Etterarbeid og eldre jobber (a9 / planlagt a10)
+
+Eksisterende etterkontroll kan oppdatere avhengige A210–A260-operasjoner
+uten å nullstille historisk fullført jobb. A29 er derimot et avledet
+dokumentregister, med behovsstyrt klargjøring i a9. Mål for a10:
+godkjent ny kjøreplan inkluderer nødvendig klargjøring, mens eldre
+Work undersøkes og kan klargjøres selektivt. Status holdes separat fra
+teknisk fullført og faglig godkjenning. Se [etterarbeid og evidensavhengigheter](workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md).
+A270/A280 er fortsatt valgfrie; dette dokumenterer ingen endret kjørelogikk.
+
 Introduced in v0.1.1. Job persistence, editing, checkpoints and controlled rerun are now part of the current development baseline.
 
 ## User-facing hierarchy

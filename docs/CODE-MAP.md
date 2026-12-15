@@ -1,5 +1,22 @@
 # Code map og samspill mellom kilder
 
+## Snarvei: kontrollgrunnlag, dokumentreferanser, PUID og etterarbeid (a9)
+
+Se [teknisk etterarbeidsplan](workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md)
+for grenser, status og akseptanse. Filnavn inneholder historiske versjoner;
+dette betyr ikke at funksjonen er utfaset. Verifiser aktiv import/installasjon
+før endring.
+
+| Funksjon | Eksisterende inngang / kode | Tester |
+| --- | --- | --- |
+| Operasjonsgraf og ny workflow | `app/workflow_dependencies_v022_a7.py` – `BY_ID`, `BY_NUMBER`, `ensure_a7_processing`, `OPTIONAL_INDEX_IDS` | `tests/test_v027_a15_aftercare.py` |
+| Selektiv etterkontroll | `app/aftercare_v027_a15.py` – `affected_operations`, `aftercare_plan`, `execute_aftercare`; `app/aftercare_overview_v027_a26.py` – `aftercare_rows`; sjekk aktiv wrapper `app/repair_v027_a24.py` | `tests/test_v027_a15_aftercare.py`, `tests/test_v027_a26_aftercare_overview.py` |
+| Lesende indeksstatus, preflight og eksplisitt indeksarbeid | `app/index_status_v027_a55.py` – `inspect_all`; `app/index_preflight_v027_a54.py` – `inspect`; `app/index_execution_v027_a55.py` – `run_afterwork`; `app/index_session_v030_a31.py`, `app/index_activity_v030_a32.py`, `gui_qt/index_activity_v030_a32.py` | `tests/test_v027_a55_index_integration.py`, `tests/test_v030_a31_index_status.py` |
+| Valgt rapportrevisjon, lagret Arkade/Siegfried | `app/validation_workspace_v030_a1.py`; `app/validation_presentation_v030_a2.py` – `verified_arkade_source`, `saved_inventory`; `noark5_workflow/reporting/qa_control_coverage_v023_a18.py`; `app/control_coverage_v030_a21.py` – `arkade_report_rows` | `tests/test_v023_a18_control_coverage.py`, `tests/test_v030_a21_control_coverage.py`, `tests/test_v031_a9_saved_document_controls.py` |
+| A29, filregister og avstemming | `app/document_index_v027_a29.py` – `build_document_index`, `_cached`, `map_attested_xml`, `reference_database`, `reference_counts`, `reference_page`; `app/noark5_document_workbench_v027_a6.py` – register- og filkontrakt | `tests/test_v031_a3_reference_diagnostics.py`, `tests/test_v031_a7_document_workflow.py`, `tests/test_v027_a29_workshop.py` |
+| Trinn 6 dokumentreferanser og PUID | `gui_qt/professional_review_v031_a6.py` – `open_references`, `open_formats`; `app/document_workflow_v031_a7.py` – `reference_controls`, `reference_summary`; `gui_qt/document_references_v031_a3.py` – `ReferenceDialog` | `tests/test_v031_a9_saved_document_controls.py`, `tests/test_v031_a7_document_workflow.py` |
+| Eksisterende PUID MIN/MAX | `gui_qt/workshop_analysis_v027_a29.py` – `Noark5ControlWorkspaceV29.attach_saved_inventory`, `_start_index`; eksisterende A6-workbench og senere utvidelser | `tests/test_v027_a29_workshop.py`, `tests/test_v031_a9_saved_document_controls.py` |
+
 Målet med dette dokumentet er at en utvikler eller AI raskt skal finne riktig lag uten å lese hele kodebasen først.
 
 ## Nåværende hovedflyt

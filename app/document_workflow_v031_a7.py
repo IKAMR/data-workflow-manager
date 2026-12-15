@@ -143,3 +143,87 @@ def linked_format_review(rows, puid, *, part='', profile=FORMAT_SOURCE_NASJONALA
         return None
     key = 'unknown' if puid == '__unidentified__' else puid
     return next((r for r in rows if r['puid'] == key), None)
+
+
+# Exact existing Arkade 2.13.0 catalogue IDs (see ARKADE5-DWM-MAPPING.md).
+# No DWM XPath equivalent is documented for these tests.
+REFERENCE_TESTS = {
+    'N5.28': 'Validering av antall dokumentfiler',
+    'N5.30': 'Dokumentfilers sjekksummer',
+    'N5.32': 'Refererte dokumenters eksistens',
+    'N5.33': 'Dokumentfiler som mangler referanse',
+    'N5.34': 'Dokumentfiler med referanse fra mer enn ett dokumentobjekt',
+}
+
+
+def reference_control_rows(projection, part=''):
+    """Display verified saved report outcomes, not a new compliance decision."""
+    rows = []
+    observations = projection.get('observations', ())
+    issues = projection.get('issues', ())
+    for tid, title in REFERENCE_TESTS.items():
+        matched = [r for r in observations if r['engine']=='arkade5' and r['test_id']==tid]
+        for r in matched or [None]:
+            evidence = (r or {}).get('evidence')
+            source_status = str((r or {}).get('source_status') or '')
+            state = (r or {}).get('execution')
+            reported = bool(evidence and r.get('outcome')=='reported_results')
+            summary = (r or {}).get('reported_summary') or (r or {}).get('actual') or {}
+            counts = summary.get('result_counts') or {}
+            errors = summary.get('number_of_errors')
+            status = 'Resultat mangler / ikke verifisert'
+            if reported:
+                if source_status.lower() in ('not_run','skipped','disabled','not_performed'):
+                    status = 'Rapportert ikke kjørt'
+                elif source_status.lower() in ('aborted','cancelled','canceled','interrupted','partial','incomplete'):
+                    status = 'Rapportert avbrutt / delvis utført'
+                elif source_status.lower() in ('failed','failure','fail','invalid'):
+                    status = 'Rapportert feil (utførelsesstatus ikke entydig)'
+                elif source_status.lower() in ('not_applicable','not_relevant'):
+                    status = 'Rapportert ikke relevant'
+                elif source_status.lower() in ('ok','warning','error'):
+                    status = 'Rapportert: '+{'ok':'OK','warning':'advarsel','error':'feil'}[source_status.lower()]
+                else:
+                    status = 'Rapportert – utførelse ikke entydig'
+            elif state == 'not_performed':
+                status = 'Dokumentert ikke kjørt'
+            elif r is not None and not issues and not str(r.get('run','')).startswith('reference:'):
+                status = 'Ikke dokumentert i valgt rapport'
+            if part:
+                status = 'Ikke dokumentert for valgt arkivdel'
+            detail = dict(scope='Hele uttrekket – ikke arkivdel', test=r,
+                          issues=list(issues), note='Kildestatus, ikke depotgodkjenning. '
+                          'Feilantall og delresultatposter er ikke antall berørte filer.')
+            rows.append(dict(test_id=tid, name=title, status=status,
+                errors=str(errors) if reported and not part and type(errors) is int else '—',
+                results=' · '.join(f'{k}: {v}' for k,v in sorted(counts.items())) if reported and not part else '—',
+                detail=json.dumps(detail,ensure_ascii=False,indent=2)))
+    return rows
+
+
+def reference_controls(session, part, *, cancelled=None, progress=None):
+    from pathlib import Path
+    from app import control_coverage_v030_a21 as coverage
+    from app import individual_analysis_v027_a46 as a46
+    validation.check_revision(session,cancelled)
+    try:
+        if part and part not in dict(session.choices):
+            raise ValueError('Ukjent arkivdel')
+        if progress:progress('Leser valgt, lagret Arkade Noark-kontrollrapport')
+        ctx=a46.bind_context(session.snapshot,cancelled=cancelled)
+        if ctx.anchors.get(coverage.BASE)!=session.canonical_sha:
+            raise ValueError('Kanonisk grunnlag endret')
+        ref,_,_=presentation.verified_arkade_source(ctx,cancelled=cancelled)
+        pinned=session.control_refs.get('arkade_noark')
+        if pinned and tuple(pinned)!=(ref['file'],ref['sha256']):
+            raise ValueError('Arkade-kilde samsvarer ikke med valgt kontrollgrunnlag')
+        _,_,catalog=coverage._catalog(coverage.CONFIG,'external/arkade5_test_catalog.json','arkade_test_id')
+        rows=coverage.arkade_report_rows(Path(ctx.work).resolve(),ctx.uid,
+            {'work_relative_path':ref['file'],'sha256':ref['sha256']},
+            {k:v for k,v in catalog.items() if k in REFERENCE_TESTS},cancelled,selected_only=True)
+        projection={'observations':rows}
+    except (OSError,ValueError,RuntimeError,KeyError,TypeError) as exc:
+        if isinstance(exc,InterruptedError): raise
+        projection = {'issues':['Kontrollgrunnlag utilgjengelig: '+str(exc)]}
+    validation.check_revision(session,cancelled)
+    return reference_control_rows(projection,part), projection.get('issues',[])

@@ -1,5 +1,34 @@
 # Faglig valideringsarbeidsflate
 
+## Praktisk observasjon og status etter a9 (2026-12-15)
+
+Prosjekteier åpnet et tidligere kontrollert uttrekk. A29-registeret var
+først ikke klart, men ble klargjort fra lagret Siegfried og kildeverifisert
+XML ved eksplisitt valg i a8; PUID MIN/MAX viste deretter innhold.
+Etter a9 viste trinn 6 også Arkade Noark som lagret kontrollgrunnlag og
+A29 som verifisert ved innlasting. Referanseavstemmingens kategorier
+ble tilgjengelige i arbeidsflaten. Dette er brukerens praktiske observasjon
+av funksjonalitet, ikke en ny testkjøring eller full akseptansetest.
+Reelle uttrekkstall, identiteter og skjermbilder lagres ikke i repo.
+
+A9 retter to forskjellige forhold: A18 kunne avvise eksisterende
+DWM-normalisert Arkade-rapport på grunn av rapporttypemarkøren; A29 er
+derimot et eget avledet register som kan mangle selv om testene er kjørt.
+Fremtidig planlagt klargjøring skal rette det siste uten å omkjøre
+eksisterende gyldig kontrollgrunnlag. Se [etterarbeidsplan](../workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md).
+
+A29 teller ulike enheter: unike brukbare filreferanser, fysiske filer,
+ekstra dokumentobjektreferanser utover én per fil, og alle observerte
+dokumentobjekter i grupper med delt filreferanse. De siste to er ikke
+samme mål. Gjentatt referanse er en observasjon, ikke automatisk avvik.
+Ingen automatisk kobling til normativt krav eller faglig godkjenning.
+
+A8-r04 ren gjenstart bekreftet av prosjekteier. A9 målrettet utviklertest
+98 tester (90 bestått, 8 hoppet over); bred Linux-test ikke bestått
+(samme feilende testnavn som a8-r04 i dette miljøet). Full Windows-test
+og full praktisk akseptanse for a9 er ikke bekreftet. Ingen reell
+uttrekkskontroll kjørt i utviklingsmiljøet.
+
 ## Formål og versjonsstatus
 
 Første implementasjon fra v0.3.0-a1, med v0.2.8 (`cc482aa7f95c53034763e25d041bc46885fb2479`) som baseline. [Valideringsstrategien](../plans/NOARK5-VALIDERINGSSTRATEGI.md) beskriver hele målbildet; denne filen beskriver faktisk innfasing og varige tekniske kontrakter. Tabellen nedenfor beskriver a1 som historisk utgangspunkt; avsnittene om videreføring beskriver a2 og a3. Det opprettes ingen ny normativ regel, kontrollmotor, rapportmotor eller lagret faglig statuskode.
@@ -401,7 +430,7 @@ a7 er committet og pushet på `dev-0.3.1-alpha`
   Krav og dekning med stor Arkade-fil, avbrudd og manglende grunnlag.
   Native Windows/PySide6 og ekte store uttrekk gjenstår.
 
-**Videre plan:** a9 deklarert/observert periode, årsfordeling, journaler,
+**Historisk plan (erstattet av gjeldende roadmap):** a9 deklarert/observert periode, årsfordeling, journaler,
 avskrivning, skjerming og endringslogg, samt utvidelse av kravkoblinger og
 referanseavstemming. a10 samlet gjennomgangsdekning, restpunkter,
 innarbeiding av objekt-/egenskapsvurderinger i faglig rapportgrunnlag og
@@ -422,3 +451,29 @@ objektregisteret, uten å konkludere om alle referanser.
 Faglig status lagres via eksisterende depot_annotations.json med
 objektidentitet og egenskapsnøkkel; ingen KS-godkjenning eller automatisk
 arv til underobjekter. Vurdering av ny rapportrevisjon krever nytt grunnlag.
+
+## v0.3.1-a9 – lagrede dokumentreferansekontroller og behovsstyrt register
+
+a8 er committet og pushet ifølge bruker. a9 prioriterer praktisk verifisering
+av trinn 6 før videre periodisering og faglig rapportering:
+
+- Dokumentreferanser bruker eksisterende A29-dialog, med minimering,
+  maksimering, skalerbar detaljdeling og lagrede Arkade Noark-testutfall først.
+  N5.28/30/32/33/34 er eksakte katalogreferanser, ikke nye tester.
+  A210-kilde, importmanifest og originalhash kontrolleres. Ikke dokumentert,
+  ikke kjørt, delvis, rapportert feil og ikke relevant skilles; heluttrekkstall
+  tilordnes ikke arkivdel. DWM XPath har ingen kartlagt direkte ekvivalent.
+- A29 er supplerende objekt-/inventaravstemming, ikke Arkade-testresultat.
+  Vis eksisterende referansedetaljer eller eksplisitt utilgjengelig status.
+  Klargjøring er et eget valg med bekreftelse, aktivitet og avbrudd.
+  Gjenbruk av lagret register krever ikke ny test eller automatisk bygging.
+- PUID bruker eksisterende MIN/MAX og KS-integrasjon; lagrede
+  Siegfried-formatgrupper er tilgjengelige før registeret er åpnet.
+  Første åpning foretar kun cacheoppslag og verifisering; hvis register
+  mangler, er klargjøring uttrykkelig og viser aktivitet/tid/avbrudd.
+  Arkivdelsomfang krever entydig kobling; ingen feilaktig global statistikk.
+- Bruker bekreftet ren gjenstart etter a8-r04. Behold avslutningslogg og
+  eksisterende Qt-livssyklusrettelser, og test på nytt med a9.
+
+**Videre plan (oppdatert):** Se [gjeldende roadmap](../TODO-ROADMAP.md).
+Native Windows-akseptanse gjenstår. Ingen automatisk depotgodkjenning.

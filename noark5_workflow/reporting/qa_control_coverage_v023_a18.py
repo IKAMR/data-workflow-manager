@@ -128,7 +128,7 @@ def _read_arkade(path: Path, *, expected_sha256: str,
                         raise ControlCoverageError('Uventet kilde i Arkade-filen')
                     valid_source = True
                 elif prefix == 'evidence_type':
-                    if event != 'string' or value != 'arkade5_normalized_results':
+                    if event != 'string' or value not in ('arkade5_normalized_results','external_validation_report'):
                         raise ControlCoverageError('Ukjent type Arkade-evidens')
                     valid_marker = True
                 elif prefix == 'source.sha256' and event == 'string':

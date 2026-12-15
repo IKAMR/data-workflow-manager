@@ -120,14 +120,13 @@ def bound_external(ctx, kind, *, cancelled=None):
     return ref, path, manifest
 
 
-def arkade_coverage(ctx, *, cancelled=None):
+def verified_arkade_source(ctx, *, cancelled=None):
     """Use A18 with exact A210 source + manifest + preserved original.
 
     No dependence on an unrelated PRONOM import or the alternative QA builder.
     If A250 lists imports, require this exact import among them; do not switch.
     """
     from app import individual_analysis_v027_a46 as a46
-    from noark5_workflow.reporting.qa_control_coverage_v023_a18 import reconcile_controls
     ref,path,manifest = bound_external(ctx,'arkade_noark',cancelled=cancelled)
     rel = ref['file']
     base = rel.rsplit('/normalized/',1)[0]
@@ -152,6 +151,14 @@ def arkade_coverage(ctx, *, cancelled=None):
     if a46._digest(a46.work_file(ctx.work, original_rel), cancelled) != original_hash:
         raise ValueError('Arkade-originalen har endret SHA-256')
     a46.check_cancel(cancelled)
+    return ref,path,original_hash
+
+
+def arkade_coverage(ctx, *, cancelled=None):
+    from app import individual_analysis_v027_a46 as a46
+    from noark5_workflow.reporting.qa_control_coverage_v023_a18 import reconcile_controls
+    ref,path,original_hash=verified_arkade_source(ctx,cancelled=cancelled)
+    rel=ref['file']
     coverage = reconcile_controls(master={'tests':list(ctx.entries.values())},
         depot_tests=(ctx.report.get('technical_validation') or {}).get('tests') or [],
         depot_summary=ctx.report.get('summary') or {}, parts=ctx.report.get('archive_parts') or [],

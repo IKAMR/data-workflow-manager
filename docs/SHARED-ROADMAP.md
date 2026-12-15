@@ -1,5 +1,18 @@
 # Shared roadmap
 
+## Selektiv klargjøring og gjenbruk av verifisert evidens
+
+**Origin:** Data Workflow Manager (Noark 5)
+
+**Status:** Candidate
+
+Felles mønster: skill motorresultat fra avledet register, teknisk fullført
+fra klargjort, og klargjør kun manglende/utdatert grunnlag for den valgte
+jobben og revisjonen. Respekter godkjent kjøreplan, kapasitet og avbrudd.
+DWM har eksisterende aftercare og indeksstatus; bredere integrasjon er
+planlagt i a10. Dette er ikke implementasjon i SIARD.
+Se [etterarbeidsplan](workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md).
+
 Dette er registeret for generiske funksjoner som er implementert eller planlagt i ett Workflow Manager-prosjekt og kan være nyttige i det andre.
 
 Statusverdier: `Implemented in Noark`, `Implemented in SIARD`, `Implemented in both`, `Candidate`, `Planned`.

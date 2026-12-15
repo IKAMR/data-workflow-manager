@@ -1,5 +1,55 @@
 # ToDo og videre plan
 
+## Gjeldende roadmap – 2026-12-15
+
+Denne tabellen er autoritativ for videre prioritering i v0.3.1-serien.
+Eldre milepælsplaner nedenfor beholdes som historikk, ikke som konkurrerende
+gjennomføringsplaner. Se [konsolidert backlog](plans/DWM-BACKLOG-CONSOLIDATED.md)
+for oppgaver og [etterkontroll og evidensavhengigheter](workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md)
+for tekniske kontrakter, eksisterende kode og akseptanse.
+
+| Versjon | Prioritet | Status / leveransemål |
+| --- | --- | --- |
+| v0.3.1-a1–a8 | Fundament, struktur og faglig gjennomgang | Levert; a8 committet/pushet ifølge prosjekteier. Praktisk ren gjenstart etter a8-r04 bekreftet. |
+| v0.3.1-a9 | Dokumentreferanser, PUID MIN/MAX og evidenslesing | Levert. Praktisk observasjon: tidligere Work viser nå verifisert A29 og lagret Arkade-grunnlag. Full Windows-test og commit for a9 ikke bekreftet. |
+| v0.3.1-a10 | Automatisk planlagt etterarbeid og selektiv klargjøring | Planlagt: nye komplette kjøringer med relevante kilder skal klargjøre nødvendig register før faglig gjennomgang; eldre Work undersøkes og manglende avledet grunnlag kan klargjøres separat. Gjenbruk eksisterende tjenester og GUI. |
+| v0.3.1-a11 | Periode, journaler og sammenheng | Planlagt: deklarert/observert periode, årsfordelinger, løpende/offentlig journal, avskrivning, skjerming, endringslogg og videre kontrollmatrise. |
+| v0.3.1-a12 | Samlet faglig vurdering og rapportering | Planlagt: gjennomgangsdekning, restpunkter, KS-rapport og beslutningsgrunnlag i trinn 7; gjenbruk rapport- og vurderingsregister. |
+| v0.3.1 (release) | Stabilisering og praktisk akseptanse | Ingen fast dato: full Windows-test, nye/eldre Work, store uttrekk, omfang, visning, avbrudd, normal avslutning og rapportsporbarhet. Åpne blokkerende feil må avklares. |
+
+**Retning:** Gjenbruk lagret, verifisert testgrunnlag. Skill teknisk kjøring,
+etterarbeid, faglige funn og depotbeslutning. Ingen ny kontroll bare fordi
+DWM oppgraderes. Ingen automatisk depotgodkjenning. A270/A280 beholder
+eksisterende valg og ressursgrenser. a10–a12 er foreslåtte inkrementgrenser;
+endelig scope avklares før implementasjon. Periode og rapportering er
+forskjøvet ett inkrement for å prioritere etterarbeid, ikke fjernet.
+
+
+## v0.3.1-a9 – lagrede dokumentreferansekontroller og behovsstyrt register
+
+a8 er committet og pushet ifølge bruker. a9 prioriterer praktisk verifisering
+av trinn 6 før videre periodisering og faglig rapportering:
+
+- Dokumentreferanser bruker eksisterende A29-dialog, med minimering,
+  maksimering, skalerbar detaljdeling og lagrede Arkade Noark-testutfall først.
+  N5.28/30/32/33/34 er eksakte katalogreferanser, ikke nye tester.
+  A210-kilde, importmanifest og originalhash kontrolleres. Ikke dokumentert,
+  ikke kjørt, delvis, rapportert feil og ikke relevant skilles; heluttrekkstall
+  tilordnes ikke arkivdel. DWM XPath har ingen kartlagt direkte ekvivalent.
+- A29 er supplerende objekt-/inventaravstemming, ikke Arkade-testresultat.
+  Vis eksisterende referansedetaljer eller eksplisitt utilgjengelig status.
+  Klargjøring er et eget valg med bekreftelse, aktivitet og avbrudd.
+  Gjenbruk av lagret register krever ikke ny test eller automatisk bygging.
+- PUID bruker eksisterende MIN/MAX og KS-integrasjon; lagrede
+  Siegfried-formatgrupper er tilgjengelige før registeret er åpnet.
+  Første åpning foretar kun cacheoppslag og verifisering; hvis register
+  mangler, er klargjøring uttrykkelig og viser aktivitet/tid/avbrudd.
+  Arkivdelsomfang krever entydig kobling; ingen feilaktig global statistikk.
+- Bruker bekreftet ren gjenstart etter a8-r04. Behold avslutningslogg og
+  eksisterende Qt-livssyklusrettelser, og test på nytt med a9.
+
+**Videre plan (oppdatert):** Se [gjeldende roadmap](#gjeldende-roadmap--2026-12-15).
+Native Windows-akseptanse gjenstår. Ingen automatisk depotgodkjenning.
 
 ## v0.3.1-a8 – struktur, metadata og relasjoner
 
@@ -67,7 +117,7 @@ a7 er committet og pushet på `dev-0.3.1-alpha`
   Kvitter gammelt avslutningsvarsel, lukk normalt og gjenåpne to ganger.
   Native Windows/PySide6 og ekte uttrekk må verifiseres.
 
-**Videre plan:** a9 deklarert/observert periode, årsfordeling, journaler,
+**Historisk plan (erstattet av gjeldende roadmap):** a9 deklarert/observert periode, årsfordeling, journaler,
 avskrivning, skjerming og endringslogg, samt utvidelse av kravkoblinger og
 referanseavstemming. a10 samlet gjennomgangsdekning, restpunkter,
 innarbeiding av objekt-/egenskapsvurderinger i faglig rapportgrunnlag og
@@ -108,7 +158,7 @@ Windows-klientakseptanse av a7 gjenstår.
   kontrollgrunnlag. Kontrollmotorenes tilgjengelighet er ikke full
   kravdekning per hovedområde. Manglende A29 er aldri null avvik.
 
-### Revidert plan a8–a10
+### Historisk revidert plan a8–a10 (erstattet av gjeldende roadmap)
 
 | Milepæl | Hovedprioritering | Gjenstående arbeid |
 |---|---|---|
@@ -190,7 +240,7 @@ eksporter (inkl. historisk A260) og eventuelle supplerende PUID-vurderinger
 må avklares uten å blande eller dobbelttelle kildeinventar. A270/A280 er
 valgfritt etterarbeid og skal ikke startes for å åpne oversikten.
 
-## Plan for v0.3.1-a5–a10
+## Historisk plan for v0.3.1-a5–a10 (erstattet av gjeldende roadmap)
 
 - a4: Integrert avviksvisning per Noark-hovedområde, kildebasert ruting, separate A29-observasjoner og direkte eksisterende KS-vurdering. Praktisk Windows-akseptanse gjenstår.
 - a5 avsluttet ved brukerens commit og push; a6 veiledet gjennomgang implementert for utprøving. a7–a10 planlagt.

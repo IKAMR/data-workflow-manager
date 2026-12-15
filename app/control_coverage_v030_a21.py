@@ -323,7 +323,7 @@ def _stream_arkade_tests(path, expected_sha, cancelled):
         raise ValueError('Ugyldig strømmet Arkade JSON') from exc
     if (not root_end or current is not None or result is not None or not arrays or
             envelope.get('format_version')!=2 or envelope.get('source_system')!='Arkade 5' or
-            envelope.get('evidence_type')!='external_validation_report'):
+            envelope.get('evidence_type') not in ('external_validation_report','arkade5_normalized_results')):
         raise ValueError('Ukjent eller ufullstendig Arkade-format')
     return arrays['tests'] if 'tests' in arrays else arrays['results']
 
@@ -375,6 +375,52 @@ def _stream_external_selection(path,cancelled):
     return doc
 
 
+def arkade_report_rows(root, uid, ref, arkade, cancelled=None, *, selected_only=False):
+    """Read a selected, hash-bound normalized Arkade report (including large results)."""
+    rel=ref['work_relative_path']
+    rows=[]
+    path=_member(root,rel)
+    streamed=path.stat().st_size>MAX_INPUT
+    if streamed:
+        try:entries=_stream_arkade_tests(path,ref.get('sha256'),cancelled)
+        except ValueError as exc:raise ValueError(rel+': '+str(exc)) from exc
+    else:
+        raw=_verified(root,ref,cancelled)
+        if (raw.get('format_version')!=2 or raw.get('source_system')!='Arkade 5'
+            or raw.get('evidence_type') not in ('external_validation_report','arkade5_normalized_results')):
+            raise ValueError('Ukjent Arkade-format')
+        entries=_unique(_list(raw,'tests' if isinstance(raw.get('tests'),list) else 'results'),'test_id')
+    for tid in sorted(set(arkade) if selected_only else set(entries)|set(arkade)):
+        entry=entries.get(tid); definition=arkade.get(tid,{})
+        name=definition.get('name_nb') or (entry or {}).get('test_name') or tid
+        if entry is None:
+            rows.append(_row(uid,rel,'arkade5',tid,name,expected=True,
+                             message='Ikke dokumentert i rapport; katalogreferanse 2.13.0, ikke kjørt-status.'))
+            continue
+        # A normalized result record is evidence of what Arkade reported,
+        # not a certified run or normative pass. Don't infer denominator.
+        results=[] if streamed else entry.get('results')
+        if not isinstance(results,list):raise ValueError('Ugyldig Arkade-resultatliste')
+        if any(not isinstance(r,dict) or not isinstance(r.get('result_type','Other'),str) for r in results):
+            raise ValueError('Ugyldig Arkade-delresultat')
+        errors=entry.get('number_of_errors')
+        if errors is not None and (type(errors) is not int or errors<0):
+            raise ValueError('Ugyldig Arkade-feilantall')
+        counts=entry['result_counts'] if streamed else Counter(r.get('result_type','Other') for r in results)
+        rows.append(_row(uid,rel,'arkade5',tid,name,source_status=entry.get('source_status'),
+                         outcome='reported_results',evidence=ref,
+                         value={'number_of_errors':entry.get('number_of_errors'),'result_counts':dict(counts),'results':entry.get('results')},
+                         expected=tid in arkade,message='Ekstern rapportert status, ikke automatisk vurdert.'+
+                         (' Strømmet opptelling; enkeltresultater finnes i kildeevidensen.' if streamed else '')))
+        # Preserve bounded counters even when the detail preview is too large.
+        rows[-1]['reported_summary'] = {
+            'number_of_errors': errors,
+            'result_counts': dict(counts) if len(counts)<=256 and
+                all(len(k)<=256 for k in counts) else None}
+        if streamed:rows[-1]['actual_truncated']=True
+    return rows
+
+
 def _external_rows(root, uid, canonical_sha, arkade, cancelled):
     """Read individually typed normalized Arkade results only if selection is bound.
     No interpretation of opaque Arkade source statuses or unverified coverage.
@@ -417,39 +463,7 @@ def _external_rows(root, uid, canonical_sha, arkade, cancelled):
                 rows.append(_row(uid,rel,kind or 'external_other','source',rel,message=str(exc)))
             runs.append({'id':rel,'engine':kind or 'external_other','catalog_basis':None,'source':ref})
             continue
-        path=_member(root,rel)
-        streamed=path.stat().st_size>MAX_INPUT
-        if streamed:
-            try:entries=_stream_arkade_tests(path,ref.get('sha256'),cancelled)
-            except ValueError as exc:raise ValueError(rel+': '+str(exc)) from exc
-        else:
-            raw=_verified(root,ref,cancelled)
-            if (raw.get('format_version')!=2 or raw.get('source_system')!='Arkade 5'
-                or raw.get('evidence_type')!='external_validation_report'):
-                raise ValueError('Ukjent Arkade-format')
-            entries=_unique(_list(raw,'tests' if isinstance(raw.get('tests'),list) else 'results'),'test_id')
-        for tid in sorted(set(entries)|set(arkade)):
-            entry=entries.get(tid); definition=arkade.get(tid,{})
-            name=definition.get('name_nb') or (entry or {}).get('test_name') or tid
-            if entry is None:
-                rows.append(_row(uid,rel,'arkade5',tid,name,expected=True,
-                                 message='Ikke dokumentert i rapport; katalogreferanse 2.13.0, ikke kjørt-status.'))
-                continue
-            # A normalized result record is evidence of what Arkade reported,
-            # not a certified run or normative pass. Don't infer denominator.
-            results=[] if streamed else _list(entry,'results')
-            if any(not isinstance(r,dict) or not isinstance(r.get('result_type','Other'),str) for r in results):
-                raise ValueError('Ugyldig Arkade-delresultat')
-            errors=entry.get('number_of_errors')
-            if errors is not None and (type(errors) is not int or errors<0):
-                raise ValueError('Ugyldig Arkade-feilantall')
-            counts=entry['result_counts'] if streamed else Counter(r.get('result_type','Other') for r in results)
-            rows.append(_row(uid,rel,'arkade5',tid,name,source_status=entry.get('source_status'),
-                             outcome='reported_results',evidence=ref,
-                             value={'number_of_errors':entry.get('number_of_errors'),'result_counts':dict(counts),'results':entry.get('results')},
-                             expected=tid in arkade,message='Ekstern rapportert status, ikke automatisk vurdert.'+
-                             (' Strømmet opptelling; enkeltresultater finnes i kildeevidensen.' if streamed else '')))
-            if streamed:rows[-1]['actual_truncated']=True
+        rows.extend(arkade_report_rows(root,uid,ref,arkade,cancelled))
         runs.append({'id':rel,'engine':'arkade5','catalog_basis':'reference_2.13.0_not_runtime_attestation','source':ref})
     return rows,runs
 

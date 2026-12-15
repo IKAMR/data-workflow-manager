@@ -2,7 +2,7 @@
 import sqlite3
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QComboBox,
     QTreeWidget, QTreeWidgetItem, QPlainTextEdit, QPushButton, QMessageBox,
-    QFormLayout, QDialogButtonBox)
+    QFormLayout, QDialogButtonBox, QSplitter, QHeaderView, QTabWidget, QWidget)
 from PySide6.QtCore import Qt
 from app.document_index_v027_a29 import reference_page, observation_fields, reference_database
 from app.document_scope_v027_a29 import REFERENCE_LABELS
@@ -13,40 +13,66 @@ from noark5_workflow.reporting.qa_workflow_v022_a3 import build_review_snapshot_
 
 
 class ReferenceDialog(QDialog):
-    def __init__(self, parent, session, part, meta, db, *, counts=None):
-        super().__init__(parent)
+    def __init__(self, parent, session, part, meta, db, *, counts=None, controls=None, issues=(), prepare=None):
+        super().__init__(parent, Qt.WindowType.Window)
+        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
+        self.setWindowFlag(Qt.WindowType.WindowMinimizeButtonHint, True)
+        self.setSizeGripEnabled(True)
         self.session, self.part, self.meta, self.db = session, part, meta, db
         self.saved = False
         self.offset = 0
         self.rows = []
-        self.setWindowTitle('A29 – Dokumentreferanser')
+        self.setWindowTitle('Dokumentreferanser – lagrede kontroller og A29')
         self.resize(1100, 650)
         layout = QVBoxLayout(self)
+        tabs=QTabWidget(self);layout.addWidget(tabs,1)
+        if controls is not None:
+            from .validation_workspace_v030_a1 import Rows, label
+            result=QWidget(tabs);rl=QVBoxLayout(result)
+            rl.addWidget(label('Lagrede Arkade 5-testutfall. DWM XPath har ingen kartlagt direkte ekvivalent '
+                'for disse testene. Ikke full kravdekning; feil og delresultater er ikke antall filer.',result))
+            if issues:
+                rl.addWidget(label('Kontrollgrunnlag mangler / delvis: '+ ' · '.join(issues),result))
+            rs=QSplitter(Qt.Orientation.Vertical,result);rl.addWidget(rs,1)
+            tests=Rows(('Test-ID','Kontroll','Status','Rapporterte feil','Delresultatposter'),rs)
+            details=QPlainTextEdit(rs);details.setReadOnly(True)
+            rs.addWidget(tests);rs.addWidget(details);rs.setSizes([420,180])
+            tests.fill([((r['test_id'],r['name'],r['status'],r['errors'],r['results']),r) for r in controls])
+            def selected(*_):
+                row=tests.selected()
+                details.setPlainText(row['detail'] if row else '')
+            tests.currentItemChanged.connect(selected);selected()
+            tabs.addTab(result,'Lagrede kontroller')
+        panel=QWidget(tabs);layout2=QVBoxLayout(panel);tabs.addTab(panel,'A29 – referansedetaljer')
         explanation = QLabel('Lagrede observasjoner fra XML og dokumentinventar. Ingen ny filkontroll. '
             'Gjentatte referanser er ikke automatisk avvik. Manuelt registrerte funn går i eksisterende KS for hele uttrekket, med objektkontekst.')
-        explanation.setWordWrap(True);layout.addWidget(explanation)
+        explanation.setWordWrap(True);layout2.addWidget(explanation)
         scope_label=QLabel('Omfang: '+(part or 'Hele uttrekket'))
-        scope_label.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(scope_label)
-        self.category = QComboBox(self)
-        self.category.addItem('Alle observasjoner' + (f' ({sum(counts.values())})' if counts is not None else ''),'')
-        for key,label in REFERENCE_LABELS.items():
-            self.category.addItem(label + (f' ({counts.get(key,0)})' if counts is not None else ''),key)
-        if counts is not None:
-            info=QLabel(' · '.join(f'{REFERENCE_LABELS[k]}: {counts[k]}' for k in
-                ('absolute','missing_file','missing','shared'))+
-                '\nAntall lagrede observasjoner; manglende match er ikke bevis for slettet fil. Ingen full kravdekning.')
-            info.setWordWrap(True);layout.addWidget(info)
-        layout.addWidget(self.category)
-        self.table=QTreeWidget(self); self.table.setHeaderLabels(
+        scope_label.setTextFormat(Qt.TextFormat.PlainText);layout2.addWidget(scope_label)
+        self.info=QLabel(panel);self.info.setWordWrap(True);layout2.addWidget(self.info)
+        self.prepare_btn=QPushButton('Klargjør dokumentregister (A29) …',panel)
+        self.prepare_btn.setAutoDefault(False);layout2.addWidget(self.prepare_btn)
+        self.prepare_btn.setVisible(prepare is not None)
+        def prepare_details():
+            if prepare is None:return
+            result=prepare(self)
+            if result is not None:
+                self.meta,self.db,counts=result
+                self.set_counts(counts)
+        self.prepare_btn.clicked.connect(prepare_details)
+        self.category=QComboBox(panel);layout2.addWidget(self.category)
+        split=QSplitter(Qt.Orientation.Vertical,panel);layout2.addWidget(split,1)
+        self.table=QTreeWidget(split);self.table.setHeaderLabels(
             ['Kategori','Filreferanse (fra XML)','Dokumentobjekt-ID','XML-linje'])
         self.table.setRootIsDecorated(False);self.table.setColumnWidth(0,260);self.table.setColumnWidth(1,360)
-        layout.addWidget(self.table, 1)
-        self.detail=QPlainTextEdit(self); self.detail.setReadOnly(True);layout.addWidget(self.detail)
-        nav=QHBoxLayout();layout.addLayout(nav)
+        self.table.setColumnWidth(2,280);self.table.header().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self.detail=QPlainTextEdit(split);self.detail.setReadOnly(True)
+        split.addWidget(self.table);split.addWidget(self.detail);split.setSizes([420,180])
+        nav=QHBoxLayout();layout2.addLayout(nav)
         self.prev=QPushButton('Forrige',self);self.next=QPushButton('Neste',self)
         self.counter=QLabel(self);self.register=QPushButton('Registrer merknad / avvik ...',self)
         close=QPushButton('Lukk',self)
-        for w in (self.prev,self.counter,self.next,self.register,close):
+        for w in (self.prev,self.counter,self.next,self.register):
             if isinstance(w,QPushButton):w.setAutoDefault(False);w.setDefault(False)
             nav.addWidget(w)
         self.prev.clicked.connect(lambda:self.load(max(0,self.offset-100)))
@@ -54,10 +80,30 @@ class ReferenceDialog(QDialog):
         self.category.currentIndexChanged.connect(lambda:self.load(0))
         self.table.currentItemChanged.connect(self.selection)
         self.register.clicked.connect(self.add_observation)
-        close.clicked.connect(self.accept)
+        layout.addWidget(close)
+        close.setAutoDefault(False);close.clicked.connect(self.accept)
+        self.set_counts(counts)
+
+    def set_counts(self,counts):
+        from PySide6.QtCore import QSignalBlocker
+        with QSignalBlocker(self.category):
+            self.category.clear()
+            self.category.addItem('Alle observasjoner' + (f' ({sum(counts.values())})' if counts is not None else ''),'')
+            for key,title in REFERENCE_LABELS.items():
+                self.category.addItem(title+(f' ({counts.get(key,0)})' if counts is not None else ''),key)
+        self.info.setText('A29-detaljer ikke tilgjengelige; klargjør ved behov.' if counts is None else
+            ' · '.join(f'{REFERENCE_LABELS[k]}: {counts.get(k,0)}' for k in REFERENCE_LABELS)+
+            '\nAntall lagrede objektobservasjoner, ikke antall unike filer. Ingen full kravdekning.')
+        self.prepare_btn.setEnabled(self.db is None)
+        self.category.setEnabled(self.db is not None)
         self.load(0)
 
     def load(self,offset):
+        if self.db is None:
+            self.rows=[];self.table.clear();self.detail.clear()
+            self.counter.setText('Ikke tilgjengelig')
+            for widget in (self.prev,self.next,self.register):widget.setEnabled(False)
+            return
         try:
             total,rows=reference_page(self.db,self.part,self.category.currentData(),offset)
         except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:

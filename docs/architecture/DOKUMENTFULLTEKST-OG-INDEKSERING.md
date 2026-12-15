@@ -1,5 +1,14 @@
 # Dokumentfulltekst og indeksklargjøring
 
+## Avgrensning: A29 og A270/A280
+
+A29 er det eksisterende fil-/PUID-/referanseregisteret, ikke A280
+dokumentfulltekst. A270/A280 har egne valg, status, ressursgrenser og
+kontrollpunkt. Planlagt nødvendig klargjøring av dokumentregisteret i
+a10 skal ikke automatisk aktivere eller bygge disse valgfrie indeksene.
+Gjenbruk deres etablerte status-, preflight- og aktivitetsmekanismer der
+kontrakten passer. Se [etterarbeidsplan](../workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md).
+
 ## A280 – isolerte dokumentlesefeil (v0.3.1-a2)
 
 - Bindingsmodell, indeksnøkkel, inventar, policy, kildevern og

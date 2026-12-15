@@ -7,6 +7,22 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a9
+
+- Dokumentreferanser åpner lagrede Arkade Noark-kontroller (N5.28/30/32/33/34)
+  først; rapportert status, feilantall og delresultater med kildebinding.
+  Manglende eller uverifisert resultat er ikke null feil.
+- Gjenbruker A29-referansevinduet med min/maks, flyttbar detaljdeling og egen
+  fane for referanseobservasjoner; klargjøring kun ved eksplisitt valg.
+- PUID MIN/MAX gjenbrukes; lagret Siegfried-statistikk vises mens eksisterende
+  register verifiseres. Ved manglende register kan det klargjøres særskilt
+  med aktivitet, tidsbruk og avbrudd; ingen ny Noark- eller Siegfried-test.
+- Støtte for DWM-normalisert Arkade-rapporttype i A18 og avgrensede
+  resultatopptellinger fra også store rapporter. Tidligere avslutningsrettelser beholdes.
+
+- Dokumentasjon: gjeldende roadmap, EW-backlog, kodekart og varig
+  etterarbeidskontrakt for planlagt a10–a12. Ingen ny kjørefunksjonalitet.
+
 ## v0.3.1-a8
 
 - r04: Gjenbruk av eksisterende PUID MIN/MAX i trinn 6, med eksakt

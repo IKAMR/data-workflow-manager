@@ -1,5 +1,24 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+## Gjeldende utviklingsstatus og varig dokumentasjon
+
+- Start med `docs/README.md`, gjeldende øverste plan i
+  `docs/TODO-ROADMAP.md` og `docs/CODE-MAP.md`. Bruk konsolidert
+  backlog og relevante fag-/arkitekturdokumenter for detaljene.
+- Ved arbeid med lagret kontrollgrunnlag, A29, PUID eller etterarbeid:
+  les `docs/workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md` og
+  EW-punktene i `docs/plans/DWM-BACKLOG-CONSOLIDATED.md` først.
+  Kartlegg faktisk aktiv installasjonskjede; gjenbruk eksisterende
+  produsent, leser, register og GUI før ny kode.
+- Oppdater roadmap, relevant backlog, kodekart og tekniske kontrakter
+  når funksjon eller plan endres. Skill planlagt, levert, praktisk
+  observert, verifisert og gjenstående akseptanse. Historiske planer
+  beholdes, men merkes ved erstatning. Ingen avhengighet av samtalehistorikk.
+- Ingen ny test eller automatisk arbeid ved åpning bare fordi DWM har
+  ny versjon. Gyldig lagret evidens gjenbrukes; ny godkjent kjøreplan
+  kan inkludere nødvendig etterarbeid. Behold kilde-/revisjonsbinding,
+  historikk, særskilt faglig status og Source/Work-grensene.
+
 ## MÅ gjøres før ny utvikling – gjenbruk først
 
 - Kartlegg eksisterende funksjon, innganger, data-/evidensmodell, GUI,

@@ -170,7 +170,8 @@ def finish_reconciliation(conn, mapping, total):
                 files_minus_objects=total-mapping['document_objects'])
 
 
-def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True):
+def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True, reuse_only=False, phase=None):
+    if phase: phase('Verifiserer lagret Siegfried-manifest og eksisterende register')
     run = a6._run(snapshot)
     scope = _scope(run)
     if reuse:
@@ -179,7 +180,11 @@ def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True)
             if (a6._sha(run['raw']) != run['raw_sha'] or
                     a6._sha(run['inventory']) != run['inventory_sha']):
                 raise a6.DocumentWorkbenchError('Siegfried-raw/inventar er endret etter kjøring')
+            if cancelled and cancelled(): raise InterruptedError('Avbrutt')
             return prior
+    if reuse_only:
+        return None
+    if cancelled and cancelled(): raise InterruptedError('Avbrutt')
     folder = a6._registry_folder(run['work'])
     fd, temporary = tempfile.mkstemp(prefix='.a29-', suffix='.sqlite', dir=folder)
     os.close(fd)
@@ -198,7 +203,9 @@ def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True)
         db.execute('CREATE INDEX files_by_format ON files(puid,id)')
         db.execute('CREATE INDEX files_by_part ON files(part_id,puid,id)')
         db.execute('CREATE TABLE inventory_keys (key TEXT PRIMARY KEY)')
+        if phase: phase('Verifiserer og leser arkivstruktur.xml')
         mapping = map_xml(db, snapshot, run['source'], cancelled=cancelled)
+        if phase: phase('Leser lagret Siegfried og dokumentinventar')
         counts = Counter()
         raw_hash, inventory_hash = sha256(), sha256()
         total = 0
@@ -250,6 +257,7 @@ def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True)
             raise a6.DocumentWorkbenchError('Dokumentindeksering avbrutt')
         if a6._sha(run['report']) != run['report_sha']:
             raise a6.DocumentWorkbenchError('Depotrapporten ble endret under dokumentindeksering')
+        if phase: phase('Fullfører avstemming og publiserer verifisert register')
         linked_files = db.execute("SELECT count(*) FROM files WHERE part_id<>''").fetchone()[0]
         reconciliation = finish_reconciliation(db, mapping, total)
         db.execute('DROP TABLE IF EXISTS xml_refs')
@@ -268,6 +276,7 @@ def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True)
                     formats_total=len(counts), by_puid=dict(sorted(counts.items())),
                     linked_files=linked_files, unlinked_files=total-linked_files,
                     xml_mapping=mapping, reconciliation=reconciliation, automatic_approval=False)
+        if cancelled and cancelled(): raise InterruptedError('Avbrutt før publisering')
         os.replace(stage, destination)
         published = destination
         a6._publish_manifest(folder, destination.with_suffix('.json'), meta)

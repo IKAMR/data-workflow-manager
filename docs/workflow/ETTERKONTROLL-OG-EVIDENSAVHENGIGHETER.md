@@ -1,5 +1,123 @@
 # Etterkontroll og avhengig etterbehandling
 
+## Gjeldende kontrakt fra a9 og plan for a10 (2026-12-15)
+
+Dette avsnittet kompletterer den eksisterende etterkontrollfunksjonen
+beskrevet nedenfor. [Gjeldende roadmap](../TODO-ROADMAP.md) prioriterer a10
+for integrert klargjøring. [EW-backlog](../plans/DWM-BACKLOG-CONSOLIDATED.md)
+gir implementasjons- og akseptanseoppgaver; [kodekart](../CODE-MAP.md)
+gir eksisterende innganger, produsenter, registre og tester.
+Ingen ny automatisk plan er implementert av denne dokumentasjonen.
+
+### Hva er allerede utviklet?
+
+| Lag | Eksisterende funksjon | Hva er fortsatt åpent? |
+| --- | --- | --- |
+| Teknisk test | A140 Siegfried, A150 Arkade 5 Noark 5, A160 Arkade PRONOM, DWM XML/XPath mv. | Manglende faktisk test kan ikke rekonstrueres av etterarbeid. |
+| Evidens/rapport | A200 import, A210 kanonisk evidens, A220 ekstern analyse, A230 audit, A240 visninger, A250 depotrapport, A260 KS-utkast. `ensure_a7_processing` konfigurerer nye relevante Noark-workflows. | Sikre at avledet register bindes til eksakt valgt evidens, ikke bare nyeste mappe. |
+| Eksisterende aftercare (a15/a26) | Selektiv omkjøring og avhengige tidligere fullførte operasjoner; status og logger separat. | Ikke en generell migrasjon av gamle jobber. Utvid med selektiv klargjøring uten testkjøring, der det passer. |
+| A29 dokumentregister | Bygg fra lagret Siegfried-inventar/råresultat og kildeverifisert XML. A6-kompatibelt SQLite-register, manifest, PUID, fil-/objektkobling, avstemming og referansedetaljer. | Etterarbeidsplan for nye jobber, samlet status for eldre Work og eksakt A210-revisjonsbinding. |
+| A270/A280 | Separate valgfrie metadata-/fulltekstindekser, status, preflight, eksplisitt etterarbeid, aktivitet og kontrollpunkt. | Gjenbruk relevante mekanismer; ikke slå indeksene på automatisk. |
+| Trinn 6, a9 | Eksisterende A29-dialog og PUID MIN/MAX gjenbrukes; lagrede Arkade-kontroller først, deretter separat referanseavstemming. A18 aksepterer DWM-normalisert `external_validation_report`; A21 kan strømlese store rapporter. | Full praktisk akseptanse og felles status/etterarbeid på tvers av arbeidsflater. |
+
+A29 er historisk implementasjonsbetegnelse, ikke en registrert
+workflow-operasjon A290. Ny operasjons-ID, plassering i grafen og
+profilkontrakt må avklares før kodeendring. Gjenbruk eksisterende
+`app/document_index_v027_a29.py` og A6-registerkontrakt:
+`noark5_evidence/document_formats_v027_a6/`, modell
+`dwm.noark5.document-formats.v027-a6.v1` og
+`dwm.a29.reference-diagnostics.v1`. Eksisterende `reuse_only` kan
+undersøke cache uten bygging; `reference_database` krever verifisert
+avstemming. Aktuell A29-kildevelger og leser må sjekkes opp mot valgt
+A210/rapportrevisjon (nyeste lagrede kjøring er ikke automatisk riktig).
+
+### Målbildet for nye og eldre jobber (planlagt)
+
+**Ny komplett kjøring:** Godkjent kjøreplan viser tekniske kontroller,
+evidensproduksjon og nødvendige avledede produkter for valgt profil før
+start. Etter at relevante kilder er produsert, klargjøres A29 der
+forutsetningene er dokumentert, slik at neste åpning kan bruke
+referanseavstemming og PUID uten å generere på nytt. Hvis nødvendig
+grunnlag mangler, er avledet status ikke klar. Valgfrie A270/A280 og øvrige
+ressurskrevende oppgaver følger sine eksisterende valg. Ingen skjult
+kontroll eller automatisk depotgodkjenning.
+
+**Tidligere Work:** Les status og identifiser valgt uttrekk, rapport og
+lagrede produkter først. Vis lagret testresultat der det er tilgjengelig,
+og hva som ikke kan vises. Dersom A29 mangler eller er utdatert, tilby
+selektiv klargjøring etter forklaring/bekreftelse. Ikke endre opprinnelig
+kjøreplan, jobbstatus eller historisk cursor. Ikke gjenta Arkade,
+Siegfried, XML/XPath eller A270/A280 for å reparere et manglende
+avledet register dersom den nødvendige evidensen er gyldig. Dersom
+evidensen mangler eller er ugyldig, vis hvilken forutsetning som må
+fremskaffes; eventuell teknisk omkjøring er et eget godkjent valg.
+
+**Ved ny åpning/oppgradering:** lett statusoppslag først, separat
+bakgrunnsverifisering ved behov; ikke automatisk fullscan eller bygging.
+Vis sist verifiserte/historiske status med tydelig forbehold inntil
+relevante kilder er verifisert for aktuell revisjon. En ny klientversjon
+er alene ingen grunn til regenerering.
+
+### Klargjøringsstatus (foreslåtte visningsbegreper, ikke nye lagrede koder)
+
+| Status | Betydning / handling |
+| --- | --- |
+| Ikke valgt / ikke relevant | Profil eller kildeomfang krever ikke produktet. Ingen automatisk oppgave. |
+| Mangler | Relevant produkt finnes ikke; skill fra manglende forutsetning eller test ikke dokumentert. |
+| Historisk / ikke verifisert | Lagret status finnes, men gjeldende kilde og revisjon er ikke bekreftet. |
+| Klar / verifisert | Produktet er komplett, kompatibelt og knyttet til eksakt valgt grunnlag. Gjenbruk uten bygging. |
+| Delvis / stoppet | Ufullstendig arbeid; behold tidligere gyldig grunnlag separat, tilby fortsettelse der etablert kontrollpunkt finnes, ellers ny selektiv bygging. |
+| Utdatert / inkompatibelt | Relevant evidens, modell eller policy er endret; bare berørte avhengige produkter trenger oppdatering. |
+| Ugyldig | Verifikasjon, SHA eller identitet feiler; ikke presenter som gyldig resultat. |
+| Sperret / utilgjengelig | Source/Work, kapasitet, tilgang eller annen teknisk sperre; forklar konkret, ikke vis null funn. |
+
+Klargjøringsstatus er uavhengig av teknisk utført test, rapportert
+PASS/ERROR, faglig vurdering og eventuell depotbeslutning. En historisk
+fullført jobb skal vises korrekt, også hvis etterarbeid mangler.
+
+### Gjenbruks- og publiseringskontrakt
+
+- Fastslå identitet (job_uid, Work, Source), omfang, valgt A210-/
+  rapportrevisjon, manifest, kildehash/råresultat/inventar, produsent,
+  modellversjon, policyversjon og komplett/delvis status. Kontroller
+  alle relevante avhengigheter. Ikke gjenbruk på grunnlag av filnavn,
+  mappe, tidspunkt eller versjonsnummer alene.
+- A29 kan kreve lesing og hashkontroll av XML i Source; dette er
+  avledet klargjøring, ikke ny filidentifikasjon eller ny Arkade-test.
+  Source skal aldri endres. Arkivdel krever entydig kobling; global
+  statistikk får ikke fremstå som arkivdelsstatistikk.
+- Invalider bare berørte produkter etter endring. Behold opprinnelig
+  evidens, revisjonshistorikk, kommentarer, KS og faglig status;
+  ingen automatisk overføring av faglige vurderinger til endret identitet.
+- Bruk eksisterende preflight, plass-/ressursgrenser, arbeidsaktivitet,
+  fasevis fremdrift, medgått tid og mulighet for avbrudd. Ikke lov
+  prosent/ETA uten kjent total. Logg årsak, grunnlag, utført arbeid,
+  sluttstatus og om gjenbruk fant sted; ikke logg arkivinnhold.
+- Bygg i Work med eksisterende sikre stier, låsing og midlertidig
+  publisering; kontroller integritet før manifest blir synlig. Stopp/feil
+  skal ikke ødelegge tidligere verifisert register. A29 har ikke dermed
+  lovnad om gjenopptak fra kontrollpunkt.
+- Gjenbruk eksisterende dialoger, registre og tjenester. Kartlegg
+  avhengigheter også for A37, A46 og KS, men ikke gjør alle avledede
+  produkter obligatoriske uten profil-/kapasitetsvurdering.
+
+### Akseptanse før a10 kan markeres ferdig
+
+| Tilfelle | Forventning |
+| --- | --- |
+| Ny full jobb med relevant evidens | Godkjent plan har nødvendig klargjøring; trinn 6 kan bruke A29/PUID ved etterfølgende åpning uten ny bygging. |
+| Eldre Work med gyldig resultat men uten A29 | Lagret Arkade/Siegfried vises; separat avklart klargjøring leser evidens/XML; neste åpning gjenbruker. Ingen testmotor startes eller gammel jobbteller endres. |
+| Alt er allerede klart | Verifisering/gjenbruk; ingen ny Work-publisering, ingen motorstart. |
+| Ulik revisjon / endret hash / feil UID / annen arkivdel | Avvis feil grunnlag eller isoler gjenbruk; ingen lekkasje, ingen antatt null avvik. |
+| Manglende, ikke valgt eller delvis test | Årsak vises presist; ingen falsk kontrollstatus og ingen automatisk omkjøring. |
+| Stopp, feil, utilgjengelig disk/Source | Synlig fase, logg, sluttstatus, intet delvis register som klar, tidligere gyldige data bevart. |
+| Flere jobber og stort uttrekk | Jobbisolasjon, avgrenset ressursbruk, sidevis resultater, ingen skjult scanning ved åpning. |
+| GUI og Windows | MIN/MAX, splitter, logg, filter, omfang, maksimering, lukk/start; full `test.bat` og praktisk test dokumentert. |
+
+Bruk syntetiske fixtures i repo. Praktisk observasjon fra a9 er registrert
+uten reelle uttrekksdata i [arbeidsflatedokumentet](../quality/NOARK5-VALIDERINGSARBEIDSFLATE.md).
+Ingen full a10-implementasjon eller akseptanse foreligger ennå.
+
 ## Bakgrunn
 
 Funksjonaliteten ble innfort i DWM v0.2.7-a15. Dette dokumentet beskriver

@@ -94,6 +94,10 @@ class GuidedReview(QDialog):
         root=QVBoxLayout(self)
         self.identity=label(f'{target.job_id} · {target.name}',self);root.addWidget(self.identity)
         self.status=label('Leser lagret rapport og KS-grunnlag …',self);root.addWidget(self.status)
+        from .index_activity_v030_a32 import ActivityPanel
+        self.activity=ActivityPanel(self);root.addWidget(self.activity)
+        self.cancel_task=button('Avbryt pågående lesing',root,self,self.cancel_current)
+        self.cancel_task.hide()
         self.controls=QWidget(self);grid=QGridLayout(self.controls);root.addWidget(self.controls)
         self.mode=self.combo(grid,0,0,'Arbeidsvei',(('Strukturorientert','structure'),('Avviksorientert','findings')))
         self.part=self.combo(grid,0,2,'Omfang',(('Hele uttrekket',''),))
@@ -110,7 +114,7 @@ class GuidedReview(QDialog):
         self.objects=button('Utforsk objekter …',sr,self.scope_actions,self.open_objects)
         root.addWidget(self.scope_actions)
         self.doc_actions=QWidget(self);dr=QHBoxLayout(self.doc_actions);dr.setContentsMargins(0,0,0,0)
-        self.references=button('Dokumentreferanser (A29) …',dr,self.doc_actions,self.open_references)
+        self.references=button('Dokumentreferanser …',dr,self.doc_actions,self.open_references)
         self.puids=button('PUID / formatprofil …',dr,self.doc_actions,self.open_formats)
         root.addWidget(self.doc_actions)
         self.coverage_note=label('',self);root.addWidget(self.coverage_note)
@@ -212,8 +216,16 @@ class GuidedReview(QDialog):
         self.callback=callback;self.saving=saving
         self.worker=LoadTask(operation,self)
         self.worker.progress.connect(self.status.setText,Qt.ConnectionType.QueuedConnection)
+        self.worker.progress.connect(self.activity.update_message,Qt.ConnectionType.QueuedConnection)
+        self.activity.begin('insight')
+        self.cancel_task.setVisible(not saving);self.cancel_task.setEnabled(not saving)
         self.worker.finished.connect(self.finished_task,Qt.ConnectionType.QueuedConnection)
         self._actions();self.worker.start()
+
+    def cancel_current(self):
+        if self.worker is not None and not self.saving:
+            self.worker.requestInterruption()
+            self.activity.cancel();self.cancel_task.setEnabled(False)
 
     @Slot()
     def finished_task(self):
@@ -223,6 +235,8 @@ class GuidedReview(QDialog):
         cb=self.callback;self.callback=None;was_save=self.saving;self.saving=False
         value,error,cancelled=w.result,w.error,w.cancelled
         w.deleteLater()
+        self.activity.finish('cancelled' if cancelled else 'failed' if error or value is None else 'finished')
+        self.activity.hide();self.cancel_task.hide()
         if self.closing:
             self.remember_columns();super().reject();return
         if value is None or cancelled:
@@ -540,53 +554,58 @@ class GuidedReview(QDialog):
     def open_references(self):
         if not self.session or self.worker is not None or not self.guard():return
         session=self.session;part=self.part.currentData() or ''
-        self.status.setText('Leser lagret A29-referanseregister …')
+        self.status.setText('Leser lagrede dokumentreferansekontroller …')
         def operation(c,p):
-            result=documents.reference_summary(session,part,cancelled=c,progress=p)
-            return (result,)  # None is a valid absent register, not a failed worker.
-        def completed(result):
-            if result[0] is None:
-                self.doc_summaries[part]={'counts':None};self.show_summary()
-                self.status.setText('A29 ikke tilgjengelig – referanseavvik kan ikke avkreftes.')
-                if QMessageBox.question(self,'Dokumentreferanser',
-                    'Ingen verifisert A29-referansedetalj i valgt grunnlag. Klargjøre registeret for hele uttrekket fra lagret Siegfried og kildeverifisert XML? Ingen ny Siegfried- eller A280-kjøring.') == QMessageBox.StandardButton.Yes:
-                    self.prepare_references()
-                return
-            meta,db,counts=result[0]
-            self.session.document_meta=meta
+            controls,issues=documents.reference_controls(session,part,cancelled=c,progress=p)
+            try:
+                result=documents.reference_summary(session,part,cancelled=c,progress=p)
+            except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
+                if c():raise InterruptedError('Avbrutt')
+                result=None;issues=list(issues)+['A29 utilgjengelig: '+str(exc)]
+            return controls,issues,result
+        def completed(value):
+            controls,issues,result=value
+            if not self.guard():return
+            meta,db,counts=result if result is not None else (None,None,None)
+            if meta:session.document_meta=meta
             self.doc_summaries[part]={'counts':counts};self.show_summary()
             from .document_references_v031_a3 import ReferenceDialog
-            self.status.setText('A29-referanseregister verifisert for valgt omfang.')
-            dialog=ReferenceDialog(self,session,part,meta,db,counts=counts)
+            def prepare(parent):
+                if not self.guard():return None
+                if QMessageBox.question(parent,'Klargjør A29',
+                    'Klargjøre hele dokumentregisteret fra lagret Siegfried og kildeverifisert XML? '
+                    'Dette kan ta tid. Ingen ny Noark 5-/Siegfried-test.',
+                    QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:return None
+                from app.document_index_v027_a29 import build_document_index
+                from .portable_insight_v027_a52 import _run
+                from app.index_activity_v030_a32 import emit
+                def build(c,p):
+                    validation.check_revision(session,c)
+                    meta=build_document_index(session.snapshot,cancelled=c,
+                        phase=p,progress=lambda n:emit(p,'document_run',done=n,unit='filer'))
+                    validation.check_revision(session,c)
+                    from dataclasses import replace
+                    return (documents.reference_summary(replace(session,document_meta=meta),part,cancelled=c,progress=p),)
+                answer=_run(parent,'Klargjør dokumentregister (A29)',build)
+                if answer is None:return None
+                if answer[0] is None:
+                    QMessageBox.warning(parent,'A29','Register klargjort, men referanseavstemmingen er ikke verifisert.')
+                    return None
+                if not self.guard():return None
+                session.document_meta=answer[0][0]
+                self.doc_summaries[part]={'counts':answer[0][2]};self.show_summary()
+                return answer[0]
+            dialog=ReferenceDialog(self,session,part,meta,db,counts=counts,
+                                   controls=controls,issues=issues,prepare=prepare)
+            self.status.setText('Lagrede dokumentreferansekontroller lest – ingen ny kontroll.')
             dialog.exec()
             if dialog.saved:self.load()
-        self.start(operation,completed)
-
-    def prepare_references(self):
-        if self.worker is not None or not self.guard():return
-        from app.document_index_v027_a29 import build_document_index
-        session=self.session
-        # Existing A29 engine: immutable Source and existing Work register.
-        def operation(c,p):
-            validation.check_revision(session,c)
-            p('Klargjør A29 fra lagret inventar og kildeverifisert XML …')
-            meta=build_document_index(session.snapshot,cancelled=c,progress=lambda n:p(f'A29 – filer: {n}'))
-            validation.check_revision(session,c)
-            return meta
-        def completed(meta):
-            session.document_meta=meta
-            from app.document_scope_v027_a29 import REFERENCE_MODEL
-            if meta.get('reference_model')!=REFERENCE_MODEL or (meta.get('reconciliation') or {}).get('state')!='work_sha256_verified':
-                self.status.setText('A29 klargjort, men referanseavstemming er ikke verifisert. Ingen konklusjon om avvik.')
-                return
-            self.open_references()
         self.start(operation,completed)
 
     def open_formats(self):
         if not self.session or self.worker is not None or not self.guard():return
         part=self.part.currentData() or ''
-        if QMessageBox.question(self,'PUID / formatprofil',
-            'Åpner eksisterende PUID-arbeidsflate (MIN/MAX). Ved behov kan den klargjøre dokumentregisteret. Fortsette?')!=QMessageBox.StandardButton.Yes:return
         session=self.session
         def operation(c,p):
             try:
@@ -623,6 +642,7 @@ class GuidedReview(QDialog):
             chosen=d.authority.findData(self.format_source)
             if chosen>=0:d.authority.setCurrentIndex(chosen)
             d.attach_guided_ks(*value,editor=edit)
+            d.attach_saved_inventory(session.inventory,session.inventory_error)
             d.showMaximized();d.exec()
             self.refresh(self.page,key=(self.table.selected() or {}).get('finding_key',''),
                          index=self.position()%data.PAGE_SIZE)

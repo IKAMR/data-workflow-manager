@@ -1,5 +1,52 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## Prioritert etterarbeidsbacklog – v0.3.1-a10 (åpen)
+
+Gjeldende prioritering: [roadmap](../TODO-ROADMAP.md). Teknisk plan:
+[etterkontroll og evidensavhengigheter](../workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md).
+Alle EW-punkter er åpne; en eksisterende tjeneste er ikke det samme som
+en ferdig integrert kjede.
+
+| ID | Oppgave | Akseptanse |
+| --- | --- | --- |
+| EW-01 | Kartlegg faktisk aktiv kjede og registrer nødvendige avledede produkter per profil og omfang. | Gjenbruk A210–A260, A29, aftercare og indeksstatus. Ingen dobbeltmotor eller ny deljobb-ID uten begrunnet valg. |
+| EW-02 | Felles lesende klargjøringsstatus på valgt jobb/revisjon. | Skiller ikke valgt, manglende, historisk/uverifisert, klar, delvis/stoppet, utdatert, ugyldig og sperret. Ingen skjult bygging ved åpning. |
+| EW-03 | Knytt A29 til godkjent plan for ny full kontroll med relevante kilder. | Når nødvendig evidens finnes og er kompatibel, er register klart før gjennomgang. Ved avbrudd/mangler vis separat etterarbeidsstatus, ikke feilaktig klar. Valg/profil og ressursgrenser respekteres. |
+| EW-04 | Selektiv klargjøring av tidligere Work. | Vis hva som finnes, hva som mangler og hva som faktisk må leses/bygges. Bruk eksisterende resultater uten ny test; bekreft tids-/ressurskrevende arbeid. |
+| EW-05 | Verifiser kilde- og revisjonsbinding før gjenbruk, invalider bare avhengige produkter. | Eksakt valgt A210, UID, Source/Work, manifest, SHA, modell, omfang og relevant revisjon. Behold historikk/KS; ikke kryss jobb eller versjon ukritisk. |
+| EW-06 | Felles fremdrift, preflight, avbrudd og logging. | Gjenbruk aktivitets- og preflight-tjenester; klart resultat etter kjøring, ingen blank visning, ingen falsk prosent, ingen ufullstendig publisering. |
+| EW-07 | Testmatrise automatisk og praktisk. | Ny kjøring, eldre Work, gjenbruk, ulik/manglende/tuklet kilde, omfang, avbrudd, flere jobber, storfil, lukking/start og native Windows test.bat. |
+| EW-08 | Auditér øvrig avledet grunnlag (A37, A46, KS mv.). | Registrer eksisterende produsent/forbruker, avhengighet og behov; ikke innfør blanket automatisk bygging. A270/A280 forblir valgfrie. |
+
+a11 og a12 følger roadmap; historiske krav nedenfor består. Ikke marker
+fremtidige funksjoner som levert før kode, tester og akseptanse er bekreftet.
+
+
+## v0.3.1-a9 – lagrede dokumentreferansekontroller og behovsstyrt register
+
+a8 er committet og pushet ifølge bruker. a9 prioriterer praktisk verifisering
+av trinn 6 før videre periodisering og faglig rapportering:
+
+- Dokumentreferanser bruker eksisterende A29-dialog, med minimering,
+  maksimering, skalerbar detaljdeling og lagrede Arkade Noark-testutfall først.
+  N5.28/30/32/33/34 er eksakte katalogreferanser, ikke nye tester.
+  A210-kilde, importmanifest og originalhash kontrolleres. Ikke dokumentert,
+  ikke kjørt, delvis, rapportert feil og ikke relevant skilles; heluttrekkstall
+  tilordnes ikke arkivdel. DWM XPath har ingen kartlagt direkte ekvivalent.
+- A29 er supplerende objekt-/inventaravstemming, ikke Arkade-testresultat.
+  Vis eksisterende referansedetaljer eller eksplisitt utilgjengelig status.
+  Klargjøring er et eget valg med bekreftelse, aktivitet og avbrudd.
+  Gjenbruk av lagret register krever ikke ny test eller automatisk bygging.
+- PUID bruker eksisterende MIN/MAX og KS-integrasjon; lagrede
+  Siegfried-formatgrupper er tilgjengelige før registeret er åpnet.
+  Første åpning foretar kun cacheoppslag og verifisering; hvis register
+  mangler, er klargjøring uttrykkelig og viser aktivitet/tid/avbrudd.
+  Arkivdelsomfang krever entydig kobling; ingen feilaktig global statistikk.
+- Bruker bekreftet ren gjenstart etter a8-r04. Behold avslutningslogg og
+  eksisterende Qt-livssyklusrettelser, og test på nytt med a9.
+
+**Videre plan (oppdatert):** Se [gjeldende roadmap](../TODO-ROADMAP.md).
+Native Windows-akseptanse gjenstår. Ingen automatisk depotgodkjenning.
 
 ## v0.3.1-a8 – struktur, metadata og relasjoner
 
@@ -67,7 +114,7 @@ a7 er committet og pushet på `dev-0.3.1-alpha`
   Kvitter gammelt avslutningsvarsel, lukk normalt og gjenåpne to ganger.
   Native Windows/PySide6 og ekte uttrekk må verifiseres.
 
-**Videre plan:** a9 deklarert/observert periode, årsfordeling, journaler,
+**Historisk plan (erstattet av gjeldende roadmap):** a9 deklarert/observert periode, årsfordeling, journaler,
 avskrivning, skjerming og endringslogg, samt utvidelse av kravkoblinger og
 referanseavstemming. a10 samlet gjennomgangsdekning, restpunkter,
 innarbeiding av objekt-/egenskapsvurderinger i faglig rapportgrunnlag og
@@ -111,7 +158,7 @@ Windows-klientakseptanse av a7 gjenstår.
   kontrollgrunnlag. Kontrollmotorenes tilgjengelighet er ikke full
   kravdekning per hovedområde. Manglende A29 er aldri null avvik.
 
-### Revidert plan a8–a10
+### Historisk revidert plan a8–a10 (erstattet av gjeldende roadmap)
 
 | Milepæl | Hovedprioritering | Gjenstående arbeid |
 |---|---|---|

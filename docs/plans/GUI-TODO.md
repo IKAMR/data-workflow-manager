@@ -1,5 +1,53 @@
 # DWM – løpende GUI-ToDo
 
+## Neste GUI-arbeid – etterarbeid og klargjøring (a10, planlagt)
+
+Se EW-02/04/06/07 i [backlog](DWM-BACKLOG-CONSOLIDATED.md) og
+[gjeldende roadmap](../TODO-ROADMAP.md).
+
+- Trinn 4: vis teknisk kjørestatus og klargjøringsstatus separat. Klikk til
+  eksisterende indeksstatus/klargjøring og aktuelle arbeidsflater. Gjenbruk
+  statusvisningen, ikke opprett en parallell oversikt uten begrunnelse.
+- Trinn 6: dokumentreferanser viser lagret Arkade-kontroll først; A29 viser
+  avstemming separat. PUID beholder eksisterende MIN/MAX, venstre filter i
+  MAX, KS, kopiering, merknader og valgt omfang. Vis tilgjengelig statistikk
+  mens verifisering pågår; ikke vis en uforklart tom tabell.
+- Kun faktisk arbeid som tar tid eller bruker ressurser krever særskilt
+  bekreftelse. For ny kontroll kan godkjent kjøreplan dekke etterarbeidet.
+  Forklar hvilke data leses, hva bygges og hva ikke kjøres på nytt.
+- Bruk eksisterende aktivitetsvisning med fase, medgått tid, avbryt,
+  tydelig sluttstatus og tilgjengelig logg. Maksimerbare vinduer,
+  skalerbare paneler/scrollbars og husket visning beholdes.
+- Bytte jobb/omfang under arbeid må ikke vise resultat på feil jobb.
+  Lukking under arbeid, gjenstart og tidligere avslutningsfeil testes.
+  Applogg er klientdiagnostikk, ikke avvik i arkivet.
+
+
+## v0.3.1-a9 – lagrede dokumentreferansekontroller og behovsstyrt register
+
+a8 er committet og pushet ifølge bruker. a9 prioriterer praktisk verifisering
+av trinn 6 før videre periodisering og faglig rapportering:
+
+- Dokumentreferanser bruker eksisterende A29-dialog, med minimering,
+  maksimering, skalerbar detaljdeling og lagrede Arkade Noark-testutfall først.
+  N5.28/30/32/33/34 er eksakte katalogreferanser, ikke nye tester.
+  A210-kilde, importmanifest og originalhash kontrolleres. Ikke dokumentert,
+  ikke kjørt, delvis, rapportert feil og ikke relevant skilles; heluttrekkstall
+  tilordnes ikke arkivdel. DWM XPath har ingen kartlagt direkte ekvivalent.
+- A29 er supplerende objekt-/inventaravstemming, ikke Arkade-testresultat.
+  Vis eksisterende referansedetaljer eller eksplisitt utilgjengelig status.
+  Klargjøring er et eget valg med bekreftelse, aktivitet og avbrudd.
+  Gjenbruk av lagret register krever ikke ny test eller automatisk bygging.
+- PUID bruker eksisterende MIN/MAX og KS-integrasjon; lagrede
+  Siegfried-formatgrupper er tilgjengelige før registeret er åpnet.
+  Første åpning foretar kun cacheoppslag og verifisering; hvis register
+  mangler, er klargjøring uttrykkelig og viser aktivitet/tid/avbrudd.
+  Arkivdelsomfang krever entydig kobling; ingen feilaktig global statistikk.
+- Bruker bekreftet ren gjenstart etter a8-r04. Behold avslutningslogg og
+  eksisterende Qt-livssyklusrettelser, og test på nytt med a9.
+
+**Videre plan (oppdatert):** Se [gjeldende roadmap](../TODO-ROADMAP.md).
+Native Windows-akseptanse gjenstår. Ingen automatisk depotgodkjenning.
 
 ## v0.3.1-a8 – struktur, metadata og relasjoner
 
@@ -67,7 +115,7 @@ a7 er committet og pushet på `dev-0.3.1-alpha`
   Kvitter gammelt avslutningsvarsel, lukk normalt og gjenåpne to ganger.
   Native Windows/PySide6 og ekte uttrekk må verifiseres.
 
-**Videre plan:** a9 deklarert/observert periode, årsfordeling, journaler,
+**Historisk plan (erstattet av gjeldende roadmap):** a9 deklarert/observert periode, årsfordeling, journaler,
 avskrivning, skjerming og endringslogg, samt utvidelse av kravkoblinger og
 referanseavstemming. a10 samlet gjennomgangsdekning, restpunkter,
 innarbeiding av objekt-/egenskapsvurderinger i faglig rapportgrunnlag og
@@ -111,7 +159,7 @@ Windows-klientakseptanse av a7 gjenstår.
   kontrollgrunnlag. Kontrollmotorenes tilgjengelighet er ikke full
   kravdekning per hovedområde. Manglende A29 er aldri null avvik.
 
-### Revidert plan a8–a10
+### Historisk revidert plan a8–a10 (erstattet av gjeldende roadmap)
 
 | Milepæl | Hovedprioritering | Gjenstående arbeid |
 |---|---|---|
@@ -193,7 +241,7 @@ eksporter (inkl. historisk A260) og eventuelle supplerende PUID-vurderinger
 må avklares uten å blande eller dobbelttelle kildeinventar. A270/A280 er
 valgfritt etterarbeid og skal ikke startes for å åpne oversikten.
 
-### Plan a6–a10
+### Historisk plan a6–a10 (erstattet av gjeldende roadmap)
 
 - a6: Faglig arbeidsflate med to veier og sidevis vurdering av eksisterende KS-funn.
 - a7: Dokumentkjede, filreferanser, formatprofil og versjonsbundet krav-/dekningmatrise.
