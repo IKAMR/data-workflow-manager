@@ -87,7 +87,7 @@ class ReviewCombo(QComboBox):
 
 
 class GuidedReview(QDialog):
-    def __init__(self, target, format_source, parent, *, guard, mode=None, part='', settings=None, expected_report_sha=''):
+    def __init__(self, target, format_source, parent, *, guard, mode=None, part='', settings=None, expected_report_sha='', initial_level=None):
         super().__init__(parent, Qt.WindowType.Window)
         self.setWindowTitle('DWM – 6. Faglig gjennomgang')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
@@ -97,6 +97,7 @@ class GuidedReview(QDialog):
         self.settings=settings;self.prefs=getattr(parent,'config',None)
         self.session=None;self.worker=None;self.callback=None;self.saving=False;self.closing=False
         self.initial_mode=mode;self.initial_part=part;self.expected_report_sha=expected_report_sha
+        self.initial_level=initial_level
         self.group='';self.page=0;self._page_result=None;self._filling=False;self._ready=False
         self.doc_summaries={};self.content_cache={};self.content_rows=[]
         self._last_group_key='';self._group_page=0;self._table_schema=None
@@ -284,7 +285,8 @@ class GuidedReview(QDialog):
         cursor=data.entry_cursor(self.prefs.value(key) if self.prefs is not None else None,
                                  dict(session.choices),
                                  mode=self.initial_mode if not self._ready else None,
-                                 part=self.initial_part if not self._ready else '')
+                                 part=self.initial_part if not self._ready else '',
+                                 level=self.initial_level if not self._ready else None)
         self._filling=True
         try:
             self.part.clear();self.part.addItem('Hele uttrekket','')

@@ -212,6 +212,14 @@
 
 ## Generelt GUI-prinsipp (GUI-057)
 
+- Enkeltklikk markerer og viser detaljer; dobbeltklikk på en rad med
+  entydig navigasjonsmål åpner eksisterende relevant arbeidsflate.
+  Bruk stabil raddata (også ved sortering) og korrekt jobb, omfang og
+  rapportrevisjon. Behold sikker retur. Radaktivering starter ikke ny
+  kontroll, endrer ikke faglig status og erstatter ikke redigerings- eller
+  avkryssingshandlinger. Ved sperre gi synlig forklaring. Se
+  `docs/gui/DETALJNAVIGASJON-OG-INNSYN.md`.
+
 - Alle vinduer og tabeller dimensjoneres etter innhold, skjerm/DPI og
   viktigste kontroller. Full dato/klokkeslett, kompakte høyrejusterte
   tall, lesbar status og ledig bredde til lang sti/tekst. Full verdi

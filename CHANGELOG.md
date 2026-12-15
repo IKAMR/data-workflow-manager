@@ -7,6 +7,14 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a12
+
+- Dobbeltklikk i Uttrekksoversikt åpner valgt Noark-nivå eller PUID.
+  Enkeltklikk, omfang, ny start og eksplisitt Fortsett beholdes.
+- Revidert roadmap, masterplanens målkontrakt, syntetiske målbilder og
+  akseptansepunkter for konsolidering av Analyse, begge faglige arbeidsveier
+  og samlet vurdering. Native Windows-akseptanse gjenstår.
+
 ## v0.3.1-a11
 
 - Neste og trinn 6 starter på Arkiv for hele uttrekket; eget valg

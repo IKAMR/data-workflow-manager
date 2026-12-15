@@ -1,0 +1,185 @@
+# Noark 5 – produksjonslinje og arkivfaglig arbeidsbenk
+
+**Målbilde vedtatt som utviklingsretning 2026-12-15; ikke ferdig implementasjon.**
+Utgangspunkt: v0.3.1-a11, commit `44690e545cde8758e929631986b53965b329d75b`.
+Masterplanens 11 punkter ligger til grunn. Roadmap i [TODO-ROADMAP](../../TODO-ROADMAP.md)
+styrer inkrementene; [backlog](../../plans/DWM-BACKLOG-CONSOLIDATED.md) styrer oppgaver.
+Illustrasjonene er **syntetiske målbilder**, ikke skjermdump av fungerende kode.
+Visuelt uttrykk følger aktivt Setup-tema; ingen obligatorisk grønn fargeprofil.
+
+## 1. Hva videreføres
+
+| Utgangspunkt | Styrker vi beholder |
+| --- | --- |
+| v0.2.8 | Tematisk Analyse, tabeller, årsdiagram, M-felt, detaljer til høyre, MIN/MAX PUID, Ofte sjekket, DAKM, kommentarer og sammenligning. |
+| v0.3.0 | Fast Noark-nivåmeny, Faglig validering, måleverdier, helhetsoversikt, årsfordeling, metadata, vurderinger, evidens, tabell-/skriftjustering. |
+| v0.3.1 | Produksjonslinje, uttrekksoversikt, struktur- og avviksvei, eksisterende KS-grupper, A29/A210, eksplisitt Fortsett, arbeidere, kilde- og revisjonsbinding. |
+
+Ingen funksjon fjernes bare fordi den får ny inngang. Sjekk aktiv installasjonskjede,
+funksjoner og tester før ny kode. Ingen parallell vurderingsdatabase.
+
+## 2. Paradokset A–D
+
+- A: Systematisk struktur Arkiv–Dokumentfil har én entydig rekkefølge.
+- B: Tematisk Analyse krysser struktur, arkivdel og år fritt.
+- C: Alt tilgjengelig ved behov.
+- D: Standardvisningen porsjonerer relevant informasjon. Brukeren kan utvide
+  til komplett detaljanalyse og kildeevidens uten å miste kontekst.
+
+## 3. Produksjonslinjen
+
+```mermaid
+flowchart TD
+  A["1 Velg uttrekk"] --> B["2 Arbeidsmappe"] --> C["3 Kontroller / kjør"] --> D["4 Teknisk oversikt"]
+  D --> E["5 Uttrekksoversikt"]
+  E --> F["6 Faglig gjennomgang"]
+  F --> S["Strukturveien"]
+  F --> X["Avviksveien"]
+  S <--> T["Analyse – fri arbeidsbenk"]
+  X <--> T
+  S --> K["Felles vurderingsgrunnlag i Work"]
+  T --> K
+  X --> K
+  K --> G["7 Samlet faglig vurdering"]
+```
+
+Trinn 1–4 beholder eksisterende teknisk kjede. Trinn 5 beskriver uttrekket,
+trinn 6 brukes til arbeid, trinn 7 samler konklusjoner. Teknisk fullført er
+ikke faglig godkjent. Trinn 7 er planlagt, ikke en ny kontrollmotor.
+
+## 4. Trinn 5 – Uttrekksoversikt
+
+![Trinn 5 syntetisk målbilde](13-uttrekksoversikt-mal.png)
+
+Kort for dokumentstørrelse/inventar, fysisk filantall, arkivdeler og deklarert
+periode. Venstre tabell alle ni nivåer med antall. Høyre arkivdelstabell
+med medium, deklarert periode, registreringer og dokumentobjekter. Detalj
+viser valgt arkivdels identitet, status og observerte år der dokumentert.
+Ingen kryssføring av hele uttrekkets inventartall til arkivdel.
+
+**Aktivering:** Enkeltklikk markerer; dobbeltklikk på nivå 1–8 åpner
+Faglig gjennomgang på det nivået for hele uttrekket. Dobbeltklikk Dokumentfiler
+åpner eksisterende PUID/formatarbeidsflate; dobbeltklikk en entydig arkivdel
+åpner Arkivdel i valgt omfang. Returner til trinn 5, uten ny kontroll.
+Handling skal bruke stabil raddata, ikke sortert radnummer. Ikke hent omfang
+fra en tilfeldig markering i nabotabellen. Manglende/endrede data gir
+synlig forklaring. Enter som likeverdig aktivering kartlegges i a13.
+Neste og direkte trinn 6 starter Arkiv. Fortsett er eksplisitt og viser
+sist lagrede gyldige posisjon for jobb/revisjon når tilgjengelig.
+Analyse, dokumenter/formater, kvalitet/avvik og rapportinnganger skal være synlige.
+
+## 5. Trinn 6 – to arbeidsveier
+
+![Strukturveien syntetisk målbilde](14-strukturvei-mal.png)
+
+Fast nivåmeny; de ni nivåene pluss 0 Oversikt. Standard er tilpasset
+Helhetsoversikt; situasjonen avgjør hvilke opplysninger er mest nyttige.
+Ingen generisk råtabell som standard for alle nivåer. Behold komplette
+måleverdier, kontroller, funn, årsfordeling, metadata, vurderinger, objektutforsker
+og kildedetaljer som relevante faner/handlinger. Detalj/evidens høyre.
+Nivåmeny, Forrige/Neste og omfang har samme tilstand; hele uttrekket eller
+entydig arkivdel. Ingen automatisk hopping over nivå med null funn.
+
+| Nivå | Helhetsoversikt (minimum) | Eksisterende detaljinngang |
+| --- | --- | --- |
+| 0 Oversikt | Hovedtall, kjøre-/kontrollgrunnlag, dekning, fremdrift | Alle måleverdier / KS / Analyse |
+| 1 Arkiv | Arkividentitet, status, arkivskapere | Objektleser, metadata, krav/ dekning |
+| 2 Arkivdel | Identitet, medium, status, deklarert/observert periode, innhold | Arkivdelsliste, objektleser |
+| 3 Klassifikasjonssystem | Antall, typer og sammenheng med arkivdel | Objektleser |
+| 4 Klasse | Hierarki, tomme klasser, mapper/registreringer | Objektleser, fordelinger |
+| 5 Mappe | Saks-/møtemapper, status, perioder, tomme mapper, relasjoner | Objektleser, perioder |
+| 6 Registrering | Journalpost og øvrige typer, status, journalår, parter | Objektleser, journal/statusanalyse |
+| 7 Dokumentbeskrivelse | Dokumenttype/status, hoveddokument/vedlegg, uten objekt | Objektleser og metadata |
+| 8 Dokumentobjekt | Varianter, versjoner, konvertering, filreferanser | A29 Dokumentreferanser og objektleser |
+| 9 Dokumentfil | Fysiske filer, PUID, filformat, valgt profil, avstemming | Eksisterende PUID MIN/MAX |
+
+Ikke påstå tilgjengelighet for felter uten lagret, omfangsbundet grunnlag.
+
+![Avviksveien syntetisk målbilde](15-avviksvei-mal.png)
+
+Avviksvei: kildekoder (feil/advarsel/observasjon) adskilt fra menneskelig
+vurderingsstatus, gruppeantall vs. forekomster. Prioriter alvorligste først,
+Noark-rekkefølge, arkivdel for arkivdel eller egen prioritert rekkefølge
+(ny støtte etter kartlegging). Filter: alle / ikke ferdig vurderte / krever
+avklaring / ferdig. Forrige/neste funngruppe; valgfritt automatisk videre
+**etter bekreftet lagring**. Avgrenset grupperedigering må vise antall, identitet
+og konsekvens før lagring. Ingen automatisk aksept av uentydige funn.
+
+## 6. Analyse – den frie arbeidsbenken
+
+![Analyse syntetisk målbilde](16-analyse-mal.png)
+
+Fast venstremeny:
+Alle delresultater; Struktur; Perioder og år; Metadata og verdier;
+Dokumenter og filformater; Bevaring og skjerming. Sentralt stor tematisk
+tabell/diagram, til høyre delresultat/evidens/merknad/DAKM. Omfang, år, søk
+og filter, Ofte sjekket, sammenlign uttrekk og individuelle analyser.
+PUID MIN gir samlet tabell med viktige kolonner; MAX gir filterpanel,
+resultater og detalj. Eksisterende kopivalg/-historikk, formatprofil,
+supplerende klassifisering, KS og dokumentavstemming beholdes.
+Fra trinn 5 og begge veier i trinn 6 skal Analyse kunne åpnes direkte og
+returnere til opprinnelig valg, uten at det blir en obligatorisk tredje vei.
+
+## 7. Tre detaljnivåer
+
+| Visning | Bruk |
+| --- | --- |
+| Helhetsoversikt | Standard: relevante aggregater, forklaringer, oppfølging |
+| Detaljert analyse | Alle måleverdier, fordelinger, filtre, diagram og objektleser |
+| Kontrollgrunnlag/evidens | Individuelle testutfall, kilde, rapport-ID/hash, XML/JSON og kravreferanse |
+
+Skrift/DPI, tabellbredde og splitter følger GUI-057; full verdi tilgjengelig,
+ingen unødvendige repetisjoner; skjul ferdig fremdrift, vis pågående fase
+og avbrudd. Ikke fastlåst skjermstørrelse eller farge.
+
+## 8. Felles status og fremdrift
+
+| Farge (supplerende tekst) | Brukerbetydning som må avstemmes mot eksisterende koder |
+| --- | --- |
+| Grå | Ikke vurdert |
+| Blå | Gjennomgått og dokumentert |
+| Gul | Krever avklaring |
+| Grønn | Akseptabelt avvik |
+| Rød | Ikke akseptabelt – krever oppfølging |
+| Grå | Ikke relevant – begrunnet |
+
+Fargene er designforslag, ikke nye persistente statuskoder. Behold eksisterende
+A4/KS og Work-identitet. Faglige merknader er separate fra arkivets originale
+merknader. Faglig fremdrift: telletype og nevner synlig, f.eks. 24 av 80
+illustrative funn vurdert; skille avklaringer, avsluttede vurderinger og
+strukturdekning. 100 % vurderte funn er ikke 100 % kontroll-/kravdekning.
+Skille teknisk kontroll, vurdering, gjennomgangsdekning og formell beslutning.
+Ved ukjent dekning: ukjent, ikke null.
+
+## 9. Trinn 7 – Samlet faglig vurdering
+
+![Samlet vurdering syntetisk målbilde](17-samlet-vurdering-mal.png)
+
+Lesende oppsummering av leveranse, struktur og innhold, periode og
+sammenheng, dokumenter/formater, bevaring/skjerming, KS, avklaringer,
+konklusjon og rapport. Fra hvert restpunkt tilbake til riktig eksisterende
+vurdering, med samme evidens. Rapporter gjennom etablert rapportmotor og
+binding: forhåndsvis full pakke, eksport samme verifiserte bytes, ingen
+automatisk godkjenning eller nytt vedtaksregister. Uavklart skal vises
+og eventuelle beslutninger registreres av bemyndiget bruker.
+
+## 10. Omfang, gjenbruk og kontroll
+
+Se [kodekart](../../CODE-MAP.md) for faktiske innganger. Ved hver endring:
+test eksisterende funksjon, kontroller aktiv runtime og dokumenter hva som
+er gjenbrukt. Syntetiske målbilder er visuell akseptanse, ikke testresultat.
+Ikke legg faktiske uttrekk, filstier, skjermbilder eller logger i repo.
+Målbildene er nytegnede fra skjermdumpenes informasjonsstruktur og
+masterplanens illustrasjoner; alle navn og tall er fiktive.
+
+## 11. Leveranse og releaseport
+
+Følg revidert roadmap a12–a17+ og MP-01–MP-08 i backlog. Et inkrement
+leveres som én rot-relativ delta, dokumentasjon og commit-tekst. Bruker
+kjører test.bat og praktisk akseptanse før commit. Ingen release når
+blokkerende feil, manglende nødvendig test, feil scope eller datatap
+gjenstår. Ikke omgå verifikasjon for å nå en dato.
+
+**Konklusjon:** Strukturveien gir systematikk; Analyse gir forståelse;
+Avviksveien gir målrettet oppfølging; trinn 7 gir konklusjonen.
+Produksjonslinje og arbeidsbenk er komplementære.

@@ -1,5 +1,13 @@
 # Designreferanse – Data Workflow Manager
 
+## Aktivt målbilde for produksjonslinjen
+
+[Produksjonslinje og faglig gjennomgang](noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md)
+samler den reviderte masterplanens 11 punkter og syntetiske wireframes 13–17.
+Tidligere målbilder beholdes som historiske/relevante referanser; aktivt
+målbilde styrer ved motstrid. Ingen reelle uttrekksdata i nye bilder.
+
+
 Denne mappen inneholder visuelle målbilder for videre utvikling av
 Data Workflow Manager.
 

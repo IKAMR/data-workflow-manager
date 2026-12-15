@@ -1,5 +1,17 @@
 # DWM – detaljnavigasjon og innsyn
 
+## Radaktivering og faglig navigasjon (a12)
+
+Enkeltklikk markerer og viser detaljer. Dobbeltklikk på en entydig rad med
+definert mål åpner eksisterende relevante arbeidsflate; ingen ny kjøring,
+ingen automatisk faglig vurdering. Bruk stabil raddata, respekter omfang,
+jobb, kilde/revisjon og retur. Sperret eller uentydig mål forklares. Ikke
+gjør redigerbare felt eller avkryssing om til navigasjon. Trinn 5: venstre nivå
+1–8 åpner strukturorientert gjennomgang med eksplisitt nivå/hele uttrekket,
+9 åpner PUID; høyre arkivdel åpner som før avgrenset nivå 2. Dette er første
+implementasjon; Enter og øvrige tabeller kartlegges før endring.
+
+
 ## Indekskvitteringer og feildetaljer (v0.3.0-a35)
 
 Markert jobb vises i detaljpanelet uavhengig av kryss for etterarbeid.

@@ -78,6 +78,13 @@ def load(work,job_id,name,uid,profile,*,cancelled=None,progress=None):
     return model
 
 
+def structure_route(label):
+    """Stable route key from the existing summary schema, not a visual row number."""
+    if label == 'Dokumentfiler (inventar)':
+        return 'level:9'
+    return next((f'level:{level}' for _, name, level in COUNT_FIELDS if name == label), None)
+
+
 def layout_mode(width, em=10):
     """Responsive workspace in logical pixels, adjusted for effective text size."""
     units=max(0,width)*10/max(8,em)

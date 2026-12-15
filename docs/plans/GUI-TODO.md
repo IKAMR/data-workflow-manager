@@ -1,5 +1,17 @@
 # DWM – løpende GUI-ToDo
 
+## GUI – produksjonslinje og arbeidsbenk (masterplan)
+
+MP-01–08 i [backlog](DWM-BACKLOG-CONSOLIDATED.md), [målbilder](../design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md).
+a12: dobbeltklikk fra venstre tabell i trinn 5 åpner nivå 1–8 eller eksisterende
+PUID (9). Enkeltklikk er markering, navigasjon er lesende; behold høyre
+arkivdelsvalg, ny start og Fortsett. Test begge kolonner, alle ni nivåer,
+ukjente/endrede data og ren retur. a13: fast strukturmeny, helhetsoversikter,
+Analyse med alle seks temaer og MIN/MAX – bevar detalj- og evidensfunksjoner.
+a14: begge arbeidsveier deler KS/vurderinger og fremdrift. a15 periode/journal.
+a16: trinn 7 med restpunkter og rapport. a17+: Windows-akseptanse.
+
+
 ## GUI – faglig gjennomgang a11
 
 Se FR-01–06 i [backlog](DWM-BACKLOG-CONSOLIDATED.md). Trinn 6 eier

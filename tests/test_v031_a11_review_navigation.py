@@ -36,6 +36,16 @@ class ReviewNavigationTests(unittest.TestCase):
         self.assertEqual(review.entry_cursor(saved,parts,mode='findings')['level'],0)
         self.assertEqual(review.entry_cursor(saved,{'part-b':'B'})['part'],'')
 
+    def test_explicit_structure_level_does_not_restore_previous_cursor(self):
+        from app.extraction_home_v031_a5 import structure_route
+        for _,label,level in validation.COUNT_FIELDS:
+            self.assertEqual(structure_route(label),f'level:{level}')
+            cursor=review.entry_cursor({'level':9,'part':'part-a'}, {'part-a':'A'},mode='structure',level=level)
+            self.assertEqual((cursor['level'],cursor['part']),(level,''))
+        self.assertEqual(structure_route('Dokumentfiler (inventar)'),'level:9')
+        self.assertIsNone(structure_route('ukjent'))
+        self.assertEqual(review.entry_cursor(None,{},mode='structure',level=99)['level'],1)
+
     def test_same_inventory_count_in_summary_and_content(self):
         session=SimpleNamespace(snapshot=SimpleNamespace(report={'summary':{},'archive_parts':[{'archive_part':{'system_id':'part'}}]}),
             report_rel='report.json',report_sha='r',

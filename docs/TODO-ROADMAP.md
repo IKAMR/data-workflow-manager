@@ -13,18 +13,22 @@ for tekniske kontrakter, eksisterende kode og akseptanse.
 | v0.3.1-a1–a8 | Fundament, struktur og faglig gjennomgang | Levert; a8 committet/pushet ifølge prosjekteier. Praktisk ren gjenstart etter a8-r04 bekreftet. |
 | v0.3.1-a9 | Dokumentreferanser, PUID MIN/MAX og evidenslesing | Levert. Praktisk observasjon: tidligere Work viser nå verifisert A29 og lagret Arkade-grunnlag. Committet og pushet ifølge prosjekteier; full Windows-test ikke dokumentert her. |
 | v0.3.1-a10 | Automatisk planlagt etterarbeid og selektiv klargjøring | Committet og pushet (4138a9f710). A265 planlegger eksisterende A29 etter A260 i nye DWM-profiler med Siegfried. Eksakt A210-binding og behovsstyrt klargjøring av eldre Work. Praktisk akseptanse og bredere EW-status/audit gjenstår. |
-| v0.3.1-a11 | Stabilisering av trinn 6 / PUID | Implementert for utprøving: nivåspesifikke innganger, Neste fra Arkiv, eksplisitt gjenopptakelse, retur til samme område, gjenbruk av A210-filantall, lesefremdrift og vinduslivsløp. Praktisk akseptanse gjenstår. |
-| v0.3.1-a12 | Periode, journaler og sammenheng | Planlagt: deklarert/observert periode, årsfordelinger, løpende/offentlig journal, avskrivning, skjerming, endringslogg og videre kontrollmatrise. |
-| v0.3.1-a13 | Samlet faglig vurdering og rapportering | Planlagt: gjennomgangsdekning, restpunkter, KS-rapport og beslutningsgrunnlag i trinn 7; gjenbruk rapport- og vurderingsregister. |
-| v0.3.1 (release) | Stabilisering og praktisk akseptanse | Ingen fast dato: full Windows-test, nye/eldre Work, store uttrekk, omfang, visning, avbrudd, normal avslutning og rapportsporbarhet. Åpne blokkerende feil må avklares. |
+| v0.3.1-a11 | Stabilisering av trinn 6 / PUID | Committet og pushet, verifisert 44690e545c. Native Windows-akseptanse og brede restpunkter består. |
+| v0.3.1-a12 | Konsolider Målbilde og navigasjon | Delta: revidert masterplan, syntetiske målbilder, kodekart, backlog og dobbeltklikk i trinn 5. MP-01. |
+| v0.3.1-a13 | Strukturvei og Analyse | Planlagt MP-02/03: fast nivåmeny, tilpassede helhetsoversikter 0–9, direkte tematisk Analyse med bevart funksjon og retur. |
+| v0.3.1-a14 | Avviksvei, vurderinger, fremdrift | Planlagt MP-04/05: eksisterende KS, grupper, vurderingsstatus, prioritert gjennomgang, klart Fortsett og dekning. |
+| v0.3.1-a15 | Periode, journaler og sammenheng | Planlagt MP-06: deklarert/observert, årsfordeling, løpende/offentlig journal, avskrivning, skjerming, endringslogg, kontrollmatrise. |
+| v0.3.1-a16 | Samlet vurdering og rapport | Planlagt MP-07: trinn 7, gjennomgangsdekning, restpunkter, KS-rapport og beslutningsgrunnlag fra eksisterende registre. |
+| v0.3.1-a17+ | Praktisk utprøving, GUI og releaseforberedelse | Planlagt MP-08: full Windows-test, nye/eldre Work, store uttrekk, omfang, visning, avbrudd, normal avslutning, rapportsporbarhet og delta-/releasegate. |
+| v0.3.1 (release) | Sammenhengende produksjonslinje og arbeidsbenk | Først etter akseptanse; ingen dato-garanti. |
 
-**Retning:** Gjenbruk lagret, verifisert testgrunnlag. Skill teknisk kjøring,
-etterarbeid, faglige funn og depotbeslutning. Ingen ny kontroll bare fordi
-DWM oppgraderes. Ingen automatisk depotgodkjenning. A270/A280 beholder
-eksisterende valg og ressursgrenser. Periode og rapportering er flyttet til
-a12 og a13 for å prioritere a11-stabilisering; ikke fjernet. Endelig scope
-avklares før implementasjon.
-
+**Retning:** Revidert masterplan 2026-12-15. Se [målbilder og kontrakt](design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md).
+Gjenbruk lagret, verifisert testgrunnlag. Skill teknisk kjøring, etterarbeid,
+faglig vurdering og depotbeslutning. Ingen ny kontroll ved oppgradering,
+ingen automatisk depotgodkjenning. A270/A280 beholder valg og ressursgrenser.
+Tidligere planlagte periode- og rapportoppgaver er flyttet til a15/a16,
+ikke fjernet. Inkrementene kan avgrenses etter kartlegging; ingen hopp
+over akseptanse.
 
 ## v0.3.1-a9 – lagrede dokumentreferansekontroller og behovsstyrt register
 

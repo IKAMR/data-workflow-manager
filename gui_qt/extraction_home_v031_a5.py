@@ -48,6 +48,8 @@ class ExtractionHomePanel(QWidget):
         left=QGroupBox('Arkivstruktur',split);l=QVBoxLayout(left)
         self.structure=table(('Objekttype','Antall'),left);self.structure.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch)
         l.addWidget(self.structure)
+        self.structure.setToolTip('Dobbeltklikk en objekttype for å åpne nivået; dokumentfiler åpner filformatoversikten.')
+        self.structure.cellDoubleClicked.connect(self.open_structure)
         right=QGroupBox('Arkivdeler',split);l=QVBoxLayout(right)
         self.parts=table(('Arkivdel','Medium','Deklarert periode','Registreringer','Dok.objekter'),right)
         self.parts.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch)
@@ -175,7 +177,9 @@ class ExtractionHomePanel(QWidget):
         self.structure.setSortingEnabled(False)
         self.structure.setRowCount(len(hierarchy))
         for i,(name,n) in enumerate(hierarchy):
-            self.structure.setItem(i,0,QTableWidgetItem(name))
+            name_item=QTableWidgetItem(name)
+            name_item.setData(Qt.ItemDataRole.UserRole,data.structure_route(name))
+            self.structure.setItem(i,0,name_item)
             item=QTableWidgetItem(show_value(n))
             item.setTextAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter)
             self.structure.setItem(i,1,item)
@@ -194,6 +198,14 @@ class ExtractionHomePanel(QWidget):
         self.part_info.setText(f"{p['title']} · Mapper: {show_value(p['folders'])} · Dokumentbeskrivelser: {show_value(p['descriptions'])}\n"
                                f"Observert journalperiode: {period(p['observed_start'],p['observed_end'])}\n"
                                f"System-ID: {show_value(p['id'])} · Arkivdelstatus: {show_value(p['status'])}")
+
+    def open_structure(self,row,column):
+        if not self.active or self.worker is not None or self.model is None:return
+        item=self.structure.item(row,0)
+        key=item.data(Qt.ItemDataRole.UserRole) if item is not None else None
+        if key:
+            self.part_id=''
+            self.choose(key)
 
     def open_part(self,*_):
         i=selected(self.parts)

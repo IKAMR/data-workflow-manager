@@ -954,7 +954,7 @@ def install(window):
             profile=next(label for key,label,_ in FORMAT_SOURCES if key==mode)
             return binding,profile
 
-        def guided_review(mode=None, part_id='', expected=None, model=None):
+        def guided_review(mode=None, part_id='', expected=None, model=None, initial_level=None):
             try:
                 if nav.busy(window) or not nav.selected(window):
                     return nav.info(window,'Velg en registrert jobb og avslutt aktiv kjøring.')
@@ -980,7 +980,8 @@ def install(window):
                 from .professional_review_v031_a6 import GuidedReview
                 dialog=GuidedReview(target,chosen_format_source(window.api.settings),window,
                                     guard=guard,mode=mode,part=part_id,settings=window.api.settings,
-                                    expected_report_sha=model.get('report_sha','') if part_id and model else '')
+                                    initial_level=initial_level,
+                                    expected_report_sha=model.get('report_sha','') if (part_id or initial_level is not None) and model else '')
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
                 dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
                 dialog.exec()
@@ -992,6 +993,14 @@ def install(window):
                 target=binding[1]
                 if nav.busy(window) or nav.selected(window)!=target.job_id or not data.same_validation_target(window.api,binding):
                     return nav.info(window,'Jobb eller Work er endret. Oppdater uttrekksoversikten.')
+                if key in {f'level:{n}' for n in range(1,10)}:
+                    level=int(key.split(':')[1])
+                    if not model or not model.get('report_sha'):
+                        return nav.info(window,'Rapportgrunnlag mangler. Oppdater uttrekksoversikten.')
+                    if level!=9:
+                        return guided_review('structure',expected=binding,model=model,initial_level=level)
+                    # File inventory uses exactly the established format workspace.
+                    key='formats'
                 if key=='validation':return launch()
                 if key=='legacy_findings':return window._a3_open_qa()
                 if key in ('quality','findings'):return guided_review('findings',expected=binding)
@@ -1001,7 +1010,14 @@ def install(window):
                     from app.analysis_workspace_v027_a2 import load_analysis
                     from . import individual_analysis_v027_a46 as individual
                     snap=load_analysis(target.work,target.job_id,target.name,target.uid)
+                    if model and model.get('report_sha'):
+                        from app import individual_analysis_v027_a46 as a46
+                        if (not model.get('report_rel') or
+                                snap.report_path.resolve()!=a46.work_file(Path(target.work).resolve(),model['report_rel']).resolve() or
+                                a46._digest(snap.report_path)!=model['report_sha']):
+                            return nav.info(window,'Rapporten er endret. Oppdater uttrekksoversikten.')
                     dialog=individual.Noark5ControlWorkspaceV46(snap,window.api.settings,window)
+                    dialog.level.setCurrentIndex(dialog.level.findData('dokumentfil'))
                     dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.exec()
                     return
                 return nav.open_workspace(window,{'reports':'ks','classic':'classic'}[key])

@@ -1,5 +1,13 @@
 # DWM – faglig valideringsstrategi for Noark 5
 
+**Revidert masterplan 2026-12-15:** Produksjonslinjens syv trinn og den frie
+tematiske Analyse-arbeidsbenken er komplementære. Strukturvei og avviksvei
+deler eksisterende Work-/KS-grunnlag; progressiv detaljering, nivåspesifikk
+helhetsoversikt og direkte Analyse. Tidligere mål og kontrakter beholdes,
+men ved motstrid om fremtidig GUI og rekkefølge gjelder [målbildet](../design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md)
+og [gjeldende roadmap](../TODO-ROADMAP.md). Ikke innfør ny fagdatabase.
+
+
 **Presisering 2026-12-15:** Faglig gjennomgang skal bygge på verifisert,
 allerede produsert evidens. Ny full kontroll skal planlegge nødvendig
 avledet etterarbeid når relevante kilder foreligger; eldre Work skal kunne

@@ -1,5 +1,24 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## Masterplan – ferdigstilling v0.3.1 (2026-12-15)
+
+Se [målbilder og detaljkontrakt](../design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md).
+Prioritering i [roadmap](../TODO-ROADMAP.md). FR/EW og historiske krav beholdes.
+
+| ID | Inkrement / leveranse | Ferdig når |
+| --- | --- | --- |
+| MP-01 | a12: målbildet, dobbeltklikk nivå i trinn 5 | Nivå 1–8 åpner riktig område, 9 åpner PUID, arkivdel dobbeltklikk beholdes; ingen ny kontroll, feil jobb/rapport avvises. Syntetiske mål og roadmap finnes i repo. Implementert i delta; native test gjenstår. |
+| MP-02 | a13: fast strukturmeny 0–9, nivåtilpasset helhetsoversikt | Neste/Forrige og direkte valg synkroniseres; full måleverdiliste og objektleser beholdes; 0 funn ≠ ferdig eller godkjent. |
+| MP-03 | a13: tematisk Analyse som fri arbeidsbenk | Alle seks temaer, eksisterende diagram, PUID MIN/MAX, DAKM, søk/filter og detaljer tilgjengelig; kontekst og retur bevares. Enter-alternativ for radaktivering kartlegges. |
+| MP-04 | a14: prioriterte funngrupper i Avviksveien | Kildegrad, faglig status og omfang tydelig; sortering/filter/gruppebehandling og valgfri videre etter bekreftet lagring, ingen duplisert KS. |
+| MP-05 | a14: felles vurderinger og fremdrift | Struktur og Analyse viser samme revisjonsbundne status/merknad; Fortsett angir gyldig bokmerke; vurderte funn og struktur-/kravdekning skilles. |
+| MP-06 | a15: periode, journal og sammenheng | Deklarert vs observert, år per relevant datofelt, journaltyper, avskrivning, skjerming og endringslogg; kilder og hull synlig, ingen automatisk normativ slutning. |
+| MP-07 | a16: samlet vurdering | Trinn 7 summerer samme Work, KS, restpunkter og dekning; klikknavigasjon, eksakt rapportrevisjon, kontrollert forhåndsvisning/eksport, eksplisitt beslutning. |
+| MP-08 | a17+: releaseport | Full test.bat på kandidat og release, praktisk Windows-test for nye/eldre Work, store uttrekk, 2+ jobber, omfang, lukking/gjenstart, avbrudd, PUID/KS, rapport og skjerm/DPI. |
+
+MP-02–08 er planlagt, ikke levert. Ingen tidligere uferdige krav oppheves.
+
+
 ## Trinn 6 – stabilisering v0.3.1-a11 (2026-12-15)
 
 | ID | Oppgave / leveranse | Akseptanse |
@@ -13,7 +32,7 @@
 
 Implementert for utprøving. Native Windows-akseptanse (inkl. flerskjerm,
 store jobber, avbrudd, MIN/MAX og gjenstart) gjenstår. Ingen ny testmotor
-eller endring av Source. Periode/journal a12 og samlet vurdering a13.
+eller endring av Source. Periode/journal a15 og samlet vurdering a16 iht. gjeldende roadmap.
 
 ## Prioritert etterarbeidsbacklog – v0.3.1-a10 (implementering og restpunkter)
 
@@ -39,7 +58,7 @@ Status etter a10:
 | EW-07 | Testmatrise automatisk og praktisk. | Ny kjøring, eldre Work, gjenbruk, ulik/manglende/tuklet kilde, omfang, avbrudd, flere jobber, storfil, lukking/start og native Windows test.bat. |
 | EW-08 | Auditér øvrig avledet grunnlag (A37, A46, KS mv.). | Registrer eksisterende produsent/forbruker, avhengighet og behov; ikke innfør blanket automatisk bygging. A270/A280 forblir valgfrie. |
 
-a12 og a13 følger roadmap; historiske krav nedenfor består. Ikke marker
+Videre inkrementer følger gjeldende roadmap; historiske krav nedenfor består. Ikke marker
 fremtidige funksjoner som levert før kode, tester og akseptanse er bekreftet.
 
 

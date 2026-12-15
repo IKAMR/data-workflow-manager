@@ -64,7 +64,7 @@ def safe_cursor(raw, parts):
                 index=integer('index',0,PAGE_SIZE-1,0))
 
 
-def entry_cursor(raw, parts, *, mode=None, part=''):
+def entry_cursor(raw, parts, *, mode=None, part='', level=None):
     """Explicit fresh entry ignores saved navigation, resume restores it.
 
     Scope-specific specialist entries remain explicit; an absent/invalid
@@ -75,6 +75,7 @@ def entry_cursor(raw, parts, *, mode=None, part=''):
     cursor=safe_cursor(None,parts)
     cursor['mode']=mode
     cursor['level']=1 if mode=='structure' else 0
+    if mode=='structure' and type(level) is int and 1 <= level <= 9:cursor['level']=level
     if part and part in parts:
         cursor['part']=part
         if mode=='structure':cursor['level']=2
