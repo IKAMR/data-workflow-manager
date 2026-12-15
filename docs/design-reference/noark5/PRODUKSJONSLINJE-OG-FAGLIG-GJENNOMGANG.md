@@ -105,6 +105,38 @@ avklaring / ferdig. Forrige/neste funngruppe; valgfritt automatisk videre
 **etter bekreftet lagring**. Avgrenset grupperedigering må vise antall, identitet
 og konsekvens før lagring. Ingen automatisk aksept av uentydige funn.
 
+### a14 – implementering og akseptanse (MP-04/05)
+
+- Funngrupper er kilde-/testspesifikke. Vis treff i filter / alle funn i
+  valgt område, arkivdel og kildestatus; egne antall ferdig, avklaring
+  og ikke vurdert. Ikke summer overlappende Noark-nivåer.
+- Alvorligste, hovedområde, arkivdel, kilde og original rekkefølge
+  beholdes; egen prioritet lagres som lokale gruppe-ID-er for verifisert
+  rapport/KS-indeks (maks 100, sist prioritert først). Ingen faglig status.
+- Individuell vurdering og valgfri automatisk videre etter bekreftet
+  lagring. Ved slutten av gruppen går bruker til gruppelisten.
+- Gruppeavklaring: velg én arkivdel, filter Ikke vurdert, én gruppe
+  med 1–20 direkte arkivdelbundne funn. Forhåndsvis alle identiteter,
+  begrunnelse og rapportvalg; bekreft status Krever avklaring.
+  Gjenbruk eksisterende append-only KS-lagring for hvert funn, kontroller
+  revisjon og gruppemedlemskap igjen. Ikke atomisk; ved delvis feil
+  vis antall bekreftet, ikke automatisk gjenta. Samtidige separate
+  klienter er ikke transaksjonelt låst; operer med én skrivende klient.
+  Aksept/ikke relevant/kontekst dokumentert vurderes enkeltvis.
+- Fremdrift teller ferdige funnposter, ikke kravdekning. Avklaringer
+  er ikke ferdige. Null funn eller manglende KS-grunnlag gir ikke 100 %.
+  Kildekoder og eksisterende faglige statuskoder endres ikke.
+- Fortsett viser sist lagret rapportbundet kandidat (lokal QSettings).
+  Eksakt KS-indeks verifiseres ved åpning; uten gyldig bokmerke starter
+  Arkiv. Ny start via Neste ignorerer gammel posisjon.
+- Analyse viser direkte inngang til samme KS-ledger, ikke en blanding
+  av tematisk delresultatmerknad og KS-vurdering. Retur fra Analyse
+  leser oppdatert vurderingsgrunnlag med samme nivå/omfang.
+- Akseptanse: målbilde 15, status og kildegrad i begge veier, gruppe og
+  individuelle poster, sidegrenser, bytt arkivdel og jobb, stengt Work,
+  utdatert bokmerke, avbrudd og delvis lagring, retur fra Analyse,
+  100 % vurdert uten påstand om kravdekning. Native Windows gjenstår.
+
 ## 6. Analyse – den frie arbeidsbenken
 
 ![Analyse syntetisk målbilde](16-analyse-mal.png)
@@ -133,7 +165,7 @@ returnere til opprinnelig valg, uten at det blir en obligatorisk tredje vei.
   og rapportrevisjonen kontrolleres ved åpning. Analyse er en separat
   arbeidsbenk: hele-uttrekket-statistikk beholder sin eksisterende
   omfangsmerking. Lukk returnerer uten å endre nivå, tema eller funn.
-  Oppdater grunnlag etter eventuelle lagrede endringer i Analyse.
+  a14: les oppdatert KS-grunnlag etter retur; ingen ny kontroll.
 - Enter i trinn 5 tilsvarer dobbeltklikk; enkeltklikk markerer. Andre
   radaktiveringer kartlegges videre, ikke en global snarvei.
 - Akseptanse: nivå 0–9, begge veier og scoped Analyse, tilbake uten

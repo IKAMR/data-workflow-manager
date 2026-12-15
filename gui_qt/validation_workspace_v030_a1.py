@@ -954,7 +954,7 @@ def install(window):
             profile=next(label for key,label,_ in FORMAT_SOURCES if key==mode)
             return binding,profile
 
-        def thematic_analysis(snapshot, part_id=''):
+        def thematic_analysis(snapshot, part_id='', *, binding=None, model=None, from_review=False):
             # Resolve the actual installed class at invocation (including
             # DAKM, detail integration and PUID/export wrappers).
             from app.review_overview_v031_a13 import analysis_part_index
@@ -963,9 +963,32 @@ def install(window):
             dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
             if idx is not None:
                 dialog.part.setCurrentIndex(dialog.part.findData(idx))
+            # KS is not an Analyse annotation. Open the same revision-bound
+            # guided ledger, never infer a KS decision from a thematic row.
+            go_to_ks=[False]
+            ks=QPushButton('KS-funn og vurderinger …' if not from_review else 'Tilbake til KS-funn i faglig gjennomgang',dialog)
+            ks.setAutoDefault(False)
+            ks.setToolTip('Samme KS-register som faglig gjennomgang. Årsfilter gjelder ikke KS-funn.'+
+                (' Går tilbake til opprinnelig omfang.' if from_review else ' Bruker valgt entydig arkivdel.'))
+            def open_ks():
+                if from_review:
+                    go_to_ks[0]=True;dialog.accept();return
+                ordinal=dialog.part.currentData()
+                selected=''
+                if ordinal is not None:
+                    if type(ordinal) is not int or not 0<=ordinal<len(snapshot.parts):
+                        return nav.info(window,'Arkivdel er ikke entydig.')
+                    selected=(snapshot.parts[ordinal].get('archive_part') or {}).get('system_id') or ''
+                    if not selected:return nav.info(window,'Arkivdel er ikke entydig.')
+                    try:analysis_part_index(snapshot,selected)
+                    except ValueError as exc:return nav.info(window,str(exc))
+                guided_review('findings',selected,expected=binding,model=model,initial_level=0)
+            ks.clicked.connect(open_ks)
+            dialog.layout().addWidget(ks)
             dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
             try:dialog.exec()
             finally:dialog.deleteLater()
+            return go_to_ks[0]
 
         def guided_review(mode=None, part_id='', expected=None, model=None, initial_level=None):
             try:
@@ -994,7 +1017,7 @@ def install(window):
                     if not guard():return
                     from app.validation_workspace_v030_a1 import check_revision
                     check_revision(session)
-                    return thematic_analysis(session.snapshot,part)
+                    return thematic_analysis(session.snapshot,part,from_review=True)
                 from .professional_review_v031_a6 import GuidedReview
                 dialog=GuidedReview(target,chosen_format_source(window.api.settings),window,
                                     guard=guard,mode=mode,part=part_id,settings=window.api.settings,
@@ -1031,7 +1054,7 @@ def install(window):
                             snap.report_path.resolve()!=a46.work_file(Path(target.work).resolve(),model['report_rel']).resolve() or
                             a46._digest(snap.report_path)!=model['report_sha']):
                         return nav.info(window,'Rapportgrunnlaget er endret eller mangler. Oppdater uttrekksoversikten.')
-                    return thematic_analysis(snap,part_id)
+                    return thematic_analysis(snap,part_id,binding=binding,model=model)
                 if key=='formats':
                     from app.analysis_workspace_v027_a2 import load_analysis
                     from . import individual_analysis_v027_a46 as individual

@@ -10,13 +10,15 @@ from app import validation_presentation_v030_a2 as presentation
 from app.validation_findings_v031_a4 import levels, context
 
 PAGE_SIZE = 50
+GROUP_LIMIT = 20
+PRIORITY_LIMIT = 100
 REVIEW_FILTERS = (
     ('Ikke ferdig vurdert', 'open'), ('Alle', 'all'),
     ('Ikke vurdert', 'new'), ('Vurdert (inkl. avklaring)', 'reviewed'),
     ('Krever avklaring', 'clarification'), ('Ferdig vurdert', 'done'),
 )
 ORDERS = (('Alvorligste først', 'severity'), ('Hovedområde', 'level'),
-          ('Arkivdel', 'part'), ('Kilde / test-ID', 'source'), ('Kilderekkefølge', 'original'))
+          ('Arkivdel', 'part'), ('Kilde / test-ID', 'source'), ('Kilderekkefølge', 'original'), ('Egen prioritert rekkefølge', 'priority'))
 SEVERITIES = (('Alle kildestatuskoder', 'all'), ('Feil', 'ERROR'), ('Advarsel', 'WARNING'),
               ('Krever vurdering', 'REVIEW'), ('Merknad / info', 'note'), ('Andre / ukjente', 'other'))
 
@@ -37,6 +39,23 @@ def preference_key(session):
     index = session.qa_index or {}
     return 'qt/v031_a6_review/' + group_id((index.get('job_uid') or getattr(getattr(session,'snapshot',None),'job_uid',None), session.report_sha,
         index.get('index_sha256'), index.get('fingerprint')))
+
+
+def priority_keys(value):
+    if not isinstance(value,(list,tuple)):return []
+    return list(dict.fromkeys(k for k in value[:PRIORITY_LIMIT]
+        if isinstance(k,str) and len(k)==64 and all(c in '0123456789abcdef' for c in k)))
+
+
+def bookmark_key(uid, report_sha):
+    return 'qt/v031_a14_bookmark/'+group_id((uid,report_sha))
+
+
+def bookmark_label(raw, parts):
+    cursor=safe_cursor(raw,parts)
+    level=cursor['level']
+    area=(('Oversikt' if cursor['mode']=='structure' else 'Alle hovedområder') if level==0 else 'Tverrgående' if level==-1 else validation.LEVELS[level])
+    return ('Avviksvei' if cursor['mode']=='findings' else 'Strukturvei')+' · '+area
 
 
 def safe_cursor(raw, parts):
@@ -61,7 +80,9 @@ def safe_cursor(raw, parts):
                 severity=choice('severity',dict((v,k) for k,v in SEVERITIES),'all'),
                 order=choice('order',dict((v,k) for k,v in ORDERS),'severity'),
                 group=digest('group'), key=digest('key'), page=integer('page',0,10**9,0),
-                index=integer('index',0,PAGE_SIZE-1,0))
+                index=integer('index',0,PAGE_SIZE-1,0),
+                priorities=priority_keys(raw.get('priorities')),auto_advance=raw.get('auto_advance') is True,
+                group_page=integer('group_page',0,10**9,0),group_index=integer('group_index',0,PAGE_SIZE-1,0))
 
 
 def entry_cursor(raw, parts, *, mode=None, part='', level=None):
@@ -73,6 +94,8 @@ def entry_cursor(raw, parts, *, mode=None, part='', level=None):
     if mode is None:
         return safe_cursor(raw,parts)
     cursor=safe_cursor(None,parts)
+    prefs=safe_cursor(raw,parts)
+    cursor.update(priorities=prefs['priorities'],auto_advance=prefs['auto_advance'])
     cursor['mode']=mode
     cursor['level']=1 if mode=='structure' else 0
     if mode=='structure' and type(level) is int and 1 <= level <= 9:cursor['level']=level
@@ -83,7 +106,7 @@ def entry_cursor(raw, parts, *, mode=None, part='', level=None):
 
 
 def query(db, *, parts, mapping, version, reviews, part='', level=0, status='open',
-          severity='all', order='severity', group='', grouped=True, page=0, anchor='', cancelled=None):
+          severity='all', order='severity', group='', grouped=True, page=0, anchor='', priorities=(), cancelled=None):
     """Read-only full-scope counts and bounded pages, not a list of all objects.
 
     Groups are source-specific, and group counts count original KS rows, not
@@ -95,6 +118,7 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
     if severity not in dict((v,k) for k,v in SEVERITIES): raise ValueError('Ugyldig kildestatus')
     if order not in dict((v,k) for k,v in ORDERS): raise ValueError('Ugyldig rekkefølge')
     if type(page) is not int or page < 0: raise ValueError('Ugyldig side')
+    ranks={key:i for i,key in enumerate(priority_keys(priorities))}
     known=set(parts)
     part_order={p:i for i,p in enumerate(parts)}
     def rv(key): return (reviews.get(key) or {}).get('status') or ''
@@ -115,12 +139,12 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
     base=' WHERE '+' AND '.join(conditions) if conditions else ''
     order_sql={'severity':'priority,ordinal','level':'level_rank(payload),priority,ordinal',
                'part':'part_rank(payload),priority,ordinal','source':'source,test_id,priority,ordinal',
-               'original':'ordinal'}[order]
+               'original':'ordinal','priority':'user_rank(payload),priority,ordinal'}[order]
     group_order={'severity':'min(priority),count(*) DESC,g',
                  'level':'min(level_rank(payload)),min(priority),g',
                  'part':'min(part_rank(payload)),min(priority),g',
                  'source':'min(source),min(test_id),min(priority),g',
-                 'original':'min(ordinal),g'}[order]
+                 'original':'min(ordinal),g','priority':'min(user_rank(payload)),min(priority),count(*) DESC,g'}[order]
     with closing(sqlite3.connect(Path(db).resolve().as_uri()+'?mode=ro',uri=True)) as conn:
         conn.execute('PRAGMA query_only=ON')
         for name,n,fn in (
@@ -128,11 +152,14 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
             ('part_rank',1,part_rank),('level_rank',1,lambda r:min(route(r))),
             ('at_level',1,at_level),('review_status',1,rv),
             ('matches_status',1,lambda k:int(review_matches(rv(k),status))),
+            ('user_rank',1,lambda r:ranks.get(group_id(json.loads(group_json(r))),PRIORITY_LIMIT)),
             ('group_json',1,group_json),('group_hash',1,lambda r:group_id(json.loads(group_json(r))))):
             conn.create_function(name,n,fn,deterministic=True)
         conn.set_progress_handler(lambda:int(bool(cancelled and cancelled())),1000)
         totals=dict(conn.execute('SELECT review_status(finding_key),count(*) FROM findings'+base+' GROUP BY 1',args))
         codes=dict(conn.execute('SELECT severity,count(*) FROM findings'+base+' GROUP BY severity',args))
+        base_args=tuple(args)
+        group_total=conn.execute('SELECT count(*) FROM (SELECT group_json(payload) FROM findings'+base+' GROUP BY 1)',base_args).fetchone()[0]
         conditions.append('matches_status(finding_key)=1')
         if group and not grouped: conditions.append('group_hash(payload)=?');args.append(group)
         where=' WHERE '+' AND '.join(conditions)
@@ -156,7 +183,17 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
         if grouped:
             rows=conn.execute('SELECT group_json(payload) AS g,count(*) FROM findings'+where+
                               ' GROUP BY g ORDER BY '+group_order+' LIMIT ? OFFSET ?',(*args,PAGE_SIZE,page*PAGE_SIZE)).fetchall()
-            output=[dict(group=json.loads(g),key=group_id(json.loads(g)),count=n) for g,n in rows]
+            output=[dict(group=json.loads(g),key=group_id(json.loads(g)),count=n,
+                         scope_total=0,unreviewed=0,clarification=0,done=0,severity=json.loads(g)[4]) for g,n in rows]
+            if rows:
+                lookup={g:r for (g,_),r in zip(rows,output)}
+                clause=' AND ' if base else ' WHERE '
+                placeholders=','.join('?' for _ in rows)
+                for g,state,n in conn.execute('SELECT group_json(payload),review_status(finding_key),count(*) FROM findings'+
+                    base+clause+'group_json(payload) IN ('+placeholders+') GROUP BY 1,2',
+                    (*base_args,*lookup)):
+                    r=lookup[g];r['scope_total']+=n
+                    r['unreviewed' if not state else 'clarification' if state=='requires_clarification' else 'done']+=n
         else:
             rows=conn.execute('SELECT finding_key,payload FROM findings'+where+' ORDER BY '+order_sql+
                               ' LIMIT ? OFFSET ?',(*args,PAGE_SIZE,page*PAGE_SIZE)).fetchall()
@@ -174,7 +211,9 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
                 output.append(row)
     return dict(page=page,total=total,rows=output,grouped=grouped,scope_total=sum(totals.values()),
                 unreviewed=totals.get('',0), clarification=totals.get('requires_clarification',0),
-                reviewed=sum(totals.values())-totals.get('',0),severity=codes)
+                reviewed=sum(totals.values())-totals.get('',0),
+                done=sum(totals.values())-totals.get('',0)-totals.get('requires_clarification',0),
+                scope_group_total=group_total,severity=codes)
 
 
 def page(session, *, cancelled=None, **params):
@@ -196,3 +235,41 @@ def structure_summary(session, part, level):
 def specialist_actions(level):
     """A single, level-specific entrance to each existing specialist."""
     return (1 <= level <= 8, level == 8, level == 9)
+
+
+def group_preview(session, *, part, level, severity, group, cancelled=None):
+    """Explicit, bounded new findings in a single directly bound archive part."""
+    if not part or not group:
+        raise ValueError('Velg én entydig arkivdel og én funngruppe.')
+    result=page(session,part=part,level=level,severity=severity,group=group,
+                grouped=False,status='new',cancelled=cancelled)
+    rows=result['rows']
+    if not 1 <= result['total'] <= GROUP_LIMIT or len(rows)!=result['total']:
+        raise ValueError(f'Gruppebehandling krever 1–{GROUP_LIMIT} ikke vurderte funn.')
+    if any(r['_validation_part_id']!=part or r['_validation_scope_kind']!='direct' for r in rows):
+        raise ValueError('Alle funn må ha direkte dokumentert arkivdelkobling. Vurder enkeltvis.')
+    return rows
+
+
+def save_group(session, expected_keys, *, part, level, severity, group, values):
+    """Reverify membership before append-only saves; partial success is explicit.
+    Only clarification is supported; never mark a group as accepted.
+    """
+    from app.validation_findings_v031_a4 import save_existing
+    from noark5_workflow.reporting.qa_paged_review_v023_a12 import load_review_events
+    if values.get('status')!='requires_clarification':
+        raise ValueError('Gruppebehandling kan bare markere behov for avklaring.')
+    rows=group_preview(session,part=part,level=level,severity=severity,group=group)
+    if [r['finding_key'] for r in rows]!=list(expected_keys):
+        raise ValueError('Funngruppen er endret siden forhåndsvisning. Ingen lagring.')
+    saved=0
+    try:
+        for row in rows:
+            events=load_review_events(session.snapshot.work,session.qa_index)
+            if row['finding_key'] in events:
+                raise ValueError('Funn har fått en vurdering etter forhåndsvisning.')
+            save_existing(session,row,**values)
+            saved+=1
+    except (OSError,ValueError,RuntimeError,sqlite3.Error,KeyError,TypeError) as exc:
+        return dict(saved=saved,total=len(rows),error=str(exc))
+    return dict(saved=saved,total=len(rows),error='')

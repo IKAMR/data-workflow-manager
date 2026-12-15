@@ -29,7 +29,8 @@ class ReviewNavigationTests(unittest.TestCase):
         self.assertEqual(fresh,review.safe_cursor(None,parts))
         self.assertEqual((fresh['level'],fresh['part'],fresh['group'],fresh['page']),
                          (1,'','',0))
-        self.assertEqual(review.entry_cursor(saved,parts),saved)
+        self.assertEqual(review.entry_cursor(saved,parts),{**saved,'priorities':[],
+            'auto_advance':False,'group_page':0,'group_index':0})
         self.assertEqual(review.entry_cursor(None,parts),fresh)
         self.assertEqual(review.entry_cursor(saved,parts,mode='structure',part='part-b')['level'],2)
         self.assertEqual(review.entry_cursor(saved,parts,mode='structure',part='part-b')['part'],'part-b')

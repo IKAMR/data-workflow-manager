@@ -7,6 +7,20 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a14
+
+- Avviksveien: kildegrad, treff/total per funngruppe og separate faglige
+  statusantall. Egen prioritert rekkefølge, valgfri automatisk videre etter
+  bekreftet lagring og avgrenset gruppeavklaring i eksisterende KS-historikk.
+- Faglig fremdrift teller ferdig vurderte funn, avklaringer og nye funn
+  separat fra kravdekning. Analyse har direkte KS-inngang; retur leser
+  oppdatert grunnlag uten ny kontroll.
+- Fortsett viser sist lagrede rapportbundne posisjon der kjent, med
+  ny verifisering ved åpning. Neste starter fortsatt på Arkiv.
+- Gruppebehandling begrenset til 1–20 nye, direkte arkivdelbundne funn
+  og status Krever avklaring; individuelt bekreftede lagringer, ingen
+  automatisk aksept. Praktisk Windows-akseptanse gjenstår.
+
 ## v0.3.1-a13
 
 - Fast strukturmeny 0–9, synkronisert nivåvalg og Forrige/Neste;

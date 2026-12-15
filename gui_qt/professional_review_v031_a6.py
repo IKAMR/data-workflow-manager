@@ -4,9 +4,10 @@ import json
 import sqlite3
 
 from PySide6.QtCore import Qt, QSignalBlocker, QTimer, Slot
+from PySide6.QtGui import QShortcut, QKeySequence, QColor, QBrush
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
     QComboBox, QPushButton, QPlainTextEdit, QCheckBox, QMessageBox, QDialogButtonBox,
-    QWidget, QHeaderView, QTabWidget, QSplitter, QApplication, QListWidget)
+    QWidget, QHeaderView, QTabWidget, QSplitter, QApplication, QListWidget, QProgressBar)
 from app import professional_review_v031_a6 as data
 from app import validation_workspace_v030_a1 as validation
 from app import document_workflow_v031_a7 as documents
@@ -16,15 +17,20 @@ from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES
 from .validation_workspace_v030_a1 import LoadTask, Rows, label, button
 
 
-def review_values(parent,row):
+def review_values(parent,row,group_rows=None):
     """One existing KS editor shared by guided review and PUID."""
     from app.ks_workshop_v022_a12 import actor_from_profile
     from app.user_profile import load_user_profile
     d=QDialog(parent);d.setWindowTitle('Faglig vurdering av eksisterende KS-funn');d.resize(720,440)
     l=QVBoxLayout(d);info=QPlainTextEdit(d);info.setReadOnly(True)
-    info.setPlainText(finding_detail(row,STATUSES));l.addWidget(info,1)
+    info.setPlainText(finding_detail(row,STATUSES) if group_rows is None else
+        f'{len(group_rows)} ikke vurderte funn i én arkivdel. Samme begrunnelse lagres per funn. '
+        'Bare behov for avklaring; ikke godkjenning.\n\n'+
+        '\n\n'.join(finding_detail(r,STATUSES)+'\nFunn-ID: '+r['finding_key'] for r in group_rows))
+    l.addWidget(info,1)
     status=QComboBox(d);status.addItem('Velg faglig vurdering','')
-    for code,title in STATUSES.items():status.addItem(title,code)
+    for code,title in STATUSES.items():
+        if group_rows is None or code=='requires_clarification':status.addItem(title,code)
     status.setCurrentIndex(max(0,status.findData(row['review_status'])));l.addWidget(status)
     comment=QPlainTextEdit(d);comment.setPlainText(row.get('review_comment') or '')
     comment.setPlaceholderText('Begrunnelse (påkrevd)');l.addWidget(comment,1)
@@ -102,7 +108,8 @@ class GuidedReview(QDialog):
         self.analysis_route=open_analysis
         self.group='';self.page=0;self._page_result=None;self._filling=False;self._ready=False
         self.doc_summaries={};self.content_cache={};self.content_rows=[]
-        self._last_group_key='';self._group_page=0;self._table_schema=None
+        self._last_group_key='';self._group_page=0;self._group_index=0;self._table_schema=None
+        self.priorities=[]
         root=QVBoxLayout(self)
         self.identity=label(f'{target.job_id} · {target.name}',self);root.addWidget(self.identity)
         self.status=label('Leser lagret rapport og KS-grunnlag …',self);root.addWidget(self.status)
@@ -130,6 +137,7 @@ class GuidedReview(QDialog):
         self.puids=button('PUID / formatprofil …',dr,self.doc_actions,self.open_formats)
         root.addWidget(self.doc_actions)
         self.coverage_note=label('',self);root.addWidget(self.coverage_note)
+        self.review_summary=label('',self);root.addWidget(self.review_summary)
         workbench=QSplitter(Qt.Orientation.Horizontal,self);root.addWidget(workbench,1)
         self.level_menu=QListWidget(workbench)
         self.level_menu.setObjectName('v031_a13_structure_menu')
@@ -174,8 +182,16 @@ class GuidedReview(QDialog):
         self.table=Rows(('Alvorlighet','Kilde / test','Funngruppe','Funnposter'),self)
         self.table.currentItemChanged.connect(self.changed_row)
         self.table.itemDoubleClicked.connect(lambda *_:self.open_selected())
+        for key in ('Return','Enter'):
+            shortcut=QShortcut(QKeySequence(key),self.table)
+            shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            shortcut.activated.connect(self.open_selected)
         fl.addWidget(self.table,1)
         self.progress=label('',self);fl.addWidget(self.progress)
+        self.progress_bar=QProgressBar(findings);self.progress_bar.setTextVisible(True)
+        self.progress_bar.hide();fl.addWidget(self.progress_bar)
+        self.auto_advance=QCheckBox('Gå automatisk videre etter bekreftet lagring',findings)
+        self.auto_advance.toggled.connect(lambda _:self.remember());fl.addWidget(self.auto_advance)
         self.detail=QPlainTextEdit(self);self.detail.setReadOnly(True);self.detail.setMaximumHeight(155)
         self.detail.hide();fl.addWidget(self.detail)
         nav=QGridLayout();fl.addLayout(nav)
@@ -184,8 +200,10 @@ class GuidedReview(QDialog):
         self.next=self.nav_button(nav,0,2,'Neste / hopp over →',lambda:self.move_finding(1))
         self.open_btn=self.nav_button(nav,1,0,'Åpne funngruppe',self.open_selected)
         self.details=self.nav_button(nav,1,0,'Vis / skjul detaljer',self.toggle_details)
-        self.save_btn=self.nav_button(nav,1,1,'Vurder / lagre …',lambda:self.review(False))
+        self.save_btn=self.nav_button(nav,1,1,'Vurder / lagre …',lambda:self.review(self.auto_advance.isChecked()))
         self.save_next=self.nav_button(nav,1,2,'Vurder / lagre og neste …',lambda:self.review(True))
+        self.priority_btn=self.nav_button(nav,2,0,'Prioriter funngruppe',self.toggle_priority)
+        self.batch_btn=self.nav_button(nav,2,1,'Avklar gruppe …',self.review_group)
         self.views.addTab(findings,'Funn og vurderinger')
         self.views.currentChanged.connect(self.view_changed)
         footer=QHBoxLayout();root.addLayout(footer)
@@ -252,6 +270,13 @@ class GuidedReview(QDialog):
         self.back_groups.setVisible(not grouped);self.back_groups.setEnabled(available)
         self.open_btn.setVisible(grouped);self.open_btn.setEnabled(bool(row) and grouped)
         self.details.setVisible(not grouped);self.details.setEnabled(bool(row) and not grouped)
+        self.auto_advance.setVisible(not grouped);self.auto_advance.setEnabled(available)
+        self.priority_btn.setVisible(grouped);self.priority_btn.setEnabled(bool(row) and grouped)
+        self.priority_btn.setText('Fjern egen prioritet' if row and row.get('key') in self.priorities else 'Prioriter funngruppe')
+        self.batch_btn.setVisible(grouped)
+        self.batch_btn.setEnabled(bool(row) and grouped and bool(self.part.currentData()) and
+            self.status_filter.currentData()=='new' and 1<=row.get('count',0)<=data.GROUP_LIMIT)
+        self.batch_btn.setToolTip('Velg én arkivdel, Ikke vurdert og 1–20 funn; direkte arkivdelkobling kreves.')
         self.save_btn.setVisible(not grouped);self.save_next.setVisible(not grouped)
         self.save_btn.setEnabled(bool(row) and not grouped);self.save_next.setEnabled(bool(row) and not grouped)
         pos=self.position()
@@ -291,7 +316,7 @@ class GuidedReview(QDialog):
             self.status.setText(('Lagring ikke bekreftet: ' if was_save else 'Grunnlag utilgjengelig: ')+(error or 'avbrutt'))
             if was_save:
                 # On ambiguous failure never present the old status as current.
-                self._page_result=None;self.table.fill([])
+                self._page_result=None;self.table.fill([]);self.progress.clear();self.review_summary.clear();self.progress_bar.hide()
             self._actions();return
         try:cb(value)
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:self.status.setText(str(exc))
@@ -300,7 +325,7 @@ class GuidedReview(QDialog):
     def load(self,*_):
         if self.worker is not None or self.closing:return
         self.remember()
-        self.session=None;self.doc_summaries.clear();self.content_cache.clear();self._page_result=None;self.table.fill([]);self.detail.clear();self.set_content([], 'Leser grunnlag …')
+        self.session=None;self.doc_summaries.clear();self.content_cache.clear();self._page_result=None;self.table.fill([]);self.detail.clear();self.review_summary.clear();self.progress.clear();self.progress_bar.hide();self.set_content([], 'Leser grunnlag …')
         self.status.setText('Leser og verifiserer lagret grunnlag …')
         t=self.target
         self.start(lambda c,p:validation.load_session(t.work,t.job_id,t.name,t.uid,cancelled=c,progress=p,
@@ -336,7 +361,9 @@ class GuidedReview(QDialog):
         finally:self._filling=False
         self._ready=True
         self.group=cursor['group'];self._last_group_key=self.group
-        self._group_page=0
+        self._group_page=cursor['group_page'];self._group_index=cursor['group_index']
+        self.priorities=cursor['priorities']
+        with QSignalBlocker(self.auto_advance):self.auto_advance.setChecked(cursor['auto_advance'])
         self.show_summary()
         with QSignalBlocker(self.views):
             self.views.setCurrentIndex(1 if self.mode.currentData()=='findings' or self.group or self.level.currentData()==-1 else 0)
@@ -366,7 +393,7 @@ class GuidedReview(QDialog):
         sender=self.sender()
         if sender is self.mode:
             with QSignalBlocker(self.level):self.level.setCurrentIndex(self.level.findData(1 if self.mode.currentData()=='structure' else 0))
-        self.group='';self._last_group_key='';self._group_page=0
+        self.group='';self._last_group_key='';self._group_page=0;self._group_index=0
         self.detail.hide();self.show_summary()
         if sender in (self.mode,self.part,self.level):
             self.content_tabs.setCurrentIndex(0)
@@ -376,11 +403,11 @@ class GuidedReview(QDialog):
 
     def refresh(self,page=0,*,key='',index=0,advance_after='',content_selection=None):
         if self.worker is not None or not self.session:return
-        self._page_result=None;self.table.fill([]);self.detail.clear();self.progress.clear()
+        self._page_result=None;self.table.fill([]);self.detail.clear();self.progress.clear();self.review_summary.clear();self.progress_bar.hide()
         self.views.setTabText(1,'Funn og vurderinger')
         params=dict(part=self.part.currentData() or '',level=self.level.currentData(),status=self.status_filter.currentData(),
                     severity=self.severity.currentData(),order=self.order.currentData(),group=self.group,
-                    grouped=not self.group,page=page,anchor=key)
+                    grouped=not self.group,page=page,anchor=key,priorities=self.priorities)
         session=self.session
         self.status.setText('Leser lagret innhold og KS-grunnlag …')
         doc_scope=self.mode.currentData()=='structure' and params['level'] in (7,8,9)
@@ -455,6 +482,7 @@ class GuidedReview(QDialog):
                 self.status.setText('KS-grunnlag utilgjengelig – ingen konklusjon: '+finding_error)
                 self.views.setTabText(1,'Funn og vurderinger (ukjent)')
                 self.heading.setText('KS-grunnlag utilgjengelig. Innhold kan fortsatt undersøkes.')
+                self.review_summary.setText('Faglig fremdrift: ukjent – KS-grunnlag utilgjengelig.')
                 self.progress.clear()
             self.remember()
         self.start(operation,completed)
@@ -462,13 +490,13 @@ class GuidedReview(QDialog):
     def show_page(self,result,key='',index=0,advance_after=''):
         self._page_result=result;self.page=result['page']
         rows=result['rows']
-        schema='groups' if result['grouped'] else 'findings'
+        schema='groups_a14' if result['grouped'] else 'findings'
         change_schema=schema!=self._table_schema
         if change_schema:self.remember_columns()
         if result['grouped']:
-            self.table.setColumnCount(4)
-            self.table.setHeaderLabels(('Kildestatus','Kilde / test-ID','Funngruppe / verdi','Funnposter'))
-            items=[((r['group'][4], ' | '.join(r['group'][:2]),' | '.join(x for x in (*r['group'][2:4],r['group'][5]) if x),r['count']),r) for r in rows]
+            self.table.setColumnCount(5)
+            self.table.setHeaderLabels(('Kildestatus','Kilde / test-ID','Funngruppe / verdi','Treff / totalt','Ferdig / avklaring / ny'))
+            items=[((r['group'][4], ('★ ' if r['key'] in self.priorities else '')+' | '.join(r['group'][:2]),' | '.join(x for x in (*r['group'][2:4],r['group'][5]) if x),f"{r['count']} / {r['scope_total']}",f"{r['done']} / {r['clarification']} / {r['unreviewed']}"),r) for r in rows]
             keys=[r['key'] for r in rows]
         else:
             self.table.setColumnCount(5)
@@ -477,6 +505,11 @@ class GuidedReview(QDialog):
                      STATUSES.get(r['review_status'],'Ikke vurdert'),r['source']+' | '+r['test_id']),r) for r in rows]
             keys=[r['finding_key'] for r in rows]
         self.table.fill(items)
+        if not result['grouped']:
+            for i,row in enumerate(rows):
+                tone={'requires_clarification':'#d6a448','context_documented':'#579dd2',
+                      'acceptable_deviation':'#359b68'}.get(row['review_status'])
+                if tone:self.table.topLevelItem(i).setForeground(3,QBrush(QColor(tone)))
         if change_schema:
             self._table_schema=schema
             header=self.table.header();header.setStretchLastSection(False)
@@ -484,7 +517,7 @@ class GuidedReview(QDialog):
                 header.setSectionResizeMode(c,QHeaderView.ResizeMode.Interactive)
             header.setSectionResizeMode(2 if result['grouped'] else 1,QHeaderView.ResizeMode.Stretch)
             header.resizeSection(0,105)
-            if result['grouped']:header.resizeSection(3,100)
+            if result['grouped']:header.resizeSection(3,110);header.resizeSection(4,180)
             else:
                 header.resizeSection(2,150);header.resizeSection(3,210);header.resizeSection(4,160)
             if self.prefs is not None:
@@ -496,16 +529,21 @@ class GuidedReview(QDialog):
         if index>=len(rows) and rows and (self.page+1)*data.PAGE_SIZE<result['total']:
             self.refresh(self.page+1);return
         if advance_after and self.group and (not rows or index>=len(rows)):
-            # At the end of a group return to the filtered list of groups.
-            self.back_to_groups();return
+            self.group='';self.detail.hide()
+            self.refresh(self._group_page,key=self._last_group_key,index=self._group_index,advance_after=self._last_group_key);return
         if rows:self.table.setCurrentItem(self.table.topLevelItem(min(max(0,index),len(rows)-1)))
         self.views.setTabText(1,f"Funn og vurderinger ({result['scope_total']})")
         if not rows and not self.group:
             self.heading.setText('Ingen treff i valgt filter.' if result['scope_total'] else
                                  'Ingen lagrede KS-funn i valgt område – dette dokumenterer ikke kravdekning.')
-        self.progress.setText(f"{result['reviewed']} av {result['scope_total']} funnposter med vurdering i valgt område/omfang/kildestatus · "
-            f"{result['unreviewed']} ikke vurdert · {result['clarification']} krever avklaring. "
-            f"Viser {self.page*data.PAGE_SIZE+1 if rows else 0}–{self.page*data.PAGE_SIZE+len(rows)} av {result['total']} "+('grupper' if result['grouped'] else 'funnposter'))
+        self.review_summary.setText(f"Faglig fremdrift: {result['done']} av {result['scope_total']} funnposter ferdig vurdert · {result['scope_group_total']} funngrupper i valgt område/omfang/kildestatus · "
+            f"{result['unreviewed']} ikke vurdert · {result['clarification']} krever avklaring.")
+        self.progress.setText(f"Viser {self.page*data.PAGE_SIZE+1 if rows else 0}–{self.page*data.PAGE_SIZE+len(rows)} av {result['total']} "+('grupper' if result['grouped'] else 'funnposter'))
+        self.progress_bar.setVisible(result['scope_total']>0)
+        if result['scope_total']:
+            self.progress_bar.setRange(0,100)
+            self.progress_bar.setValue(100*result['done']//result['scope_total'])
+            self.progress_bar.setFormat('Funnvurdering %p% – ikke kravdekning')
         codes=result['severity']
         self.status.setText(f"Kildestatus: {codes.get('ERROR',0)} feil · {codes.get('WARNING',0)} advarsler · "
             f"{result['scope_total']-codes.get('ERROR',0)-codes.get('WARNING',0)} øvrige. "
@@ -540,8 +578,10 @@ class GuidedReview(QDialog):
         # Modal child uses the active Analyse implementation; this review is
         # kept alive, so its selection, filters and cursor remain untouched.
         try:
-            self.analysis_route(self.session,self.part.currentData() or '')
-            self.status.setToolTip('Etter endringer i Analyse: Oppdater grunnlag leser nye lagrede vurderinger.')
+            if self.analysis_route(self.session,self.part.currentData() or '') is True:
+                self.views.setCurrentIndex(1)
+            self.content_cache.clear()
+            self._refresh_after_specialist()
         except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
             QMessageBox.warning(self,'Analyse',str(exc))
 
@@ -552,6 +592,10 @@ class GuidedReview(QDialog):
             self.detail.setPlainText(finding_detail(row,STATUSES)+'\nKontrolltype: '+str(ctx.get('kind',''))+
                 '\nHovedområde: '+', '.join(validation.LEVELS[n] for n in ctx.get('levels',[]))+
                 '\nM-ID: '+str(ctx.get('source_metadata_id') or ctx.get('field_metadata_id') or 'Ikke oppgitt'))
+        elif row:
+            self.detail.setPlainText('Kildestatus: '+row['group'][4]+
+                f"\n{row['scope_total']} funnposter i valgt omfang; {row['count']} treff i filter. "
+                f"{row['done']} ferdig vurdert, {row['clarification']} krever avklaring, {row['unreviewed']} ikke vurdert.")
         else:self.detail.clear()
         self.remember();self._actions()
 
@@ -560,29 +604,66 @@ class GuidedReview(QDialog):
             self.prefs.setValue('qt/v031_a6_columns/'+self._table_schema,self.table.header().saveState())
 
     def remember(self):
-        if self.prefs is None or self.session is None or self._filling or not self._ready or self.worker is not None:return
+        if self.prefs is None or self.session is None or self._filling or not self._ready or self.worker is not None or self._page_result is None:return
         row=self.table.selected() or {}
         state=dict(mode=self.mode.currentData(),part=self.part.currentData(),level=self.level.currentData(),
             status=self.status_filter.currentData(),severity=self.severity.currentData(),order=self.order.currentData(),
             group=self.group,key=row.get('finding_key') or row.get('key') or '',page=self.page if self._page_result else 0,
-            index=self.position()%data.PAGE_SIZE if self._page_result else 0)
-        self.prefs.setValue(data.preference_key(self.session),json.dumps(state,ensure_ascii=False))
+            index=self.position()%data.PAGE_SIZE if self._page_result else 0,
+            priorities=self.priorities,auto_advance=self.auto_advance.isChecked(),
+            group_page=self._group_page,group_index=self._group_index)
+        pref=data.preference_key(self.session)
+        self.prefs.setValue(pref,json.dumps(state,ensure_ascii=False))
+        if self.session.qa_index and self.session.report_sha:
+            self.prefs.setValue(data.bookmark_key(self.target.uid,self.session.report_sha),pref)
 
     def open_selected(self):
         if self.worker is not None:return
         row=self.table.selected()
         if not row:return
         if not self.group:
-            self._last_group_key=row['key'];self._group_page=self.page
-            self.group=row['key'];self.show_summary();self.refresh(0)
+            self._last_group_key=row['key'];self._group_page=self.page;self._group_index=self.position()%data.PAGE_SIZE
+            self.group=row['key'];self.detail.show();self.show_summary();self.refresh(0)
         else:self.toggle_details()
 
     def back_to_groups(self):
         self.group='';self.detail.hide();self.show_summary()
-        self.refresh(self._group_page,key=self._last_group_key)
+        self.refresh(self._group_page,key=self._last_group_key,index=self._group_index)
 
     def toggle_details(self):
         if self.group:self.detail.setVisible(not self.detail.isVisible())
+
+    def toggle_priority(self):
+        row=self.table.selected()
+        if not row or self.group or self.worker is not None:return
+        key=row['key']
+        if key in self.priorities:self.priorities.remove(key)
+        else:self.priorities=data.priority_keys([key,*self.priorities])
+        self.remember()
+        with QSignalBlocker(self.order):self.order.setCurrentIndex(self.order.findData('priority'))
+        self.refresh(0,key=key)
+
+    def review_group(self):
+        row=self.table.selected()
+        if not row or self.group or self.worker is not None or not self.guard() or not self.batch_btn.isEnabled():return
+        session=self.session
+        params=dict(part=self.part.currentData(),level=self.level.currentData(),
+                    severity=self.severity.currentData(),group=row['key'])
+        try:
+            rows=review_operation(self,lambda c,p:data.group_preview(session,**params,cancelled=c))
+            values=review_values(self,rows[0],group_rows=rows)
+            if values is None or not self.guard():return
+        except (ValueError,OSError,RuntimeError,sqlite3.Error) as exc:
+            QMessageBox.warning(self,'Gruppebehandling',str(exc));return
+        pos=self.position()
+        def done(result):
+            self.content_cache.clear()
+            message=f"{result['saved']} av {result['total']} lagringer bekreftet."
+            if result['error']:QMessageBox.warning(self,'Gruppebehandling',message+' '+result['error']+' Oppdater og kontroller før nytt forsøk.')
+            else:QMessageBox.information(self,'Gruppebehandling',message)
+            page,index=divmod(pos,data.PAGE_SIZE)
+            self.refresh(page,key=row['key'],index=index)
+        self.start(lambda c,p:data.save_group(session,[r['finding_key'] for r in rows],**params,values=values),done,saving=True)
 
     def review(self,advance):
         row=self.table.selected()
@@ -593,6 +674,7 @@ class GuidedReview(QDialog):
         session=self.session;position=self.position();key=row['finding_key']
         self.status.setText('Verifiserer og lagrer eksisterende KS-vurdering …')
         def done(_):
+            self.content_cache.clear()
             p,i=divmod(position,data.PAGE_SIZE)
             self.refresh(p,key=key,index=i,advance_after=key if advance else '')
         self.start(lambda c,p:save_existing(session,row,**values),done,saving=True)

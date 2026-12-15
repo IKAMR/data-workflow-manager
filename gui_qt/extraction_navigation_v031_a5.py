@@ -69,6 +69,7 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
     if navigation is not None and 'overview' in buttons and overview.parentWidget().layout():
         parent=overview.parentWidget();layout=parent.layout()
         panel=ExtractionHomePanel(parent)
+        panel.review_prefs=getattr(window,'config',None)
         panel.setObjectName('v031_a5_step_extraction')
         layout.insertWidget(layout.indexOf(overview)+1,panel,1)
         groups['extraction']=panel
@@ -95,7 +96,8 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
         if route is not None:
             def dispatch(key,part):
                 if panel.active and panel.binding is not None and not closing[0]:
-                    route(panel.binding,key,part,panel.model)
+                    try:route(panel.binding,key,part,panel.model)
+                    finally:panel.update_resume()
             panel.routeRequested.connect(dispatch)
         # Restore normal width constraints outside step 5. On large displays
         # expand the content and reclaim the original horizontal spacers.
@@ -170,7 +172,8 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
                     return nav.info(window,'Avslutt aktiv kjøring først.')
                 if current!='extraction':
                     set_step('extraction')
-                return review('structure') if key=='review' else review()
+                try:return review('structure') if key=='review' else review()
+                finally:panel.update_resume()
             changing=(current!=key and 'extraction' in (current,key))
             ordinary=extraction=None
             if changing:

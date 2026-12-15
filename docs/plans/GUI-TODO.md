@@ -10,7 +10,13 @@ ukjente/endrede data og ren retur. a13 levert i delta: fast strukturmeny 0–9, 
 Måleverdier (alle), eksisterende Analyse direkte fra trinn 5/6; Enter i trinn 5.
 Gjenstår native akseptanse mot målbilder 14/16, vindusretur, omfang,
 lesbarhet, skjerm/DPI og tastatur (videre tabeller).
-a14: begge arbeidsveier deler KS/vurderinger og fremdrift. a15 periode/journal.
+a14 levert i delta: gruppert kildegrad, treff/total og statusantall, egen
+prioritert rekkefølge, automatisk videre som valg, gruppeavklaring med
+eksakt arkivdel og maks 20 nye funn. Faglig fremdrift uten kravdekning.
+Analyse har KS-inngang; Fortsett viser rapportbundet sist lagret posisjon
+med verifisering ved åpning. Windows: gjennomfør målbildet 15,
+tastatur, sidegrenser, delvis feil, bytt jobb/rapport og verifiser retur.
+a15 periode/journal.
 a16: trinn 7 med restpunkter og rapport. a17+: Windows-akseptanse.
 
 

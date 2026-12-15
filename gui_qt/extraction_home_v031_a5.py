@@ -24,7 +24,7 @@ class ExtractionHomePanel(QWidget):
 
     def __init__(self,parent=None):
         super().__init__(parent)
-        self.target=None;self.profile=''
+        self.target=None;self.profile='';self.review_prefs=None
         self.binding=None;self.worker=None;self.model=None;self.part_id=''
         self.active=False;self.needs_load=False;self._generation=0;self._worker_generation=-1
         self._layout_mode=None
@@ -110,6 +110,25 @@ class ExtractionHomePanel(QWidget):
         self.more.setEnabled(ready and self.model is not None)
         self.findings.setEnabled(ready and self.model is not None)
         self.resume_review.setEnabled(ready and self.model is not None)
+        self.update_resume()
+
+    def update_resume(self):
+        from app import professional_review_v031_a6 as review
+        label='Fortsett faglig gjennomgang'
+        hint='Gjenoppta verifisert posisjon, eller start på Arkiv hvis ingen gyldig posisjon finnes.'
+        if self.review_prefs is not None and self.model and self.target and self.model.get('report_sha'):
+            key=self.review_prefs.value(review.bookmark_key(self.target.uid,self.model['report_sha']))
+            prefix='qt/v031_a6_review/'
+            if isinstance(key,str) and key.startswith(prefix) and review.priority_keys([key[len(prefix):]]):
+                raw=self.review_prefs.value(key)
+                if raw:
+                    parts={p['id']:p['title'] for p in self.model['parts']}
+                    label='Fortsett: '+review.bookmark_label(raw,parts)
+                    hint='Sist lagrede posisjon for denne rapporten. KS-indeks og revisjon verifiseres ved åpning; ellers Arkiv.'
+            else:
+                label='Fortsett / start faglig gjennomgang'
+        self.resume_review.setText(label)
+        self.resume_review.setToolTip(hint)
 
     def _reset(self):
         self.model=None;self.part_id=''

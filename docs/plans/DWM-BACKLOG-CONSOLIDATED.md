@@ -10,13 +10,13 @@ Prioritering i [roadmap](../TODO-ROADMAP.md). FR/EW og historiske krav beholdes.
 | MP-01 | a12: målbildet, dobbeltklikk nivå i trinn 5 | Nivå 1–8 åpner riktig område, 9 åpner PUID, arkivdel dobbeltklikk beholdes; ingen ny kontroll, feil jobb/rapport avvises. Syntetiske mål og roadmap finnes i repo. Committet/pushet c93482f55e; native akseptanse gjenstår. |
 | MP-02 | a13: fast strukturmeny 0–9, nivåtilpasset helhetsoversikt | Implementert: fast meny, nivåspesifikk utvelgelse av eksisterende målerader, Forrige/Neste 0–9; full måleverdiliste og objektleser beholdes. Akseptanse: alle nivåer, scope, splitter/DPI og null funn ≠ godkjent. |
 | MP-03 | a13: tematisk Analyse som fri arbeidsbenk | Implementert: aktiv Analyse-klasse med eksisterende seks temaer, diagram, PUID MIN/MAX, DAKM, søk/filter/detaljer; direkte inngang, revisjonskontroll og entydig arkivdel fra trinn 6. Enter i trinn 5. Akseptanse: åpne/lukk begge veier, test spesialistfunksjoner og videre tastaturnavigasjon. |
-| MP-04 | a14: prioriterte funngrupper i Avviksveien | Kildegrad, faglig status og omfang tydelig; sortering/filter/gruppebehandling og valgfri videre etter bekreftet lagring, ingen duplisert KS. |
-| MP-05 | a14: felles vurderinger og fremdrift | Struktur og Analyse viser samme revisjonsbundne status/merknad; Fortsett angir gyldig bokmerke; vurderte funn og struktur-/kravdekning skilles. |
+| MP-04 | a14: prioriterte funngrupper i Avviksveien | Implementert i a14: kildegrad og statusantall, treff/total, egen prioritet, valgfri videre etter bekreftet lagring. Gruppeavklaring 1–20 nye direkte arkivdelbundne funn, forhåndsvisning og individuell journalføring. Akseptanse: filtrering, prioritering, delvis feil, ingen automatisk aksept, store grupper og sidegrenser. |
+| MP-05 | a14: felles vurderinger og fremdrift | Implementert i a14: samme KS-register fra begge veier og direkte KS-inngang fra Analyse (tematiske merknader beholdes separat). Fortsett viser rapportbundet bokmerkekandidat, verifiserer ved åpning. Ferdig vurdert, avklaring, ny og kravdekning skilles. Akseptanse: omfang/revisjon, gjenstart og delt status på Windows. |
 | MP-06 | a15: periode, journal og sammenheng | Deklarert vs observert, år per relevant datofelt, journaltyper, avskrivning, skjerming og endringslogg; kilder og hull synlig, ingen automatisk normativ slutning. |
 | MP-07 | a16: samlet vurdering | Trinn 7 summerer samme Work, KS, restpunkter og dekning; klikknavigasjon, eksakt rapportrevisjon, kontrollert forhåndsvisning/eksport, eksplisitt beslutning. |
 | MP-08 | a17+: releaseport | Full test.bat på kandidat og release, praktisk Windows-test for nye/eldre Work, store uttrekk, 2+ jobber, omfang, lukking/gjenstart, avbrudd, PUID/KS, rapport og skjerm/DPI. |
 
-MP-02/03 er implementert i a13-delta; praktisk native akseptanse gjenstår. MP-04–08 er planlagt, ikke levert. Ingen tidligere uferdige krav oppheves.
+MP-02/03 committet/pushet 8078816aca; MP-04/05 implementert i a14-delta med avgrensningene over. Praktisk native akseptanse gjenstår. MP-06–08 er planlagt, ikke levert. Ingen tidligere uferdige krav oppheves.
 
 
 ## Trinn 6 – stabilisering v0.3.1-a11 (2026-12-15)
