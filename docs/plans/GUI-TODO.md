@@ -6,8 +6,10 @@ MP-01–08 i [backlog](DWM-BACKLOG-CONSOLIDATED.md), [målbilder](../design-refe
 a12: dobbeltklikk fra venstre tabell i trinn 5 åpner nivå 1–8 eller eksisterende
 PUID (9). Enkeltklikk er markering, navigasjon er lesende; behold høyre
 arkivdelsvalg, ny start og Fortsett. Test begge kolonner, alle ni nivåer,
-ukjente/endrede data og ren retur. a13: fast strukturmeny, helhetsoversikter,
-Analyse med alle seks temaer og MIN/MAX – bevar detalj- og evidensfunksjoner.
+ukjente/endrede data og ren retur. a13 levert i delta: fast strukturmeny 0–9, nivåtilpasset Helhetsoversikt,
+Måleverdier (alle), eksisterende Analyse direkte fra trinn 5/6; Enter i trinn 5.
+Gjenstår native akseptanse mot målbilder 14/16, vindusretur, omfang,
+lesbarhet, skjerm/DPI og tastatur (videre tabeller).
 a14: begge arbeidsveier deler KS/vurderinger og fremdrift. a15 periode/journal.
 a16: trinn 7 med restpunkter og rapport. a17+: Windows-akseptanse.
 

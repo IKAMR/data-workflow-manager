@@ -1,4 +1,5 @@
 """First-screen prototype for Basic; established workspaces remain unchanged."""
+from PySide6.QtGui import QShortcut, QKeySequence
 from PySide6.QtCore import Qt, Slot, Signal, QEvent
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QGridLayout,
     QPushButton,QGroupBox,QSplitter,QHeaderView,QMenu,QToolButton,QTableWidgetItem, QWidget, QSizePolicy)
@@ -59,19 +60,25 @@ class ExtractionHomePanel(QWidget):
         self.part_info=plain('Velg arkivdel for detaljer; dobbeltklikk for å utforske.',right);l.addWidget(self.part_info)
         self.parts.itemSelectionChanged.connect(self.part_detail)
         self.parts.cellDoubleClicked.connect(self.open_part)
+        for view,activate in ((self.structure,lambda:self.open_structure(self.structure.currentRow(),0)),
+                              (self.parts,self.open_part)):
+            for key in ('Return','Enter'):
+                shortcut=QShortcut(QKeySequence(key),view)
+                shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+                shortcut.activated.connect(activate)
         split.setStretchFactor(0,1);split.setStretchFactor(1,3)
         self.status=plain('Leser lagret grunnlag …',self);root.addWidget(self.status)
         action_row=QGridLayout();self.action_grid=action_row;root.addLayout(action_row)
         self.buttons={}
         for key,title in (('structure','Utforsk arkivstruktur …'),('formats','Dokumenter og formater …'),
-                          ('quality','Kvalitet og avvik …'),('reports','KS og rapportering …')):
+                          ('quality','Kvalitet og avvik …'),('reports','KS og rapportering …'),('analysis','Analyse …')):
             b=QPushButton(title,self);b.setAutoDefault(False);b.clicked.connect(lambda _,k=key:self.choose(k))
             action_row.addWidget(b,0,len(self.buttons));self.buttons[key]=b
         foot=QGridLayout();self.footer_grid=foot;root.addLayout(foot)
         self.buttons['quality'].setToolTip('Faglig validering mot valgt formatprofil; historisk evidens beholdes.')
         self.more=QToolButton(self);self.more.setText('Spesialistvisninger …');self.more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         menu=QMenu(self.more)
-        for key,title in (('analysis','Analyse'),('classic','Resultatvisninger'),
+        for key,title in (('classic','Resultatvisninger'),
                           ('reports','Kvalitetssikring'),('validation','Faglig validering (spesialist)'),
                           ('legacy_findings','Funnvurdering (spesialist)')):
             menu.addAction(title,lambda _checked=False,k=key:self.choose(k))

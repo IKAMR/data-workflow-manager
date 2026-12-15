@@ -6,10 +6,11 @@ import sqlite3
 from PySide6.QtCore import Qt, QSignalBlocker, QTimer, Slot
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
     QComboBox, QPushButton, QPlainTextEdit, QCheckBox, QMessageBox, QDialogButtonBox,
-    QWidget, QHeaderView, QTabWidget, QSplitter, QApplication)
+    QWidget, QHeaderView, QTabWidget, QSplitter, QApplication, QListWidget)
 from app import professional_review_v031_a6 as data
 from app import validation_workspace_v030_a1 as validation
 from app import document_workflow_v031_a7 as documents
+from app import review_overview_v031_a13 as overview
 from app.validation_presentation_v030_a2 import finding_detail
 from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES
 from .validation_workspace_v030_a1 import LoadTask, Rows, label, button
@@ -87,7 +88,7 @@ class ReviewCombo(QComboBox):
 
 
 class GuidedReview(QDialog):
-    def __init__(self, target, format_source, parent, *, guard, mode=None, part='', settings=None, expected_report_sha='', initial_level=None):
+    def __init__(self, target, format_source, parent, *, guard, mode=None, part='', settings=None, expected_report_sha='', initial_level=None, open_analysis=None):
         super().__init__(parent, Qt.WindowType.Window)
         self.setWindowTitle('DWM – 6. Faglig gjennomgang')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
@@ -98,6 +99,7 @@ class GuidedReview(QDialog):
         self.session=None;self.worker=None;self.callback=None;self.saving=False;self.closing=False
         self.initial_mode=mode;self.initial_part=part;self.expected_report_sha=expected_report_sha
         self.initial_level=initial_level
+        self.analysis_route=open_analysis
         self.group='';self.page=0;self._page_result=None;self._filling=False;self._ready=False
         self.doc_summaries={};self.content_cache={};self.content_rows=[]
         self._last_group_key='';self._group_page=0;self._table_schema=None
@@ -128,11 +130,36 @@ class GuidedReview(QDialog):
         self.puids=button('PUID / formatprofil …',dr,self.doc_actions,self.open_formats)
         root.addWidget(self.doc_actions)
         self.coverage_note=label('',self);root.addWidget(self.coverage_note)
-        self.views=QTabWidget(self);root.addWidget(self.views,1)
-        content=QWidget(self.views);cl=QVBoxLayout(content)
-        self.content_hint=label('Velg et hovedområde for å se rapportert innhold.',content);cl.addWidget(self.content_hint)
-        self.themes=ReviewCombo(content);cl.addWidget(self.themes)
-        split=QSplitter(Qt.Orientation.Vertical,content);cl.addWidget(split,1)
+        workbench=QSplitter(Qt.Orientation.Horizontal,self);root.addWidget(workbench,1)
+        self.level_menu=QListWidget(workbench)
+        self.level_menu.setObjectName('v031_a13_structure_menu')
+        for i,name in enumerate(validation.LEVELS):self.level_menu.addItem(f'{i}. {name}')
+        self.level_menu.setMinimumWidth(150)
+        self.level_menu.currentRowChanged.connect(self.select_level)
+        self.views=QTabWidget(workbench)
+        workbench.addWidget(self.level_menu);workbench.addWidget(self.views)
+        workbench.setStretchFactor(0,0);workbench.setStretchFactor(1,1)
+        workbench.setSizes([210,1050])
+        content=QWidget(self.views);content_layout=QVBoxLayout(content)
+        content_layout.setContentsMargins(0,0,0,0)
+        self.content_tabs=QTabWidget(content);content_layout.addWidget(self.content_tabs)
+        overview_page=QWidget(self.content_tabs);ol=QVBoxLayout(overview_page)
+        self.overview_title=label('',overview_page);ol.addWidget(self.overview_title)
+        f=self.overview_title.font();f.setBold(True);f.setPointSizeF(f.pointSizeF()+3);self.overview_title.setFont(f)
+        self.overview_hint=label('',overview_page);ol.addWidget(self.overview_hint)
+        osplit=QSplitter(Qt.Orientation.Horizontal,overview_page);ol.addWidget(osplit,1)
+        self.overview_table=Rows(('Tema','Egenskap','Verdi','Grunnlag / status'),osplit)
+        self.overview_table.header().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
+        self.overview_detail=QPlainTextEdit(osplit);self.overview_detail.setReadOnly(True)
+        osplit.addWidget(self.overview_table);osplit.addWidget(self.overview_detail)
+        osplit.setStretchFactor(0,3);osplit.setStretchFactor(1,1);osplit.setSizes([790,280])
+        self.overview_table.currentItemChanged.connect(self.overview_selection)
+        self.content_tabs.addTab(overview_page,'Helhetsoversikt')
+        metrics=QWidget(self.content_tabs);cl=QVBoxLayout(metrics)
+        self.content_tabs.addTab(metrics,'Måleverdier (alle)')
+        self.content_hint=label('Velg et hovedområde for å se rapportert innhold.',metrics);cl.addWidget(self.content_hint)
+        self.themes=ReviewCombo(metrics);cl.addWidget(self.themes)
+        split=QSplitter(Qt.Orientation.Vertical,metrics);cl.addWidget(split,1)
         self.content_table=Rows(('Tema','Egenskap','Verdi','Grunnlag / status'),split)
         self.content_detail=QPlainTextEdit(split);self.content_detail.setReadOnly(True)
         split.addWidget(self.content_table);split.addWidget(self.content_detail)
@@ -162,6 +189,7 @@ class GuidedReview(QDialog):
         self.views.addTab(findings,'Funn og vurderinger')
         self.views.currentChanged.connect(self.view_changed)
         footer=QHBoxLayout();root.addLayout(footer)
+        self.analysis_btn=button('Analyse …',footer,self,self.open_analysis)
         self.reload=button('Oppdater grunnlag',footer,self,self.load)
         self.coverage=button('Krav og dekning …',footer,self,self.show_matrix)
         self.control_summary=button('Kjørt kontrolloversikt …',footer,self,self.show_coverage)
@@ -195,7 +223,15 @@ class GuidedReview(QDialog):
         self.scope_actions.setVisible(structure)
         self.level.setEnabled(ready)
         lev=int(self.level.currentData() or 0)
-        self.prev_level.setEnabled(ready and structure and lev>1)
+        self.level_menu.setVisible(structure)
+        self.level_menu.setEnabled(ready)
+        self.level.setVisible(not structure or lev==-1)
+        self.level._field_label.setVisible(not structure or lev==-1)
+        with QSignalBlocker(self.level_menu):self.level_menu.setCurrentRow(lev if lev>=0 else -1)
+        self.prev_level.setText('← '+validation.LEVELS[lev-1] if lev>0 else '← Forrige område')
+        self.next_level.setText(validation.LEVELS[lev+1]+' →' if 0<=lev<9 else 'Neste område →')
+        self.analysis_btn.setEnabled(ready and callable(self.analysis_route))
+        self.prev_level.setEnabled(ready and structure and lev>0)
         self.next_level.setEnabled(ready and structure and lev<9)
         objects, references, puids = data.specialist_actions(lev)
         self.objects.setVisible(objects)
@@ -333,6 +369,7 @@ class GuidedReview(QDialog):
         self.group='';self._last_group_key='';self._group_page=0
         self.detail.hide();self.show_summary()
         if sender in (self.mode,self.part,self.level):
+            self.content_tabs.setCurrentIndex(0)
             with QSignalBlocker(self.views):
                 self.views.setCurrentIndex(0 if self.mode.currentData()=='structure' and self.level.currentData()!=-1 else 1)
         self.refresh(0)
@@ -401,12 +438,16 @@ class GuidedReview(QDialog):
                     self.set_content(content_from_report(session,part,lev),
                         'Kun rapportgrunnlag fra åpningen. Måleverdier utilgjengelige: '+content_error)
             if content_selection is not None and structure:
-                theme,selected=content_selection
+                theme,selected,overview_selected=content_selection
                 self.themes.setCurrentIndex(max(0,self.themes.findData(theme)))
                 for i in range(self.content_table.topLevelItemCount()):
                     item=self.content_table.topLevelItem(i)
                     if (item.text(0),item.text(1))==selected:
                         self.content_table.setCurrentItem(item);break
+                for i in range(self.overview_table.topLevelItemCount()):
+                    item=self.overview_table.topLevelItem(i)
+                    if (item.text(0),item.text(1))==overview_selected:
+                        self.overview_table.setCurrentItem(item);break
             if summary is not None:self.doc_summaries[part]=summary
             self.show_summary()
             if result is not None:self.show_page(result,key,index,advance_after)
@@ -487,8 +528,22 @@ class GuidedReview(QDialog):
 
     def move_level(self,direction):
         lev=self.level.currentData()
-        target=max(1,min(9,lev+direction))
+        target=overview.adjacent_level(lev,direction)
         self.level.setCurrentIndex(self.level.findData(target))
+
+    def select_level(self,level):
+        if self.session is not None and self.worker is None and 0<=level<len(validation.LEVELS):
+            self.level.setCurrentIndex(self.level.findData(level))
+
+    def open_analysis(self):
+        if self.session is None or self.worker is not None or not self.guard() or not callable(self.analysis_route):return
+        # Modal child uses the active Analyse implementation; this review is
+        # kept alive, so its selection, filters and cursor remain untouched.
+        try:
+            self.analysis_route(self.session,self.part.currentData() or '')
+            self.status.setToolTip('Etter endringer i Analyse: Oppdater grunnlag leser nye lagrede vurderinger.')
+        except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
+            QMessageBox.warning(self,'Analyse',str(exc))
 
     def changed_row(self,*_):
         row=self.table.selected()
@@ -552,6 +607,11 @@ class GuidedReview(QDialog):
             for theme in dict.fromkeys(r.group for r in rows):
                 self.themes.addItem(theme,theme)
         self.content_hint.setText(message)
+        lev=self.level.currentData()
+        self.overview_title.setText(f'{lev}. {validation.LEVELS[lev]}' if 0<=lev<len(validation.LEVELS) else '')
+        self.overview_hint.setText(message+' · Utvalgte hovedopplysninger. Se Måleverdier (alle) for hele grunnlaget.' if message else '')
+        self.overview_table.fill([((r.group,r.label,r.value,r.status),r) for r in overview.overview_rows(rows,lev)])
+        self.overview_selection()
         self.fill_content()
 
     def fill_content(self,*_):
@@ -565,14 +625,22 @@ class GuidedReview(QDialog):
         self.content_detail.setPlainText('\n'.join(x for x in (row.detail,row.source,
             'SHA-256: '+row.sha if row.sha else '') if x) if row else '')
 
+    def overview_selection(self,*_):
+        row=self.overview_table.selected()
+        self.overview_detail.setPlainText('\n'.join(x for x in (row.detail,row.source,
+            'SHA-256: '+row.sha if row.sha else '') if x) if row else '')
+
     def open_metrics(self):
         self.views.setCurrentIndex(0)
+        self.content_tabs.setCurrentIndex(1)
 
     def _refresh_after_specialist(self, *, register_changed=False):
         if register_changed:
             self.doc_summaries.clear();self.content_cache.clear()
         item=self.content_table.currentItem()
-        content=(self.themes.currentData(),(item.text(0),item.text(1)) if item else None)
+        oi=self.overview_table.currentItem()
+        content=(self.themes.currentData(),(item.text(0),item.text(1)) if item else None,
+                 (oi.text(0),oi.text(1)) if oi else None)
         row=self.table.selected() or {}
         self.refresh(self.page,key=row.get('finding_key') or row.get('key',''),
                      index=self.position()%data.PAGE_SIZE,content_selection=content)

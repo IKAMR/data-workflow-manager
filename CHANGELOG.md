@@ -7,6 +7,15 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a13
+
+- Fast strukturmeny 0–9, synkronisert nivåvalg og Forrige/Neste;
+  nivåtilpasset Helhetsoversikt med bevart full måleverdiliste og evidens.
+- Direkte inngang til eksisterende tematisk Analyse fra trinn 5 og begge
+  arbeidsveier i trinn 6; entydig omfang og retur til samme gjennomgang.
+- Enter støtter radaktivering i uttrekksoversikten. Ingen ny kontroll ved
+  åpning; praktisk Windows-akseptanse gjenstår.
+
 ## v0.3.1-a12
 
 - Dobbeltklikk i Uttrekksoversikt åpner valgt Noark-nivå eller PUID.

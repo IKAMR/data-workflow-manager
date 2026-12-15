@@ -5,8 +5,8 @@
 | Område | Aktiv/eksisterende kode å kartlegge eller gjenbruke |
 | --- | --- |
 | Trinn 5 / dobbeltklikk | `app/extraction_home_v031_a5.py`: structure_route; `gui_qt/extraction_home_v031_a5.py`: open_structure; `gui_qt/validation_workspace_v030_a1.py`: home_route, guided_review; tester a11 og a5 r02 |
-| Trinn 6 | `gui_qt/professional_review_v031_a6.py`, `app/professional_review_v031_a6.py`, `app/structure_review_v031_a8.py`; eksisterende `validation_workspace_v030_a1` og `analysis_overview_v030_a22` |
-| Tematisk Analyse | Installeres via `gui_qt/__main__.py`, `analysis_workspace_v027_a2`, `analysis_workspace_v027_a4` (AnalysisWorkspaceDialogV4); DAKM i `knowledge_v027_a27`. Ikke bygg ny tematisk arbeidsflate. |
+| Trinn 6 | `gui_qt/professional_review_v031_a6.py`, `app/professional_review_v031_a6.py`, `app/structure_review_v031_a8.py`; eksisterende `validation_workspace_v030_a1` og `analysis_overview_v030_a22`; a13 `app/review_overview_v031_a13.py` velger eksisterende målerader, `GuidedReview` eier fast nivåmeny, full måleverditabell og Analyse-inngang |
+| Tematisk Analyse | Installeres via `gui_qt/__main__.py` og `analysis_workspace_v027_a2`/a4 med senere wrappers frem til aktiv `window._analysis_dialog_class` (DAKM, PUID, detalj, tabellbredder). a13: `thematic_analysis` i `validation_workspace_v030_a1` åpner denne, ikke en ny tematisk arbeidsflate. |
 | PUID/filreferanser | Se tabellen nedenfor; a29, a46, document_workflow_v031_a7 og metadata_distribution_v027_a47. |
 | Avvik og vurdering | eksisterende `app/validation_findings_v031_a4.py`, `app/professional_review_v031_a6.py`, `gui_qt/ks_paged_v023_a12.py`; samme KS-registre, avstem status før ny presentasjon |
 | Trinn 7 | kartlegg etablert rapport-/beslutningskjede og GUI, se faglig kontroll og rapportering før implementasjon |

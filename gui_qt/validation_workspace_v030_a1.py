@@ -954,6 +954,19 @@ def install(window):
             profile=next(label for key,label,_ in FORMAT_SOURCES if key==mode)
             return binding,profile
 
+        def thematic_analysis(snapshot, part_id=''):
+            # Resolve the actual installed class at invocation (including
+            # DAKM, detail integration and PUID/export wrappers).
+            from app.review_overview_v031_a13 import analysis_part_index
+            idx=analysis_part_index(snapshot,part_id)
+            dialog=window._analysis_dialog_class(snapshot,window)
+            dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
+            if idx is not None:
+                dialog.part.setCurrentIndex(dialog.part.findData(idx))
+            dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
+            try:dialog.exec()
+            finally:dialog.deleteLater()
+
         def guided_review(mode=None, part_id='', expected=None, model=None, initial_level=None):
             try:
                 if nav.busy(window) or not nav.selected(window):
@@ -977,10 +990,15 @@ def install(window):
                         a46._digest(snap.report_path)!=model.get('report_sha') or
                         part_id not in dict(data.part_choices(snap.report)[0])):
                         return nav.info(window,'Rapport eller arkivdel er endret. Oppdater uttrekksoversikten.')
+                def open_review_analysis(session,part):
+                    if not guard():return
+                    from app.validation_workspace_v030_a1 import check_revision
+                    check_revision(session)
+                    return thematic_analysis(session.snapshot,part)
                 from .professional_review_v031_a6 import GuidedReview
                 dialog=GuidedReview(target,chosen_format_source(window.api.settings),window,
                                     guard=guard,mode=mode,part=part_id,settings=window.api.settings,
-                                    initial_level=initial_level,
+                                    initial_level=initial_level,open_analysis=open_review_analysis,
                                     expected_report_sha=model.get('report_sha','') if (part_id or initial_level is not None) and model else '')
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
                 dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
@@ -1005,7 +1023,15 @@ def install(window):
                 if key=='legacy_findings':return window._a3_open_qa()
                 if key in ('quality','findings'):return guided_review('findings',expected=binding)
                 if key=='structure':return guided_review('structure',part_id,expected=binding,model=model)
-                if key=='analysis':return nav.open_workspace(window,'analysis')
+                if key=='analysis':
+                    from app.analysis_workspace_v027_a2 import load_analysis
+                    from app import individual_analysis_v027_a46 as a46
+                    snap=load_analysis(target.work,target.job_id,target.name,target.uid)
+                    if (not model or not model.get('report_rel') or not model.get('report_sha') or
+                            snap.report_path.resolve()!=a46.work_file(Path(target.work).resolve(),model['report_rel']).resolve() or
+                            a46._digest(snap.report_path)!=model['report_sha']):
+                        return nav.info(window,'Rapportgrunnlaget er endret eller mangler. Oppdater uttrekksoversikten.')
+                    return thematic_analysis(snap,part_id)
                 if key=='formats':
                     from app.analysis_workspace_v027_a2 import load_analysis
                     from . import individual_analysis_v027_a46 as individual

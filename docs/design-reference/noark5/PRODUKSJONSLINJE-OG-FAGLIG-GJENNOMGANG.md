@@ -120,6 +120,26 @@ supplerende klassifisering, KS og dokumentavstemming beholdes.
 Fra trinn 5 og begge veier i trinn 6 skal Analyse kunne åpnes direkte og
 returnere til opprinnelig valg, uten at det blir en obligatorisk tredje vei.
 
+### a13 – implementering og akseptanse
+
+- Fast nivåmeny følger den samme nivåvelgeren som Forrige/Neste fra 0 til 9.
+  Ny start er fortsatt Arkiv; eksplisitt Fortsett bruker lagret posisjon.
+- Helhetsoversikt velger relevante eksisterende målerader for nivået,
+  med uendret verdi, status og evidens. Måleverdier (alle) beholder full
+  liste og temafilter. Objektleser, Dokumentreferanser og PUID åpnes
+  med etablerte innganger. Målbildet er ikke en ekstra datamodell.
+- Analyse åpnes direkte fra trinn 5 og begge veier i trinn 6 gjennom
+  aktiv installert Analyse-klasse. I trinn 6 overføres entydig arkivdel,
+  og rapportrevisjonen kontrolleres ved åpning. Analyse er en separat
+  arbeidsbenk: hele-uttrekket-statistikk beholder sin eksisterende
+  omfangsmerking. Lukk returnerer uten å endre nivå, tema eller funn.
+  Oppdater grunnlag etter eventuelle lagrede endringer i Analyse.
+- Enter i trinn 5 tilsvarer dobbeltklikk; enkeltklikk markerer. Andre
+  radaktiveringer kartlegges videre, ikke en global snarvei.
+- Akseptanse: nivå 0–9, begge veier og scoped Analyse, tilbake uten
+  navigasjonshopp, MIN/MAX, DAKM, kommentarer, diagram, evidens, store
+  uttrekk og ulike skjermstørrelser. Praktisk Qt/Windows gjenstår.
+
 ## 7. Tre detaljnivåer
 
 | Visning | Bruk |

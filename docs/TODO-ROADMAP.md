@@ -14,8 +14,8 @@ for tekniske kontrakter, eksisterende kode og akseptanse.
 | v0.3.1-a9 | Dokumentreferanser, PUID MIN/MAX og evidenslesing | Levert. Praktisk observasjon: tidligere Work viser nå verifisert A29 og lagret Arkade-grunnlag. Committet og pushet ifølge prosjekteier; full Windows-test ikke dokumentert her. |
 | v0.3.1-a10 | Automatisk planlagt etterarbeid og selektiv klargjøring | Committet og pushet (4138a9f710). A265 planlegger eksisterende A29 etter A260 i nye DWM-profiler med Siegfried. Eksakt A210-binding og behovsstyrt klargjøring av eldre Work. Praktisk akseptanse og bredere EW-status/audit gjenstår. |
 | v0.3.1-a11 | Stabilisering av trinn 6 / PUID | Committet og pushet, verifisert 44690e545c. Native Windows-akseptanse og brede restpunkter består. |
-| v0.3.1-a12 | Konsolider Målbilde og navigasjon | Delta: revidert masterplan, syntetiske målbilder, kodekart, backlog og dobbeltklikk i trinn 5. MP-01. |
-| v0.3.1-a13 | Strukturvei og Analyse | Planlagt MP-02/03: fast nivåmeny, tilpassede helhetsoversikter 0–9, direkte tematisk Analyse med bevart funksjon og retur. |
+| v0.3.1-a12 | Konsolider Målbilde og navigasjon | Committet og pushet, verifisert c93482f55e. Revidert masterplan, syntetiske målbilder og dobbeltklikk i trinn 5. MP-01. |
+| v0.3.1-a13 | Strukturvei og Analyse | Implementert i delta (MP-02/03): fast nivåmeny 0–9, helhetsoversikter, direkte Analyse fra begge arbeidsveier og trinn 5, Enter i trinn 5. Native Windows-akseptanse og full test.bat gjenstår. |
 | v0.3.1-a14 | Avviksvei, vurderinger, fremdrift | Planlagt MP-04/05: eksisterende KS, grupper, vurderingsstatus, prioritert gjennomgang, klart Fortsett og dekning. |
 | v0.3.1-a15 | Periode, journaler og sammenheng | Planlagt MP-06: deklarert/observert, årsfordeling, løpende/offentlig journal, avskrivning, skjerming, endringslogg, kontrollmatrise. |
 | v0.3.1-a16 | Samlet vurdering og rapport | Planlagt MP-07: trinn 7, gjennomgangsdekning, restpunkter, KS-rapport og beslutningsgrunnlag fra eksisterende registre. |
