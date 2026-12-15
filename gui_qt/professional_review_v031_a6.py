@@ -262,6 +262,10 @@ class GuidedReview(QDialog):
         self.close_btn=button('Avslutt / fortsett senere',footer,self,self.reject)
         for combo in (self.mode,self.part,self.level,self.status_filter,self.severity,self.order):
             combo.currentIndexChanged.connect(self.filter_changed)
+        from .action_priority_v031_a20 import emphasize
+        for b in (self.prev_level,self.next_level,self.prev,self.next,self.back_groups,
+                  self.combined_btn,self.open_btn):emphasize(b,'navigation')
+        for b in (self.save_next,self.level_review_next,self.row_review_next):emphasize(b,'primary')
         self._actions()
         self.start_timer=QTimer(self);self.start_timer.setSingleShot(True)
         self.start_timer.timeout.connect(self.load);self.start_timer.start(0)

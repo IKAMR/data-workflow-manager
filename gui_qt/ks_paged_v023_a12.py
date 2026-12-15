@@ -160,6 +160,8 @@ class KsWorkshopDialog(_GuidedA4):
         self.a12_counter.setObjectName('v023_a12_page_counter')
         navigation.addWidget(self.a12_counter, 1)
         self.a12_forward = QPushButton('Neste side »', self.guided_page)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.a12_back,self.a12_forward)
         self.a12_forward.setObjectName('v023_a12_next_page')
         self.a12_forward.clicked.connect(lambda: self._a12_go_page(1))
         navigation.addWidget(self.a12_forward)

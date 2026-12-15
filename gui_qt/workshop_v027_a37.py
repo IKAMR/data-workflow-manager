@@ -227,6 +227,8 @@ class UnlinkedFileDialog(QDialog):
         row.addWidget(self.caption, 1)
         self.prev = QPushButton('Forrige', self)
         self.next = QPushButton('Neste', self)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.prev,self.next)
         self.prev.clicked.connect(lambda: self._move(-1))
         self.next.clicked.connect(lambda: self._move(1))
         row.addWidget(self.prev)

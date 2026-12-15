@@ -1,5 +1,30 @@
 # Faglig valideringsarbeidsflate
 
+## Samlet rapportgrunnlag – v0.3.1-a20
+
+Eksisterende A32-katalog projiserer siste hendelse per entydige
+strukturmål, med nivå, målerad eller objekt/egenskap som egne familier.
+Begrunnelse, status, kilde, SHA-256, observert verdi/status når lagret,
+og antall tidligere revisjoner følger eksplisitt valgte rapportposter.
+Tidligere hendelser beholdes i eksisterende editor/historikk; de
+eksporteres ikke automatisk. Ingen ny vurderingsdatabase.
+
+Nivå/målerad må matche rapport, omfang, målidentitet og Work-kildehash.
+Objektvurderinger bindes til historisk XML-hash attestert i komplett
+leveranserapport; ingen ny lesing av Source. Eldre objekthendelser uten
+entydig arkivdel vises uten verifisert arkivdel; de tilordnes ikke
+vilkårlig. Ny objektregistrering lagrer eksakt omfang når kjent.
+Ugyldig eller endret grunnlag sperres, uten fallback til eldre vurdering.
+Endringer i grunnlag eller registreringer ugyldiggjør gammel frosset
+forhåndsvisning.
+
+A33/trinn 7 teller aktuelle nivå-, målerad- og objektvurderinger og åpne,
+ferdige og sperrede poster separat fra KS. Dette er ikke en dekningsgrad
+for alle arkivobjekter. Åpne vurderinger kan velges eksplisitt til
+rapport; sperrede poster kan ikke velges. Depotvedtak og KS forblir
+separate. Mottakervalg og eksisterende eksportmekanisme gjenbrukes.
+Native akseptanse gjenstår.
+
 ## Direkte strukturvurdering – v0.3.1-a19
 
 Trinn 6 åpner vurderingseditor på nivå (0–9) eller entydig, kildebundet

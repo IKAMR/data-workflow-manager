@@ -79,6 +79,9 @@ class FrozenReportDialog(QDialog):
         self.cancel=QPushButton('Avbryt arbeid',self);self.cancel.setEnabled(False);self.cancel.clicked.connect(self.cancel_work);bottom.addWidget(self.cancel)
         self.open_folder=QPushButton('Åpne rapportmappe',self);self.open_folder.setEnabled(False);self.open_folder.clicked.connect(lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.published))));bottom.addWidget(self.open_folder)
         bottom.addStretch(1);close=QPushButton('Lukk / tilbake',self);close.clicked.connect(self.reject);bottom.addWidget(close)
+        from .action_priority_v031_a20 import emphasize
+        for b in (self.build,self.export):emphasize(b,'primary')
+        for b in (self.raw_prev,self.raw_next):emphasize(b,'navigation')
         self.scope.currentIndexChanged.connect(self.invalidate);self.header.currentIndexChanged.connect(self.invalidate)
         for w in (self.depot,self.recipient,self.folder):w.textChanged.connect(self.invalidate)
     def choose(self):

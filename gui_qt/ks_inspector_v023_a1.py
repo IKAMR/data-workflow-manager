@@ -118,6 +118,8 @@ class OccurrenceInspectDialog(QDialog):
         actions.addWidget(open_evidence)
         actions.addStretch(1)
         back = QPushButton("Tilbake til KS-vurdering")
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(back)
         back.clicked.connect(self.accept)
         actions.addWidget(back)
         layout.addLayout(actions)

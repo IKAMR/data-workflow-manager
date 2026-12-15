@@ -1,8 +1,7 @@
 """Shared editor for explicit structure annotations (not KS or depot decisions)."""
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QLabel, QPlainTextEdit,
     QComboBox, QDialogButtonBox, QMessageBox)
-from app.structure_assessment_v031_a19 import STATES
-from noark5_workflow.reporting.qa_review_v021_a13 import MAX_COMMENT
+from app.structure_assessment_v031_a19 import STATES, MAX_COMMENT
 
 
 def edit(parent, title, details, events, *, initial_state=''):
@@ -29,6 +28,8 @@ def edit(parent, title, details, events, *, initial_state=''):
         '\n'+str(e.get('text','')) for e in events) or 'Ingen tidligere vurderinger.')
     layout.addWidget(history, 1)
     buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel, dialog)
+    from .action_priority_v031_a20 import emphasize
+    emphasize(buttons.button(QDialogButtonBox.StandardButton.Save),'primary')
     layout.addWidget(buttons)
     def confirm():
         if not status.currentData() or not comment.toPlainText().strip() or len(comment.toPlainText()) > MAX_COMMENT:

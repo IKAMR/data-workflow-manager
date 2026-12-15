@@ -1,6 +1,7 @@
 """Separate read-only Noark insight session; no operational job or writable API."""
 from __future__ import annotations
 
+from .action_priority_v031_a20 import navigation as emphasize_navigation
 from dataclasses import replace
 from pathlib import Path
 
@@ -158,6 +159,7 @@ class CopyDialog(QDialog):
         row = QHBoxLayout()
         self.previous = _button(self, row, '← Forrige side', lambda: self._pdf_page(self.page-1))
         self.next = _button(self, row, 'Neste side →', lambda: self._pdf_page(self.page+1))
+        emphasize_navigation(self.previous,self.next)
         row.addStretch(1)
         _button(self, row, 'Åpne med…', lambda: self._external(choose=True))
         _button(self, row, 'Standard visningsprogram', self._external)
@@ -367,9 +369,11 @@ class AccessDialog(QDialog):
         navigation.addWidget(self.scope)
         self.crumb = plain('Hele uttrekket', self); navigation.addWidget(self.crumb, 1)
         self.up = _button(self, navigation, 'Ett nivå opp', self._up)
+        emphasize_navigation(self.back,self.up)
         self.prev = _button(self, navigation, '« Forrige side', lambda: self._page(-1))
         self.page_label = plain('', self); navigation.addWidget(self.page_label)
         self.next = _button(self, navigation, 'Neste side »', lambda: self._page(1))
+        emphasize_navigation(self.prev,self.next)
         outer.addLayout(navigation)
         self.results_status = plain('', self); outer.addWidget(self.results_status)
         split = QSplitter(Qt.Orientation.Horizontal, self); split.setChildrenCollapsible(False)

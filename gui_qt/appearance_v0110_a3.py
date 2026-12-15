@@ -277,6 +277,7 @@ def apply_appearance(application, settings: Mapping | None) -> None:
     """Apply a saved selection immediately; Qt is imported only at runtime."""
     from PySide6.QtGui import QColor, QPalette
     from PySide6.QtWidgets import QStyleFactory
+    from .action_priority_v031_a20 import refresh_priorities
     mode = theme_mode(settings)
     if not hasattr(application, '_dwm_native_palette'):
         application._dwm_native_palette = QPalette(application.palette())
@@ -287,6 +288,7 @@ def apply_appearance(application, settings: Mapping | None) -> None:
             application.setStyle(native_style)
         application.setPalette(QPalette(application._dwm_native_palette))
         application.setStyleSheet('')
+        refresh_priorities(application, 'system')
         return
     application.setStyle('Fusion')
     palette = QPalette()
@@ -323,3 +325,4 @@ def apply_appearance(application, settings: Mapping | None) -> None:
         palette.setColor(role, QColor(value))
     application.setPalette(palette)
     application.setStyleSheet(stylesheet_for(settings))
+    refresh_priorities(application, palette_mode(settings))

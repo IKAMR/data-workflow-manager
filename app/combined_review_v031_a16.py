@@ -45,6 +45,18 @@ def restpoints(bucket):
         n = bucket.get(key)
         points.append((caption, 'Ukjent' if n is None else str(n),
                        'Ikke dokumentert' if n is None else 'Oppfølging' if n else 'Ingen registrert', route))
+    # Structure counts are current recorded targets, not reviewed KS findings.
+    structure = bucket.get('structure_assessments')
+    if structure is not None:
+        for caption, key, route in (
+            ('Nivåvurderinger', 'level', 'structure-level'),
+            ('Måleradvurderinger', 'measurement', 'structure-measurement'),
+            ('Objekt-/egenskapsvurderinger', 'object', 'structure-object'),
+            ('Struktur: krever avklaring / oppfølging', 'open', 'structure-open'),
+            ('Struktur: sperrede vurderinger', 'blocked', 'structure-blocked'),
+        ):
+            n=structure[key]
+            points.append((caption,str(n),'Registrerte mål – ikke KS eller dekning',route))
     total, done = bucket.get('checklist_total'), bucket.get('checklist_direct_control_count')
     points.append(('Direkte sjekklistepunkter',
                    ('Ukjent' if done is None else str(done)) + (' / ' + str(total) if total is not None else ''),

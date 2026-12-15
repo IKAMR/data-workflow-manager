@@ -124,6 +124,8 @@ class ReportSelectionDialog(QDialog):
         outer.addWidget(self.counts)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel, parent=self)
         self.use = buttons.addButton('Bruk valget', QDialogButtonBox.ButtonRole.AcceptRole)
+        from .action_priority_v031_a20 import emphasize
+        emphasize(self.prev,'navigation'); emphasize(self.next,'navigation'); emphasize(self.use,'primary')
         self.use.setEnabled(False)
         self.use.clicked.connect(self._accept)
         buttons.rejected.connect(self.reject)
@@ -216,9 +218,20 @@ class ReportSelectionDialog(QDialog):
             self.detail.clear()
             return
         r = self._visible[i]
+        structure = r['evidence'].get('structure_assessment') or {}
+        structure_lines = []
+        if structure:
+            for key, label in (('source', 'Strukturkilde'), ('source_sha256', 'SHA-256'),
+                               ('observed_value', 'Observert verdi'),
+                               ('observed_status', 'Målestatus'),
+                               ('history_count', 'Tidligere revisjoner')):
+                if structure.get(key) is not None:
+                    structure_lines.append(f'{label}: {structure[key]}')
         self.detail.setPlainText('\n'.join([r['family'] + ' – ' + r['target'], r['scope'], r['status'],
             r['author'] + ' · ' + r['recorded_at'], r['source'], r['reference'],
-            str(r['evidence'].get('note') or ''), r['blocked'], '', r['text']]))
+            str(r['evidence'].get('note') or ''),
+            *structure_lines,
+            r['blocked'], '', r['text']]))
 
     def _changed(self, item):
         if item.column() not in (0, 1) or not 0 <= item.row() < len(self._visible):

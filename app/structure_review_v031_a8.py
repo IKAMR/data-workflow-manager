@@ -301,12 +301,23 @@ def save(session,meta,obj,key,kind,text,user,*,state=None,expected_event=None):
         events=annotations(session,meta,fresh,history=True).get(target(meta,fresh,key),[])
         if (events[-1]['annotation_id'] if events else '')!=expected_event:
             raise ValueError('Vurderingen er endret. Oppdater grunnlaget.')
+    # Save explicit scope only when the verified object's own ancestry maps
+    # to exactly one native report part. Never guess from the display title.
+    part = '' if fresh['kind']=='arkiv' and not fresh.get('ancestors') else None
+    parts = [o for o in (*fresh.get('ancestors', ()),fresh) if o.get('kind')=='arkivdel']
+    if len(parts)==1 and parts[0].get('native_id'):
+        candidate = parts[0]['native_id']
+        try:
+            validation.selected_part(session.snapshot.report,candidate)
+            part = candidate
+        except ValueError:
+            pass
     return record_depot_annotation(session.snapshot.report_path,annotation_type=kind,text=text,user=user,
         view_id=VIEW,target_type=TARGET if key else 'noark5_object',target_id=target(meta,fresh,key),
         target_label=f"{fresh['kind']} · {fresh['native_id']} · {key or 'Hele objektet'}",
         expected_report_sha256=session.report_sha,
         assessment={'model':'dwm.structure-review.v1','version':session.version,'property':key,
-                    'source_sha256':meta['source_sha256'],'status':state or kind})
+                    'source_sha256':meta['source_sha256'],'status':state or kind,'part':part})
 
 
 def document_evidence(session,meta,obj,*,verify_hash=False,cancelled=None,progress=None):

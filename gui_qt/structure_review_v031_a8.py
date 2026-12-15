@@ -101,8 +101,12 @@ class ObjectReview(QDialog):
         nav=QHBoxLayout();l.addLayout(nav)
         self.prev=button('← Forrige',nav,self,lambda:self.step(-1))
         self.next=button('Neste / hopp over →',nav,self,lambda:self.step(1))
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.prev,self.next)
         self.save=button('Vurder / lagre …',nav,self,lambda:self.review(False))
         self.save_next=button('Vurder / lagre og neste …',nav,self,lambda:self.review(True))
+        from .action_priority_v031_a20 import emphasize
+        emphasize(self.save_next,'primary')
         self.cancel=button('Lukk',nav,self,self.reject)
         self.fill()
 

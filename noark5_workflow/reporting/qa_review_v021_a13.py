@@ -23,13 +23,7 @@ REVIEW_DIR = "noark5_evidence/qa_review_events_v021_a13"
 EVENT_MODEL = "ikamr.dwm.noark5.finding-review-event.a13.v1"
 MAX_EVENTS = None  # Deprecated compatibility name: no cumulative event-count ceiling.
 MAX_EVENT_BYTES = 20000
-MAX_COMMENT = 5000
-STATUSES = {
-    "requires_clarification": "Krever avklaring",
-    "context_documented": "Kontekst dokumentert",
-    "acceptable_deviation": "Akseptabelt avvik - faglig merknad, ikke godkjenning",
-    "not_relevant": "Ikke relevant - begrunnet",
-}
+from .qa_review_labels import MAX_COMMENT, STATUSES
 
 
 class ReviewError(ValueError):

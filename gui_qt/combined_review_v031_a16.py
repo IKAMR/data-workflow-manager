@@ -2,7 +2,7 @@
 from pathlib import Path
 from PySide6.QtCore import Qt, QSignalBlocker
 from PySide6.QtWidgets import (QDialog,QWidget,QVBoxLayout,QHBoxLayout,QPushButton,
-    QTabWidget,QTableWidgetItem,QMessageBox,QPlainTextEdit,QCheckBox,QHeaderView,QSplitter)
+    QTabWidget,QTableWidgetItem,QMessageBox,QPlainTextEdit,QCheckBox,QHeaderView,QSplitter,QComboBox)
 from app.combined_review_v031_a16 import restpoints, scope_part, preservation_counts, exact_scope_row
 from app.validation_workspace_v030_a1 import check_revision, count_rows
 from app.review_context_v031_a15 import period_rows
@@ -25,6 +25,11 @@ class CombinedReview(ProfessionalStatusDialog):
         self.blocked_only=QCheckBox('Kun sperrede',self)
         self.blocked_only.toggled.connect(self._reset_records)
         self.record_controls.insertWidget(1,self.blocked_only)
+        self.structure_filter=QComboBox(self)
+        for label,key in (('Alle vurderinger',''),('Struktur: åpne','open'),('Struktur: sperrede','blocked')):
+            self.structure_filter.addItem(label,key)
+        self.structure_filter.currentIndexChanged.connect(self._reset_records)
+        self.record_controls.insertWidget(2,self.structure_filter)
         self._set_columns(False)
         self.summary.cellDoubleClicked.connect(self._open_scope)
         tabs=self.findChild(QTabWidget)
@@ -47,6 +52,10 @@ class CombinedReview(ProfessionalStatusDialog):
         self.decision=QPushButton('Registrer depotvurdering …',self);self.decision.clicked.connect(self.open_decision)
         self.report_btn=QPushButton('KS-/depotrapport – hele uttrekket …',self);self.report_btn.clicked.connect(self.open_report)
         for b in (self.open_btn,self.decision,self.report_btn):bar.addWidget(b)
+        from .action_priority_v031_a20 import emphasize
+        for b,role in ((self.previous,'navigation'),(self.next,'navigation'),
+                       (self.open_btn,'navigation'),(self.report_btn,'primary')):
+            emphasize(b,role)
         self._clear_actions()
 
     def _set_columns(self, full):
@@ -61,7 +70,13 @@ class CombinedReview(ProfessionalStatusDialog):
              for i in range(self.summary.rowCount())],desired)
 
     def _include_record(self,row):
-        return not hasattr(self,'blocked_only') or not self.blocked_only.isChecked() or bool(row.get('blocked'))
+        if hasattr(self,'blocked_only') and self.blocked_only.isChecked() and not row.get('blocked'):
+            return False
+        mode=self.structure_filter.currentData() if hasattr(self,'structure_filter') else ''
+        if not mode:return True
+        if not (row.get('evidence') or {}).get('structure_assessment'):return False
+        return bool(row.get('blocked')) if mode=='blocked' else (
+            not row.get('blocked') and row.get('status_code') in ('requires_clarification','follow_up'))
 
     def _open_scope(self, row, column):
         if self.summary.item(row,0) is not None:
@@ -133,6 +148,11 @@ class CombinedReview(ProfessionalStatusDialog):
                 if col==0:item.setData(Qt.ItemDataRole.UserRole,route)
                 self.rest.setItem(i,col,item)
         if points:self.rest.selectRow(0)
+        structure=b.get('structure_assessments')
+        if structure is not None:
+            self.metrics.setText(self.metrics.text()+'\nStruktur: '+str(structure['done'])+
+                ' ferdige · '+str(structure['open'])+' åpne · '+str(structure['blocked'])+
+                ' sperrede vurderingsmål (ikke dekningsgrad)')
         ready=self.worker is None and self._close_result is None
         self.report_btn.setEnabled(ready and part=='')
         self.open_btn.setEnabled(ready and part is not None);self.decision.setEnabled(ready and part is not None)
@@ -202,15 +222,18 @@ class CombinedReview(ProfessionalStatusDialog):
         try:
             part=self.checked_part();route=item.data(Qt.ItemDataRole.UserRole)
             if route=='decision':return self.open_decision()
-            if route in ('records','checklist'):
+            if route in ('records','checklist') or route.startswith('structure-'):
                 tabs=self.findChild(QTabWidget)
                 tabs.setCurrentIndex(tabs.count()-1)
-                family='Depotets sjekkliste' if route=='checklist' else ''
+                from noark5_workflow.reporting.structure_assessment_projection_v031_a20 import FAMILIES
+                family='Depotets sjekkliste' if route=='checklist' else FAMILIES.get(route.removeprefix('structure-'),'')
+                filter_mode={'structure-open':'open','structure-blocked':'blocked'}.get(route,'')
                 if self.record_family.findData(family)<0:
                     self.record_family.addItem(family,family)
-                with QSignalBlocker(self.record_family), QSignalBlocker(self.blocked_only), QSignalBlocker(self.search_records):
+                with QSignalBlocker(self.record_family), QSignalBlocker(self.blocked_only), QSignalBlocker(self.search_records), QSignalBlocker(self.structure_filter):
                     self.record_family.setCurrentIndex(self.record_family.findData(family))
                     self.blocked_only.setChecked(route=='records')
+                    self.structure_filter.setCurrentIndex(self.structure_filter.findData(filter_mode))
                     self.search_records.clear()
                 self._reset_records()
                 return

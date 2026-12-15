@@ -51,6 +51,8 @@ class SearchPanel(QWidget):
         self.summary=plain('Velg Oppdater indeksstatus eller Søk.',self); layout.addWidget(self.summary)
         row=QHBoxLayout(); self.group=QComboBox(self); row.addWidget(self.group,1); self.group.currentIndexChanged.connect(self.render)
         self.prev=_button(self,row,'Forrige side',lambda:self.page(-1)); self.next=_button(self,row,'Neste side',lambda:self.page(1)); layout.addLayout(row)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.prev,self.next)
         self.split=QSplitter(Qt.Orientation.Vertical,self); self.split.setChildrenCollapsible(False)
         self.table=QTableWidget(0,7,self); self.table.setObjectName('a54_common_hits')
         self.table.setHorizontalHeaderLabels(('Kilde','Arkivdel','Saks-ID / nummer','Journalpost / ID','Tittel / felt','Treffutdrag','Kobling / fil'))

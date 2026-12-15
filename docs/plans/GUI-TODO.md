@@ -58,8 +58,20 @@ ny strømmetelling av tomt tekstfelt er rettet.
   merknader, sperre ved endret rapport/kilde, 9 → 7 etter lagring.
   Ikke-kildebundne rader har forklaring og nivåvurdering som alternativ.
   Periode/antall og Journaler/sammenheng er fortsatt lesende temafaner.
-- [ ] a20: frosset rapport med strukturfaglige merknader/status, KS,
-  uavklarte forhold og kildehenvisning. a21 eventuell sluttport.
+- [x] a20-delta: frosset rapport med aktuelle strukturvurderinger, status,
+  kilde og begrunnelse, separat fra KS. Trinn 7 har åpne/sperrede restpunkter.
+- [x] a20-r02: Forrige/Neste, nivåbytte, Fortsett og retur bruker samme
+  profiltilpassede kontrastfarge i Qt. Skoggrønn = blå. Lagre og neste
+  er egen lagringshandling. Ordinære knapper følger tema; rød reservert
+  destruktive handlinger. Eksplisitte roller, også i PUID MIN/MAX,
+  objektinnsyn, KS, metadata, fil-/PDF-/XML-visning, analyse og rapport.
+  Valgt trinn beholder markeringen uten økt skriftbredde. Ved profilbytte
+  oppdateres også allerede åpne knapper. Farge er tillegg til tekst.
+- [ ] a20 native: lag vurdering på nivå, rad og objekt, rediger én, velg
+  KS/depot separat i rapportkatalogen, sjekk forhåndsvisning/eksport,
+  kildeendring, sperrer, omfang og historikk. Kontroller knappene i
+  lyst/mørkt/depot-tema, fokus, deaktivert tilstand og DPI.
+  a21 eventuell sluttport.
 
 ### MP-08 – akseptansematrise før v0.3.1
 

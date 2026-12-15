@@ -261,6 +261,8 @@ class Noark5ControlWorkspace(QDialog):
         self.next = QPushButton('Neste →', middle)
         self.next.clicked.connect(lambda: self._step_page(1))
         pager.addWidget(self.next)
+        from .action_priority_v031_a20 import emphasize
+        emphasize(self.prev,'navigation');emphasize(self.next,'navigation')
         middle_layout.addLayout(pager)
         splitter.addWidget(middle)
 

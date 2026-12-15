@@ -170,6 +170,8 @@ class DwmFormatDialog(QDialog):
         self.prev = QPushButton('← Forrige', self)
         self.prev.clicked.connect(lambda: self._page(-1))
         self.next = QPushButton('Neste →', self)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.prev,self.next)
         self.next.clicked.connect(lambda: self._page(1))
         self.all = QPushButton('Merk alle på siden', self)
         self.all.clicked.connect(self.table.selectAll)

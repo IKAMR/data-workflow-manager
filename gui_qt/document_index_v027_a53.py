@@ -5,6 +5,7 @@ No separate mutable job, implicit indexing on open, or access to preserved Work.
 """
 from __future__ import annotations
 
+from .action_priority_v031_a20 import navigation as emphasize_navigation
 from .index_windows_v030_a17 import open_dialog as open_index_dialog, active
 
 from pathlib import Path
@@ -129,6 +130,7 @@ class DocumentIndexDialog(QDialog):
         self.rows=[]; self.page=0; self.pages=0; self.active_query=None
         nav=QHBoxLayout(); self.prev=_button(self,nav,'← Forrige side',lambda:self._page(-1))
         self.next=_button(self,nav,'Neste side →',lambda:self._page(1))
+        emphasize_navigation(self.prev,self.next)
         self.read=_button(self,nav,'Les indeksert tekst…',self._read_text)
         self.open=_button(self,nav,'Vis dokument via arkivstruktur…',self._open_document)
         self.physical=_button(self,nav,'Åpne fysisk fil…',lambda:open_physical(self,self.plan,self._chosen()) if self._chosen() else None)
@@ -330,6 +332,7 @@ class CoverageDialog(QDialog):
         fit_table(self.table,'document_coverage',flexible=4,compact=(1,2,3),numeric=(2,3),limits={0:(240,470)})
         layout.addWidget(self.table,1)
         nav=QHBoxLayout(); self.prev=_button(self,nav,'← Forrige side',lambda:self._step(-1)); self.next=_button(self,nav,'Neste side →',lambda:self._step(1))
+        emphasize_navigation(self.prev,self.next)
         self.label=plain('',self); nav.addWidget(self.label,1); _button(self,nav,'Lukk',self.reject); layout.addLayout(nav)
         row=QHBoxLayout()
         self.open_file=_button(self,row,'Åpne verifisert fil…',self._open)

@@ -374,6 +374,19 @@ def build_status(work, snapshot, index, *, cancelled=None, progress=None):
         b['checklist_direct_control_count'] = direct_controls[scope]
     summary = _finalize(buckets, parts, controls)
     summary[0]['checklist_total'] = controls
+    from .structure_assessment_projection_v031_a20 import summarize
+    # Counts of current saved targets only, not coverage or total possible rows.
+    # Whole extraction is a rollup; part records are exact, no inheritance.
+    from collections import defaultdict
+    by_scope = defaultdict(list)
+    for row in details:
+        if (row.get('evidence') or {}).get('structure_assessment'):
+            by_scope[EXTRACT].append(row)
+            if row['direct_scope'] != EXTRACT:
+                by_scope[row['direct_scope']].append(row)
+    for b in summary:
+        b['structure_assessments'] = (summarize(by_scope[b['scope_id']])
+             if b['identity_verified'] or b['scope_id']==UNASSIGNED else None)
     # Recheck all actual inputs before exposing a consistent result. A32
     # fingerprints include absent sidecars, so new annotations invalidate it.
     expected = dict(catalog.source_hashes)

@@ -459,6 +459,8 @@ class Noark5ControlWorkspaceV46(Noark5ControlWorkspaceV37):
         self.a46_button.hide()
         self.a47_metadata_button.hide()
         self.close_button.setText('Tilbake til faglig gjennomgang')
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.close_button)
         self.close_button.setToolTip('Tilbake til samme område og omfang; ikke forrige Noark-nivå.')
 
     def attach_guided_ks(self, rows, error, *, editor):

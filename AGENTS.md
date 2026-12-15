@@ -220,6 +220,16 @@
   avkryssingshandlinger. Ved sperre gi synlig forklaring. Se
   `docs/gui/DETALJNAVIGASJON-OG-INNSYN.md`.
 
+- Prioriter viktige knapper eksplisitt: **Forrige og Neste har alltid
+  samme navigasjonsfarge i aktiv fargeprofil**, også nivånavn, sidebytte,
+  søketreff, Fortsett og retur til arbeidsflaten. Skoggrønn profil bruker
+  blått; øvrige profiler velger en kontrasterende nav-farge, også
+  ved endring i Setup. Lagre og neste er en egen lagringshandling.
+  Ordinære knapper følger tema; rød reservert destruktive handlinger.
+  Behold tekst, fokus, deaktivert tilstand og ordinære skriftmål.
+  Ingen funksjons- eller standardhandlingsendring på grunn av farge.
+  Gjenbruk `gui_qt/action_priority_v031_a20.py`; ikke match knappetekst.
+
 - Alle vinduer og tabeller dimensjoneres etter innhold, skjerm/DPI og
   viktigste kontroller. Full dato/klokkeslett, kompakte høyrejusterte
   tall, lesbar status og ledig bredde til lang sti/tekst. Full verdi

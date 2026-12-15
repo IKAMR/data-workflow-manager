@@ -12,7 +12,7 @@ from pathlib import Path
 from app import validation_workspace_v030_a1 as validation
 from app import individual_analysis_v027_a46 as evidence
 from noark5_workflow.analysis.depot_annotations import load_depot_annotations, record_depot_annotation
-from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES as KS_STATUSES, MAX_COMMENT
+from noark5_workflow.reporting.qa_review_labels import STATUSES as KS_STATUSES, MAX_COMMENT
 
 VIEW = 'structure-review'
 MODEL = 'dwm.structure-assessment.v1'

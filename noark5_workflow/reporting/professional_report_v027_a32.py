@@ -386,7 +386,8 @@ def _annotation_rows(root, report, model, index, sources):
                          review, item['text'], item.get('user'), item.get('created_at'), rel,
                          sources.hashes[rel], evidence=detail, count=count, lifecycle=item['status'],
                          reference=target.get('target_id'), blocked=blocked))
-    return rows
+    from .structure_assessment_projection_v031_a20 import project
+    return project(rows, store['annotations'], model, index, sources)
 
 
 def _depot_rows(root, report, index, sources):
@@ -665,6 +666,16 @@ def _section(rows, language, *, preview=False):
             extra += ': ' + _h(selection.get('value'))
         if 'selected_years' in ev and ev['selected_years']:
             extra += ' · ' + _h('–'.join(map(str, ev['selected_years'])))
+        structure = ev.get('structure_assessment') or {}
+        structure_detail = ''
+        if structure:
+            if structure.get('observed_value') is not None:
+                structure_detail += '<p>Lagret måleverdi: ' + _h(structure['observed_value']) + '</p>'
+            if structure.get('observed_status'):
+                structure_detail += '<p>Teknisk status: ' + _h(structure['observed_status']) + '</p>'
+            structure_detail += ('<p>Kilde: ' + _h(structure.get('source')) +
+                '</p><p>SHA-256: ' + _h(structure.get('source_sha256')) + '</p>')
+            structure_detail += '<p>Tidligere revisjoner: ' + _h(structure.get('history_count', 0)) + '</p>'
         provenance = ''.join('<p>' + _h(ref) + '</p>' for ref in (ev.get('dakm_sources') or ())
                              if isinstance(ref, str) and ref not in row['text'])
         out.append('<tr><td><b>' + _h(row['family']) + '</b><p>' + _h(row['target']) + '</p>'
@@ -677,7 +688,7 @@ def _section(rows, language, *, preview=False):
                    + '<p>' + _h(row['reference']) + '</p>' + '<p>' + _h(ev.get('note')) + '</p>'
                    + ('<p>SHA-256: ' + _h(row['source_sha256']) + '</p>' if row['source_sha256'] else '')
                    + ('<p>Samling: ' + _h(collection['collection_id']) + '</p>' if collection.get('collection_id') else '')
-                   + provenance + '</td></tr>')
+                   + structure_detail + provenance + '</td></tr>')
     out.append('</tbody></table>')
     if preview and len(rows) > len(shown):
         out.append('<p>' + str(len(shown)) + ' / ' + str(len(rows)) + ' – fullstendig register ved eksport.</p>')

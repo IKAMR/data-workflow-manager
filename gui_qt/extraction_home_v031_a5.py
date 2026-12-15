@@ -100,6 +100,8 @@ class ExtractionHomePanel(QWidget):
         self.close_button.setToolTip('Tilbake til 4. Oversikt – DWM forblir åpen.')
         self.close_button.clicked.connect(self.closeRequested.emit);foot.addWidget(self.close_button,0,4)
         self.close_button.hide()  # Compatibility dialog owns its own Close button.
+        from .action_priority_v031_a20 import emphasize
+        emphasize(self.resume_review,'navigation')
         self._set_actions()
         self._reflow()
 

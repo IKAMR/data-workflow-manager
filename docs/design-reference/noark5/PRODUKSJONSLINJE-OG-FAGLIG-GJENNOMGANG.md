@@ -314,8 +314,16 @@ KS-funn endres via eksisterende Funn og vurderinger, delt med avviksveien.
 Akseptanse: målbildet 14/15, status/setning synlig ved valg, historikk,
 kildeendring sperrer, Lagre/neste kun etter bekreftet lagring, ren retur.
 Native akseptanse gjenstår.
-a20: samlet rapport skal inkludere lagrede strukturfaglige vurderinger,
-KS-funn, uavklarte forhold, kildegrunnlag og eksplisitt beslutning.
+a20 (implementert i delta): trinn 7 viser aktuelle strukturvurderinger
+og åpne/sperrede restpunkter separat fra KS. Eksisterende A32/A23
+rapportprosess bruker samme aktuelle vurderinger, kildegrunnlag og
+eksplisitte mottakervalg; ingen automatisk godkjenning.
+Visuell prioritering (a20-r02): identisk navigasjonsfarge for Forrige
+og Neste i alle Qt-vinduer, også nivånavn, Fortsett og retur.
+Skoggrønn profil bruker blått; øvrige profiler kontrasterer mot vanlige
+knapper. Lagre og neste er en egen lagringshandling. Ordinære knapper
+følger Setup-temaet. Rød reservert destruktive handlinger.
+Deaktivert tilstand og fokus beholdes; profilbytte oppdaterer åpne vinduer.
 Native akseptanse mot målbilder består; a21 bare ved behov.
 
 ## 10. Omfang, gjenbruk og kontroll

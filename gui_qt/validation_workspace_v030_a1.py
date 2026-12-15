@@ -1,6 +1,7 @@
 """Native Qt workspace; no changes to execution or persistent review APIs."""
 from __future__ import annotations
 
+from .action_priority_v031_a20 import navigation as emphasize_navigation
 from pathlib import Path
 from dataclasses import asdict, replace
 from types import SimpleNamespace
@@ -187,6 +188,7 @@ class ValidationDialog(QDialog):
         paging = QHBoxLayout(); self.find_prev = button('Forrige side', paging, findings, lambda: self.load_findings(self._page-1))
         self.find_count = label('', findings); paging.addWidget(self.find_count, 1)
         self.find_next = button('Neste side', paging, findings, lambda: self.load_findings(self._page+1))
+        emphasize_navigation(self.find_prev,self.find_next)
         fl.addLayout(paging); self.tabs.addTab(findings, 'Avvik / KS-funn')
         overview=QWidget(self.tabs);ol=QVBoxLayout(overview)
         ol.addWidget(label('Konsentrert oversikt. Alle opprinnelige måleverdier ligger i Måleverdier (alle).',overview))
@@ -242,6 +244,7 @@ class ValidationDialog(QDialog):
         split.addWidget(self.levels); split.addWidget(right); split.setSizes([220,1040]); split.setStretchFactor(1,1); layout.addWidget(split,1)
         nav = QHBoxLayout(); self.prev = button('Forrige', nav, self, lambda: self.step(-1))
         nav.addStretch(1); self.next = button('Neste', nav, self, lambda: self.step(1)); outer.addLayout(nav)
+        emphasize_navigation(self.prev,self.next)
         bottom = QHBoxLayout()
         self.catalogue_button = button('Noark 5 - katalog / krav ...', bottom, self, self.open_catalogue)
         self.status_button = button('Samlet faglig status ...', bottom, self, self.open_professional)
@@ -972,6 +975,7 @@ def install(window):
             # guided ledger, never infer a KS decision from a thematic row.
             go_to_ks=[False]
             ks=QPushButton('KS-funn og vurderinger …' if not from_review else 'Tilbake til KS-funn i faglig gjennomgang',dialog)
+            emphasize_navigation(ks)
             ks.setAutoDefault(False)
             ks.setToolTip('Samme KS-register som faglig gjennomgang. Årsfilter gjelder ikke KS-funn.'+
                 (' Går tilbake til opprinnelig omfang.' if from_review else ' Bruker valgt entydig arkivdel.'))

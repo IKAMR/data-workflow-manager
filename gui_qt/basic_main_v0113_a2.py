@@ -300,7 +300,7 @@ class DwmMainWindow(_StableBasicWindow):
             button.setStyleSheet(
                 'QPushButton:checked {'
                 ' background-color: #307e60; color: white;'
-                ' border: 2px solid #8dd7ad; font-weight: 700;'
+                ' border: 2px solid #8dd7ad;'
                 '}'
             )
             button.clicked.connect(lambda _checked=False, selected=key:
@@ -318,6 +318,9 @@ class DwmMainWindow(_StableBasicWindow):
         self._a3_next_button.setToolTip('Gå til neste steg')
         self._a3_next_button.clicked.connect(lambda: self._a3_move_step(1))
         navigation.addWidget(self._a3_next_button)
+        from .action_priority_v031_a20 import emphasize
+        emphasize(self._a3_previous_button,'navigation')
+        emphasize(self._a3_next_button,'navigation')
         layout.insertLayout(1, navigation)
         self._a2_navigation = navigation
 

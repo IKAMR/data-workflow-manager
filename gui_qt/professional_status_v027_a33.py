@@ -173,6 +173,8 @@ class ProfessionalStatusDialog(QDialog):
         self.previous = QPushButton('« Forrige', records_page)
         self.previous.clicked.connect(lambda: self._step(-1))
         self.next = QPushButton('Neste »', records_page)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.previous,self.next)
         self.next.clicked.connect(lambda: self._step(1))
         self.page_label = _label('', records_page)
         controls.addWidget(self.previous)
@@ -427,6 +429,13 @@ class ProfessionalStatusDialog(QDialog):
             text.append('Samling: ' + str(collection.get('domain')) + ' · ' + str(collection.get('key')) + ' · ' + str((collection.get('selection') or {}).get('mode')))
             if self.scope_id.startswith('part:') and collection.get('domain') == 'metadata' and not r['blocked']:
                 text.append('Medlemmer med valgt arkivdel-ID: ' + _num((collection.get('part_counts') or {}).get(self.scope_id[5:], 0)))
+        structure = (r.get('evidence') or {}).get('structure_assessment')
+        if structure:
+            text.extend(['Målekilde: '+str(structure.get('source') or 'Ikke verifisert'),
+                'Kilde-SHA-256: '+str(structure.get('source_sha256') or 'Ikke verifisert'),
+                'Lagret måleverdi: '+str(structure.get('observed_value') if structure.get('observed_value') is not None else '–'),
+                'Tidligere revisjoner: '+str(structure.get('history_count',0)),
+                str(r['evidence'].get('note') or '')])
         years = (r.get('evidence') or {}).get('selected_years')
         if years:
             text.append('Valgte ytterår: ' + '–'.join(str(n) for n in years))

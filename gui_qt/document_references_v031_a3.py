@@ -70,6 +70,8 @@ class ReferenceDialog(QDialog):
         split.addWidget(self.table);split.addWidget(self.detail);split.setSizes([420,180])
         nav=QHBoxLayout();layout2.addLayout(nav)
         self.prev=QPushButton('Forrige',self);self.next=QPushButton('Neste',self)
+        from .action_priority_v031_a20 import emphasize
+        emphasize(self.prev,'navigation');emphasize(self.next,'navigation')
         self.counter=QLabel(self);self.register=QPushButton('Registrer merknad / avvik ...',self)
         close=QPushButton('Lukk',self)
         for w in (self.prev,self.counter,self.next,self.register):

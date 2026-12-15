@@ -7,6 +7,20 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a20
+
+- Samlet faglig vurdering viser nivå-, målerad- og objektvurderinger
+  separat fra KS, med åpne og sperrede restpunkter.
+- Eksisterende rapportvalg, frosset forhåndsvisning og eksport inkluderer
+  aktuelle strukturvurderinger med kilde, status og begrunnelse per mottaker.
+  Historikk beholdes; endret eller manglende grunnlag sperres.
+- Tydeligere hovedhandlinger og navigasjonsknapper i produksjonslinjen,
+  struktur-/avviksvei, spesialistvinduer og rapportprosess.
+- r02: Forrige/Neste bruker samme profiltilpassede navigasjonsfarge,
+  inkludert nivånavn, Fortsett, side-/treffbytte og retur. Skoggrønn
+  profil beholder blått. Lagre og neste forblir en egen lagringshandling.
+  Valgt trinn fremheves uten ekstra bredde fra fet skrift.
+
 ## v0.3.1-a19
 
 - Direkte faglig vurdering av nivå og entydig kildebundne målerader i
