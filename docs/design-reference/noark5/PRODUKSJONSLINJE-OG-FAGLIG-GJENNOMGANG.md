@@ -300,9 +300,20 @@ PUID viser identifisert navn, versjon, antall og profil separat fra
 faglig status. Ukjent er ikke null. To ulike referansetall kan ikke
 likestilles. Analyse beholder tverrgående frie tema.
 
-a19: hver relevant målerad/nivå/objekt må kunne vurderes og kommenteres
-med stabil identitet og eksisterende vurderingshistorikk, uten at
-tekniske målinger eller de to arbeidsveiene dupliseres.
+a19 (implementert i delta): direkte Vurder nivå og Vurder valgt målerad
+i Helhetsoversikt/Måleverdier (alle), med egen statuskolonne, begrunnelse,
+historikk og Lagre/neste. Samme statusvalg i eksisterende A8 objekt-/felteditor.
+Nivåets fremdrift teller nivået og dets entydig kildebundne målerader
+(ferdig, avklaring/oppfølging, ikke vurdert), ikke objekter, KS-poster
+eller kravdekning. Gjennomgått nivå er ikke godkjent uttrekk.
+Samme målerad i begge tabeller gir én vurdering; formatert verdi eller
+radposisjon er ikke identitet. Arkivdel er eksakt separat omfang.
+Rader uten entydig SHA-kilde er ikke vurderbare enkeltvis; bruk nivå
+eller eksisterende spesialist. Tverrgående periode-/journalfaner er lesende.
+KS-funn endres via eksisterende Funn og vurderinger, delt med avviksveien.
+Akseptanse: målbildet 14/15, status/setning synlig ved valg, historikk,
+kildeendring sperrer, Lagre/neste kun etter bekreftet lagring, ren retur.
+Native akseptanse gjenstår.
 a20: samlet rapport skal inkludere lagrede strukturfaglige vurderinger,
 KS-funn, uavklarte forhold, kildegrunnlag og eksplisitt beslutning.
 Native akseptanse mot målbilder består; a21 bare ved behov.

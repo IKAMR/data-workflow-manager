@@ -528,8 +528,7 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
         if accepted and document_meta.get('reference_model') == REFERENCE_MODEL and (
                 document_meta.get('reconciliation') or {}).get('state') == 'work_sha256_verified':
             try:
-                counts = (reference_counts(reference_database(session.snapshot, document_meta), part_id)
-                          if part_id else document_meta['reconciliation']['reference_counts'])
+                counts = reference_counts(reference_database(session.snapshot, document_meta), part_id)
             except (OSError, ValueError, sqlite3.Error, KeyError):
                 counts = None
         if counts is None:
@@ -543,6 +542,7 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
                 r = Row('Dokumentreferanser (A29)', title, text(count),
                         'Lagret observasjon – ikke normativ konklusjon',
                         'info' if code == 'shared' else 'review' if count else 'ok',
+                        str(accepted.get('source') or ''), str(accepted.get('sha256') or ''),
                         detail='Antall dokumentobjekter i valgt omfang. Kildeverifisert XML og lagret '
                         'Siegfried-inventar; ingen ny kontroll av filene. Åpne Dokumentobjekt → Dokumentreferanser for detaljer.',
                         target=8)

@@ -16,7 +16,7 @@ CATALOG = Path(__file__).resolve().parents[1]/'config/noark5/standards/structure
 VIEW = 'analysis'
 TARGET = 'noark5_object_property'
 STATES = {'note':'Gjennomgått med merknad','deviation':'Avvik',
-          'question':'Krever avklaring','follow_up':'Oppfølging'}
+          'question':'Krever avklaring','follow_up':'Oppfølging','accepted_deviation':'Akseptabelt avvik'}
 UNCHECKED = 'Ikke kontrollert'
 
 
@@ -269,7 +269,7 @@ def target(meta,obj,key):
     return base if not key else base+':property:'+json.dumps(key,ensure_ascii=False)
 
 
-def annotations(session,meta,obj):
+def annotations(session,meta,obj,*,history=False):
     from noark5_workflow.analysis.depot_annotations import load_depot_annotations
     validation.check_revision(session)
     base=target(meta,obj,'')
@@ -281,11 +281,12 @@ def annotations(session,meta,obj):
                 or a.get('source_sha256')!=meta['source_sha256']):continue
         if (t.get('view_id')==VIEW and t.get('target_type') in (TARGET,'noark5_object')
                 and (t.get('target_id')==base or str(t.get('target_id','')).startswith(base+':property:'))):
-            result[t['target_id']]=row
+            if history:result.setdefault(t['target_id'],[]).append(row)
+            else:result[t['target_id']]=row
     return result
 
 
-def save(session,meta,obj,key,kind,text,user):
+def save(session,meta,obj,key,kind,text,user,*,state=None,expected_event=None):
     from noark5_workflow.analysis.depot_annotations import record_depot_annotation
     validation.check_revision(session)
     fresh=objects.object_details(session.snapshot,meta,obj['id'])
@@ -293,12 +294,19 @@ def save(session,meta,obj,key,kind,text,user):
         raise ValueError('Krever kildeverifisert objektgrunnlag')
     if kind not in STATES or key not in {r['key'] for r in property_rows(session.version,fresh)}:
         raise ValueError('Ugyldig egenskap eller vurdering')
+    if state is not None:
+        from app.structure_assessment_v031_a19 import TYPES
+        if TYPES.get(state)!=kind:raise ValueError('Ugyldig faglig status')
+    if expected_event is not None:
+        events=annotations(session,meta,fresh,history=True).get(target(meta,fresh,key),[])
+        if (events[-1]['annotation_id'] if events else '')!=expected_event:
+            raise ValueError('Vurderingen er endret. Oppdater grunnlaget.')
     return record_depot_annotation(session.snapshot.report_path,annotation_type=kind,text=text,user=user,
         view_id=VIEW,target_type=TARGET if key else 'noark5_object',target_id=target(meta,fresh,key),
         target_label=f"{fresh['kind']} · {fresh['native_id']} · {key or 'Hele objektet'}",
         expected_report_sha256=session.report_sha,
         assessment={'model':'dwm.structure-review.v1','version':session.version,'property':key,
-                    'source_sha256':meta['source_sha256'],'status':kind})
+                    'source_sha256':meta['source_sha256'],'status':state or kind})
 
 
 def document_evidence(session,meta,obj,*,verify_hash=False,cancelled=None,progress=None):

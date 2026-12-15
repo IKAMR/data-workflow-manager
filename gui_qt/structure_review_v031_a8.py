@@ -3,6 +3,8 @@ from PySide6.QtCore import Qt, Slot
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QComboBox,QPlainTextEdit,
     QMessageBox,QInputDialog,QDialogButtonBox,QSplitter,QHeaderView)
 from app import structure_review_v031_a8 as model
+from app import structure_assessment_v031_a19 as assessment
+from .structure_assessment_v031_a19 import edit
 from .validation_workspace_v030_a1 import Rows,button,label,LoadTask
 from .workshop_v027_a37 import ObjectBrowserV37
 
@@ -106,18 +108,19 @@ class ObjectReview(QDialog):
 
     def fill(self,*_):
         old=self.t.selected();key=old['key'] if old else None
-        notes=model.annotations(self.session,self.meta,self.obj)
+        notes=model.annotations(self.session,self.meta,self.obj,history=True)
         self.rows=[]
         for r in model.property_rows(self.session.version,self.obj,self.counts):
-            annotation=notes.get(model.target(self.meta,self.obj,r['key']))
+            events=notes.get(model.target(self.meta,self.obj,r['key']),[])
+            annotation=events[-1] if events else None
             state=annotation.get('annotation_type','') if annotation else ''
             f=self.filter.currentData()
             if f=='new' and state or f=='reviewed' and not state or f=='question' and state!='question':continue
-            r.update(annotation=annotation)
+            r.update(annotation=annotation,history=events)
             if r['key'] in self.links:r['detail']+='\n'+self.links[r['key']]
             self.rows.append(r)
         self.t.fill([((r['label'],r['value'],r['occurrence'],str(r['count']) if r['count'] is not None else '—',
-                       r['result'],model.STATES.get((r['annotation'] or {}).get('annotation_type'),'Ikke vurdert')),r)
+                       r['result'],assessment.STATES.get(((r['annotation'] or {}).get('assessment') or {}).get('status'),model.STATES.get((r['annotation'] or {}).get('annotation_type'),'Ikke vurdert'))),r)
                      for r in self.rows])
         for i,r in enumerate(self.rows):
             if r['key']==key:self.t.setCurrentItem(self.t.topLevelItem(i));break
@@ -146,14 +149,18 @@ class ObjectReview(QDialog):
         user=LocalUserProfileIdentityProvider().current_identity()
         if user is None:
             QMessageBox.information(self,'Brukerprofil','Registrer brukerprofil i Depotvurdering først.');return
-        labels=list(model.STATES.values())
-        choice,ok=QInputDialog.getItem(self,'Faglig vurdering',r['label'],labels,0,False)
-        if not ok:return
-        note,ok=QInputDialog.getMultiLineText(self,'Begrunnelse',r['label'])
-        if not ok or not note.strip():return
+        events=r['history']
+        current=(events[-1].get('assessment') or {}).get('status','') if events else ''
+        legacy={'note':'context_documented','question':'requires_clarification',
+                'accepted_deviation':'acceptable_deviation','deviation':'follow_up'}
+        current=legacy.get(current,current)
+        values=edit(self,r['label'],r['value']+'\n'+r['detail'],events,initial_state=current)
+        if values is None or not self.guard():return
+        state,note=values
         try:
             i=self.rows.index(r)
-            model.save(self.session,self.meta,self.obj,r['key'],list(model.STATES)[labels.index(choice)],note,user)
+            model.save(self.session,self.meta,self.obj,r['key'],assessment.TYPES[state],note,user,
+                       state=state,expected_event=events[-1]['annotation_id'] if events else '')
             self.fill()
             if advance and self.rows:
                 still=next((j for j,x in enumerate(self.rows) if x['key']==r['key']),None)

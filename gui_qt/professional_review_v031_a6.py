@@ -14,6 +14,7 @@ from app import document_workflow_v031_a7 as documents
 from app import review_overview_v031_a13 as overview
 from app import review_context_v031_a15 as context
 from app import review_presentation_v031_a18 as presentation
+from app import structure_assessment_v031_a19 as assessment
 from app.validation_presentation_v030_a2 import finding_detail
 from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES
 from .validation_workspace_v030_a1 import LoadTask, Rows, label, button
@@ -112,6 +113,7 @@ class GuidedReview(QDialog):
         self.initial_theme=initial_theme
         self.group='';self.page=0;self._page_result=None;self._filling=False;self._ready=False
         self.doc_summaries={};self.content_cache={};self.content_rows=[]
+        self.structure_history=None;self.structure_level=None;self.structure_targets={}
         self._last_group_key='';self._group_page=0;self._group_index=0;self._table_schema=None
         self.priorities=[]
         root=QVBoxLayout(self)
@@ -156,14 +158,22 @@ class GuidedReview(QDialog):
         workbench.setSizes([210,1050])
         content=QWidget(self.views);content_layout=QVBoxLayout(content)
         content_layout.setContentsMargins(0,0,0,0)
+        self.structure_summary=label('Leser faglig strukturgrunnlag …',content)
+        content_layout.addWidget(self.structure_summary)
+        review_actions=QHBoxLayout();content_layout.addLayout(review_actions)
+        self.level_review=button('Vurder nivå …',review_actions,content,lambda:self.review_structure(True,False))
+        self.level_review_next=button('Nivå: lagre og neste …',review_actions,content,lambda:self.review_structure(True,True))
+        self.row_review=button('Vurder valgt målerad …',review_actions,content,lambda:self.review_structure(False,False))
+        self.row_review_next=button('Rad: lagre og neste …',review_actions,content,lambda:self.review_structure(False,True))
         self.content_tabs=QTabWidget(content);content_layout.addWidget(self.content_tabs)
+        self.content_tabs.currentChanged.connect(lambda *_:self.structure_actions())
         overview_page=QWidget(self.content_tabs);ol=QVBoxLayout(overview_page)
         self.overview_title=label('',overview_page);ol.addWidget(self.overview_title)
         f=self.overview_title.font();f.setBold(True);f.setPointSizeF(f.pointSizeF()+3);self.overview_title.setFont(f)
         self.overview_hint=label('',overview_page);ol.addWidget(self.overview_hint)
         osplit=QSplitter(Qt.Orientation.Horizontal,overview_page);ol.addWidget(osplit,1)
-        self.overview_table=Rows(('Tema','Egenskap','Verdi','Grunnlag / status'),osplit)
-        for i,w in enumerate((240,330,260,230)):self.overview_table.header().resizeSection(i,w)
+        self.overview_table=Rows(('Tema','Egenskap','Verdi','Faglig status','Grunnlag / status'),osplit)
+        for i,w in enumerate((160,260,165,195,220)):self.overview_table.header().resizeSection(i,w)
         self.overview_table.header().setMinimumSectionSize(90)
         self.overview_detail=QPlainTextEdit(osplit);self.overview_detail.setReadOnly(True)
         osplit.addWidget(self.overview_table);osplit.addWidget(self.overview_detail)
@@ -176,12 +186,11 @@ class GuidedReview(QDialog):
         self.content_hint=label('Velg et hovedområde for å se rapportert innhold.',metrics);cl.addWidget(self.content_hint)
         self.themes=ReviewCombo(metrics);cl.addWidget(self.themes)
         split=QSplitter(Qt.Orientation.Vertical,metrics);cl.addWidget(split,1)
-        self.content_table=Rows(('Tema','Egenskap','Verdi','Grunnlag / status'),split)
+        self.content_table=Rows(('Tema','Egenskap','Verdi','Faglig status','Grunnlag / status'),split)
         self.content_detail=QPlainTextEdit(split);self.content_detail.setReadOnly(True)
         split.addWidget(self.content_table);split.addWidget(self.content_detail)
         split.setStretchFactor(0,4);split.setStretchFactor(1,1);split.setSizes([480,125])
-        for i,w in enumerate((220,280,180,250)):self.content_table.header().resizeSection(i,w)
-        self.content_table.header().resizeSection(2,280)
+        for i,w in enumerate((180,280,180,195,220)):self.content_table.header().resizeSection(i,w)
         self.content_table.currentItemChanged.connect(self.content_selection)
         self.content_table.itemDoubleClicked.connect(lambda *_:self.open_measurement(self.content_table))
         self.themes.currentIndexChanged.connect(self.fill_content)
@@ -322,6 +331,7 @@ class GuidedReview(QDialog):
         self.prev.setEnabled(available and self._page_result is not None and pos>0)
         self.next.setEnabled(available and self._page_result is not None and pos+1<self._page_result['total'])
         self.close_btn.setEnabled(not self.saving)
+        self.structure_actions()
 
     def start(self,operation,callback,*,saving=False):
         if self.worker is not None:return
@@ -357,6 +367,9 @@ class GuidedReview(QDialog):
             if not was_save and all(not t.topLevelItemCount() for t,_,_,_ in self.context_tables.values()):
                 self.set_context([], [], 'Grunnlag utilgjengelig: '+(error or 'avbrutt'))
             if was_save:
+                self.structure_history=None;self.structure_level=None;self.structure_targets={}
+                self.structure_summary.setText("Lagring ikke bekreftet – oppdater grunnlaget.")
+                self.update_structure_status()
                 # On ambiguous failure never present the old status as current.
                 self._page_result=None;self.table.fill([]);self.progress.clear();self.review_summary.clear();self.progress_bar.hide()
             self._actions();return
@@ -372,6 +385,7 @@ class GuidedReview(QDialog):
     def load(self,*_):
         if self.worker is not None or self.closing:return
         self.remember()
+        self.structure_history=None;self.structure_level=None;self.structure_targets={}
         self.session=None;self.doc_summaries.clear();self.content_cache.clear();self._page_result=None;self.table.fill([]);self.detail.clear();self.review_summary.clear();self.progress.clear();self.progress_bar.hide();self.set_content([], 'Leser grunnlag …')
         self.set_context([], [], 'Leser grunnlag …')
         self.status.setText('Leser og verifiserer lagret grunnlag …')
@@ -460,6 +474,8 @@ class GuidedReview(QDialog):
         if self.worker is not None or not self.session:return
         self._page_result=None;self.table.fill([]);self.detail.clear();self.progress.clear();self.review_summary.clear();self.progress_bar.hide()
         self.views.setTabText(1,'Funn og vurderinger')
+        self.structure_history=None;self.structure_level=None;self.structure_targets={}
+        self.structure_summary.setText('Leser faglig strukturgrunnlag …')
         params=dict(part=self.part.currentData() or '',level=self.level.currentData(),status=self.status_filter.currentData(),
                     severity=self.severity.currentData(),order=self.order.currentData(),group=self.group,
                     grouped=not self.group,page=page,anchor=key,priorities=self.priorities)
@@ -517,9 +533,15 @@ class GuidedReview(QDialog):
                     if c():raise InterruptedError('Avbrutt')
                     period=[validation.Row('Periode','Grunnlag','Utilgjengelig','Ikke verifisert','missing',detail=str(exc))]
                     thematic=context.context_rows(None,part,error=str(exc))
-            return result,summary,content,content_error,finding_error,period,thematic
+            histories=None;history_error=''
+            if structure:
+                try:
+                    histories=assessment.history(session)
+                except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+                    history_error=str(exc)
+            return result,summary,content,content_error,finding_error,period,thematic,histories,history_error
         def completed(value):
-            result,summary,content,content_error,finding_error,period,thematic=value
+            result,summary,content,content_error,finding_error,period,thematic,histories,history_error=value
             if structure:
                 self.set_context(period,thematic,self.part.currentText())
                 for name,anchor in context_anchors.items():
@@ -543,6 +565,13 @@ class GuidedReview(QDialog):
                     self.content_cache.pop(cache_key,None)
                     self.set_content(content_from_report(session,part,lev),
                         'Kun rapportgrunnlag fra åpningen. Måleverdier utilgjengelige: '+content_error)
+            if structure:
+                if histories is not None:
+                    self.structure_history=histories
+                    self.structure_level,self.structure_targets=assessment.targets(session,part,lev,self.content_rows)
+                    self.update_structure_status()
+                else:
+                    self.structure_summary.setText('Strukturvurderinger utilgjengelige: '+history_error)
             if content_selection is not None and structure:
                 theme,selected,overview_selected=content_selection
                 self.themes.setCurrentIndex(max(0,self.themes.findData(theme)))
@@ -673,7 +702,14 @@ class GuidedReview(QDialog):
         d=QDialog(self);d.setWindowTitle(row.label);d.resize(850,600)
         layout=QVBoxLayout(d);detail=QPlainTextEdit(d);detail.setReadOnly(True)
         detail.setPlainText("\n".join((presentation.display_value(row),row.status,row.detail,row.source,"SHA-256: "+row.sha if row.sha else "")))
-        layout.addWidget(detail,1);button("Lukk",layout,d,d.reject);d.exec()
+        layout.addWidget(detail,1)
+        if self.structure_history is not None:
+            target=self.structure_targets.get(assessment.signature(row))
+            if target:
+                events=self.structure_history.get(target['id'],[])
+                detail.appendPlainText('\nFaglig status: '+assessment.label(events))
+                if events:detail.appendPlainText(events[-1]['text'])
+        button("Lukk",layout,d,d.reject);d.exec()
 
     def open_combined(self):
         if self.session and self.worker is None and callable(self.combined_route) and self.guard():
@@ -804,7 +840,7 @@ class GuidedReview(QDialog):
         lev=self.level.currentData()
         self.overview_title.setText(f'{lev}. {validation.LEVELS[lev]}' if 0<=lev<len(validation.LEVELS) else '')
         self.overview_hint.setText(message+' · Utvalgte hovedopplysninger. Se Måleverdier (alle) for hele grunnlaget.' if message else '')
-        self.overview_table.fill([(presentation.cells(r),r) for r in presentation.summary_rows(rows,lev)])
+        self.overview_table.fill([(self.structure_cells(r),r) for r in presentation.summary_rows(rows,lev)])
         self.overview_selection()
         self.fill_content()
 
@@ -824,18 +860,109 @@ class GuidedReview(QDialog):
     def fill_content(self,*_):
         theme=self.themes.currentData()
         rows=[r for r in self.content_rows if not theme or r.group==theme]
-        self.content_table.fill([(presentation.cells(r),r) for r in rows])
-        self.content_selection()
+        self.content_table.fill([(self.structure_cells(r),r) for r in rows])
+        if self.structure_history is not None:self.update_structure_status()
+        else:self.content_selection()
 
     def content_selection(self,*_):
         row=self.content_table.selected()
-        self.content_detail.setPlainText('\n'.join(x for x in (row.detail,row.source,
-            'SHA-256: '+row.sha if row.sha else '') if x) if row else '')
+        self.content_detail.setPlainText(self.structure_detail(row))
+        self.structure_actions()
 
     def overview_selection(self,*_):
         row=self.overview_table.selected()
-        self.overview_detail.setPlainText('\n'.join(x for x in (row.detail,row.source,
-            'SHA-256: '+row.sha if row.sha else '') if x) if row else '')
+        self.overview_detail.setPlainText(self.structure_detail(row))
+        self.structure_actions()
+
+    def structure_detail(self,row):
+        if row is None:return ''
+        parts=[row.detail,row.source,'SHA-256: '+row.sha if row.sha else '']
+        target=self.structure_targets.get(assessment.signature(row))
+        if target and self.structure_history is not None:
+            events=self.structure_history.get(target['id'],[])
+            parts+=['Faglig status: '+assessment.label(events)]
+            if events:parts += [events[-1]['text'],events[-1].get('created_at','')]
+        return '\n'.join(x for x in parts if x)
+
+    def structure_table(self):
+        if self.content_tabs.currentIndex()==0:return self.overview_table
+        if self.content_tabs.currentIndex()==1:return self.content_table
+        return None
+
+    def structure_cells(self,row):
+        target=self.structure_targets.get(assessment.signature(row))
+        if self.structure_history is None:status='—'
+        elif target is None:status='Ikke entydig kildebundet'
+        else:status=assessment.label(self.structure_history.get(target['id'],[]))
+        group,property_name,value,technical=presentation.cells(row)
+        return group,property_name,value,status,technical
+
+    def structure_actions(self):
+        if not hasattr(self,'content_table') or not hasattr(self,'level_review'):return
+        ready=(self.worker is None and not self.closing and self.session is not None
+               and self.structure_history is not None and self.structure_level is not None
+               and self.mode.currentData()=='structure' and self.views.currentIndex()==0)
+        table=self.structure_table()
+        row=table.selected() if table is not None else None
+        target=self.structure_targets.get(assessment.signature(row)) if row else None
+        for btn in (self.level_review,self.level_review_next):btn.setEnabled(bool(ready))
+        for btn in (self.row_review,self.row_review_next):
+            btn.setEnabled(bool(ready and target))
+            btn.setToolTip('Velg entydig kildebundet målerad i Helhetsoversikt eller Måleverdier (alle).')
+        if ready:
+            self.level_review.setToolTip('Nivåstatus: '+assessment.label(self.structure_history.get(self.structure_level['id'],[])))
+            self.level_review.setText('Vurder nivå …')
+
+    def update_structure_status(self):
+        for table in (self.overview_table,self.content_table):
+            for i,row in enumerate(table._values):
+                value=self.structure_cells(row)[3]
+                item=table.topLevelItem(i);item.setText(3,value);item.setToolTip(3,value)
+                target=self.structure_targets.get(assessment.signature(row))
+                state=assessment.status(self.structure_history.get(target['id'],[])) if target and self.structure_history is not None else ''
+                tone={'requires_clarification':'#d6a448','context_documented':'#5ba8df','acceptable_deviation':'#359b68','follow_up':'#dd706e'}.get(state)
+                item.setForeground(3,QBrush(QColor(tone)) if tone else QBrush())
+        if self.structure_level is not None and self.structure_history is not None:
+            total,finished,open_count=assessment.progress(self.structure_level,self.structure_targets,self.structure_history)
+            self.structure_summary.setText(f'Strukturvurdering: {finished} av {total} ferdig · {open_count} krever avklaring/oppfølging · '
+                f'{total-finished-open_count} ikke vurdert · {len(self.content_rows)-len(self.structure_targets)} rader uten entydig kildebinding. '
+                f'Nivå: {assessment.label(self.structure_history.get(self.structure_level["id"],[]))}. Separat fra KS.')
+        self.overview_selection();self.content_selection()
+        self.structure_actions()
+
+    def review_structure(self,is_level,advance):
+        if (self.worker is not None or self.structure_history is None or self.structure_level is None
+                or not self.guard()):return
+        table=self.structure_table()
+        row=None if is_level else table.selected() if table is not None else None
+        target=self.structure_level if is_level else self.structure_targets.get(assessment.signature(row)) if row else None
+        if target is None:return
+        from app.identity_provider import LocalUserProfileIdentityProvider
+        from .structure_assessment_v031_a19 import edit
+        user=LocalUserProfileIdentityProvider().current_identity()
+        if user is None:
+            QMessageBox.information(self,'Brukerprofil','Registrer brukerprofil i Depotvurdering først.');return
+        events=self.structure_history.get(target['id'],[])
+        info=self.part.currentText()+' · '+target['label']+'\n'+target['source']+'\nSHA-256: '+target['source_sha256']
+        if row is not None:info+='\n'+presentation.display_value(row)+'\n'+row.status+'\n'+row.detail
+        values=edit(self,target['label'],info,events,initial_state=assessment.status(events))
+        if values is None or not self.guard():return
+        session=self.session;part=self.part.currentData() or '';level=self.level.currentData()
+        rows=list(self.content_rows);previous=events[-1]['annotation_id'] if events else ''
+        self.status.setText('Verifiserer kilde og lagrer faglig strukturvurdering …')
+        def done(event):
+            self.structure_history.setdefault(target['id'],[]).append(event)
+            self.update_structure_status()
+            self.status.setText('Faglig strukturvurdering lagret.')
+            if advance and is_level and (level<9 or callable(self.combined_route)):self.move_level(1)
+            elif advance and table is not None and row is not None:
+                current=table.indexOfTopLevelItem(table.currentItem())
+                for pos in range(current+1,table.topLevelItemCount()):
+                    nxt=table._values[pos]
+                    if assessment.signature(nxt) in self.structure_targets:
+                        table.setCurrentItem(table.topLevelItem(pos));break
+                else:self.status.setText('Faglig strukturvurdering lagret. Siste vurderbare rad i denne visningen.')
+        self.start(lambda c,p:assessment.save(session,part,level,rows,row,*values,user,previous),done,saving=True)
 
     def open_metrics(self):
         self.views.setCurrentIndex(0)

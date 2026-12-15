@@ -49,8 +49,15 @@ ny strømmetelling av tomt tekstfelt er rettet.
 - [ ] a18: avstem eldre C20-evidens mot originalen; eventuell ny kontroll
   må bestilles eksplisitt. Ukjente klassifikasjonssystemmålinger
   skal ikke erstattes med totaltallet; full objektnavigasjon via indeks.
-- [ ] a19: direkte faglig vurdering, merknad, status og Lagre/neste i
-  strukturveien; felles register, fremdrift, historikk og avviksvei.
+- [x] a19-delta: direkte nivå-/måleradvurdering med statuskolonne og
+  egen fremdrift, historikk, påkrevd begrunnelse og Lagre/neste.
+  Objekt-/egenskapseditor bruker samme statusvalg; KS beholdes.
+- [ ] a19 native: gjør en nivåvurdering, måleradvurdering fra begge
+  tabeller og objekt-/egenskapsvurdering; avbryt og rediger; verifiser
+  historikk, gjenåpning og omfangsbytte, uendret KS og tidligere
+  merknader, sperre ved endret rapport/kilde, 9 → 7 etter lagring.
+  Ikke-kildebundne rader har forklaring og nivåvurdering som alternativ.
+  Periode/antall og Journaler/sammenheng er fortsatt lesende temafaner.
 - [ ] a20: frosset rapport med strukturfaglige merknader/status, KS,
   uavklarte forhold og kildehenvisning. a21 eventuell sluttport.
 

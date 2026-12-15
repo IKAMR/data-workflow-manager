@@ -7,6 +7,16 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a19
+
+- Direkte faglig vurdering av nivå og entydig kildebundne målerader i
+  strukturveien, med egen statuskolonne, begrunnelse, historikk og Lagre/neste.
+- Objekt-/egenskapsvurdering gjenbruker samme statusvalg og historikk;
+  tidligere merknader beholdes. KS-funn vurderes fortsatt i eksisterende
+  KS-register. Ingen ny kontroll eller automatisk depotgodkjenning.
+- Referanseobservasjoner kan vurderes mot verifisert A29-indeks.
+  Rapportintegrasjon og native akseptanse gjenstår i a20/sluttport.
+
 ## v0.3.1-a18
 
 - Ny strukturstart på 0. Oversikt; Fortsett uendret. Dokumentfil går

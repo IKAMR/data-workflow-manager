@@ -1,5 +1,39 @@
 # Faglig valideringsarbeidsflate
 
+## Direkte strukturvurdering – v0.3.1-a19
+
+Trinn 6 åpner vurderingseditor på nivå (0–9) eller entydig, kildebundet
+målerad i Helhetsoversikt/Måleverdier (alle). Ingen vurdering ved
+radmarkering/dobbeltklikk. Egen status, obligatorisk begrunnelse og
+historisert bruker/tid. Lagre/neste går videre først etter bekreftet lagring.
+Objekt-/egenskapsvurdering via eksisterende A8-arbeidsflate, samme editor
+og statusvalg; eldre annotation_type/feltidentitet bevares.
+
+**Lagring og binding:** eksisterende rapportbundne `depot_annotations.json`,
+additivt assessment-felt (`dwm.structure-assessment.v1`), identitet
+avledet av Noark-versjon, nøyaktig arkivdel eller hele uttrekket,
+nivå eller måleelement (gruppe, etikett, test-ID, nivåbinding),
+Work-relativ kilde og SHA-256. Verdier, sortering og formatering inngår
+ikke i identiteten. Identiske/ambivalente rader uten entydig identitet
+sperres. Ved lagring verifiseres rapportrevisjon, valgt kildehash,
+brukeridentitet og sist leste vurderingshendelse. Tidligere historikk
+overskrives ikke. A29-referanseobservasjoner leses direkte fra den
+allerede verifiserte databasen og får samme indekskilde/SHA.
+Ingen registrerings- eller indeksbygging ved åpning. Ikke-kildebundne
+metadata/avstemmingsrader: bruk nivåmerknad eller spesialist.
+
+**Status:** de fire eksisterende KS-vurderingsbetegnelsene gjenbrukes
+som faglig språk; struktur har også «Ikke akseptabelt – krever oppfølging».
+KS-funn lagres som før i KS-hendelser, ikke som en ekstra strukturmerknad.
+Vurderinger av nivå, målerad og konkret objekt er forskjellige mål, ikke
+automatisk arvede eller aggregerte vurderinger. Strukturfremdrift teller
+bare aktuelle vurderbare nivå-/måleelementer, ikke kravdekning eller
+depotbeslutning. Periode/antall og Journaler/sammenheng er fortsatt tematiske
+lesevisninger. Samlet rapportgrunnlag for strukturfaglige merknader
+er a20; ingen påstand om full rapportdekning i a19.
+Native Windows-akseptanse gjenstår.
+
+
 ## a10 – klargjort dokumentregister ved nye kontroller
 
 A265 er etterbehandling av A210/Siegfried og kildeverifisert XML etter A260.
