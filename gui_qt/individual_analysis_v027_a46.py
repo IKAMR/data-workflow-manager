@@ -4,11 +4,11 @@ from __future__ import annotations
 import json
 from collections import Counter
 
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import Qt, QThread, Signal, QSignalBlocker
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
     QPlainTextEdit, QPushButton, QSplitter, QTabWidget, QTreeWidget,
-    QTreeWidgetItem, QVBoxLayout,
+    QTreeWidgetItem, QVBoxLayout, QTableWidgetItem, QMessageBox,
 )
 
 from app.individual_analysis_v027_a46 import (
@@ -438,6 +438,130 @@ class Noark5ControlWorkspaceV46(Noark5ControlWorkspaceV37):
                 # Keep the unavailable selection explicit; do not widen it.
                 self.scope.addItem('Valgt arkivdel – ikke entydig', initial_part)
                 self.scope.setCurrentIndex(self.scope.count() - 1)
+
+    def attach_guided_ks(self, rows, error, *, editor):
+        """Extend the established PUID table only for the guided entry route."""
+        self._guided_ks_rows=rows
+        self._guided_ks_error=error
+        self._guided_ks_editor=editor
+        self._guided_ks_column=self.group_table.columnCount()
+        self.group_table.setColumnCount(self._guided_ks_column+1)
+        self.group_table.setHorizontalHeaderItem(self._guided_ks_column,QTableWidgetItem('KS-status (hele uttrekket)'))
+        controls=QHBoxLayout()
+        self._guided_ks_filter=QComboBox(self)
+        self._guided_ks_filter.setToolTip('Avgrenser PUID-grupper og utvalg for filutkopiering; gjelder bare helt uttrekk og valgt profil.')
+        for title,key in (('Alle KS-statuser','all'),('Ikke vurdert','new'),
+                          ('Krever avklaring','clarification'),('Vurdert','reviewed'),
+                          ('Grunnlag mangler','unavailable')):
+            self._guided_ks_filter.addItem(title,key)
+        controls.addWidget(self._guided_ks_filter)
+        self._guided_ks_button=QPushButton('Vurder KS-funn …',self)
+        controls.addWidget(self._guided_ks_button)
+        self._guided_ks_note=plain('',self);controls.addWidget(self._guided_ks_note,1)
+        self.layout().insertLayout(self.layout().indexOf(self.splitter),controls)
+        self._guided_ks_filter.currentIndexChanged.connect(self._guided_ks_changed)
+        self._guided_ks_button.clicked.connect(self._guided_ks_edit)
+        self.group_table.itemSelectionChanged.connect(self._guided_ks_actions)
+        self.view_stack.currentChanged.connect(self._guided_ks_actions)
+        self.scope.currentIndexChanged.connect(self._guided_ks_actions)
+        self.authority.currentIndexChanged.connect(self._guided_ks_actions)
+        self.level.currentIndexChanged.connect(self._guided_ks_actions)
+        self._show_groups()
+        self._guided_ks_actions()
+
+    def _guided_ks_row(self,puid):
+        from app.document_workflow_v031_a7 import linked_format_review
+        return linked_format_review(self._guided_ks_rows,puid,
+                    part=self._part(),profile=self.authority.currentData())
+
+    def _guided_ks_scope(self):
+        from app.format_assessment_v0111_a2 import FORMAT_SOURCE_NASJONALARKIVET
+        return (not self._part() and self.authority.currentData()==FORMAT_SOURCE_NASJONALARKIVET
+                and self.level.currentData()=='dokumentfil')
+
+    def _buttons(self):
+        result=super()._buttons()
+        if hasattr(self,'_guided_ks_button'):self._guided_ks_actions()
+        return result
+
+    def _guided_ks_changed(self,*_):
+        self._group_page=0
+        if self.meta and self.view_stack.currentWidget() is self.group_table:self._show_groups()
+
+    def _selected_formats(self):
+        groups=super()._selected_formats()
+        if not hasattr(self,'_guided_ks_filter') or not self._guided_ks_scope():
+            return groups
+        key=self._guided_ks_filter.currentData()
+        if key=='all':return groups
+        def matches(puid):
+            row=self._guided_ks_row(puid)
+            if row is None:return key=='unavailable'
+            status=row['review_status']
+            return {'new':bool(row['key'] and not status),
+                    'clarification':status=='requires_clarification',
+                    'reviewed':bool(row['key'] and status),
+                    'unavailable':status=='unavailable'}[key]
+        return tuple(puid for puid in groups if matches(puid))
+
+    def _sort_main(self,column):
+        if column==getattr(self,'_guided_ks_column',-1):
+            return # Original numeric/text sort keys remain unchanged.
+        return super()._sort_main(column)
+
+    def _show_groups(self):
+        result=super()._show_groups()
+        if not hasattr(self,'_guided_ks_column'):return result
+        if self.meta and self.level.currentData()=='dokumentfil':
+            from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES
+            with QSignalBlocker(self.group_table):
+                for i,group in enumerate(self._group_rows):
+                    row=self._guided_ks_row(group['puid']) if self._guided_ks_scope() else None
+                    status=row['review_status'] if row else 'unavailable'
+                    title={'not_required':'Ikke KS-funn','unavailable':'Grunnlag mangler','':'Ikke vurdert'}.get(status,STATUSES.get(status,status))
+                    if not self._guided_ks_scope():title='Utenfor KS-omfang'
+                    cell=QTableWidgetItem(title)
+                    cell.setFlags(cell.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                    cell.setData(Qt.ItemDataRole.UserRole,group['puid'])
+                    if row:
+                        cell.setToolTip(f"Lagret Arkade PRONOM: {row['count']} filobservasjoner (ikke unike filer).\n"
+                                        +row['explanation']+'\n'+row.get('review_comment',''))
+                    else:cell.setToolTip(self._guided_ks_error or 'Ingen eksakt kobling i valgt KS-grunnlag.')
+                    self.group_table.setItem(i,self._guided_ks_column,cell)
+        self._guided_ks_actions()
+        return result
+
+    def _guided_ks_actions(self,*_):
+        if not hasattr(self,'_guided_ks_button'):return
+        scope=self._guided_ks_scope()
+        in_groups=self.view_stack.currentWidget() is self.group_table
+        self._guided_ks_filter.setEnabled(scope and in_groups)
+        idx=self.group_table.currentRow()
+        row=self._guided_ks_row(self._group_rows[idx]['puid']) if scope and in_groups and 0<=idx<len(self._group_rows) else None
+        self._guided_ks_button.setEnabled(bool(self.meta and row and row['key'] and not self._worker_running()))
+        note='KS: Arkade-observasjoner; ikke samme antallsgrunnlag som Siegfried-filer.'
+        if not scope:note='KS-profilfunn gjelder hele uttrekket og Nasjonalarkivets valgte profil.'
+        elif self._guided_ks_error:note='KS-grunnlag utilgjengelig: '+self._guided_ks_error
+        elif self.meta:
+            register={g['puid'] for g in self._a7_groups}
+            missing=sum(1 for r in self._guided_ks_rows if r['key'] and
+                        ('__unidentified__' if r['puid']=='unknown' else r['puid']) not in register)
+            if missing:note+=f' {missing} KS-grupper uten PUID-treff i filregisteret; bruk Funn og vurderinger.'
+        self._guided_ks_note.setText(note)
+
+    def _guided_ks_edit(self):
+        if self._worker_running() or not self._guided_ks_scope() or self.view_stack.currentWidget() is not self.group_table:return
+        idx=self.group_table.currentRow()
+        if not 0<=idx<len(self._group_rows):return
+        row=self._guided_ks_row(self._group_rows[idx]['puid'])
+        if not row or not row['key']:return
+        try:
+            updated=self._guided_ks_editor(row)
+            if updated is not None:self._guided_ks_rows=updated
+        except (ValueError,OSError,RuntimeError,KeyError,TypeError) as exc:
+            self._guided_ks_rows=[];self._guided_ks_error=str(exc)
+            QMessageBox.warning(self,'KS-vurdering','KS-status må oppdateres: '+str(exc))
+        self._show_groups()
 
     def open_metadata(self):
         from .metadata_distribution_v027_a47 import MetadataDialog

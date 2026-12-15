@@ -1,5 +1,20 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+## MÅ gjøres før ny utvikling – gjenbruk først
+
+- Kartlegg eksisterende funksjon, innganger, data-/evidensmodell, GUI,
+  registre, versjonerte overstyringer, dokumentasjon og regresjonstester
+  før du foreslår eller implementerer ny kode. Søk i repo (CODE-MAP, backlog,
+  kildefiler, aktive installasjons-/importkjeder og tester); sjekk også
+  eldre versjoner der funksjonen kan allerede være utviklet.
+- Gjenbruk den aktive, ferdig utviklede arbeidsflaten og dens funksjoner;
+  utvid eller koble den inn fremfor å lage en forenklet parallellvisning.
+  Behold funksjonalitet, brukertilpasninger, sikkerhetsgrenser og samme
+  persistente register. Ingen dobbeltimplementering uten dokumentert
+  teknisk begrunnelse og avklaring med prosjekteier.
+- Ved levering: oppgi hva som er gjenbrukt, hva som faktisk er nytt, hvilke
+  eksisterende tester som er kjørt og hvilke akseptansepunkter som gjenstår.
+
 ## MÅ leses først ved Noark 5-arbeid
 
 1. Les `docs/NOARK-SOURCE-LIBRARY.md` før du tolker eller endrer noe om

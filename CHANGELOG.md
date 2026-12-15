@@ -7,6 +7,25 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a8
+
+- r04: Gjenbruk av eksisterende PUID MIN/MAX i trinn 6, med eksakt
+  KS-profilfunn, status og begrunnelse i samme vurderingsregister.
+  Frakobler konsollbro og kjøreplanleggerens Qt-filter før teardown;
+  varig regel om kartlegging og gjenbruk før ny utvikling.
+
+- r03: Normaliserer Work-stien i strømlesingstesten som i produksjon,
+  slik at Windows-stialiaser ikke gir falsk evidensfeil.
+
+- r02: Strukturorientert innhold og metadata direkte i trinn 6, separat
+  funnfane, tydeligere krav-/testoversikt og strømlesing av store Arkade-kilder.
+
+- Versjonsbundet krav-/XSD-referanse og separat lagret testutfall i trinn 6.
+- Objekt- og egenskapsvurdering med status, kommentar, filter og neste.
+- Eksplisitt kontroll av direkte XML-forekomster og valgt dokumentfils
+  størrelse/hash samt eksakt lagret A29-formatobservasjon.
+- Oppdatert roadmap/backlog a9–a10; ingen automatisk depotgodkjenning.
+
 ## v0.3.1-a7
 
 - r04: Skalerbart avslutningsvarsel og Applogg med flyttbar splitter;

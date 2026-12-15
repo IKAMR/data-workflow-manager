@@ -6,13 +6,75 @@ import sqlite3
 from PySide6.QtCore import Qt, QSignalBlocker, QTimer, Slot
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
     QComboBox, QPushButton, QPlainTextEdit, QCheckBox, QMessageBox, QDialogButtonBox,
-    QWidget, QHeaderView)
+    QWidget, QHeaderView, QTabWidget, QSplitter)
 from app import professional_review_v031_a6 as data
 from app import validation_workspace_v030_a1 as validation
 from app import document_workflow_v031_a7 as documents
 from app.validation_presentation_v030_a2 import finding_detail
 from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES
 from .validation_workspace_v030_a1 import LoadTask, Rows, label, button
+
+
+def review_values(parent,row):
+    """One existing KS editor shared by guided review and PUID."""
+    from app.ks_workshop_v022_a12 import actor_from_profile
+    from app.user_profile import load_user_profile
+    d=QDialog(parent);d.setWindowTitle('Faglig vurdering av eksisterende KS-funn');d.resize(720,440)
+    l=QVBoxLayout(d);info=QPlainTextEdit(d);info.setReadOnly(True)
+    info.setPlainText(finding_detail(row,STATUSES));l.addWidget(info,1)
+    status=QComboBox(d);status.addItem('Velg faglig vurdering','')
+    for code,title in STATUSES.items():status.addItem(title,code)
+    status.setCurrentIndex(max(0,status.findData(row['review_status'])));l.addWidget(status)
+    comment=QPlainTextEdit(d);comment.setPlainText(row.get('review_comment') or '')
+    comment.setPlaceholderText('Begrunnelse (påkrevd)');l.addWidget(comment,1)
+    ks=QCheckBox('Ta med i KS-rapport',d);ks.setChecked(row['include_in_ks']);l.addWidget(ks)
+    depot=QCheckBox('Ta med i depotrapport',d);depot.setChecked(row['include_in_depot']);l.addWidget(depot)
+    buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel,d);l.addWidget(buttons)
+    def confirm():
+        if not status.currentData() or not comment.toPlainText().strip():
+            QMessageBox.warning(d,'Vurdering','Velg status og skriv begrunnelse.');return
+        d.accept()
+    buttons.accepted.connect(confirm);buttons.rejected.connect(d.reject)
+    if d.exec()!=QDialog.DialogCode.Accepted:return
+    try:
+        profile=load_user_profile()
+        if profile is None or not profile.is_complete:
+            from .depot_review_v019_a2 import ReviewUserProfileDialog
+            if ReviewUserProfileDialog(parent).exec()!=QDialog.DialogCode.Accepted:return
+            profile=load_user_profile()
+        actor=actor_from_profile(profile)
+    except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
+        QMessageBox.warning(parent,'Vurdering',str(exc));return
+    return dict(status=status.currentData(),comment=comment.toPlainText(),user=actor,
+                include_in_ks=ks.isChecked(),include_in_depot=depot.isChecked())
+
+
+def review_operation(parent, operation, *, saving=False):
+    """Reuse the guided-workspace worker; keep it owned until it stops."""
+    class Progress(QDialog):
+        def reject(self):
+            if saving:
+                return
+            task.requestInterruption()
+            message.setText('Avventer avbrudd …')
+        def closeEvent(self,event):
+            event.ignore()
+            self.reject()
+    dialog=Progress(parent)
+    dialog.setWindowTitle('KS-vurdering')
+    layout=QVBoxLayout(dialog)
+    message=label('Verifiserer og lagrer …' if saving else 'Verifiserer KS-grunnlag …',dialog)
+    layout.addWidget(message)
+    task=LoadTask(operation,dialog)
+    if not saving:button('Avbryt',layout,dialog,dialog.reject)
+    task.progress.connect(message.setText,Qt.ConnectionType.QueuedConnection)
+    task.finished.connect(dialog.accept,Qt.ConnectionType.QueuedConnection)
+    task.start()
+    dialog.exec()
+    task.wait()
+    if task.error or task.cancelled or task.result is None:
+        raise ValueError(task.error or 'Operasjon avbrutt eller ikke bekreftet')
+    return task.result
 
 
 class GuidedReview(QDialog):
@@ -27,7 +89,7 @@ class GuidedReview(QDialog):
         self.session=None;self.worker=None;self.callback=None;self.saving=False;self.closing=False
         self.initial_mode=mode;self.initial_part=part;self.expected_report_sha=expected_report_sha
         self.group='';self.page=0;self._page_result=None;self._filling=False;self._ready=False
-        self.doc_summaries={}
+        self.doc_summaries={};self.content_cache={};self.content_rows=[]
         self._last_group_key='';self._group_page=0;self._table_schema=None
         root=QVBoxLayout(self)
         self.identity=label(f'{target.job_id} · {target.name}',self);root.addWidget(self.identity)
@@ -45,7 +107,6 @@ class GuidedReview(QDialog):
         self.scope_actions=QWidget(self);sr=QHBoxLayout(self.scope_actions);sr.setContentsMargins(0,0,0,0)
         self.prev_level=button('← Forrige område',sr,self.scope_actions,lambda:self.move_level(-1))
         self.next_level=button('Neste område →',sr,self.scope_actions,lambda:self.move_level(1))
-        self.metrics=button('Måleverdier / typer …',sr,self.scope_actions,self.open_metrics)
         self.objects=button('Utforsk objekter …',sr,self.scope_actions,self.open_objects)
         root.addWidget(self.scope_actions)
         self.doc_actions=QWidget(self);dr=QHBoxLayout(self.doc_actions);dr.setContentsMargins(0,0,0,0)
@@ -53,15 +114,30 @@ class GuidedReview(QDialog):
         self.puids=button('PUID / formatprofil …',dr,self.doc_actions,self.open_formats)
         root.addWidget(self.doc_actions)
         self.coverage_note=label('',self);root.addWidget(self.coverage_note)
-        self.heading=label('',self);root.addWidget(self.heading)
+        self.views=QTabWidget(self);root.addWidget(self.views,1)
+        content=QWidget(self.views);cl=QVBoxLayout(content)
+        self.content_hint=label('Velg et hovedområde for å se rapportert innhold.',content);cl.addWidget(self.content_hint)
+        self.themes=QComboBox(content);cl.addWidget(self.themes)
+        split=QSplitter(Qt.Orientation.Vertical,content);cl.addWidget(split,1)
+        self.content_table=Rows(('Tema','Egenskap','Verdi','Grunnlag / status'),split)
+        self.content_detail=QPlainTextEdit(split);self.content_detail.setReadOnly(True)
+        split.addWidget(self.content_table);split.addWidget(self.content_detail)
+        split.setStretchFactor(0,4);split.setStretchFactor(1,1);split.setSizes([480,125])
+        for i,w in enumerate((220,280,180,250)):self.content_table.header().resizeSection(i,w)
+        self.content_table.header().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
+        self.content_table.currentItemChanged.connect(self.content_selection)
+        self.themes.currentIndexChanged.connect(self.fill_content)
+        self.views.addTab(content,'Innhold og metadata')
+        findings=QWidget(self.views);fl=QVBoxLayout(findings)
+        self.heading=label('',findings);fl.addWidget(self.heading)
         self.table=Rows(('Alvorlighet','Kilde / test','Funngruppe','Funnposter'),self)
         self.table.currentItemChanged.connect(self.changed_row)
         self.table.itemDoubleClicked.connect(lambda *_:self.open_selected())
-        root.addWidget(self.table,1)
-        self.progress=label('',self);root.addWidget(self.progress)
+        fl.addWidget(self.table,1)
+        self.progress=label('',self);fl.addWidget(self.progress)
         self.detail=QPlainTextEdit(self);self.detail.setReadOnly(True);self.detail.setMaximumHeight(155)
-        self.detail.hide();root.addWidget(self.detail)
-        nav=QGridLayout();root.addLayout(nav)
+        self.detail.hide();fl.addWidget(self.detail)
+        nav=QGridLayout();fl.addLayout(nav)
         self.back_groups=self.nav_button(nav,0,0,'← Funngrupper',self.back_to_groups)
         self.prev=self.nav_button(nav,0,1,'← Forrige',lambda:self.move_finding(-1))
         self.next=self.nav_button(nav,0,2,'Neste / hopp over →',lambda:self.move_finding(1))
@@ -69,9 +145,12 @@ class GuidedReview(QDialog):
         self.details=self.nav_button(nav,1,0,'Vis / skjul detaljer',self.toggle_details)
         self.save_btn=self.nav_button(nav,1,1,'Vurder / lagre …',lambda:self.review(False))
         self.save_next=self.nav_button(nav,1,2,'Vurder / lagre og neste …',lambda:self.review(True))
+        self.views.addTab(findings,'Funn og vurderinger')
+        self.views.currentChanged.connect(self.view_changed)
         footer=QHBoxLayout();root.addLayout(footer)
         self.reload=button('Oppdater grunnlag',footer,self,self.load)
-        self.coverage=button('Kontrolldekning …',footer,self,self.show_coverage)
+        self.coverage=button('Krav og dekning …',footer,self,self.show_matrix)
+        self.control_summary=button('Kjørt kontrolloversikt …',footer,self,self.show_coverage)
         footer.addStretch(1)
         self.close_btn=button('Avslutt / fortsett senere',footer,self,self.reject)
         for combo in (self.mode,self.part,self.level,self.status_filter,self.severity,self.order):
@@ -85,8 +164,8 @@ class GuidedReview(QDialog):
         return b
 
     def combo(self,grid,row,col,title,items):
-        grid.addWidget(QLabel(title,self),row,col)
-        combo=QComboBox(self);combo.setMinimumContentsLength(8)
+        field_label=QLabel(title,self);grid.addWidget(field_label,row,col)
+        combo=QComboBox(self);combo._field_label=field_label;combo.setMinimumContentsLength(8)
         combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         for name,value in items:combo.addItem(name,value)
         grid.addWidget(combo,row,col+1);return combo
@@ -105,11 +184,17 @@ class GuidedReview(QDialog):
         self.prev_level.setEnabled(ready and structure and lev>1)
         self.next_level.setEnabled(ready and structure and lev<9)
         self.objects.setEnabled(ready and structure and 1<=lev<=9)
-        self.metrics.setEnabled(ready and structure)
+        self.views.tabBar().setVisible(structure)
+        self.views.setEnabled(idle)
+        finding_view=self.views.currentIndex()==1
+        for combo in (self.status_filter,self.severity,self.order):
+            combo.setVisible(finding_view)
+            combo._field_label.setVisible(finding_view)
         self.doc_actions.setVisible(lev in (7,8,9))
         self.references.setEnabled(ready)
         self.puids.setEnabled(ready)
         self.coverage.setEnabled(ready)
+        self.control_summary.setEnabled(ready)
         self.reload.setEnabled(idle)
         self.table.setEnabled(available)
         self.back_groups.setVisible(not grouped);self.back_groups.setEnabled(available)
@@ -153,7 +238,7 @@ class GuidedReview(QDialog):
     def load(self,*_):
         if self.worker is not None or self.closing:return
         self.remember()
-        self.session=None;self.doc_summaries.clear();self._page_result=None;self.table.fill([]);self.detail.clear()
+        self.session=None;self.doc_summaries.clear();self.content_cache.clear();self._page_result=None;self.table.fill([]);self.detail.clear();self.set_content([], 'Leser grunnlag …')
         self.status.setText('Leser og verifiserer lagret grunnlag …')
         t=self.target
         self.start(lambda c,p:validation.load_session(t.work,t.job_id,t.name,t.uid,cancelled=c,progress=p,
@@ -193,8 +278,9 @@ class GuidedReview(QDialog):
         self.group=cursor['group'];self._last_group_key=self.group
         self._group_page=0
         self.show_summary()
-        if session.qa_index:self.refresh(cursor['page'],key=cursor['key'],index=cursor['index'])
-        else:self.status.setText('KS-grunnlag utilgjengelig – ingen konklusjon: '+session.qa_error)
+        with QSignalBlocker(self.views):
+            self.views.setCurrentIndex(1 if self.mode.currentData()=='findings' or self.group or self.level.currentData()==-1 else 0)
+        self.refresh(cursor['page'],key=cursor['key'],index=cursor['index'])
 
     def show_summary(self):
         if not self.session:return
@@ -217,25 +303,53 @@ class GuidedReview(QDialog):
 
     def filter_changed(self,*_):
         if self._filling or self.session is None or self.worker is not None:return
-        if self.sender() is self.mode:
+        sender=self.sender()
+        if sender is self.mode:
             with QSignalBlocker(self.level):self.level.setCurrentIndex(self.level.findData(1 if self.mode.currentData()=='structure' else 0))
         self.group='';self._last_group_key='';self._group_page=0
         self.detail.hide();self.show_summary()
-        if self.session.qa_index:self.refresh(0)
-        else:self._actions()
+        if sender in (self.mode,self.part,self.level):
+            with QSignalBlocker(self.views):
+                self.views.setCurrentIndex(0 if self.mode.currentData()=='structure' and self.level.currentData()!=-1 else 1)
+        self.refresh(0)
 
     def refresh(self,page=0,*,key='',index=0,advance_after=''):
-        if self.worker is not None or not self.session or not self.session.qa_index:return
-        self._page_result=None;self.table.fill([]);self.detail.clear()
+        if self.worker is not None or not self.session:return
+        self._page_result=None;self.table.fill([]);self.detail.clear();self.progress.clear()
+        self.views.setTabText(1,'Funn og vurderinger')
         params=dict(part=self.part.currentData() or '',level=self.level.currentData(),status=self.status_filter.currentData(),
                     severity=self.severity.currentData(),order=self.order.currentData(),group=self.group,
                     grouped=not self.group,page=page,anchor=key)
         session=self.session
-        self.status.setText('Leser sidevis fra eksisterende KS-indeks …')
+        self.status.setText('Leser lagret innhold og KS-grunnlag …')
         doc_scope=self.mode.currentData()=='structure' and params['level'] in (7,8,9)
         part=params['part'];needs_summary=doc_scope and part not in self.doc_summaries
+        lev=params['level'];cache_key=(part,doc_scope)
+        structure=self.mode.currentData()=='structure' and lev>=0
+        cached=self.content_cache.get(cache_key) if structure else None
+        if structure:
+            from app.structure_review_v031_a8 import content_from_report
+            self.set_content(content_from_report(session,part,lev),
+                             'Leser lagrede måleverdier …' if cached is None else 'Lagrede måleverdier fra denne økten.')
+        else:self.set_content([], '')
         def operation(c,p):
-            result=data.page(session,cancelled=c,**params)
+            result=None;finding_error=''
+            try:
+                if session.qa_index:result=data.page(session,cancelled=c,**params)
+                else:finding_error=session.qa_error or 'KS-indeks mangler'
+            except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
+                if c():raise InterruptedError('Avbrutt')
+                finding_error=str(exc)
+            content=cached;content_error=''
+            if structure:
+                try:
+                    if content is None:
+                        content=validation.load_scope(session,part,cancelled=c,progress=p,include_documents=doc_scope)
+                    else:
+                        validation.check_revision(session,c)
+                except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
+                    if c():raise InterruptedError('Avbrutt')
+                    content=None;content_error=str(exc)
             summary=None
             if needs_summary:
                 try:
@@ -243,12 +357,34 @@ class GuidedReview(QDialog):
                     summary={'counts':ref[2]} if ref is not None else {'counts':None}
                 except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
                     summary={'counts':None,'error':str(exc)}
-            return result,summary
+            return result,summary,content,content_error,finding_error
         def completed(value):
-            result,summary=value
+            result,summary,content,content_error,finding_error=value
+            if structure:
+                from app.structure_review_v031_a8 import content_view_rows,content_from_report
+                if content is not None:
+                    self.content_cache[cache_key]=content
+                    if len(self.content_cache)>4:
+                        self.content_cache.pop(next(iter(self.content_cache)))
+                    base=content_from_report(session,part,lev)
+                    extra=[r for r in base if r.group in ('Leveranseidentitet','Arkivdel') or
+                           (lev==2 and r.group=='Arkivdeler')]
+                    measured=content_view_rows(content,lev)
+                    if lev==2:measured=[r for r in measured if r.group!='Arkivdeler']
+                    self.set_content(extra+measured,'Lagrede måleverdier og metadata · lest i denne økten, ikke ny kontroll.')
+                else:
+                    self.content_cache.pop(cache_key,None)
+                    self.set_content(content_from_report(session,part,lev),
+                        'Kun rapportgrunnlag fra åpningen. Måleverdier utilgjengelige: '+content_error)
             if summary is not None:self.doc_summaries[part]=summary
             self.show_summary()
-            self.show_page(result,key,index,advance_after)
+            if result is not None:self.show_page(result,key,index,advance_after)
+            else:
+                self.status.setText('KS-grunnlag utilgjengelig – ingen konklusjon: '+finding_error)
+                self.views.setTabText(1,'Funn og vurderinger (ukjent)')
+                self.heading.setText('KS-grunnlag utilgjengelig. Innhold kan fortsatt undersøkes.')
+                self.progress.clear()
+            self.remember()
         self.start(operation,completed)
 
     def show_page(self,result,key='',index=0,advance_after=''):
@@ -291,6 +427,10 @@ class GuidedReview(QDialog):
             # At the end of a group return to the filtered list of groups.
             self.back_to_groups();return
         if rows:self.table.setCurrentItem(self.table.topLevelItem(min(max(0,index),len(rows)-1)))
+        self.views.setTabText(1,f"Funn og vurderinger ({result['scope_total']})")
+        if not rows and not self.group:
+            self.heading.setText('Ingen treff i valgt filter.' if result['scope_total'] else
+                                 'Ingen lagrede KS-funn i valgt område – dette dokumenterer ikke kravdekning.')
         self.progress.setText(f"{result['reviewed']} av {result['scope_total']} funnposter med vurdering i valgt område/omfang/kildestatus · "
             f"{result['unreviewed']} ikke vurdert · {result['clarification']} krever avklaring. "
             f"Viser {self.page*data.PAGE_SIZE+1 if rows else 0}–{self.page*data.PAGE_SIZE+len(rows)} av {result['total']} "+('grupper' if result['grouped'] else 'funnposter'))
@@ -334,12 +474,12 @@ class GuidedReview(QDialog):
             self.prefs.setValue('qt/v031_a6_columns/'+self._table_schema,self.table.header().saveState())
 
     def remember(self):
-        if self.prefs is None or self.session is None or self._page_result is None or self._filling:return
+        if self.prefs is None or self.session is None or self._filling or not self._ready or self.worker is not None:return
         row=self.table.selected() or {}
         state=dict(mode=self.mode.currentData(),part=self.part.currentData(),level=self.level.currentData(),
             status=self.status_filter.currentData(),severity=self.severity.currentData(),order=self.order.currentData(),
-            group=self.group,key=row.get('finding_key') or row.get('key') or '',page=self.page,
-            index=self.position()%data.PAGE_SIZE)
+            group=self.group,key=row.get('finding_key') or row.get('key') or '',page=self.page if self._page_result else 0,
+            index=self.position()%data.PAGE_SIZE if self._page_result else 0)
         self.prefs.setValue(data.preference_key(self.session),json.dumps(state,ensure_ascii=False))
 
     def open_selected(self):
@@ -361,51 +501,41 @@ class GuidedReview(QDialog):
     def review(self,advance):
         row=self.table.selected()
         if not row or not self.group or self.worker is not None or not self.guard():return
-        from app.ks_workshop_v022_a12 import actor_from_profile
-        from app.user_profile import load_user_profile
         from app.validation_findings_v031_a4 import save_existing
-        d=QDialog(self);d.setWindowTitle('Faglig vurdering av eksisterende KS-funn');d.resize(720,440)
-        l=QVBoxLayout(d);info=QPlainTextEdit(d);info.setReadOnly(True)
-        info.setPlainText(finding_detail(row,STATUSES));l.addWidget(info,1)
-        status=QComboBox(d);status.addItem('Velg faglig vurdering','')
-        for code,title in STATUSES.items():status.addItem(title,code)
-        status.setCurrentIndex(max(0,status.findData(row['review_status'])));l.addWidget(status)
-        comment=QPlainTextEdit(d);comment.setPlainText(row.get('review_comment') or '')
-        comment.setPlaceholderText('Begrunnelse (påkrevd)');l.addWidget(comment,1)
-        ks=QCheckBox('Ta med i KS-rapport',d);ks.setChecked(row['include_in_ks']);l.addWidget(ks)
-        depot=QCheckBox('Ta med i depotrapport',d);depot.setChecked(row['include_in_depot']);l.addWidget(depot)
-        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel,d);l.addWidget(buttons)
-        def confirm():
-            if not status.currentData() or not comment.toPlainText().strip():
-                QMessageBox.warning(d,'Vurdering','Velg status og skriv begrunnelse.');return
-            d.accept()
-        buttons.accepted.connect(confirm);buttons.rejected.connect(d.reject)
-        if d.exec()!=QDialog.DialogCode.Accepted:return
-        try:
-            profile=load_user_profile()
-            if profile is None or not profile.is_complete:
-                from .depot_review_v019_a2 import ReviewUserProfileDialog
-                if ReviewUserProfileDialog(self).exec()!=QDialog.DialogCode.Accepted:return
-                profile=load_user_profile()
-            actor=actor_from_profile(profile)
-        except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
-            QMessageBox.warning(self,'Vurdering',str(exc));return
-        if not self.guard():return
+        values=review_values(self,row)
+        if values is None or not self.guard():return
         session=self.session;position=self.position();key=row['finding_key']
-        values=dict(status=status.currentData(),comment=comment.toPlainText(),user=actor,
-                    include_in_ks=ks.isChecked(),include_in_depot=depot.isChecked())
         self.status.setText('Verifiserer og lagrer eksisterende KS-vurdering …')
         def done(_):
             p,i=divmod(position,data.PAGE_SIZE)
             self.refresh(p,key=key,index=i,advance_after=key if advance else '')
         self.start(lambda c,p:save_existing(session,row,**values),done,saving=True)
 
+    def view_changed(self,*_):
+        self._actions()
+
+    def set_content(self,rows,message):
+        self.content_rows=rows
+        with QSignalBlocker(self.themes):
+            self.themes.clear();self.themes.addItem('Alle temaer','')
+            for theme in dict.fromkeys(r.group for r in rows):
+                self.themes.addItem(theme,theme)
+        self.content_hint.setText(message)
+        self.fill_content()
+
+    def fill_content(self,*_):
+        theme=self.themes.currentData()
+        rows=[r for r in self.content_rows if not theme or r.group==theme]
+        self.content_table.fill([((r.group,r.label,r.value,r.status),r) for r in rows])
+        self.content_selection()
+
+    def content_selection(self,*_):
+        row=self.content_table.selected()
+        self.content_detail.setPlainText('\n'.join(x for x in (row.detail,row.source,
+            'SHA-256: '+row.sha if row.sha else '') if x) if row else '')
+
     def open_metrics(self):
-        if not self.session or self.worker is not None:return
-        s=self.session;part=self.part.currentData() or '';lev=self.level.currentData()
-        self.status.setText('Leser måleverdier i valgt omfang …')
-        self.start(lambda c,p:validation.load_scope(s,part,cancelled=c,progress=p,include_documents=lev in (7,8,9)),
-                   lambda rows:self.show_rows('Måleverdier / typer – '+validation.LEVELS[max(0,lev)],rows.get(max(0,lev),[])))
+        self.views.setCurrentIndex(0)
 
     def open_references(self):
         if not self.session or self.worker is not None or not self.guard():return
@@ -453,79 +583,60 @@ class GuidedReview(QDialog):
         self.start(operation,completed)
 
     def open_formats(self):
-        if not self.session or self.worker is not None:return
-        if self.part.currentData():
-            QMessageBox.information(self,'PUID / formatprofil',
-                'Den valgte PRONOM-statistikken gjelder hele uttrekket, ikke valgt arkivdel. Velg Hele uttrekket for profilvurdering. Bruk Dokumentreferanser for arkivdelens A29-observasjoner.')
-            return
+        if not self.session or self.worker is not None or not self.guard():return
+        part=self.part.currentData() or ''
+        if QMessageBox.question(self,'PUID / formatprofil',
+            'Åpner eksisterende PUID-arbeidsflate (MIN/MAX). Ved behov kan den klargjøre dokumentregisteret. Fortsette?')!=QMessageBox.StandardButton.Yes:return
         session=self.session
-        self.status.setText('Leser formatprofil og KS-vurderinger …')
-        self.start(lambda c,p:documents.format_table(session,cancelled=c,progress=p),self.show_formats)
-
-    def show_formats(self,rows):
-        from app.format_policy_v0110_a4 import STATUS_ACCEPTED
-        d=QDialog(self);d.setWindowTitle('PUID og valgt formatprofil – hele uttrekket')
-        d.resize(1200,720);l=QVBoxLayout(d)
-        profile=self.session.qa_index['format_assessment']
-        l.addWidget(label(profile['label']+' · Hele uttrekket · lagret Arkade PRONOM-statistikk',d))
-        accepted=sum(r['count'] for r in rows if r['profile_status']==STATUS_ACCEPTED)
-        total=sum(r['count'] for r in rows)
-        l.addWidget(label(f'{len(rows)} PUID-grupper · {total:,} filobservasjoner · {accepted:,} i valgt profil · {total-accepted:,} til avklaring / uidentifisert. Ikke unike filer eller depotgodkjenning.'.replace(',',' '),d))
-        filters=QHBoxLayout();l.addLayout(filters)
-        combo=QComboBox(d)
-        for title,key in (('Til avklaring / uidentifisert','open'),('Alle PUID-er','all'),('I valgt profil','accepted'),
-                          ('Ikke vurdert (KS)','new'),('Krever avklaring (KS)','clarification'),('Vurdert (KS)','reviewed'),('KS-grunnlag mangler','unavailable')):
-            combo.addItem(title,key)
-        filters.addWidget(combo,1)
-        order=QComboBox(d)
-        for title,key in (('Flest filobservasjoner først','count'),('PUID','puid'),('Formatnavn','name')):
-            order.addItem(title,key)
-        filters.addWidget(order,1)
-        table=Rows(('PUID','Format','Versjon','Filobservasjoner','Valgt profil','Faglig KS-status'),d)
-        l.addWidget(table,1)
-        for i,width in enumerate((115,260,105,135,210,190)):table.header().resizeSection(i,width)
-        footer=QHBoxLayout();l.addLayout(footer)
-        counter=label('',d);footer.addWidget(counter,1)
-        chosen=[]
-        def review_selected():
-            row=table.selected()
-            if row and row['key']:
-                chosen.append(row);d.accept()
-        review_btn=button('Åpne / vurder KS-funn …',footer,d,review_selected)
-        button('Lukk',footer,d,d.reject)
-        detail=label('',d);l.addWidget(detail)
-        def selection(*_):
-            row=table.selected();review_btn.setEnabled(bool(row and row['key']))
-            detail.setText(row['explanation'] if row else '')
-        def fill(*_):
-            filt=combo.currentData()
-            visible=[r for r in rows if {
-                'all':True,'open':r['profile_status']!=STATUS_ACCEPTED,'accepted':r['profile_status']==STATUS_ACCEPTED,
-                'new':r['review_status']=='','clarification':r['review_status']=='requires_clarification',
-                'reviewed':bool(r['key'] and r['review_status']),'unavailable':r['review_status']=='unavailable'}[filt]]
-            visible.sort(key=lambda r:(-r['count'],r['puid']) if order.currentData()=='count' else (r[order.currentData()].casefold(),r['puid']))
-            def review_label(r):
-                return {'not_required':'Ikke KS-funn','unavailable':'Grunnlag mangler','':'Ikke vurdert'}.get(
-                    r['review_status'],STATUSES.get(r['review_status'],r['review_status']))
-            table.fill([((r['puid'],r['name'],r['version'],f"{r['count']:,}".replace(',',' '),
-                          r['profile_label'],review_label(r)),r) for r in visible])
-            counter.setText(f'{len(visible)} av {len(rows)} PUID-grupper')
-            selection()
-        combo.currentIndexChanged.connect(fill);order.currentIndexChanged.connect(fill)
-        table.currentItemChanged.connect(selection);table.itemDoubleClicked.connect(lambda *_:review_selected())
-        fill();d.exec()
-        self.status.setText('Formatprofil lest fra lagret statistikk.')
-        if chosen:
-            row=chosen[0]
-            self._filling=True
+        def operation(c,p):
             try:
-                self.level.setCurrentIndex(self.level.findData(9))
-                self.part.setCurrentIndex(self.part.findData(''))
-                self.status_filter.setCurrentIndex(self.status_filter.findData('all'))
-                self.severity.setCurrentIndex(self.severity.findData('all'))
-            finally:self._filling=False
-            self.group=row['group'];self._last_group_key=self.group;self._group_page=0
-            self.detail.show();self.show_summary();self.refresh(0,key=row['key'])
+                return documents.format_table(session,cancelled=c,progress=p),''
+            except (OSError,ValueError,RuntimeError,KeyError,TypeError,sqlite3.Error) as exc:
+                if c():raise InterruptedError('Avbrutt')
+                return [],str(exc)
+        def completed(value):
+            if not self.guard():return
+            from .individual_analysis_v027_a46 import Noark5ControlWorkspaceV46
+            d=Noark5ControlWorkspaceV46(session.snapshot,self.settings,self,initial_part=part)
+            def edit(row):
+                if not self.guard():raise ValueError('Aktivt uttrekk er endret.')
+                from app.validation_findings_v031_a4 import save_existing
+                def verify(c,p):
+                    fresh=documents.format_table(session,cancelled=c,progress=p)
+                    if not any(r['key']==row['key'] and r['group']==row['group'] for r in fresh):
+                        raise ValueError('KS-profilfunnets evidens er endret.')
+                def load_finding(c,p):
+                    verify(c,p)
+                    return data.page(session,cancelled=c,level=9,part='',status='all',
+                        severity='all',order='severity',group=row['group'],grouped=False,page=0,anchor=row['key'])
+                result=review_operation(d,load_finding)
+                finding=next((r for r in result['rows'] if r['finding_key']==row['key']),None)
+                if finding is None:raise ValueError('Eksakt KS-funn ikke lenger tilgjengelig.')
+                values=review_values(d,finding)
+                if values is None:return None
+                if not self.guard():raise ValueError('Aktivt uttrekk er endret.')
+                def save(c,p):
+                    verify(c,p)
+                    save_existing(session,finding,**values)
+                    return documents.format_table(session,cancelled=c,progress=p)
+                return review_operation(d,save,saving=True)
+            chosen=d.authority.findData(self.format_source)
+            if chosen>=0:d.authority.setCurrentIndex(chosen)
+            d.attach_guided_ks(*value,editor=edit)
+            d.showMaximized();d.exec()
+            self.refresh(self.page,key=(self.table.selected() or {}).get('finding_key',''),
+                         index=self.position()%data.PAGE_SIZE)
+        self.status.setText('Leser formatprofil og KS-vurderinger …')
+        self.start(operation,completed)
+
+    def show_matrix(self):
+        if not self.session or self.worker is not None:return
+        from app.structure_review_v031_a8 import matrix
+        from .structure_review_v031_a8 import matrix_dialog
+        s=self.session;part=self.part.currentData() or "";lev=max(0,self.level.currentData() or 0)
+        self.status.setText("Leser versjonsreferanse og individuelle kontrollutfall …")
+        self.start(lambda c,p:matrix(s,lev,part,cancelled=c,progress=p),
+                   lambda rows:matrix_dialog(self,rows,s.version,self.part.currentText()))
 
     def show_coverage(self):
         s=self.session
@@ -547,18 +658,16 @@ class GuidedReview(QDialog):
     def open_objects(self):
         if not self.session or self.worker is not None or not self.guard():return
         lev=self.level.currentData();part=self.part.currentData() or ''
-        if lev==9 and part:
-            QMessageBox.information(self,'Dokumentfiler','Bruk dokumentobjekter for valgt arkivdel. Eksisterende formatvisning gjelder hele uttrekket.');return
+        if lev==9:
+            self.open_formats()
+            return
         if QMessageBox.question(self,'Utforsk objekter',
             'Åpner eksisterende spesialistvisning. Ved behov kan denne klargjøre en objekt-/dokumentindeks. Fortsette?')!=QMessageBox.StandardButton.Yes:return
         try:
             # Existing UI validates bound snapshot and supplies its own comments.
             if lev in range(1,9):
-                from .workshop_v027_a37 import ObjectBrowserV37
-                d=ObjectBrowserV37(self.session.snapshot,self,initial_kind=validation.CODES[lev-1],archive_part=part)
-            elif lev==9:
-                from .individual_analysis_v027_a46 import Noark5ControlWorkspaceV46
-                d=Noark5ControlWorkspaceV46(self.session.snapshot,self.settings,self)
+                from .structure_review_v031_a8 import ObjectBrowserA8
+                d=ObjectBrowserA8(self.session,self,guard=self.guard,initial_kind=validation.CODES[lev-1],archive_part=part)
             else:return
             d.showMaximized();d.exec()
             self.refresh(self.page,key=(self.table.selected() or {}).get('finding_key',''),index=self.position()%data.PAGE_SIZE)

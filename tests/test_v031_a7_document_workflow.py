@@ -56,7 +56,7 @@ class DocumentWorkflowTests(unittest.TestCase):
         target=next(r for r in projected['findings'] if r['test_id'].endswith(':fmt/999999'))
         self.assertEqual(rows['fmt/999999']['key'],finding_key(target))
         self.assertTrue(rows['fmt/999999']['group'])
-        with patch.object(model,'load_review_events',return_value={finding_key(target):{'status':'context_documented'}}):
+        with patch.object(model,'load_review_events',return_value={finding_key(target):{'status':'context_documented','comment':'Synthetic explanation'}}):
             rows={r['puid']:r for r in model.format_table(self.session)}
         self.assertEqual(rows['fmt/999999']['review_status'],'context_documented')
         self.assertEqual(p.read_bytes(),raw)
@@ -102,3 +102,74 @@ class DocumentWorkflowTests(unittest.TestCase):
         self.session.snapshot.report={'summary':{},'archive_parts':[{'id':'p1'}]}
         with patch.object(model.validation,'count_rows',return_value=[]):
             self.assertNotIn('20',model.chain_summary(self.session,'p1'))
+
+
+class GuidedPuidRouteTests(unittest.TestCase):
+    def test_step_six_reuses_specialist_not_parallel_table(self):
+        source=(Path(__file__).resolve().parents[1]/'gui_qt/professional_review_v031_a6.py').read_text(encoding='utf-8')
+        self.assertNotIn('def show_formats(',source)
+        self.assertIn('d=Noark5ControlWorkspaceV46(session.snapshot,self.settings,self,initial_part=part)',source)
+        self.assertIn('d.attach_guided_ks(',source)
+        self.assertIn('values=review_values(d,finding)',source)
+        self.assertIn('values=review_values(self,row)',source)
+
+    def test_native_puid_integration_min_max_and_scope(self):
+        import importlib.util, os, subprocess, sys
+        if importlib.util.find_spec('PySide6') is None:self.skipTest('native Qt required')
+        with tempfile.TemporaryDirectory() as root:
+            proc=subprocess.run([sys.executable,'-c',"""
+import sys
+from pathlib import Path
+from types import SimpleNamespace as S
+from unittest.mock import patch
+from PySide6.QtCore import QSettings
+from PySide6.QtWidgets import QApplication
+from gui_qt.puid_export_v030_a4 import _install_specialised_workbench
+from gui_qt.puid_layout_v030_a5 import _install_puid_layout
+from gui_qt import individual_analysis_v027_a46 as ui
+app=QApplication([])
+QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+QSettings.setPath(QSettings.Format.IniFormat,QSettings.Scope.UserScope,sys.argv[1])
+_install_specialised_workbench()
+_install_puid_layout()
+cls=ui.Noark5ControlWorkspaceV46
+s=S(job_id='JOB-001',parts=[{'archive_part':{'system_id':'p1','title':'Synthetic'}}],
+    work=Path(sys.argv[1]),report={},report_path=Path(sys.argv[1])/'report.json')
+with patch.object(cls,'_start_index'),patch.object(cls,'_show_details'),patch.object(cls,'_refresh_groups'):
+    d=cls(s)
+    d.show();app.processEvents()
+    assert d._a4_restored_workbench and d._a5_puid_layout
+    d.meta={'files_total':10}
+    d._a7_groups=({'puid':'fmt/16','group':'PDF','mime':'application/pdf','format':'PDF','version':'1.2',
+                   'files':10,'copy_events':0,'copy_exports':0},)
+    d._a8_choices={'fmt/16':True}
+    d.status_filter.setCurrentIndex(d.status_filter.findData('all'))
+    rows=[dict(puid='fmt/16',count=12,review_status='',key='k',group='g',explanation='Synthetic',review_comment='')]
+    edited=[]
+    def edit(row):
+        edited.append(row['key'])
+        return [dict(row,review_status='context_documented',review_comment='Synthetic reason')]
+    d.attach_guided_ks(rows,'',editor=edit)
+    col=d._guided_ks_column
+    assert col==10
+    assert d.group_table.item(0,col).text()=='Ikke vurdert'
+    assert '12 filobservasjoner' in d.group_table.item(0,col).toolTip()
+    assert d.group_table.item(0,5).text()=='10'
+    d._set_compact(False,persist=False);assert not d.splitter.widget(0).isHidden()
+    d._set_compact(True,persist=False);assert d.splitter.widget(0).isHidden()
+    assert d._guided_ks_button.isEnabled()
+    d._guided_ks_button.click();assert edited==['k']
+    assert 'Synthetic reason' in d.group_table.item(0,col).toolTip()
+    d._guided_ks_filter.setCurrentIndex(d._guided_ks_filter.findData('new'))
+    assert d.group_table.rowCount()==0 and not d._selected_formats()
+    d._guided_ks_filter.setCurrentIndex(0)
+    d.scope.setCurrentIndex(d.scope.findData('p1'));d._show_groups()
+    assert d.group_table.item(0,col).text()=='Utenfor KS-omfang'
+    assert not d._guided_ks_button.isEnabled()
+    d.scope.setCurrentIndex(0)
+    d.authority.setCurrentIndex(1);d._show_groups()
+    assert not d._guided_ks_button.isEnabled()
+    d.reject()
+""",root],cwd=Path(__file__).resolve().parents[1],
+                env=dict(os.environ,QT_QPA_PLATFORM='offscreen'),capture_output=True,text=True,timeout=45)
+        self.assertEqual(proc.returncode,0,proc.stdout+proc.stderr)

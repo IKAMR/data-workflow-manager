@@ -35,7 +35,7 @@ def group_id(group):
 def preference_key(session):
     # Client-side navigation only; no archive data, comments or status in QSettings.
     index = session.qa_index or {}
-    return 'qt/v031_a6_review/' + group_id((index.get('job_uid'), session.report_sha,
+    return 'qt/v031_a6_review/' + group_id((index.get('job_uid') or getattr(getattr(session,'snapshot',None),'job_uid',None), session.report_sha,
         index.get('index_sha256'), index.get('fingerprint')))
 
 

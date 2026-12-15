@@ -134,7 +134,7 @@ def show_console_diagnostics(main, messages) -> None:
 
 
 def install_console_alert(main, navigation):
-    from PySide6.QtCore import QObject, Signal, Qt, qInstallMessageHandler
+    from PySide6.QtCore import QObject, Signal, Qt, QCoreApplication, qInstallMessageHandler
     from PySide6.QtWidgets import QPushButton
     import sys
     from shiboken6 import isValid
@@ -144,6 +144,7 @@ def install_console_alert(main, navigation):
 
     bridge = Bridge(main)
     messages = []
+    stopped = [False]
     indicator = QPushButton('⚑ Konsoll', main)
     indicator.setObjectName('a14_console_alert')
     indicator.setToolTip('Reelle Qt-advarsler og feil i DWM. Klikk for detaljer.')
@@ -154,6 +155,7 @@ def install_console_alert(main, navigation):
     navigation.addWidget(indicator)
 
     def on_message(message):
+        if stopped[0] or QCoreApplication.closingDown() or not isValid(indicator):return
         messages.append(message)
         if len(messages) > 40:
             del messages[:-40]
@@ -180,7 +182,7 @@ def install_console_alert(main, navigation):
                 sys.__stderr__.write(str(message) + '\n')
             except (AttributeError, OSError, ValueError):
                 pass
-        if should_flag_qt_message(kind, message):
+        if not stopped[0] and not QCoreApplication.closingDown() and should_flag_qt_message(kind, message):
             if isValid(bridge):
                 try:
                     bridge.received.emit(str(message))
@@ -189,7 +191,14 @@ def install_console_alert(main, navigation):
                         sys.excepthook(*sys.exc_info())
 
     previous[0] = qInstallMessageHandler(handler)
-    bridge.destroyed.connect(lambda _obj=None: qInstallMessageHandler(previous[0]))
+    def dispose():
+        if stopped[0]:return
+        stopped[0]=True
+        # Restore the preceding diagnostics handler while Qt is still alive.
+        qInstallMessageHandler(previous[0])
+    app=QCoreApplication.instance()
+    if app is not None:app.aboutToQuit.connect(dispose)
+    main._a14_console_dispose = dispose
     main._a14_console_qt_handler = handler
     main._a14_console_bridge = bridge
     return indicator

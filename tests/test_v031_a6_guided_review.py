@@ -89,6 +89,9 @@ class GuidedTests(unittest.TestCase):
         s=SimpleNamespace(report_sha='report-a',qa_index={'job_uid':'uid','index_sha256':'index'})
         before=model.preference_key(s);s.report_sha='report-b'
         self.assertNotEqual(before,model.preference_key(s))
+        s.qa_index={};s.snapshot=SimpleNamespace(job_uid='uid-a')
+        before=model.preference_key(s);s.snapshot.job_uid='uid-b'
+        self.assertNotEqual(before,model.preference_key(s))
         raw={'mode':'findings','part':'part-a','level':8,'page':2,'key':'a'*64,'group':'b'*64,
              'status':'done','severity':'ERROR','order':'part','comment':'not stored'}
         self.assertEqual(model.safe_cursor(json.dumps(raw),{'part-a'})['key'],'a'*64)
@@ -167,17 +170,21 @@ class GuidedTests(unittest.TestCase):
         def page(s,**kw):
             kw.pop('cancelled',None)
             return self.query(**kw)
-        with patch('app.validation_workspace_v030_a1.load_session',return_value=session),patch.object(model,'page',side_effect=page),patch('app.document_workflow_v031_a7.reference_summary',return_value=None):
+        with patch('app.validation_workspace_v030_a1.load_session',return_value=session),patch.object(model,'page',side_effect=page),patch('app.document_workflow_v031_a7.reference_summary',return_value=None),patch('app.validation_workspace_v030_a1.check_revision'),patch('app.validation_workspace_v030_a1.load_scope',return_value={1:[model.validation.Row('Hovedtall','Arkiv','1','Lagret')],8:[model.validation.Row('Hovedtall','Dokumentobjekter','2','Lagret')]}):
             d=GuidedReview(t,None,host,guard=lambda:True,mode='findings')
             d.move(10,20)  # same native QWidget overload as the global window-position controller
             d.show()
-            wait(d);self.assertEqual(d._page_result['scope_total'],123)
+            wait(d);self.assertEqual(d._page_result['scope_total'],123);self.assertEqual(d.views.currentIndex(),1)
             d.open_selected();wait(d)
             self.assertTrue(d.group);self.assertEqual(d.table.selected()['finding_key'],self.rows[1]['finding_key'])
             d.next.click();self.assertEqual(d.table.selected()['finding_key'],self.rows[2]['finding_key'])
             d.mode.setCurrentIndex(d.mode.findData('structure'));wait(d)
+            self.assertEqual(d.views.currentIndex(),0);self.assertEqual(d.content_table.topLevelItemCount(),7)
+            self.assertFalse(d.status_filter.isVisible())
+            d.views.setCurrentIndex(1);self.assertTrue(d.status_filter.isVisible())
             d.level.setCurrentIndex(d.level.findData(8));wait(d)
             self.assertEqual(d._page_result['scope_total'],111)
+            self.assertEqual(d.views.currentIndex(),0);self.assertEqual(d.content_table.topLevelItemCount(),1)
             self.assertTrue(d.references.isVisible())
             self.assertTrue(d.puids.isVisible())
             self.assertIn('manglende',d.summary.text())

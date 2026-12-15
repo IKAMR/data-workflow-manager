@@ -117,13 +117,14 @@ dialog.close();app.processEvents()
         self.run_native("""
 import sys
 from pathlib import Path
-from PySide6.QtWidgets import QApplication,QMainWindow,QSplitter,QLabel,QDialog
+from PySide6.QtWidgets import QApplication,QMainWindow,QSplitter,QLabel,QDialog,QHBoxLayout
 from PySide6.QtCore import QTimer,QSettings,Qt
 from shiboken6 import delete
 from app.context_log_v030_a18 import ContextJournal
 from app.shutdown_diagnostics_v031_a7 import previous_alerts
 from gui_qt.shutdown_diagnostics_v031_a7 import install
 from gui_qt.font_scale_v030_a24 import install as install_font
+from gui_qt.console_alert_v0114_a1 import install_console_alert
 from gui_qt.window_positions_v0114_a1 import install_window_positions
 from gui_qt.menu_position_v0115_a7 import install_main_menu_guard
 from gui_qt.presentation_v027_a42 import _install_splitter_visibility
@@ -146,6 +147,8 @@ menu_guard=install_main_menu_guard(window)
 _install_splitter_visibility(window)
 grips=app._a42_splitter_filter
 font=install_font(app,window)
+nav=QHBoxLayout()
+install_console_alert(window,nav)
 window.show()
 errors=[]
 def cycle():
@@ -166,6 +169,7 @@ assert not errors,errors
 assert font.stopped and grips.stopped and menu_guard._stopped and positions._stopped
 assert not font.timer.isActive() and not menu_guard._timer.isActive()
 assert not positions._save_timer.isActive() and not positions._result_timer.isActive()
+window._a14_console_dispose() # idempotent
 delete(window)
 app.processEvents()
 delete(app)

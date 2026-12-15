@@ -201,7 +201,7 @@ class NativeTests(unittest.TestCase):
 
 
 def native():
-    from PySide6.QtCore import Qt, QSettings
+    from PySide6.QtCore import Qt, QSettings, QTimer, QEvent
     from PySide6.QtGui import QAction
     from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QLabel,
         QTreeWidget,QTreeWidgetItem,QDockWidget,QLineEdit,QAbstractItemView)
@@ -268,7 +268,24 @@ def native():
             controller.index_checks[0].click();args=applied.call_args.args
             expected=plan.index_choices(rows[2].operations,metadata=not before,documents=documents)
             assert args[2]==(rows[2],) and args[3]=={'JOB-003':expected}
-        window.close();app.processEvents()
+        # Actual event-loop shutdown followed by explicit native deletion.
+        from shiboken6 import delete
+        errors=[]
+        old_hook=sys.excepthook
+        sys.excepthook=lambda *args:errors.append(args[1])
+        try:
+            QTimer.singleShot(0,window.close)
+            QTimer.singleShot(100,app.quit)
+            app.exec()
+            assert controller._stopped
+            controller.dispose()
+            assert controller.eventFilter(tree,QEvent(QEvent.Type.Destroy)) is False
+            delete(tree)
+            assert controller.eventFilter(window,QEvent(QEvent.Type.Destroy)) is False
+            delete(window)
+            app.processEvents()
+            assert not errors,errors
+        finally:sys.excepthook=old_hook
     print('A61_NATIVE_OK')
 
 

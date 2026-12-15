@@ -250,13 +250,141 @@ def _master_rows(root, uid, source, observations, expected, catalog_id, order, c
     return rows, known_catalog
 
 
+def _stream_arkade_tests(path, expected_sha, cancelled):
+    """Bounded test summaries, not findings. Parse/hash the same byte stream."""
+    try:
+        import ijson
+    except ImportError as exc:
+        raise ValueError('Stor Arkade-resultatfil krever ijson (install.bat gui)') from exc
+    from noark5_workflow.reporting.qa_control_coverage_v023_a18 import _HashingReader
+    envelope={};top=set();arrays={};current=None;result=None;root_end=False
+    before=path.stat()
+    try:
+        with path.open('rb') as raw:
+            reader=_HashingReader(raw)
+            for i,(prefix,event,value) in enumerate(ijson.parse(reader)):
+                if i%2048==0:_check(cancelled)
+                if isinstance(value,str) and len(value)>8*1024*1024:
+                    raise ValueError('For stort enkeltfelt i Arkade-resultat')
+                if prefix=='' and event=='map_key':
+                    if value in top or len(top)>=4096:raise ValueError('Duplisert eller for mange rotfelt')
+                    top.add(value)
+                elif prefix=='' and event=='end_map':root_end=True
+                elif prefix in ('format_version','source_system','evidence_type'):
+                    if event not in ('number','string'):raise ValueError('Ugyldig Arkade-formatfelt')
+                    envelope[prefix]=value
+                elif prefix in ('tests','results') and event=='start_array':
+                    arrays[prefix]={}
+                elif prefix in ('tests.item','results.item'):
+                    name=prefix.split('.')[0]
+                    if event=='start_map':
+                        current={'prefix':prefix,'fields':{},'seen':set(),'counts':Counter(),'list':False}
+                    elif event=='end_map' and current is not None:
+                        f=current['fields'];tid=f.get('test_id');n=f.get('number_of_errors')
+                        if not isinstance(tid,str) or not tid or len(tid)>256 or tid in arrays[name]:
+                            raise ValueError('Manglende eller duplisert test-ID')
+                        if not current['list'] or (n is not None and (type(n) is not int or n<0)):
+                            raise ValueError('Ugyldig Arkade-testresultat')
+                        if len(arrays[name])>=MAX_ROWS:raise ValueError('For mange Arkade-testposter')
+                        arrays[name][tid]=dict(f,result_counts=dict(current['counts']))
+                        current=None
+                    elif event=='map_key' and current is not None:
+                        if value in current['seen'] or len(current['seen'])>=4096:
+                            raise ValueError('Duplisert eller for mange testfelt')
+                        current['seen'].add(value)
+                    else:raise ValueError('Ugyldig Arkade-testpost')
+                elif current is not None:
+                    base=current['prefix']
+                    if prefix in (base+'.'+k for k in ('test_id','test_name','source_status','number_of_errors')):
+                        if event not in ('string','number','null') or isinstance(value,str) and len(value)>4096:
+                            raise ValueError('Ugyldig Arkade-testfelt')
+                        current['fields'][prefix.rsplit('.',1)[1]]=value
+                    elif prefix==base+'.results':
+                        if event=='start_array':current['list']=True
+                        elif event!='end_array':raise ValueError('Ugyldig resultatliste')
+                    elif prefix==base+'.results.item':
+                        if event=='start_map':result={'type':'Other','seen':False}
+                        elif event=='end_map' and result is not None:
+                            counts=current['counts'];kind=result['type']
+                            if kind not in counts and len(counts)>=256:raise ValueError('For mange resultattyper')
+                            counts[kind]+=1;result=None
+                        elif event!='map_key':raise ValueError('Ugyldig delresultat')
+                    elif prefix==base+'.results.item.result_type':
+                        if result is None or result['seen'] or event!='string' or len(value)>256:
+                            raise ValueError('Ugyldig resultattypestatus')
+                        result.update(type=value,seen=True)
+            _check(cancelled)
+            if reader.hasher.hexdigest()!=expected_sha or reader.bytes_read!=before.st_size:
+                raise ValueError('Endret Arkade-evidens eller manglende attest')
+        after=path.stat()
+        if (after.st_size,after.st_mtime_ns)!=(before.st_size,before.st_mtime_ns):
+            raise ValueError('Arkade-evidens endret under lesing')
+    except (UnicodeError,ijson.JSONError) as exc:
+        raise ValueError('Ugyldig strømmet Arkade JSON') from exc
+    if (not root_end or current is not None or result is not None or not arrays or
+            envelope.get('format_version')!=2 or envelope.get('source_system')!='Arkade 5' or
+            envelope.get('evidence_type')!='external_validation_report'):
+        raise ValueError('Ukjent eller ufullstendig Arkade-format')
+    return arrays['tests'] if 'tests' in arrays else arrays['results']
+
+
+def _stream_external_selection(path,cancelled):
+    """Read only selection identity and source references, not analysis previews."""
+    try:
+        import ijson
+    except ImportError as exc:
+        raise ValueError('Stor ekstern analyse krever ijson') from exc
+    before=path.stat();doc={'sources':[],'canonical_reference':{}};source=None
+    seen=set();source_fields=set();top=set();root_end=False;has_sources=False
+    try:
+        with path.open('rb') as stream:
+            for i,(prefix,event,value) in enumerate(ijson.parse(stream)):
+                if i%2048==0:_check(cancelled)
+                if isinstance(value,str) and len(value)>8*1024*1024:
+                    raise ValueError('For stort enkeltfelt i ekstern analyse')
+                if prefix=='' and event=='map_key':
+                    if value in top or len(top)>=4096:raise ValueError('Ugyldig ekstern analyse')
+                    top.add(value)
+                elif prefix=='' and event=='end_map':root_end=True
+                elif prefix=='sources' and event=='start_array':has_sources=True
+                elif prefix=='sources.item':
+                    if event=='start_map':
+                        source={'evidence':{},'analysis':{}};source_fields=set()
+                    elif event=='end_map' and source is not None:
+                        if len(doc['sources'])>=MAX_ROWS:raise ValueError('For mange eksterne kilder')
+                        doc['sources'].append(source);source=None
+                    elif event!='map_key':raise ValueError('Ugyldig kildepost')
+                elif prefix in ('model_id','extraction_stable_id','canonical_reference.sha256'):
+                    if prefix in seen or event!='string' or len(value)>4096:raise ValueError('Ugyldig kildeidentitet')
+                    seen.add(prefix)
+                    if prefix=='canonical_reference.sha256':doc['canonical_reference']['sha256']=value
+                    else:doc[prefix]=value
+                elif source is not None and prefix in (
+                        'sources.item.evidence.work_relative_path','sources.item.evidence.sha256',
+                        'sources.item.analysis.source_format','sources.item.analysis.interpretation'):
+                    if prefix in source_fields or event!='string' or len(value)>4096:raise ValueError('Ugyldig ekstern kildeidentitet')
+                    source_fields.add(prefix)
+                    _,_,container,key=prefix.split('.')
+                    source[container][key]=value
+        _check(cancelled)
+        after=path.stat()
+        if not root_end or not has_sources or source is not None or (after.st_size,after.st_mtime_ns)!=(before.st_size,before.st_mtime_ns):
+            raise ValueError('Ekstern analyse ufullstendig eller endret under lesing')
+    except (UnicodeError,ijson.JSONError) as exc:
+        raise ValueError('Ugyldig strømmet ekstern analyse') from exc
+    return doc
+
+
 def _external_rows(root, uid, canonical_sha, arkade, cancelled):
     """Read individually typed normalized Arkade results only if selection is bound.
     No interpretation of opaque Arkade source statuses or unverified coverage.
     """
     if not (root/EXTERNAL).exists():
         return [], []
-    selection, digest = _read(_member(root,EXTERNAL), cancelled)
+    selection_path=_member(root,EXTERNAL)
+    selection_streamed=selection_path.stat().st_size>MAX_INPUT
+    selection = (_stream_external_selection(selection_path,cancelled) if selection_streamed
+                 else _read(selection_path,cancelled)[0])
     if (selection.get('model_id') != 'noark5.external-analysis.v1'
         or selection.get('extraction_stable_id')!=uid
         or selection.get('canonical_reference',{}).get('sha256')!=canonical_sha):
@@ -283,16 +411,23 @@ def _external_rows(root, uid, canonical_sha, arkade, cancelled):
                     raise ValueError('Endret ekstern kilde')
                 rows.append(_row(uid,rel,kind or 'external_other','source',rel,
                                  evidence=ref,value=item.get('analysis'),message='Registrert kilde; kontrollutførelse ikke utledet.'))
+                if selection_streamed:rows[-1]['actual_truncated']=True
             except (ValueError,OSError) as exc:
                 if isinstance(exc,InterruptedError): raise
                 rows.append(_row(uid,rel,kind or 'external_other','source',rel,message=str(exc)))
             runs.append({'id':rel,'engine':kind or 'external_other','catalog_basis':None,'source':ref})
             continue
-        raw=_verified(root,ref,cancelled)
-        if (raw.get('format_version')!=2 or raw.get('source_system')!='Arkade 5'
-            or raw.get('evidence_type')!='external_validation_report'):
-            raise ValueError('Ukjent Arkade-format')
-        entries=_unique(_list(raw,'tests' if isinstance(raw.get('tests'),list) else 'results'),'test_id')
+        path=_member(root,rel)
+        streamed=path.stat().st_size>MAX_INPUT
+        if streamed:
+            try:entries=_stream_arkade_tests(path,ref.get('sha256'),cancelled)
+            except ValueError as exc:raise ValueError(rel+': '+str(exc)) from exc
+        else:
+            raw=_verified(root,ref,cancelled)
+            if (raw.get('format_version')!=2 or raw.get('source_system')!='Arkade 5'
+                or raw.get('evidence_type')!='external_validation_report'):
+                raise ValueError('Ukjent Arkade-format')
+            entries=_unique(_list(raw,'tests' if isinstance(raw.get('tests'),list) else 'results'),'test_id')
         for tid in sorted(set(entries)|set(arkade)):
             entry=entries.get(tid); definition=arkade.get(tid,{})
             name=definition.get('name_nb') or (entry or {}).get('test_name') or tid
@@ -302,17 +437,19 @@ def _external_rows(root, uid, canonical_sha, arkade, cancelled):
                 continue
             # A normalized result record is evidence of what Arkade reported,
             # not a certified run or normative pass. Don't infer denominator.
-            results=_list(entry,'results')
+            results=[] if streamed else _list(entry,'results')
             if any(not isinstance(r,dict) or not isinstance(r.get('result_type','Other'),str) for r in results):
                 raise ValueError('Ugyldig Arkade-delresultat')
             errors=entry.get('number_of_errors')
             if errors is not None and (type(errors) is not int or errors<0):
                 raise ValueError('Ugyldig Arkade-feilantall')
-            counts=Counter(r.get('result_type','Other') for r in results)
+            counts=entry['result_counts'] if streamed else Counter(r.get('result_type','Other') for r in results)
             rows.append(_row(uid,rel,'arkade5',tid,name,source_status=entry.get('source_status'),
                              outcome='reported_results',evidence=ref,
                              value={'number_of_errors':entry.get('number_of_errors'),'result_counts':dict(counts),'results':entry.get('results')},
-                             expected=tid in arkade,message='Ekstern rapportert status, ikke automatisk vurdert.'))
+                             expected=tid in arkade,message='Ekstern rapportert status, ikke automatisk vurdert.'+
+                             (' Strømmet opptelling; enkeltresultater finnes i kildeevidensen.' if streamed else '')))
+            if streamed:rows[-1]['actual_truncated']=True
         runs.append({'id':rel,'engine':'arkade5','catalog_basis':'reference_2.13.0_not_runtime_attestation','source':ref})
     return rows,runs
 

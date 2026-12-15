@@ -101,7 +101,8 @@ def format_rows(counts, names, policy, findings, reviews):
                 status = (reviews.get(key) or {}).get('status') or ''
         rows.append(dict(puid=puid, name=name or 'Ikke oppgitt', version=version or '—',
                          count=count, profile_status=decision.status, profile_label=decision.label,
-                         explanation=decision.explanation, review_status=status, key=key, group=group))
+                         explanation=decision.explanation, review_status=status, key=key, group=group,
+                         review_comment=(reviews.get(key) or {}).get('comment','') if key else ''))
     return sorted(rows, key=lambda r: (r['profile_status'] == STATUS_ACCEPTED, -r['count'], r['puid']))
 
 
@@ -134,3 +135,11 @@ def format_table(session, *, cancelled=None, progress=None):
             findings[row['test_id']] = row
     validation.check_revision(session, cancelled)
     return format_rows(counts, names, policy, findings, reviews)
+
+
+def linked_format_review(rows, puid, *, part='', profile=FORMAT_SOURCE_NASJONALARKIVET):
+    """Link only exact PUID categories, never assume file-level equivalence."""
+    if part or profile != FORMAT_SOURCE_NASJONALARKIVET:
+        return None
+    key = 'unknown' if puid == '__unidentified__' else puid
+    return next((r for r in rows if r['puid'] == key), None)

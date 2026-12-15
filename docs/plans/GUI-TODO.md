@@ -1,6 +1,79 @@
 # DWM – løpende GUI-ToDo
 
 
+## v0.3.1-a8 – struktur, metadata og relasjoner
+
+a7 er committet og pushet på `dev-0.3.1-alpha`
+(`8a645a0da6b93c059810da1a7902682d4cd6711d`). a8 viderefører trinn 6:
+
+- Krav og dekning: versjonsbundet direkte XSD-feltreferanse for nivå 1–8,
+  inklusive kjente spesialiseringer og arv, valg og min/maks; separat
+  eksisterende delvis verifisert kravregister og individuelle testutfall.
+  Ikke automatisk kobling mellom måling og normativt krav. Arkivdelsomfang
+  arver ikke heluttrekkets testutfall.
+- Utforsk objekter: gjenbruk av A37-indeks og sidevis hierarki, typer/status,
+  system-ID og direkte metadata. Valgt objekts egenskaper kan merkes med
+  vurdering og kommentar i eksisterende rapportbundne A4-register;
+  filter og forrige/neste per egenskap. Tverrgående statusfilter for alle
+  objekter og integrering av strukturfagstatus i samlet rapport gjenstår.
+  Ingen ny faglig database.
+- Eksplisitt, avbrytbar lesing av arkivstruktur.xml verifiserer direkte
+  forekomstantall for ett valgt objekt mot eksisterende kildehash.
+  Ingen ombygging av indeks eller ny hovedkontroll. XSD-valg, datatype,
+  rekkefølge, alle sammensatte og gjentatte referanser er ikke kontrollert.
+- Dokumentobjekt: deklarert størrelse mot filstat, valgfri hash for én
+  entydig dokumentfil, lagret A29-identifikasjon der eksakt kobling finnes.
+  Formatnavn/PRONOM sammenlignes ikke automatisk; valgt formatprofil a7
+  beholdes. Manglende grunnlag er ikke null avvik.
+
+**a8-r02 – praktisk forbedring av trinn 6:**
+- Strukturorientert vei viser innhold og metadata direkte per nivå og omfang.
+  Rapportens hovedtall og arkivdelidentitet er tilgjengelig også uten
+  KS-indeks; lagrede A46-måleverdier og grupper vises i samme arbeidsflate.
+  Tema-filter og flyttbar detaljdeling; funn og vurderinger i egen fane.
+  Avviksorientert vei åpner funnlisten direkte med eksisterende vurderingsfilter.
+- Krav og dekning skiller XSD-referanser, verifiserte krav og dokumenterte
+  kontrollutfall. XSD-felt uten testkobling er ikke bevis på manglende
+  kontroll. Kategoriantall vises, testutfall foretrekkes ved reelt grunnlag.
+- Store eksterne analysefiler og normaliserte Arkade-resultatfiler
+  strømleses over eksisterende 32 MiB-grense. Kun seleksjonsbinding og
+  avgrensede testoversikter beholdes; SHA-256 av faktisk resultatfil
+  kontrolleres. Delresultater forblir i evidensen; ingen ny kontroll,
+  normative konklusjoner eller endring av formatprofil.
+- Akseptanse: nivå Arkiv skal vise innhold selv med null KS-funn; bytt
+  nivå/omfang, undersøk detaljer, bytt til funn og tilbake. Kontroller
+  Krav og dekning med stor Arkade-fil, avbrudd og manglende grunnlag.
+  Native Windows/PySide6 og ekte store uttrekk gjenstår.
+
+**a8-r04 – PUID og avslutning:**
+- Trinn 6 gjenbruker den aktive A46/A4/A5-PUID-arbeidsflaten (MIN/MAX,
+  PUID-/filfiltrering, filevidens, merknader, utkopiering, supplert oversikt),
+  ikke den tidligere separate a7-tabellen. Dokumentfilens Utforsk objekter
+  og PUID / formatprofil åpner samme vindu. Ved behov kan eksisterende
+  dokumentregister klargjøres etter eksplisitt bekreftelse.
+- Tillegg i eksisterende hovedtabell: KS-status og KS-filter, begrunnelse
+  i detaljverktøytips og direkte redigering i den felles KS-dialogen.
+  Vurderingen lagres med eksisterende eksakt funnidentitet og rapportflagg;
+  separate fil-/samlingsmerknader forblir uendret. Arkade PRONOM-observasjoner
+  og Siegfried-filer er forskjellige antallsgrunnlag. Bare eksakt PUID-kategori
+  i hele uttrekket og valgt Nasjonalarkivet-profil kobles; ukoblet grunnlag
+  er ikke vurdert som fravær av avvik. Arkivdel og historisk RAF får ikke
+  heluttrekkets KS-status.
+- Qt-konsollbroen frakobles ved aboutToQuit, ikke fra QObject.destroyed;
+  kjøreplanleggeren fjerner sine filtre og bruker lagret viewport med
+  levetidskontroll. APP_SHUTDOWN og historiske varsler beholdes.
+- Akseptanse: åpne PUID fra trinn 6, prøv MIN/MAX, filtre og filvisning;
+  lagre og gjenåpne samme KS-funn, sjekk avgrenset omfang og historisk RAF.
+  Kvitter gammelt avslutningsvarsel, lukk normalt og gjenåpne to ganger.
+  Native Windows/PySide6 og ekte uttrekk må verifiseres.
+
+**Videre plan:** a9 deklarert/observert periode, årsfordeling, journaler,
+avskrivning, skjerming og endringslogg, samt utvidelse av kravkoblinger og
+referanseavstemming. a10 samlet gjennomgangsdekning, restpunkter,
+innarbeiding av objekt-/egenskapsvurderinger i faglig rapportgrunnlag og
+trinn 7. Ingen automatisk depotgodkjenning. Windows-/Qt-akseptanse av
+a8 med store uttrekk gjenstår.
+
 ## v0.3.1-a7 – dokumentkjede, referanser og formatvurdering
 
 a6 er committet og pushet på `dev-0.3.1-alpha`

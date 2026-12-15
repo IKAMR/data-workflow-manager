@@ -106,6 +106,64 @@ class ControlCoverageTests(unittest.TestCase):
         self.assertIsNone(row['assessment'])
         self.f.write(rel,{'changed':True})
         p=self.f.build();self.assertTrue(p['issues']);self.assertFalse(any(r['outcome']=='reported_results' for r in p['observations']))
+    def test_streamed_arkade_counts_and_hash(self):
+        # Exercise the event consumer even on a core-only host. The real
+        # parser integration is tested separately when ijson is installed.
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        rel='external_evidence/arkade/normalized/arkade5_results.json'
+        payload={'format_version':2,'source_system':'Arkade 5','evidence_type':'external_validation_report',
+                 'tests':[{'test_id':'N5.01','source_status':'error','number_of_errors':2,
+                    'results':[{'result_type':'Error'},{'result_type':'Error'},{'result_type':'Success'}]}]}
+        path=self.f.write(rel,payload)
+        def events(v,prefix=''):
+            if isinstance(v,dict):
+                yield prefix,'start_map',None
+                for k,child in v.items():
+                    yield prefix,'map_key',k
+                    yield from events(child,(prefix+'.' if prefix else '')+k)
+                yield prefix,'end_map',None
+            elif isinstance(v,list):
+                yield prefix,'start_array',None
+                for child in v:yield from events(child,prefix+'.item')
+                yield prefix,'end_array',None
+            else:yield prefix,'null' if v is None else 'string' if isinstance(v,str) else 'number',v
+        def parse(reader):
+            return events(json.loads(reader.read()))
+        fake=SimpleNamespace(parse=parse,JSONError=ValueError)
+        ref=self.f.ref(rel)
+        with patch.dict('sys.modules',{'ijson':fake}):
+            rows=c._stream_arkade_tests(path,ref['sha256'],None)
+            self.assertEqual(rows['N5.01']['result_counts'],{'Error':2,'Success':1})
+            with self.assertRaises(ValueError):c._stream_arkade_tests(path,'0'*64,None)
+            payload['tests'].append(payload['tests'][0]);self.f.write(rel,payload)
+            with self.assertRaises(ValueError):c._stream_arkade_tests(path,self.f.ref(rel)['sha256'],None)
+        self.f.canonical()
+        payload['tests'].pop();self.f.write(rel,payload)
+        self.f.write(c.EXTERNAL,{'model_id':'noark5.external-analysis.v1','extraction_stable_id':self.f.uid,
+            'canonical_reference':self.f.ref(c.BASE),'sources':[{'evidence':self.f.ref(rel),'analysis':{'source_format':'arkade_normalized_v2'}}]})
+        # Match build_projection's canonical Work root, including Windows 8.3 aliases.
+        root = self.f.work.resolve()
+        # Drive only the file-size branch, leaving ordinary metadata bounds intact.
+        with patch.dict('sys.modules',{'ijson':fake}),patch.object(c,'_stream_arkade_tests',wraps=c._stream_arkade_tests) as streamed:
+            with patch.object(c,'MAX_INPUT',path.stat().st_size-1):
+                rows,_=c._external_rows(root,self.f.uid,self.f.ref(c.BASE)['sha256'],{},None)
+            self.assertTrue(streamed.called)
+            self.assertTrue(rows[0]['actual_truncated'])
+            self.assertEqual(rows[0]['actual']['result_counts'],{'Error':2,'Success':1})
+            self.assertIsNone(rows[0]['actual']['results'])
+
+    @unittest.skipUnless(importlib.util.find_spec('ijson'),'ijson ikke installert')
+    def test_real_streamed_arkade_parser(self):
+        rel='external_evidence/arkade/normalized/arkade5_results.json'
+        path=self.f.write(rel,{'format_version':2,'source_system':'Arkade 5','evidence_type':'external_validation_report',
+             'tests':[{'test_id':'N5.01','number_of_errors':12000,
+                       'results':[{'result_type':'Error'}]*12000}]})
+        rows=c._stream_arkade_tests(path,self.f.ref(rel)['sha256'],None)
+        self.assertEqual(rows['N5.01']['result_counts'],{'Error':12000})
+        with self.assertRaises(InterruptedError):
+            c._stream_arkade_tests(path,self.f.ref(rel)['sha256'],lambda:True)
+
     def test_versioned_schema_and_field_facets(self):
         p=self.f.build('4.0')
         self.assertEqual([r['version'] for r in p['field_reference']['M300']],['4.0','3.1'])
