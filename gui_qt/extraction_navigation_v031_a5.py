@@ -58,7 +58,7 @@ class ExtractionWindowMemory:
             w._a5_extraction_geometry_active = False
 
 
-def install_basic_home(window, overview, entry, open_home, launch, *, context=None, route=None):
+def install_basic_home(window, overview, entry, open_home, launch, *, context=None, route=None, review=None):
     from PySide6.QtWidgets import QPushButton, QToolButton, QMenu, QScrollArea
     from PySide6.QtCore import Qt, QObject, QEvent, QTimer
     from .extraction_home_v031_a5 import ExtractionHomePanel
@@ -77,7 +77,16 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
         step.setCheckable(True);step.setMinimumHeight(40)
         step.setStyleSheet(buttons['overview'].styleSheet())
         navigation.insertWidget(4,step,1);buttons['extraction']=step
-        window._a3_neighbor_step=neighbor
+        def guided_neighbor(current,direction):
+            if review is not None and current=='extraction' and direction==1:return 'review'
+            return neighbor(current,direction)
+        window._a3_neighbor_step=guided_neighbor
+        if review is not None:
+            review_step=QPushButton('6. Faglig gjennomgang',parent)
+            review_step.setMinimumHeight(40)
+            navigation.insertWidget(5,review_step,1)
+            review_step.clicked.connect(lambda _=False:window._a2_set_step('review'))
+            window._a6_review_step=review_step
         step.clicked.connect(lambda _checked=False:window._a2_set_step('extraction'))
         panel.hide()
         if route is not None:
@@ -151,6 +160,14 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
         old_set=window._a2_set_step
         def set_step(key):
             current=getattr(window,'_a2_current_step','')
+            if key=='review' and review is not None:
+                # A dedicated modal pins the job; the underlying step 5
+                # remains in place and has no empty return page.
+                if nav.busy(window):
+                    return nav.info(window,'Avslutt aktiv kjøring først.')
+                if current!='extraction':
+                    set_step('extraction')
+                return review()
             changing=(current!=key and 'extraction' in (current,key))
             ordinary=extraction=None
             if changing:
@@ -237,6 +254,7 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
             for widget in run_duplicates:
                 if widget is not None and not widget.isHidden():widget.hide()
             buttons['extraction'].setEnabled(not busy)
+            if review is not None:review_step.setEnabled(not busy and bool(nav.selected(window)))
             ensure_panel()
         else:
             home.setEnabled(not busy and bool(nav.selected(window)))

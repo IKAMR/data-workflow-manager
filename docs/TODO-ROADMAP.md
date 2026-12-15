@@ -1,11 +1,11 @@
 # ToDo og videre plan
 
 
-## v0.3.1-a5-r05 – masterplan for Enkel og Avansert modus
+## v0.3.1-a6 – masterplan for Enkel og Avansert modus
 
-Behold versjon a5 gjennom klienttest og finpussing; r05 er revisjon av samme
-milepæl. Commit a5 samlet først etter akseptanse, deretter a6. Ikke bygg ny
-kontrollmotor eller et nytt vurderingsregister for å løse navigasjonsproblemet.
+a5 er committet og pushet (ee4ad2e5f81f2d823baa07720924afb3b0b2a094).
+a6 innfører en veiledet faglig arbeidsflate; ingen ny kontrollmotor eller
+nytt vurderingsregister. Brukerens Windows-akseptanse gjenstår.
 
 | Enkel modus | Formål |
 |---|---|
@@ -14,6 +14,8 @@ kontrollmotor eller et nytt vurderingsregister for å løse navigasjonsproblemet
 | 3. Kontroller / kjør | Kontrollvalg, fremdrift, kjørelogg, Kjøredetaljer og valgfri indeksering. |
 | 4. Oversikt | Teknisk status, Source/Work/kjøring, jobbliste. Ikke faglig godkjenning. |
 | 5. Uttrekksoversikt | Identitet, omfang, arkivstruktur, arkivdeler, dokumenter/formater, kvalitet/avvik og KS/rapporter. |
+| 6. Faglig gjennomgang | To arbeidsveier, struktur og funngrupper, felles KS-status, arbeidsrekkefølge og fortsett senere. |
+| 7. Samlet vurdering (planlagt) | Faglig sammenfatning, KS, rapporter og depotbeslutningsgrunnlag. |
 
 Trinn 5 er en innfelt arbeidsflate i hovedvinduet, ikke en startknapp
 eller returside. Den maksimeres første gang uten lagret preferanse; vindusgeometri og
@@ -29,6 +31,27 @@ ikke som en generell oppfordring på ferdig kontroll. Behold gamle
 spesialistvisninger og innganger i Avansert modus, felles Work, jobbliste
 og evidens. Ikke fjern funksjonalitet for å forenkle Enkel modus.
 
+Trinn 6 åpnes direkte fra trinn 5 (og via Neste); en egen maksimal
+faglig dialog låser valgt jobb og avsluttes tilbake til trinn 5, uten
+mellomside. Velg arbeidsvei, omfang, hovedområde, kildestatus, fagstatus
+og rekkefølge. Strukturløypen har Forrige/Neste område, måleverdier på
+forespørsel og eksisterende objektutforsker med valgt arkivdel/nivå.
+Avviksløypen viser grupper først, enkeltposter sidevis. Samme funnnøkkel
+og eksisterende a13-vurderingsregister brukes begge steder. Hopp over
+skriver ingen fagdata. Filter, side og valgt funnnøkkel huskes lokalt per
+jobb og rapport-/indeksrevisjon, ikke ved endret grunnlag. Fremdrift
+teller KS-funnposter med vurdering, ikke gjennomgåtte arkivobjekter.
+Ingen gruppegodkjenning i a6; status for funnfrie objekter og samlet
+vurderingsdekning planlegges videre. A29 og de eldre fagvisningene
+beholdes som spesialistinnganger. Full kravdekning kan ikke utledes av
+null funn; full krav-/dekningmatrise er videre arbeid a7–a9.
+Praktisk a6 viser navigasjon og lagrede formatfunn, men delvis grunnlag og
+tomme nivåer er ikke faglig akseptanse. a7–a9 skal vise nyttige måleverdier
+og dekning direkte, med tydelig skille mellom manglende grunnlag, ingen
+funn og ikke vurderte funn. Dokumentfilvisningen skal skille funnposter
+fra antall berørte filer og gjøre PUID, format og antall særskilt lesbare.
+r04 retter Qt-navnekollisjon i vindusplasseringen; klientretest gjenstår.
+
 Formatgrunnlag: valgt datert Nasjonalarkivet-profil styrer aktive KS-funn fra
 den SHA-verifiserte, valgte Arkade PRONOM-statistikken (alle PUID-er, ikke
 bare historisk ugyldige). Akseptert PUID utløser ikke RAF-avvik; ikke-listet
@@ -38,7 +61,7 @@ leses i historisk kontekst. Profil-ID/hash og kildereferanse følger aktivt
 grunnlag, sideindeks og KS-eksport. Uten entydig PRONOM-grunnlag vises det
 som utilgjengelig; ikke som null avvik/godkjenning.
 
-Gjenstår i a5-akseptansen: Windows/DPI, valgt jobb ved skifte, lesing av
+Videre klientverifikasjon fra a5: Windows/DPI, valgt jobb ved skifte, lesing av
 1525_003 og historiske Work, sammenligning av profilens tellere og KS-rapport.
 Native Windows-verifikasjon av responsiv layout, jobbskifte og
 retur fra underordnede visninger, separat vindusminne og retur til
@@ -51,18 +74,18 @@ valgfritt etterarbeid og skal ikke startes for å åpne oversikten.
 ## Plan for v0.3.1-a5–a10
 
 - a4: Integrert avviksvisning per Noark-hovedområde, kildebasert ruting, separate A29-observasjoner og direkte eksisterende KS-vurdering. Praktisk Windows-akseptanse gjenstår.
-- a5-r05 implementert for utprøving; a5 avsluttes først ved klientakseptanse. a6–a10 er planlagt.
+- a5 avsluttet ved brukerens commit og push; a6 veiledet gjennomgang implementert for utprøving. a7–a10 planlagt.
 - A280: kontrollert avbrudd og verifisering av bevart kontrollpunkt rapportert bestått; gjenopptakelse etter ny oppstart, fullføring og nytt forsøk gjenstår.
 - 18 kjente baseline-testfeil følges opp separat, uten å erklære grønn preflight.
 
 | Milepæl | Planlagt hovedleveranse | Akseptanse / avgrensning |
 |---|---|---|
 | a5 | Felles uttrekksoversikt og enkel navigasjon; profilbasert KS | Windows-akseptanse, arkivdeler, faglig grunnlag og tydelig historisk evidens. |
-| a6 | Versjonsbundet krav-/dekningmatrise og utvidede dokumentkjede-kontroller | Kildecommit, krav/M-ID, motor, faktisk utførelse/ukjent/ikke relevant; dokumentbeskrivelse, objekt og fil, referanser (inkl. absolutte stier), deklarert mot verifisert format/størrelse/hash. |
-| a7 | Metadata, obligatoriske felt, kardinalitet og standardverdier | Versjons- og betingelsesriktig evidens; XSD og normativ/faglig vurdering adskilt. |
-| a8 | Referanseintegritet, hierarki og relasjoner mellom arkivobjekter | Sidevis konkrete forekomster, system-ID, relasjoner, uentydig/manglende identitet synlig. |
-| a9 | Løpende journal, offentlig journal og endringslogg | Avstemming av faktiske metadata, journalpostrelasjoner, skjerming og historikk; ikke bare telling. |
-| a10 | Samlet faglig vurdering, KS-rapport og beslutningsgrunnlag | Gjenbruk KS og rapportmotor; ingen dobbeltregistrering eller automatisk depotvedtak. |
+| a6 | Veiledet faglig gjennomgang | Struktur-/avviksvei, eksisterende KS-status og kommentar, grupper, filtre, rekkefølge, sidevis navigasjon og klientlokal posisjon. Start med eksisterende kontroll-/dekningsstatus, ikke ny normativ regel. |
+| a7 | Dokumentkjede og formatprofil | Dokumentbeskrivelse/objekt/fil, referanser inkl. absolutte stier, format/størrelse/hash mot verifisert evidens, tydelig A29 og krav-/dekningmatrise per versjon. |
+| a8 | Arkivstruktur, metadata og relasjoner | Spesialiseringer, typer, statuser, obligatoriske felt, kardinalitet, standardverdier, system-ID, referanseintegritet og objektvurdering. |
+| a9 | Periode, journaler og endringslogg | Årsfordeling, deklarert/observert periode, løpende/offentlig journal, avskrivning, skjerming og avstemming av faktisk metadata. |
+| a10 | Samlet faglig vurdering og rapportering | Gjennomgangsdekning, KS-rapport og beslutningsgrunnlag i trinn 7; ingen automatisk depotgodkjenning. |
 
 
 ## Prioritert Noark 5-kvalitetssikring og godkjenning (uke 16.–20. november 2026)

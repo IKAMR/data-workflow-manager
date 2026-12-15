@@ -340,6 +340,32 @@ class CompleteReportTests(unittest.TestCase):
         self.assertFalse(self.target.exists())
         self.assertFalse(list(self.parent.glob('.dwm-a13-*')))
 
+    def test_publication_retry_rechecks_cancel(self):
+        from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+        from test_v030_a26_atomic_publish import windows_error
+        self.prepare(2, 2)
+        # The exporter resolves its destination. Windows can normalize the
+        # temporary path (e.g. an 8.3 alias). Exercise normalization on every
+        # platform, and never silently bypass the simulated publication lock.
+        self.target = self.parent / '..' / self.parent.name / self.target.name
+        expected_target = self.target.resolve(strict=False)
+        attempts = []
+
+        def transient(source, dest):
+            self.assertEqual(Path(dest).resolve(strict=False), expected_target)
+            self.assertEqual(source.parent.resolve(), expected_target.parent)
+            self.assertTrue(source.name.startswith('.dwm-a13-'))
+            attempts.append(source)
+            raise windows_error(5)
+
+        with patch.object(Path, "rename", transient), patch.object(atomic, "sleep") as wait:
+            with self.assertRaisesRegex(CompleteReportError, 'avbrutt'):
+                self.report(cancelled=lambda: bool(attempts))
+        self.assertEqual(len(attempts), 1)
+        wait.assert_called_once_with(atomic._RETRY_DELAYS[0])
+        self.assertFalse(self.target.exists())
+        self.assertFalse(list(self.parent.glob(".dwm-a13-*")))
+
     @unittest.skipUnless(os.environ.get('DWM_A13_STRESS')=='1',
                          'Use DWM_A13_STRESS=1 for 100k finding export')
     def test_100000_arkade_findings_are_streamed_without_preview_limit(self):

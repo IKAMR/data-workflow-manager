@@ -7,6 +7,23 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a6
+
+- r04: Faglig gjennomgang bruker separat funnnavigasjon uten å overskygge
+  native QWidget.move; vindusplassering kan igjen bruke Qt-metoden.
+
+- r03: Korrigert regresjonstest for avbrudd ved normalisert Windows-målsti.
+
+- r02: Avgrenset retry ved Windows-lås under atomisk rapportpublisering;
+  ingen overskriving av eksisterende rapporter.
+
+- Trinn 6 Faglig gjennomgang fra uttrekksoversikt, med struktur- og
+  avviksorientert inngang, prioriterte funngrupper og sidevis detaljlesing.
+- Felles eksisterende KS-vurdering, kildestatus adskilt fra fagstatus,
+  filter, rekkefølge og lagret gjennomgangsposisjon per revisjon.
+- Revidert masterplan a6–a10; ingen ny Noark-kontrollmotor eller ny
+  vurderingsdatabase. Windows-klientakseptanse gjenstår.
+
 ## v0.3.1-a5
 
 - Uttrekksoversikt i nytt trinn 5 i Enkel modus: identitet, arkivstruktur,

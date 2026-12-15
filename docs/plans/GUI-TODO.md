@@ -1,11 +1,11 @@
 # DWM – løpende GUI-ToDo
 
 
-## v0.3.1-a5-r05 – masterplan for Enkel og Avansert modus
+## v0.3.1-a6 – masterplan for Enkel og Avansert modus
 
-Behold versjon a5 gjennom klienttest og finpussing; r05 er revisjon av samme
-milepæl. Commit a5 samlet først etter akseptanse, deretter a6. Ikke bygg ny
-kontrollmotor eller et nytt vurderingsregister for å løse navigasjonsproblemet.
+a5 er committet og pushet (ee4ad2e5f81f2d823baa07720924afb3b0b2a094).
+a6 innfører en veiledet faglig arbeidsflate; ingen ny kontrollmotor eller
+nytt vurderingsregister. Brukerens Windows-akseptanse gjenstår.
 
 | Enkel modus | Formål |
 |---|---|
@@ -14,6 +14,8 @@ kontrollmotor eller et nytt vurderingsregister for å løse navigasjonsproblemet
 | 3. Kontroller / kjør | Kontrollvalg, fremdrift, kjørelogg, Kjøredetaljer og valgfri indeksering. |
 | 4. Oversikt | Teknisk status, Source/Work/kjøring, jobbliste. Ikke faglig godkjenning. |
 | 5. Uttrekksoversikt | Identitet, omfang, arkivstruktur, arkivdeler, dokumenter/formater, kvalitet/avvik og KS/rapporter. |
+| 6. Faglig gjennomgang | To arbeidsveier, struktur og funngrupper, felles KS-status, arbeidsrekkefølge og fortsett senere. |
+| 7. Samlet vurdering (planlagt) | Faglig sammenfatning, KS, rapporter og depotbeslutningsgrunnlag. |
 
 Trinn 5 er en innfelt arbeidsflate i hovedvinduet, ikke en startknapp
 eller returside. Den maksimeres første gang uten lagret preferanse; vindusgeometri og
@@ -29,6 +31,27 @@ ikke som en generell oppfordring på ferdig kontroll. Behold gamle
 spesialistvisninger og innganger i Avansert modus, felles Work, jobbliste
 og evidens. Ikke fjern funksjonalitet for å forenkle Enkel modus.
 
+Trinn 6 åpnes direkte fra trinn 5 (og via Neste); en egen maksimal
+faglig dialog låser valgt jobb og avsluttes tilbake til trinn 5, uten
+mellomside. Velg arbeidsvei, omfang, hovedområde, kildestatus, fagstatus
+og rekkefølge. Strukturløypen har Forrige/Neste område, måleverdier på
+forespørsel og eksisterende objektutforsker med valgt arkivdel/nivå.
+Avviksløypen viser grupper først, enkeltposter sidevis. Samme funnnøkkel
+og eksisterende a13-vurderingsregister brukes begge steder. Hopp over
+skriver ingen fagdata. Filter, side og valgt funnnøkkel huskes lokalt per
+jobb og rapport-/indeksrevisjon, ikke ved endret grunnlag. Fremdrift
+teller KS-funnposter med vurdering, ikke gjennomgåtte arkivobjekter.
+Ingen gruppegodkjenning i a6; status for funnfrie objekter og samlet
+vurderingsdekning planlegges videre. A29 og de eldre fagvisningene
+beholdes som spesialistinnganger. Full kravdekning kan ikke utledes av
+null funn; full krav-/dekningmatrise er videre arbeid a7–a9.
+Praktisk a6 viser navigasjon og lagrede formatfunn, men delvis grunnlag og
+tomme nivåer er ikke faglig akseptanse. a7–a9 skal vise nyttige måleverdier
+og dekning direkte, med tydelig skille mellom manglende grunnlag, ingen
+funn og ikke vurderte funn. Dokumentfilvisningen skal skille funnposter
+fra antall berørte filer og gjøre PUID, format og antall særskilt lesbare.
+r04 retter Qt-navnekollisjon i vindusplasseringen; klientretest gjenstår.
+
 Formatgrunnlag: valgt datert Nasjonalarkivet-profil styrer aktive KS-funn fra
 den SHA-verifiserte, valgte Arkade PRONOM-statistikken (alle PUID-er, ikke
 bare historisk ugyldige). Akseptert PUID utløser ikke RAF-avvik; ikke-listet
@@ -38,7 +61,7 @@ leses i historisk kontekst. Profil-ID/hash og kildereferanse følger aktivt
 grunnlag, sideindeks og KS-eksport. Uten entydig PRONOM-grunnlag vises det
 som utilgjengelig; ikke som null avvik/godkjenning.
 
-Gjenstår i a5-akseptansen: Windows/DPI, valgt jobb ved skifte, lesing av
+Videre klientverifikasjon fra a5: Windows/DPI, valgt jobb ved skifte, lesing av
 1525_003 og historiske Work, sammenligning av profilens tellere og KS-rapport.
 Native Windows-verifikasjon av responsiv layout, jobbskifte og
 retur fra underordnede visninger, separat vindusminne og retur til
@@ -47,6 +70,14 @@ spesialistflater er videre arbeid. DWM/Siegfried-only dekning, profilbruk i øvr
 eksporter (inkl. historisk A260) og eventuelle supplerende PUID-vurderinger
 må avklares uten å blande eller dobbelttelle kildeinventar. A270/A280 er
 valgfritt etterarbeid og skal ikke startes for å åpne oversikten.
+
+### Plan a6–a10
+
+- a6: Faglig arbeidsflate med to veier og sidevis vurdering av eksisterende KS-funn.
+- a7: Dokumentkjede, filreferanser, formatprofil og versjonsbundet krav-/dekningmatrise.
+- a8: Objektstruktur, typer, metadata, statuser og referanseintegritet.
+- a9: Perioder, journaler, avskrivning, skjerming og endringslogg.
+- a10: Samlet faglig vurdering, dekning, KS og rapporter i trinn 7.
 
 ## Integrert avviksvisning – v0.3.1-a4
 

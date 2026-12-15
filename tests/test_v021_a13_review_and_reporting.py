@@ -22,6 +22,7 @@ from noark5_workflow.reporting.qa_decision_v021_a12 import (
 from noark5_workflow.reporting.qa_decision_v021_a13 import (
     BUNDLE_MODEL, build_review_snapshot, export_review_bundle, main,
 )
+from noark5_workflow.reporting.qa_export_v022_a3 import export_review_bundle_v022_a3
 from noark5_workflow.reporting.qa_review_v021_a13 import (
     REVIEW_DIR, ReviewError, finding_key, latest_reviews, record_review,
     with_selected_reviews,
@@ -175,6 +176,93 @@ class A13ReviewAndReport(unittest.TestCase):
         self.assertEqual(observed[0][2]["formats"], ("html", "json", "csv"))
         self.assertTrue((target / "teknisk-detaljrapport/vedlegg-d.html").is_file())
         self.assertIn("teknisk-detaljrapport/index.html", (target / "index.html").read_text())
+
+    def test_bundle_retries_both_nested_and_final_publication(self):
+        from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+        from test_v030_a26_atomic_publish import windows_error
+        target = self.output / "retry-bundle"
+        calls = {}
+        rename = Path.rename
+
+        def transient(source, dest):
+            key = Path(dest).name
+            calls[key] = calls.get(key, 0) + 1
+            if calls[key] == 1:
+                raise windows_error(5)
+            return rename(source, dest)
+
+        with patch.object(Path, "rename", transient), patch.object(
+                atomic, "sleep", wraps=atomic.sleep):
+            export_review_bundle(work=self.work, output_dir=target)
+        self.assertGreaterEqual(calls["rapporter"], 2)
+        self.assertGreaterEqual(calls[target.name], 2)
+        manifest = json.loads((target / "rapportpakke-manifest.json").read_text())
+        for rel, digest in manifest["files"].items():
+            self.assertEqual(sha256((target / rel).read_bytes()).hexdigest(), digest)
+        self.assertFalse(list(self.output.glob(".a13-rapport-*")))
+
+    def test_export_retries_final_windows_lock_and_keeps_manifest(self):
+        from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+        from test_v030_a26_atomic_publish import windows_error
+        target = self.output / "retry-export"
+        rename = Path.rename
+        attempts = []
+
+        def transient(source, dest):
+            if Path(dest) == target.resolve():
+                attempts.append(source)
+                if len(attempts) == 1:
+                    raise windows_error(5)
+            return rename(source, dest)
+
+        with patch.object(Path, "rename", transient), patch.object(
+                atomic, "sleep", wraps=atomic.sleep):
+            result = export_review_bundle_v022_a3(
+                work=self.work, output_dir=target)
+        self.assertGreaterEqual(len(attempts), 2)
+        for name, digest in result["manifest"]["files"].items():
+            self.assertEqual(sha256((target / name).read_bytes()).hexdigest(), digest)
+        self.assertFalse(list(self.output.glob(".dwm-a3-*")))
+
+    def test_persistent_lock_fails_and_cleans_staging(self):
+        from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+        from test_v030_a26_atomic_publish import windows_error
+        target = self.output / "locked-export"
+        rename = Path.rename
+
+        def locked(source, dest):
+            if Path(dest) == target.resolve():
+                raise windows_error(5)
+            return rename(source, dest)
+
+        with patch.object(Path, "rename", locked), patch.object(atomic, "sleep"):
+            with self.assertRaises(PermissionError):
+                export_review_bundle_v022_a3(
+                    work=self.work, output_dir=target)
+        self.assertFalse(target.exists())
+        self.assertFalse(list(self.output.glob(".dwm-a3-*")))
+
+    def test_target_created_during_retry_is_not_overwritten(self):
+        from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+        from test_v030_a26_atomic_publish import windows_error
+        target = self.output / "concurrent-export"
+        rename = Path.rename
+
+        def occupied(source, dest):
+            if Path(dest) == target.resolve():
+                target.mkdir()
+                (target / "keep.txt").write_text("Other publisher")
+                raise windows_error(5)
+            return rename(source, dest)
+
+        with patch.object(Path, "rename", occupied), patch.object(atomic, "sleep"):
+            with self.assertRaises(FileExistsError):
+                export_review_bundle_v022_a3(
+                    work=self.work, output_dir=target)
+        self.assertEqual(list(target.iterdir()), [target / "keep.txt"])
+        self.assertEqual((target / "keep.txt").read_text(), "Other publisher")
+        self.assertFalse(list(self.output.glob(".dwm-a3-*")))
+
 
     def test_a20_failure_does_not_publish_partial_bundle(self):
         target = self.output / "failed-a20"

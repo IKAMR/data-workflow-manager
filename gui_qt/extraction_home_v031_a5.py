@@ -69,8 +69,8 @@ class ExtractionHomePanel(QWidget):
         self.more=QToolButton(self);self.more.setText('Spesialistvisninger …');self.more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         menu=QMenu(self.more)
         for key,title in (('analysis','Analyse'),('classic','Resultatvisninger'),
-                          ('reports','Kvalitetssikring'),('quality','Faglig validering'),
-                          ('findings','Funnvurdering')):
+                          ('reports','Kvalitetssikring'),('validation','Faglig validering (spesialist)'),
+                          ('legacy_findings','Funnvurdering (spesialist)')):
             menu.addAction(title,lambda _checked=False,k=key:self.choose(k))
         self.more.setMenu(menu);foot.addWidget(self.more,0,0)
         # Retain the direct primary action; separate review entry in its immediate vicinity.

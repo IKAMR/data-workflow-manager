@@ -954,31 +954,54 @@ def install(window):
             profile=next(label for key,label,_ in FORMAT_SOURCES if key==mode)
             return binding,profile
 
+        def guided_review(mode=None, part_id='', expected=None, model=None):
+            try:
+                if nav.busy(window) or not nav.selected(window):
+                    return nav.info(window,'Velg en registrert jobb og avslutt aktiv kjøring.')
+                binding=data.validation_target(window.api,nav.selected(window))
+                if expected is not None and binding!=expected:
+                    return nav.info(window,'Valgt jobb er endret. Oppdater uttrekksoversikten.')
+                target=binding[1]
+                def guard():
+                    valid=(not nav.busy(window) and nav.selected(window)==target.job_id
+                           and data.same_validation_target(window.api,binding))
+                    if not valid:nav.info(window,'Jobb eller Work er endret; ingen vurdering lagres.')
+                    return valid
+                if part_id:
+                    # Keep the exact a5 report/part binding before opening a scoped review.
+                    from app.analysis_workspace_v027_a2 import load_analysis
+                    from app import individual_analysis_v027_a46 as a46
+                    snap=load_analysis(target.work,target.job_id,target.name,target.uid)
+                    if (not model or not model.get('report_rel') or
+                        snap.report_path.resolve()!=a46.work_file(Path(target.work).resolve(),model['report_rel']).resolve() or
+                        a46._digest(snap.report_path)!=model.get('report_sha') or
+                        part_id not in dict(data.part_choices(snap.report)[0])):
+                        return nav.info(window,'Rapport eller arkivdel er endret. Oppdater uttrekksoversikten.')
+                from .professional_review_v031_a6 import GuidedReview
+                dialog=GuidedReview(target,chosen_format_source(window.api.settings),window,
+                                    guard=guard,mode=mode,part=part_id,settings=window.api.settings,
+                                    expected_report_sha=model.get('report_sha','') if part_id and model else '')
+                dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
+                dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
+                dialog.exec()
+            except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
+                QMessageBox.warning(window,'Faglig gjennomgang',str(exc))
+
         def home_route(binding,key,part_id='',model=None):
             try:
                 target=binding[1]
                 if nav.busy(window) or nav.selected(window)!=target.job_id or not data.same_validation_target(window.api,binding):
                     return nav.info(window,'Jobb eller Work er endret. Oppdater uttrekksoversikten.')
-                if key=='quality':return launch()
-                if key=='findings':return window._a3_open_qa()
+                if key=='validation':return launch()
+                if key=='legacy_findings':return window._a3_open_qa()
+                if key in ('quality','findings'):return guided_review('findings',expected=binding)
+                if key=='structure':return guided_review('structure',part_id,expected=binding,model=model)
                 if key=='analysis':return nav.open_workspace(window,'analysis')
-                if key in ('structure','formats'):
+                if key=='formats':
                     from app.analysis_workspace_v027_a2 import load_analysis
                     from . import individual_analysis_v027_a46 as individual
                     snap=load_analysis(target.work,target.job_id,target.name,target.uid)
-                    if key=='structure' and part_id:
-                        from app import individual_analysis_v027_a46 as a46
-                        model=model or {}
-                        if (not model.get('report_rel') or
-                            snap.report_path.resolve()!=a46.work_file(Path(target.work).resolve(),model['report_rel']).resolve() or
-                            a46._digest(snap.report_path)!=model.get('report_sha') or
-                            part_id not in dict(data.part_choices(snap.report)[0])):
-                            return nav.info(window,'Rapport eller arkivdel er endret. Oppdater uttrekksoversikten.')
-                    if key=='structure':
-                        from .workshop_v027_a37 import ObjectBrowserV37
-                        dialog=ObjectBrowserV37(snap,window,archive_part=part_id)
-                    else:
-                        dialog=individual.Noark5ControlWorkspaceV46(snap,window.api.settings,window)
+                    dialog=individual.Noark5ControlWorkspaceV46(snap,window.api.settings,window)
                     dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.exec()
                     return
                 return nav.open_workspace(window,{'reports':'ks','classic':'classic'}[key])
@@ -1000,7 +1023,7 @@ def install(window):
                 QMessageBox.warning(window,'Uttrekksoversikt',str(exc))
         from .extraction_navigation_v031_a5 import install_basic_home
         install_basic_home(window, overview, entry, open_home, launch,
-                           context=home_context,route=home_route)
+                           context=home_context,route=home_route,review=guided_review)
     window._a22_open_validation_from_analysis = lambda snapshot: launch(expected=snapshot)
     window._v030_a1_installed = True
     return True

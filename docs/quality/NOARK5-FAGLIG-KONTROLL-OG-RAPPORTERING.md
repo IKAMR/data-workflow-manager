@@ -729,6 +729,11 @@ i HTML/JSONL/CSV), `rapportgrunnlag.json` og `evidensmanifest.json`.
 Eksplisitt rapportinnholdsvalg, kildehash/revisjon, mottaker, omfang og
 faglig registrering skal være etterprøvbare. Rapporteksport kontrollerer at
 grunnlaget ikke endres under bygging; staging og atomisk publisering.
+Fra v0.3.1-a6-r02 benytter klassiske og komplette KS-rapportutkast den
+felles avgrensede retry-hjelperen ved Windows-feilkode 5, 32 og 33.
+Målmappen må fortsatt være ny; ingen sletting eller kopiering som fallback.
+Komplett eksport verifiserer avbrudd, kildebinding og vurderingsrevisjon
+på nytt før hvert publiseringsforsøk. Permanente feil rapporteres.
 Avbrutt eksport må ikke framstå komplett. Valgt målform påvirker
 overskrifter, ikke automatisk oversettelse av lagret vurderingstekst.
 Komplett lokal rapportpakke kan inneholde interne depotmerknader; den skal

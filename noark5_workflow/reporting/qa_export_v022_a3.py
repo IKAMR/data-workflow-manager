@@ -15,6 +15,8 @@ import shutil
 import tempfile
 from typing import Any, Iterable
 
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+
 from .qa_decision_v021_a12 import _csv_cell, _json, publish as publish_a12, ReportInputError
 from .qa_decision_v021_a13 import _safe_destination, _validate_a20_job
 from .qa_review_v021_a13 import finding_key, latest_reviews, STATUSES
@@ -219,7 +221,7 @@ def export_review_bundle_v022_a3(*, work: str | Path, output_dir: str | Path,
             json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         if target.exists():
             raise FileExistsError("Rapportmappen ble opprettet av en annen prosess")
-        stage.rename(target)
+        publish_atomic(stage, target, replace_existing=False)
         published = True
     finally:
         if not published:

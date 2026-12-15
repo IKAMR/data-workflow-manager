@@ -21,6 +21,8 @@ import sqlite3
 import tempfile
 from typing import Callable, Iterable
 
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+
 from .qa_paged_review_v023_a12 import (
     MODEL as PAGED_MODEL, PagedReviewError, _identity, _open_index,
     finding_key, load_review_events,
@@ -550,14 +552,14 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
                                     'Alle historiske vurderingshendelser i Work verifiseres ved eksport; tidsbruk avhenger av filsystem og antall hendelser']}
         (stage / 'evidensmanifest.json').write_text(
             json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        _check_cancel(cancelled)
-        # A late tamper/cancel must never leave an apparently complete target.
-        _check_binding(root, snapshot, index)
-        if _event_revision(load_review_events(root, index)) != before_revision:
-            raise CompleteReportError('Vurderingsregisteret ble endret før publisering')
-        if target.exists() or target.is_symlink():
-            raise FileExistsError('Rapportmappen finnes allerede: ' + str(target))
-        stage.rename(target)
+        def check_publication():
+            # Revalidate after every retry wait, not just the first attempt.
+            _check_cancel(cancelled)
+            _check_binding(root, snapshot, index)
+            if _event_revision(load_review_events(root, index)) != before_revision:
+                raise CompleteReportError('Vurderingsregisteret ble endret før publisering')
+        publish_atomic(stage, target, replace_existing=False,
+                       before_attempt=check_publication)
         committed = True
         return {'directory': target, 'index': target / 'index.html',
                 'ks_html': target / 'ks-rapport-utkast.html',

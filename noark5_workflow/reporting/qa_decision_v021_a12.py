@@ -21,6 +21,8 @@ import sys
 import tempfile
 from typing import Any
 
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+
 from version import VERSION
 
 MODEL = "ikamr.dwm.noark5.qa-decision.a12.v1"
@@ -867,7 +869,7 @@ def publish(snapshot: dict, directory: str | Path, *, work: str | Path) -> Path:
         (stage/"evidensmanifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
         if out.exists():
             raise FileExistsError(str(out))
-        stage.rename(out)
+        publish_atomic(stage, out, replace_existing=False)
     except Exception:
         shutil.rmtree(stage,ignore_errors=True)
         raise

@@ -256,3 +256,40 @@ lagres med eksisterende A12/A13-skriver og opprinnelig funnnøkkel; samme
 vurdering er synlig på begge nivåer og i KS. Ingen duplisering av funn
 eller endring av kontrollstatus. Ukjent/manglende register vises som ukjent.
 Windows-akseptanse, konkret Work, storindeksytelse og videre kravdekning gjenstår.
+
+
+## v0.3.1-a6 – veiledet faglig gjennomgang
+
+r04: Funnnavigasjon bruker move_finding, ikke QWidget.move.
+Klientverifikasjon av vindusplassering og tilbakekomst gjenstår.
+
+Utgangspunkt er a5-commit ee4ad2e5f81f2d823baa07720924afb3b0b2a094.
+`app/professional_review_v031_a6.py` projiserer eksisterende A12-indeks
+med eksakt rapport-/jobbidentitet, a4-nivåruting, arkivdelbinding og a13
+vurderingshendelser. SQLite åpnes read-only, 50 rader per side, med
+fullpopulasjonstall for valgt område og kildestatus. Grupper er kilde,
+test-ID, M-ID, verdi, kildestatus og eventuell melding. Før lesing
+verifiseres indeks og vurderingsledger med eksisterende tjenester;
+lagring bruker eksisterende `save_existing`, ikke en ny vurderingsbase.
+Ingen tverrkildesammenslåing eller gruppelagring. En funnpost kan vises
+på flere nivåer uten at den telles flere ganger i helhet.
+
+`gui_qt/professional_review_v031_a6.py` åpner én dedikert, maksimert
+faglig dialog fra trinn 5 og beholder trinn 5 som returside. Strukturvei:
+omfang og én objekttype om gangen, rapporterte nøkkeltall, måleverdier
+på forespørsel, og eksplisitt åpning av etablert objekt-/formatvisning.
+Avviksvei: grupper, enkeltfunn, status-/alvorlighetsfilter, rekkefølge,
+forrige/neste, vurder/lagre og lagre og neste. Detaljer ved behov.
+Ukjent dekning, kildestatus, faglig vurdering og teknisk gjennomført
+holdes atskilt. Klientlokal QSettings lagrer bare visningsvalg og
+funnnøkkel, bundet til jobb/rapport/indeks, ikke kommentarer eller
+vedtak. Hopp over gir ingen vurdering. Lesing er avbrytbar etter
+eksisterende tjenester; pågående KS-skriving må fullføres før lukking.
+
+Begrensninger: eksplisitt spesialiståpning kan klargjøre eksisterende
+avledede objektindekser; det startes ikke ny teknisk kontroll. Funnfrie
+objekter vurderes foreløpig i eksisterende objektnotat-/vurderingsflater,
+ikke med ny felles gjennomgangsstatus. Gruppegodkjenning, individuell
+gjennomgangsdekning for alle objekter, komplett krav-/dekningmatrise og
+trinn 7 er planlagt, ikke implementert. Native Windows/DPI og faktisk
+storuttrekkytelse må verifiseres. Se roadmap og konsolidert backlog.
