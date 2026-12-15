@@ -16,9 +16,9 @@
   innholdscache/avstemmingssummer, og endret KS leses på nytt. Ingen ny
   faglig eller teknisk kontroll ved åpning.
 - Neste og direkte trinn 6 bruker eksplisitt strukturinngang med
-  `entry_cursor` (Arkiv, hele uttrekket, standardfiltre). Egen Fortsett-knapp
+  `entry_cursor` (0. Oversikt fra a18, hele uttrekket, standardfiltre). Egen Fortsett-knapp
   i trinn 5 bruker eksisterende QSettings-posisjon med jobb-/rapport-/
-  KS-indeksbinding. Ingen lagret posisjon gir samme start på Arkiv.
+  KS-indeksbinding. Ingen lagret posisjon gir samme start på 0. Oversikt.
   Ny start erstatter navigasjonsposisjonen etter innlasting, ikke KS-data.
   Avgrensede direkte innganger og oppdatering i åpen dialog beholdes.
 - Akseptanse: FR-01–06 i backlog. Native Windows og faktisk svartid på

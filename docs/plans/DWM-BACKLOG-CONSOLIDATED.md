@@ -15,8 +15,11 @@ Prioritering i [roadmap](../TODO-ROADMAP.md). FR/EW og historiske krav beholdes.
 | MP-06 | a15: periode, journal og sammenheng | Implementert i a15: perioder og separate årsserier fra lagret rapport; journaltyper, løpende/offentlig journal, avskrivning, skjerming/gradering og endringslogg fra A46. Kilder og hull synlig; kontrollmatrise alle nivåer og direkte Analyse. Akseptanse: manglende år ≠ 0, avvikende perioder, arkivdelbinding, kilde/retur og Windows. |
 | MP-07 | a16: samlet vurdering | Implementert i a16-delta: A33-status, restpunkter og hovedtall, navigasjon til KS/perioder/registreringer, eksakt rapportbinding, eksisterende frosset forhåndsvisning/eksport og depoteditor. Tillegg: Periode og antall med diagram/tabell/sum per serie. Akseptanse: samtlige omfang, beslutning/rapport på samme revisjon, ukjent grunnlag, retur, visuell tilpasning og Windows. |
 | MP-08 | a17+: stabilisering/releaseport | a17 levert i delta: kompakt status med full A33-visning som valg, omfangssikker filtrering og lagringsvern, konkrete restpunktsinnganger, årssummer/kilde i alle visninger. Gjenstår full test.bat på kandidat og release, praktisk Windows-test for nye/eldre Work, store uttrekk, 2+ jobber, omfang, lukking/gjenstart, avbrudd, PUID/KS, rapport og skjerm/DPI. Se GUI-ToDo for akseptansematrise. |
+| MP-09 | a18: nivåvis praktisk akseptanse | Levert: start på 0, neste fra 9 til 7, dobbeltklikk på aktivt nivå / målerad, lesbar verdi, avgrensede andeler, arkivdeldetaljer, PUID-versjon, referansetallforklaring. XPath not(text())-rettelse med lxml-paritet. Gjenstår native akseptanse, klassifikasjonssystemenes komplette liste via objektindeks og avstemming av historisk journalstatus/PUID. |
+| MP-10 | a19: direkte strukturvurdering | Planlagt: bruk felles eksisterende registre, status og merknader på stabile måleelement-/objektidentiteter, begrunnelse, historikk, omfang, fremdrift og Lagre/neste. Ingen ny parallell vurderingsmodell. |
+| MP-11 | a20: samlet rapportintegrasjon | Planlagt: samme frosne rapportgrunnlag for strukturmerknader, avviksfunn, uavklarte forhold, måleverdier, kilde og faglig konklusjon. a21 ved behov til akseptanse. |
 
-MP-02/03 committet/pushet 8078816aca; MP-04/05 committet/pushet 7d5f3ed086. MP-06 committet/pushet 9ae8f66318. MP-07 committet/pushet 9ed185ecdd; 6 266 tester, 6 162 bestått, 104 hoppet over, 0 feil. Praktisk native akseptanse gjenstår. MP-08 påbegynt i a17-delta, ikke avsluttet. Ingen tidligere uferdige krav oppheves.
+MP-02/03 committet/pushet 8078816aca; MP-04/05 committet/pushet 7d5f3ed086. MP-06 committet/pushet 9ae8f66318. MP-07 committet/pushet 9ed185ecdd; 6 266 tester, 6 162 bestått, 104 hoppet over, 0 feil. Praktisk native akseptanse gjenstår. MP-08 påbegynt i a17 (verifisert 655300b78e), videreført i a18-delta, ikke avsluttet. Ingen tidligere uferdige krav oppheves.
 
 
 ## Trinn 6 – stabilisering v0.3.1-a11 (2026-12-15)
@@ -28,7 +31,7 @@ MP-02/03 committet/pushet 8078816aca; MP-04/05 committet/pushet 7d5f3ed086. MP-0
 | FR-03 | A210-tall i Alle hovedområder og Dokumentfil. | Eksakt inventaromfang; ikke hele uttrekkets antall på valgt arkivdel. |
 | FR-04 | Initial PUID-grupper og RAF leses i eksisterende worker; unngå dobbel gruppeoppdatering. | Synlig fremdrift mens lesing pågår, ferdigpanel bort, korrekt splitter; mål svartid med stort Work. |
 | FR-05 | Ekte maksimering før modal åpning, behold Qt-ankring for dropdown; avvent ferdig signal ved lukking. | Ingen tom tittelstripe, popup på riktig skjerm, ingen feil ved gjentatt åpning/lukking. |
-| FR-06 | Neste og trinn 6 starter ny strukturgjennomgang på Arkiv; eget valg i trinn 5 for å fortsette. | Gammel posisjon, omfang og filtre påvirker ikke ny start; Fortsett gjenbruker revisjonsbundet posisjon; uten lagret posisjon start på Arkiv. Ingen endring i KS-vurderinger. |
+| FR-06 | a18 erstatter a11-start: Neste og trinn 6 starter ny strukturgjennomgang på 0. Oversikt; eget valg i trinn 5 for å fortsette. | Gammel posisjon, omfang og filtre påvirker ikke ny start; Fortsett gjenbruker revisjonsbundet posisjon; uten lagret posisjon start på 0. Oversikt. Ingen endring i KS-vurderinger. |
 
 Implementert for utprøving. Native Windows-akseptanse (inkl. flerskjerm,
 store jobber, avbrudd, MIN/MAX og gjenstart) gjenstår. Ingen ny testmotor

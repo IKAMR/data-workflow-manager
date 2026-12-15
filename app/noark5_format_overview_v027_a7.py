@@ -49,7 +49,7 @@ def mime_category(puid: str, format_name: str) -> tuple[str, str]:
         return 'XML', 'application/xhtml+xml'
     if 'pdf' in value or 'portable document format' in value:
         return 'PDF', 'application/pdf'
-    if any(x in value for x in ('jpeg', 'jpg', 'png', 'tiff', 'gif', 'bitmap',
+    if puid in {'fmt/4','fmt/11','fmt/12','fmt/13'} or any(x in value for x in ('graphics interchange format', 'portable network graphics', 'jpeg', 'jpg', 'png', 'tiff', 'gif', 'bitmap',
                                 'image', 'jpeg 2000', 'webp', 'heic')):
         return 'Bilde', 'image/*'
     if any(x in value for x in ('xml', 'schema definition', 'xsd', 'sgml')):

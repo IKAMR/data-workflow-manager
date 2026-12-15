@@ -28,7 +28,7 @@ class ReviewNavigationTests(unittest.TestCase):
         fresh=review.entry_cursor(saved,parts,mode='structure')
         self.assertEqual(fresh,review.safe_cursor(None,parts))
         self.assertEqual((fresh['level'],fresh['part'],fresh['group'],fresh['page']),
-                         (1,'','',0))
+                         (0,'','',0))
         self.assertEqual(review.entry_cursor(saved,parts),{**saved,'priorities':[],
             'auto_advance':False,'group_page':0,'group_index':0})
         self.assertEqual(review.entry_cursor(None,parts),fresh)
@@ -45,7 +45,7 @@ class ReviewNavigationTests(unittest.TestCase):
             self.assertEqual((cursor['level'],cursor['part']),(level,''))
         self.assertEqual(structure_route('Dokumentfiler (inventar)'),'level:9')
         self.assertIsNone(structure_route('ukjent'))
-        self.assertEqual(review.entry_cursor(None,{},mode='structure',level=99)['level'],1)
+        self.assertEqual(review.entry_cursor(None,{},mode='structure',level=99)['level'],0)
 
     def test_same_inventory_count_in_summary_and_content(self):
         session=SimpleNamespace(snapshot=SimpleNamespace(report={'summary':{},'archive_parts':[{'archive_part':{'system_id':'part'}}]}),

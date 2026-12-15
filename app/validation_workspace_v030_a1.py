@@ -556,7 +556,7 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
         for group in inventory['groups']:
             rows[9].append(Row('Siegfried – PUID-fordeling', ' | '.join(str(group.get(k) or '') for k in ('puid','format','version')),
                               text(group['count']), 'Lagret formatidentifikasjon', 'info', inventory['source'], inventory['sha'],
-                              presentation.readable(group), 9))
+                              presentation.readable(group), 9, raw_preview=group))
     elif include_documents and not part_id and session.inventory_error:
         rows[9].append(Row('Siegfried – A210', 'Lagret statistikk', 'Utilgjengelig', 'Se detaljer', 'missing', detail=session.inventory_error))
     if not part_id:

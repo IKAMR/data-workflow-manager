@@ -41,7 +41,7 @@ class ProjectionTests(unittest.TestCase):
         c=self.query(status='all',order='priority',priorities=[key],grouped=False)
         self.assertEqual(c['rows'][0]['severity'],'WARNING')
 
-    def test_preferences_are_bounded_and_new_start_is_arkiv(self):
+    def test_preferences_are_bounded_and_new_start_is_oversikt(self):
         key='a'*64
         raw={'priorities':[key,key,'invalid'],'mode':'findings','level':9,
              'auto_advance':True,'group_page':3,'group_index':4}
@@ -51,7 +51,7 @@ class ProjectionTests(unittest.TestCase):
         self.assertEqual(c['group_page'],3)
         self.assertIn('Dokumentfil',review.bookmark_label(raw,{}))
         new=review.entry_cursor(raw,{},mode='structure')
-        self.assertEqual((new['level'],new['group_page'],new['group_index']),(1,0,0))
+        self.assertEqual((new['level'],new['group_page'],new['group_index']),(0,0,0))
         self.assertEqual(new['priorities'],[key])
         self.assertNotEqual(review.bookmark_key('a','sha'),review.bookmark_key('b','sha'))
         self.assertNotEqual(review.bookmark_key('a','sha'),review.bookmark_key('a','sha2'))

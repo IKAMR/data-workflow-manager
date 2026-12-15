@@ -75,7 +75,7 @@ def safe_cursor(raw, parts):
         return value if isinstance(value,str) and len(value)==64 and all(c in '0123456789abcdef' for c in value) else ''
     return dict(mode=choice('mode',('structure','findings'),'structure'),
                 part=choice('part',('',*parts),''),
-                level=integer('level',-1,9,1),
+                level=integer('level',-1,9,0),
                 status=choice('status',dict((v,k) for k,v in REVIEW_FILTERS),'open'),
                 severity=choice('severity',dict((v,k) for k,v in SEVERITIES),'all'),
                 order=choice('order',dict((v,k) for k,v in ORDERS),'severity'),
@@ -89,7 +89,7 @@ def entry_cursor(raw, parts, *, mode=None, part='', level=None):
     """Explicit fresh entry ignores saved navigation, resume restores it.
 
     Scope-specific specialist entries remain explicit; an absent/invalid
-    saved cursor falls back to Arkiv in the whole extraction.
+    saved cursor falls back to Oversikt in the whole extraction.
     """
     if mode is None:
         return safe_cursor(raw,parts)
@@ -97,8 +97,8 @@ def entry_cursor(raw, parts, *, mode=None, part='', level=None):
     prefs=safe_cursor(raw,parts)
     cursor.update(priorities=prefs['priorities'],auto_advance=prefs['auto_advance'])
     cursor['mode']=mode
-    cursor['level']=1 if mode=='structure' else 0
-    if mode=='structure' and type(level) is int and 1 <= level <= 9:cursor['level']=level
+    cursor['level']=0
+    if mode=='structure' and type(level) is int and 0 <= level <= 9:cursor['level']=level
     if part and part in parts:
         cursor['part']=part
         if mode=='structure':cursor['level']=2

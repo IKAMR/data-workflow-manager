@@ -112,6 +112,12 @@ def _step_match(frame, step, *, is_last=False):
     if name != '*' and frame['tag'] != name:
         return False
     for pred in preds:
+        if pred == 'not(text())':
+            # The synthetic predicate node has no own text; use the original
+            # direct text node presence (including whitespace), not stripped content.
+            if frame.get('has_direct_text', False):
+                return False
+            continue
         # Ancestor-frame child predicates cannot safely be evaluated before
         # the ancestor has finished; callers reject them at compile time.
         try:
@@ -519,6 +525,7 @@ class StreamPlan:
                 stack.pop()
                 elem.clear()
                 continue
+            frame['has_direct_text'] = bool(elem.text) or frame.get('has_child_tail', False)
             frame['text'] = ''.join(elem.itertext()).strip() if len(elem)==0 else (elem.text or '').strip()
             if frame['tag'] in {'avskrivningsmaate', 'referanseAvskrivesAvJournalpost'}:
                 frame['raw_text'] = ''.join(elem.itertext())
@@ -569,6 +576,7 @@ class StreamPlan:
             if stack:
                 parent = stack[-1]
                 parent['children'][frame['tag']] += 1
+                if elem.tail:parent['has_child_tail'] = True
                 if frame['tag']=='dokumentobjekt':
                     for ancestor in reversed(stack):
                         if ancestor['tag']=='dokumentbeskrivelse':

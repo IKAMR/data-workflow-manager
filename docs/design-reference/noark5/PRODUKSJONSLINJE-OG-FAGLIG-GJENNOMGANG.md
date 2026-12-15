@@ -64,7 +64,7 @@ Faglig gjennomgang på det nivået for hele uttrekket. Dobbeltklikk Dokumentfile
 Handling skal bruke stabil raddata, ikke sortert radnummer. Ikke hent omfang
 fra en tilfeldig markering i nabotabellen. Manglende/endrede data gir
 synlig forklaring. Enter som likeverdig aktivering kartlegges i a13.
-Neste og direkte trinn 6 starter Arkiv. Fortsett er eksplisitt og viser
+Fra a18 starter Neste og direkte trinn 6 på 0. Oversikt. Fortsett er eksplisitt og viser
 sist lagrede gyldige posisjon for jobb/revisjon når tilgjengelig.
 Analyse, dokumenter/formater, kvalitet/avvik og rapportinnganger skal være synlige.
 
@@ -179,7 +179,7 @@ returnere til opprinnelig valg, uten at det blir en obligatorisk tredje vei.
 ### a13 – implementering og akseptanse
 
 - Fast nivåmeny følger den samme nivåvelgeren som Forrige/Neste fra 0 til 9.
-  Ny start er fortsatt Arkiv; eksplisitt Fortsett bruker lagret posisjon.
+  Ved a13 startet ny gjennomgang på Arkiv (erstattet i a18 av 0. Oversikt); eksplisitt Fortsett bruker lagret posisjon.
 - Helhetsoversikt velger relevante eksisterende målerader for nivået,
   med uendret verdi, status og evidens. Måleverdier (alle) beholder full
   liste og temafilter. Objektleser, Dokumentreferanser og PUID åpnes
@@ -284,6 +284,29 @@ og eventuelle beslutninger registreres av bemyndiget bruker.
   praktisk gjennomgang og releaseport er fortsatt åpne; se
   [MP-08 akseptansematrise](../../plans/GUI-TODO.md#mp-08--akseptansematrise-før-v031).
 
+### a18–a20 – etter praktisk skjermgjennomgang
+
+a18: 0. Oversikt → 1–9 → 7. Samlet faglig vurdering. Helhetsoversikt
+skal gi lesbare nøkkeltall og opplysninger for valgt nivå; full
+måleverdiliste beholdes. Velg en rad for kilde/detalj og dobbeltklikk
+aktivt nivå for spesialist; originalen for komplette lister.
+Ved dobbeltklikk under nivåinnlasting avventes vellykket ferdigsignal.
+KDRS C20: original XPath i IKAMR/KDRS_Query, commit
+`a68d809ee04c8aceb75976c668bf9746e26d67cb`,
+`doc/xml-queries_noark5_2026-05-26.txt` linje 1204.
+Strømme-evaluatoren retter not(text()) uten å endre katalogens regel.
+Eldre lagret resultat endres ikke; ny kjøring bare på eksplisitt bestilling.
+PUID viser identifisert navn, versjon, antall og profil separat fra
+faglig status. Ukjent er ikke null. To ulike referansetall kan ikke
+likestilles. Analyse beholder tverrgående frie tema.
+
+a19: hver relevant målerad/nivå/objekt må kunne vurderes og kommenteres
+med stabil identitet og eksisterende vurderingshistorikk, uten at
+tekniske målinger eller de to arbeidsveiene dupliseres.
+a20: samlet rapport skal inkludere lagrede strukturfaglige vurderinger,
+KS-funn, uavklarte forhold, kildegrunnlag og eksplisitt beslutning.
+Native akseptanse mot målbilder består; a21 bare ved behov.
+
 ## 10. Omfang, gjenbruk og kontroll
 
 Se [kodekart](../../CODE-MAP.md) for faktiske innganger. Ved hver endring:
@@ -295,7 +318,7 @@ masterplanens illustrasjoner; alle navn og tall er fiktive.
 
 ## 11. Leveranse og releaseport
 
-Følg revidert roadmap a12–a17+ og MP-01–MP-08 i backlog. Et inkrement
+Følg revidert roadmap a12–a21 og MP-01–MP-11 i backlog. Et inkrement
 leveres som én rot-relativ delta, dokumentasjon og commit-tekst. Bruker
 kjører test.bat og praktisk akseptanse før commit. Ingen release når
 blokkerende feil, manglende nødvendig test, feil scope eller datatap

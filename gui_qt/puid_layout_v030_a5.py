@@ -170,14 +170,16 @@ def _install_puid_layout():
                 aggregate = sum(int(row.get('count') or 0) for row in figures
                                 if row.get('puid') in ('Ukjent – ingen PUID',
                                                       '__unidentified__', ''))
-                evidence = sum(int(row.get('count') or 0)
+                categories = {key:sum(int(row.get('count') or 0)
                                for row in getattr(self, '_groups', ())
-                               if row.get('puid') == '__unidentified__')
-                if aggregate and aggregate != evidence:
+                               if row.get('puid') == key)
+                              for key in ('__unidentified__','__error__','__ambiguous__')}
+                evidence=categories['__unidentified__']
+                if aggregate or any(categories.values()):
                     self.status.setText(self.status.text() +
-                        f' | Merk: Analyse viser {aggregate} uten PUID; '
-                        f'filregisteret har {evidence} uidentifiserte. '
-                        'Forskjellen må avstemmes før full eksport.')
+                        f' | Analyse: {aggregate} uten PUID. Filregister: {evidence} uidentifiserte, '
+                        f"{categories['__error__']} identifikasjonsfeil, {categories['__ambiguous__']} flertydige. "
+                        'Ulike kategorier og mulige ulike populasjoner; avstem før full eksport.')
             except (TypeError, ValueError, KeyError, AttributeError):
                 pass
 

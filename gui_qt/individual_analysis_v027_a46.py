@@ -416,6 +416,13 @@ class IndividualAnalysisDialog(QDialog):
 class Noark5ControlWorkspaceV46(Noark5ControlWorkspaceV37):
     def __init__(self, snapshot, settings=None, parent=None, *, initial_puid='', initial_part=''):
         super().__init__(snapshot, settings, parent, initial_puid=initial_puid)
+        self._a18_version_column=self.group_table.columnCount()
+        self.group_table.setColumnCount(self._a18_version_column+1)
+        self.group_table.setHorizontalHeaderItem(self._a18_version_column,QTableWidgetItem('Formatversjon'))
+        self.group_table.horizontalHeaderItem(self._a18_version_column).setToolTip('Lagret Siegfried-versjon; ikke en formatgodkjenning.')
+        self.group_table.setColumnWidth(self._a18_version_column,140)
+        header=self.group_table.horizontalHeader()
+        header.moveSection(header.visualIndex(self._a18_version_column),header.visualIndex(4)+1)
         self.a46_button = QPushButton('Individuelle analyser / U1/U2 – valgt nivå og omfang…', self)
         self.a46_button.setObjectName('a46_individual_analysis')
         self.a46_button.setToolTip('Leser lagrede måleverdier, dekningsgap og avstemming. Ingen ny kontrollkjøring.')
@@ -438,6 +445,7 @@ class Noark5ControlWorkspaceV46(Noark5ControlWorkspaceV37):
                 # Keep the unavailable selection explicit; do not widen it.
                 self.scope.addItem('Valgt arkivdel – ikke entydig', initial_part)
                 self.scope.setCurrentIndex(self.scope.count() - 1)
+        if self.meta and self.level.currentData()=='dokumentfil':self._show_groups()
 
     def configure_guided_entry(self):
         """Keep structural navigation in the owning step-6 review."""
@@ -519,12 +527,21 @@ class Noark5ControlWorkspaceV46(Noark5ControlWorkspaceV37):
         return tuple(puid for puid in groups if matches(puid))
 
     def _sort_main(self,column):
-        if column==getattr(self,'_guided_ks_column',-1):
+        if column in (getattr(self,'_guided_ks_column',-1),getattr(self,'_a18_version_column',-2)):
             return # Original numeric/text sort keys remain unchanged.
         return super()._sort_main(column)
 
     def _show_groups(self):
         result=super()._show_groups()
+        if hasattr(self,'_a18_version_column') and self.meta and self.level.currentData()=='dokumentfil':
+            with QSignalBlocker(self.group_table):
+                for i,group in enumerate(self._group_rows):
+                    value=group.get('version') or 'Ikke dokumentert'
+                    cell=QTableWidgetItem(str(value))
+                    cell.setFlags(cell.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                    cell.setData(Qt.ItemDataRole.UserRole,group['puid'])
+                    cell.setToolTip(str(value))
+                    self.group_table.setItem(i,self._a18_version_column,cell)
         if not hasattr(self,'_guided_ks_column'):return result
         if self.meta and self.level.currentData()=='dokumentfil':
             from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES

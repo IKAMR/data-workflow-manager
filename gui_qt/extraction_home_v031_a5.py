@@ -89,7 +89,7 @@ class ExtractionHomePanel(QWidget):
         self.resume_review=QPushButton('Fortsett faglig gjennomgang',self)
         self.resume_review.setObjectName('v031_a11_resume_review')
         self.resume_review.setToolTip('Gjenoppta sist lagrede posisjon for denne jobben og kontrollgrunnlaget. '
-                                      'Uten lagret posisjon starter gjennomgangen på Arkiv.')
+                                      'Uten lagret posisjon starter gjennomgangen på 0. Oversikt.')
         self.resume_review.clicked.connect(self.resumeReviewRequested.emit)
         foot.addWidget(self.resume_review,0,2)
         self.resume_review.hide()  # Only the guided step host enables this route.
@@ -115,7 +115,7 @@ class ExtractionHomePanel(QWidget):
     def update_resume(self):
         from app import professional_review_v031_a6 as review
         label='Fortsett faglig gjennomgang'
-        hint='Gjenoppta verifisert posisjon, eller start på Arkiv hvis ingen gyldig posisjon finnes.'
+        hint='Gjenoppta verifisert posisjon, eller start på 0. Oversikt hvis ingen gyldig posisjon finnes.'
         if self.review_prefs is not None and self.model and self.target and self.model.get('report_sha'):
             key=self.review_prefs.value(review.bookmark_key(self.target.uid,self.model['report_sha']))
             prefix='qt/v031_a6_review/'

@@ -134,8 +134,14 @@ def content_from_report(session, part, level):
             ident=identity.get('system_id')
             if part and ident!=part:continue
             title=str(identity.get('title') or 'Uten tittel')
-            add('Arkivdeler',title,identity.get('document_medium'),
-                validation.text(identity))
+            details=[str(identity.get('document_medium') or 'Medium ikke dokumentert'),
+                     str(identity.get('status') or 'Status ikke dokumentert'),
+                     validation.text(identity.get('archive_period_start_date'))+' – '+validation.text(identity.get('archive_period_end_date'))]
+            for key, name, _ in validation.COUNT_FIELDS:
+                if type(entry.get(key)) is int and key not in ('archive_count','archive_part_count'):
+                    details.append(name+': '+validation.text(entry[key]))
+            add('Arkivdeler',title,' · '.join(details[:3]),
+                '\n'.join(details)+'\n'+validation.text(identity))
             if part:
                 for key,label in (('system_id','System-ID'),('status','Arkivdelstatus'),
                     ('archive_period_start_date','Deklarert fra'),('archive_period_end_date','Deklarert til')):

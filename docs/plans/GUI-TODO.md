@@ -32,6 +32,28 @@ poster og sjekkliste, dokumentobjekt/filreferanser og sum i diagrammodus.
 Trinn 7 avventer ferdigsignal ved lukking; trinn 6/7 frigjøres etter modal retur.
 Samme A33-tabell, eksisterende registre og rapportprosess. Ingen ny kontroll.
 
+a18: praktisk skjermgjennomgang 0–9. Start 0. Oversikt, Fortsett beholder
+revisjonsbundet posisjon; fra Dokumentfil videre til trinn 7. Bredere
+Tema/Verdi, verktøytips, dobbeltklikk på aktivt nivå åpner spesialist (avventer pågående nivåinnlasting),
+dobbeltklikk målerad viser kilde og tilgjengelig avgrenset detalj.
+Arkivdel viser medium/status/periode og antall i detalj;
+klassifikasjonssystemer utforskes via eksisterende objektindeks.
+Beskrivende andeler, samme målegrunnlag, full liste beholdes.
+PUID-versjon og separate identifikasjonskategorier, bildegruppe PNG/GIF;
+ingen endring av formatpolicy. Historiske journalstatustall beholdes,
+ny strømmetelling av tomt tekstfelt er rettet.
+
+- [ ] a18 native: sjekk start/Fortsett, dobbeltklikk aktivt nivå 1–9,
+  nivå 9 → 7, tabellbredder og detaljer, andeler for klasse/mappe/
+  registrering/dokumentbeskrivelse, formatversjon i MIN/MAX og sidegrenser.
+- [ ] a18: avstem eldre C20-evidens mot originalen; eventuell ny kontroll
+  må bestilles eksplisitt. Ukjente klassifikasjonssystemmålinger
+  skal ikke erstattes med totaltallet; full objektnavigasjon via indeks.
+- [ ] a19: direkte faglig vurdering, merknad, status og Lagre/neste i
+  strukturveien; felles register, fremdrift, historikk og avviksvei.
+- [ ] a20: frosset rapport med strukturfaglige merknader/status, KS,
+  uavklarte forhold og kildehenvisning. a21 eventuell sluttport.
+
 ### MP-08 – akseptansematrise før v0.3.1
 
 Status **åpen** = native kontroll gjenstår; testkode eller tidligere
@@ -42,7 +64,7 @@ arkivdata eller lokale stier i repo.
 | Kontroll | Forventet resultat | Status |
 | --- | --- | --- |
 | Trinn 1–5, ny og tidligere Work | Eksakt jobb, teknisk status, ingen ny kontroll ved åpning. Trinn 5 dobbeltklikk/Enter alle nivåer. | Åpen |
-| Trinn 6, målbildet 14/16 | Neste fra oversikt → Arkiv; Fortsett eksplisitt og rapportbundet; begge veier og helhetsoversikt/måleverdier. | Åpen |
+| Trinn 6, målbildet 14/16 | Neste fra uttrekksoversikt → 0. Oversikt → Arkiv; Fortsett eksplisitt og rapportbundet; begge veier og helhetsoversikt/måleverdier. | Åpen |
 | Trinn 6, målbildet 15 | KS-kildegrad, filter/uavhengig total, fremdrift, individuell vurdering, gruppeavklaring og retur. | Åpen |
 | Periode og antall | Diagram/tabell/begge, serier og sum også i diagram, null/ukjent, separat forelderdato og journalfiler, arkivdelbytte uten arv. | Åpen |
 | Trinn 7, målbildet 17 | Kompakt visning/full tabell; dobbeltklikk omfang og restpunkt; tydelig teknisk status, KS, sjekkliste og beslutning separat. | Åpen |
@@ -61,7 +83,7 @@ før akseptansematrisen er gjennomgått og nødvendige tester er grønne.
 
 Se FR-01–06 i [backlog](DWM-BACKLOG-CONSOLIDATED.md). Trinn 6 eier
 struktursekvensen; PUID er en spesialist for Dokumentfil, ikke en ny
-struktursekvens. Neste og 6. Faglig gjennomgang starter på Arkiv for hele
+struktursekvens. Neste og 6. Faglig gjennomgang starter på 0. Oversikt (a18 erstatter a11) for hele
 uttrekket, uavhengig av tidligere valg. «Fortsett faglig gjennomgang»
 i trinn 5 gjenopptar sist lagrede, revisjonsbundne navigasjonsposisjon.
 «Tilbake til faglig gjennomgang» skal beholde startnivå,

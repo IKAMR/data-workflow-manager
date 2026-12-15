@@ -13,6 +13,7 @@ from app import validation_workspace_v030_a1 as validation
 from app import document_workflow_v031_a7 as documents
 from app import review_overview_v031_a13 as overview
 from app import review_context_v031_a15 as context
+from app import review_presentation_v031_a18 as presentation
 from app.validation_presentation_v030_a2 import finding_detail
 from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES
 from .validation_workspace_v030_a1 import LoadTask, Rows, label, button
@@ -147,6 +148,8 @@ class GuidedReview(QDialog):
         for i,name in enumerate(validation.LEVELS):self.level_menu.addItem(f'{i}. {name}')
         self.level_menu.setMinimumWidth(150)
         self.level_menu.currentRowChanged.connect(self.select_level)
+        self.level_menu.itemDoubleClicked.connect(lambda item:self.open_level_specialist(self.level_menu.row(item)))
+        self.level_menu.setToolTip("Enkeltklikk: nivåoversikt. Dobbeltklikk på aktivt nivå: åpne spesialist.")
         self.views=QTabWidget(workbench)
         workbench.addWidget(self.level_menu);workbench.addWidget(self.views)
         workbench.setStretchFactor(0,0);workbench.setStretchFactor(1,1)
@@ -160,11 +163,13 @@ class GuidedReview(QDialog):
         self.overview_hint=label('',overview_page);ol.addWidget(self.overview_hint)
         osplit=QSplitter(Qt.Orientation.Horizontal,overview_page);ol.addWidget(osplit,1)
         self.overview_table=Rows(('Tema','Egenskap','Verdi','Grunnlag / status'),osplit)
-        self.overview_table.header().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
+        for i,w in enumerate((240,330,260,230)):self.overview_table.header().resizeSection(i,w)
+        self.overview_table.header().setMinimumSectionSize(90)
         self.overview_detail=QPlainTextEdit(osplit);self.overview_detail.setReadOnly(True)
         osplit.addWidget(self.overview_table);osplit.addWidget(self.overview_detail)
         osplit.setStretchFactor(0,3);osplit.setStretchFactor(1,1);osplit.setSizes([790,280])
         self.overview_table.currentItemChanged.connect(self.overview_selection)
+        self.overview_table.itemDoubleClicked.connect(lambda *_:self.open_measurement(self.overview_table))
         self.content_tabs.addTab(overview_page,'Helhetsoversikt')
         metrics=QWidget(self.content_tabs);cl=QVBoxLayout(metrics)
         self.content_tabs.addTab(metrics,'Måleverdier (alle)')
@@ -176,8 +181,9 @@ class GuidedReview(QDialog):
         split.addWidget(self.content_table);split.addWidget(self.content_detail)
         split.setStretchFactor(0,4);split.setStretchFactor(1,1);split.setSizes([480,125])
         for i,w in enumerate((220,280,180,250)):self.content_table.header().resizeSection(i,w)
-        self.content_table.header().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
+        self.content_table.header().resizeSection(2,280)
         self.content_table.currentItemChanged.connect(self.content_selection)
+        self.content_table.itemDoubleClicked.connect(lambda *_:self.open_measurement(self.content_table))
         self.themes.currentIndexChanged.connect(self.fill_content)
         # Cross-cutting read views use the same revision-bound scope cache.
         self.context_tables={}
@@ -274,16 +280,16 @@ class GuidedReview(QDialog):
         self.level.setEnabled(ready)
         lev=int(self.level.currentData() or 0)
         self.level_menu.setVisible(structure)
-        self.level_menu.setEnabled(ready)
+        self.level_menu.setEnabled(ready or (structure and self.session is not None and not self.saving and not self.closing))
         self.level.setVisible(not structure or lev==-1)
         self.level._field_label.setVisible(not structure or lev==-1)
         with QSignalBlocker(self.level_menu):self.level_menu.setCurrentRow(lev if lev>=0 else -1)
         self.prev_level.setText('← '+validation.LEVELS[lev-1] if lev>0 else '← Forrige område')
-        self.next_level.setText(validation.LEVELS[lev+1]+' →' if 0<=lev<9 else 'Neste område →')
+        self.next_level.setText(validation.LEVELS[lev+1]+' →' if 0<=lev<9 else '7. Samlet faglig vurdering →')
         self.analysis_btn.setEnabled(ready and callable(self.analysis_route))
         self.combined_btn.setEnabled(ready and callable(self.combined_route))
         self.prev_level.setEnabled(ready and structure and lev>0)
-        self.next_level.setEnabled(ready and structure and lev<9)
+        self.next_level.setEnabled(ready and structure and (lev<9 or callable(self.combined_route)))
         objects, references, puids = data.specialist_actions(lev)
         self.objects.setVisible(objects)
         self.objects.setEnabled(ready and structure and objects)
@@ -346,6 +352,7 @@ class GuidedReview(QDialog):
         if self.closing:
             self.remember_columns();super().reject();return
         if value is None or cancelled:
+            self._pending_level_specialist=None
             self.status.setText(('Lagring ikke bekreftet: ' if was_save else 'Grunnlag utilgjengelig: ')+(error or 'avbrutt'))
             if not was_save and all(not t.topLevelItemCount() for t,_,_,_ in self.context_tables.values()):
                 self.set_context([], [], 'Grunnlag utilgjengelig: '+(error or 'avbrutt'))
@@ -354,8 +361,13 @@ class GuidedReview(QDialog):
                 self._page_result=None;self.table.fill([]);self.progress.clear();self.review_summary.clear();self.progress_bar.hide()
             self._actions();return
         try:cb(value)
-        except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:self.status.setText(str(exc))
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+            self._pending_level_specialist=None
+            self.status.setText(str(exc))
         self._actions()
+        pending=getattr(self,"_pending_level_specialist",None)
+        self._pending_level_specialist=None
+        if pending is not None and self.worker is None:self.open_level_specialist(pending)
 
     def load(self,*_):
         if self.worker is not None or self.closing:return
@@ -435,7 +447,7 @@ class GuidedReview(QDialog):
         if self._filling or self.session is None or self.worker is not None:return
         sender=self.sender()
         if sender is self.mode:
-            with QSignalBlocker(self.level):self.level.setCurrentIndex(self.level.findData(1 if self.mode.currentData()=='structure' else 0))
+            with QSignalBlocker(self.level):self.level.setCurrentIndex(self.level.findData(0))
         self.group='';self._last_group_key='';self._group_page=0;self._group_index=0
         self.detail.hide();self.show_summary()
         if sender in (self.mode,self.part,self.level):
@@ -633,12 +645,35 @@ class GuidedReview(QDialog):
 
     def move_level(self,direction):
         lev=self.level.currentData()
+        if lev==9 and direction>0:
+            self.open_combined();return
         target=overview.adjacent_level(lev,direction)
         self.level.setCurrentIndex(self.level.findData(target))
 
     def select_level(self,level):
-        if self.session is not None and self.worker is None and 0<=level<len(validation.LEVELS):
+        if self.worker is not None:
+            with QSignalBlocker(self.level_menu):self.level_menu.setCurrentRow(self.level.currentData())
+            return
+        if self.session is not None and 0<=level<len(validation.LEVELS):
             self.level.setCurrentIndex(self.level.findData(level))
+
+    def open_level_specialist(self,level):
+        if level!=self.level.currentData() or not 1<=level<=9 or self.closing:return
+        if self.worker is not None:
+            if not self.saving:
+                self._pending_level_specialist=level
+                self.status.setText('Åpner spesialist etter innlasting av valgt nivå …')
+            return
+        if 1<=level<=8:self.open_objects()
+        elif level==9:self.open_formats()
+
+    def open_measurement(self,table):
+        row=table.selected()
+        if row is None:return
+        d=QDialog(self);d.setWindowTitle(row.label);d.resize(850,600)
+        layout=QVBoxLayout(d);detail=QPlainTextEdit(d);detail.setReadOnly(True)
+        detail.setPlainText("\n".join((presentation.display_value(row),row.status,row.detail,row.source,"SHA-256: "+row.sha if row.sha else "")))
+        layout.addWidget(detail,1);button("Lukk",layout,d,d.reject);d.exec()
 
     def open_combined(self):
         if self.session and self.worker is None and callable(self.combined_route) and self.guard():
@@ -769,7 +804,7 @@ class GuidedReview(QDialog):
         lev=self.level.currentData()
         self.overview_title.setText(f'{lev}. {validation.LEVELS[lev]}' if 0<=lev<len(validation.LEVELS) else '')
         self.overview_hint.setText(message+' · Utvalgte hovedopplysninger. Se Måleverdier (alle) for hele grunnlaget.' if message else '')
-        self.overview_table.fill([((r.group,r.label,r.value,r.status),r) for r in overview.overview_rows(rows,lev)])
+        self.overview_table.fill([(presentation.cells(r),r) for r in presentation.summary_rows(rows,lev)])
         self.overview_selection()
         self.fill_content()
 
@@ -778,7 +813,7 @@ class GuidedReview(QDialog):
         for name,rows in (('Periode og år',period),('Journaler og sammenheng',thematic)):
             table,detail,note,caption=self.context_tables[name]
             note.setText(caption+' · '+message if message else caption)
-            table.fill([((r.group,r.label,r.value,r.status),r) for r in rows])
+            table.fill([(presentation.cells(r),r) for r in rows])
             self.context_selection(table,detail)
 
     def context_selection(self,table,detail):
@@ -789,7 +824,7 @@ class GuidedReview(QDialog):
     def fill_content(self,*_):
         theme=self.themes.currentData()
         rows=[r for r in self.content_rows if not theme or r.group==theme]
-        self.content_table.fill([((r.group,r.label,r.value,r.status),r) for r in rows])
+        self.content_table.fill([(presentation.cells(r),r) for r in rows])
         self.content_selection()
 
     def content_selection(self,*_):
@@ -951,7 +986,7 @@ class GuidedReview(QDialog):
     def show_rows(self,title,rows):
         d=QDialog(self);d.setWindowTitle(title);d.resize(1050,630);l=QVBoxLayout(d)
         l.addWidget(label(title,d));table=Rows(('Område','Egenskap','Verdi','Status'),d)
-        table.fill([((r.group,r.label,r.value,r.status),r) for r in rows]);l.addWidget(table,1)
+        table.fill([(presentation.cells(r),r) for r in rows]);l.addWidget(table,1)
         detail=QPlainTextEdit(d);detail.setReadOnly(True);detail.setMaximumHeight(160);l.addWidget(detail)
         def selected(*_):
             r=table.selected()

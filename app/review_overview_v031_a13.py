@@ -15,7 +15,7 @@ FOCUS = {
     8: ('Dokumentobjekt', 'Dokumentbeskrivelser uten dokumentobjekt', 'Konverterte dokumenter',
         'Utførte slettinger utenom kassasjon', 'Dokumentreferanser (A29)'),
     9: ('Dokumentregister (A29)', 'Dokumentavstemming (A29)', 'Siegfried – lagret dokumentindeks',
-        'Siegfried – A210', 'Dokumentreferanser (A29)'),
+        'Siegfried – A210', 'Dokumentreferanser (A29)', 'Siegfried – PUID-fordeling'),
 }
 
 def overview_rows(rows, level):

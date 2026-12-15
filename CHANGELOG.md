@@ -7,6 +7,21 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a18
+
+- Ny strukturstart på 0. Oversikt; Fortsett uendret. Dokumentfil går
+  videre til samlet faglig vurdering. Dobbeltklikk aktivt nivå åpner
+  eksisterende spesialist, dobbeltklikk målerad viser tilgjengelig evidens.
+- Nivåoversikter: bredere kolonner, datointervall og antall, avgrensede
+  andeler, færre dubletter, arkivdelopplysninger, PUID-fordeling og
+  forklaring av forskjellige referansetellinger. Full måleliste beholdes.
+- PUID MIN/MAX: formatversjon, PNG/GIF som bildegruppe, tydelig skille
+  mellom uidentifiserte, identifikasjonsfeil og flertydige.
+- Rettet strømmetelling av XPath not(text()) (C20); ny kjøring gir
+  korrigert resultat, historisk evidens beholdes og må avstemmes.
+- Roadmap: a19 direkte strukturvurdering, a20 samlet rapport,
+  praktisk akseptanse og releaseport gjenstår.
+
 ## v0.3.1-a17
 
 - Trinn 7: kompakt statusoversikt med valgfri full A33-tabell, separat
