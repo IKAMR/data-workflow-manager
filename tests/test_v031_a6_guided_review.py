@@ -157,7 +157,7 @@ class GuidedTests(unittest.TestCase):
         session=SimpleNamespace(version='5.0',report_rel='report.json',report_sha='report',
             qa_index={'index_sha256':'a','job_uid':'uid'},choices=[('part-a','A'),('part-b','B')],
             snapshot=SimpleNamespace(report={'summary':{},'archive_parts':[{'archive_part':{'system_id':'part-a'}},{'archive_part':{'system_id':'part-b'}}]}),
-            inventory={},qa_error='',coverage_error='')
+            inventory={},coverage={},qa_error='',coverage_error='')
         t=SimpleNamespace(job_id='JOB-001',name='Synthetic',uid='uid',work='work')
         def wait(d):
             for _ in range(300):
@@ -167,7 +167,7 @@ class GuidedTests(unittest.TestCase):
         def page(s,**kw):
             kw.pop('cancelled',None)
             return self.query(**kw)
-        with patch('app.validation_workspace_v030_a1.load_session',return_value=session),patch.object(model,'page',side_effect=page):
+        with patch('app.validation_workspace_v030_a1.load_session',return_value=session),patch.object(model,'page',side_effect=page),patch('app.document_workflow_v031_a7.reference_summary',return_value=None):
             d=GuidedReview(t,None,host,guard=lambda:True,mode='findings')
             d.move(10,20)  # same native QWidget overload as the global window-position controller
             d.show()
@@ -178,5 +178,9 @@ class GuidedTests(unittest.TestCase):
             d.mode.setCurrentIndex(d.mode.findData('structure'));wait(d)
             d.level.setCurrentIndex(d.level.findData(8));wait(d)
             self.assertEqual(d._page_result['scope_total'],111)
+            self.assertTrue(d.references.isVisible())
+            self.assertTrue(d.puids.isVisible())
+            self.assertIn('manglende',d.summary.text())
+            self.assertIn('Mangler',d.coverage_note.text())
             d.reject();self.assertFalse(d.isVisible())
             d.deleteLater()

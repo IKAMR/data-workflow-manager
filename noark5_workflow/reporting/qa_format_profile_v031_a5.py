@@ -40,33 +40,8 @@ def project(work, snapshot, source):
     if len(candidates) != 1:
         meta['reason'] = 'Mangler entydig PRONOM-statistikk bundet til valgt import.'
         return [], meta
-    e = candidates[0]; path = _rel(Path(work), str(e['path']))
-    if _hash(path) != e.get('sha256'):
-        raise ReviewError('PRONOM-kildefilen har endret seg')
-    counts = Counter()
-    if path.stat().st_size > MAX_JSON:
-        try:
-            import ijson
-        except ImportError as exc:
-            raise ReviewError('Mangler ijson for stor PRONOM-statistikk') from exc
-        with path.open('rb') as fh:
-            kind = next(ijson.items(fh, 'evidence_type'), None)
-        if kind != 'arkade5_pronom_format_statistics':
-            raise ReviewError('Ukjent PRONOM-evidenstype')
-        with path.open('rb') as fh:
-            for row in ijson.items(fh, 'csv.rows.item'):
-                _count(row, counts)
-    else:
-        doc = _json(path, MAX_JSON)
-        if doc.get('evidence_type') != 'arkade5_pronom_format_statistics':
-            raise ReviewError('Ukjent PRONOM-evidenstype')
-        rows = (doc.get('csv') or {}).get('rows')
-        if not isinstance(rows,list):
-            raise ReviewError('Ugyldig PRONOM-statistikk')
-        for row in rows:
-            _count(row, counts)
-    if _hash(path) != e['sha256']:
-        raise ReviewError('PRONOM-kildefilen endret under lesing')
+    e = candidates[0]
+    counts, _ = read_statistics(work, e)
     meta.update(available=True, evidence={'path':str(e['path']), 'sha256':e['sha256']},
                 distinct_puids=len(counts), observations=sum(counts.values()))
     findings=[]; accepted=0
@@ -86,6 +61,49 @@ def project(work, snapshot, source):
                          'main_area':'Dokumentfil'})
     meta.update(accepted_observations=accepted, review_groups=len(findings))
     return findings,meta
+
+
+def read_statistics(work, e, *, cancelled=None, include_names=False):
+    """Read the same verified PUID evidence as the active KS projection."""
+    names = {}
+    counts = Counter()
+    def add(row):
+        if cancelled and cancelled():
+            raise ReviewError('Lesing avbrutt')
+        _count(row, counts)
+        if include_names and int(str(row['Antall']).strip()):
+            puid = str(row.get('Format-ID') or '').strip().casefold()
+            puid = puid if puid not in ('','unknown','ukjent') else 'unknown'
+            name = (str(row.get('Filtype') or '').strip(), str(row.get('Formatversjon') or '').strip())
+            if any(name):
+                names.setdefault(puid, set()).add(name)
+    path = _rel(Path(work), str(e['path']))
+    if _hash(path) != e.get('sha256'):
+        raise ReviewError('PRONOM-kildefilen har endret seg')
+    if path.stat().st_size > MAX_JSON:
+        try:
+            import ijson
+        except ImportError as exc:
+            raise ReviewError('Mangler ijson for stor PRONOM-statistikk') from exc
+        with path.open('rb') as fh:
+            kind = next(ijson.items(fh, 'evidence_type'), None)
+        if kind != 'arkade5_pronom_format_statistics':
+            raise ReviewError('Ukjent PRONOM-evidenstype')
+        with path.open('rb') as fh:
+            for row in ijson.items(fh, 'csv.rows.item'):
+                add(row)
+    else:
+        doc = _json(path, MAX_JSON)
+        if doc.get('evidence_type') != 'arkade5_pronom_format_statistics':
+            raise ReviewError('Ukjent PRONOM-evidenstype')
+        rows = (doc.get('csv') or {}).get('rows')
+        if not isinstance(rows,list):
+            raise ReviewError('Ugyldig PRONOM-statistikk')
+        for row in rows:
+            add(row)
+    if _hash(path) != e['sha256']:
+        raise ReviewError('PRONOM-kildefilen endret under lesing')
+    return counts, names
 
 
 def _count(row, counts):

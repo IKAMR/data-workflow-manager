@@ -133,6 +133,103 @@ class ProcessTests(TestCase):
         p=self.prepare();p.target.mkdir();(p.target/'keep').write_text('keep')
         with self.assertRaises(FileExistsError):p.publish()
         self.assertEqual((p.target/'keep').read_text(),'keep')
+    def test_both_publications_retry_transient_windows_lock(self):
+        rename=Path.rename
+        attempts={'a32':0,'a23':0}
+        def transient(source,target):
+            if source.name=='complete' and source.parent.name.startswith('.dwm-a32-'):
+                key='a32'
+            elif source.parent.name.startswith('.dwm-a23-private-'):
+                key='a23'
+            else:
+                return rename(source,target)
+            attempts[key]+=1
+            if attempts[key]<=2:
+                raise windows_error(5 if attempts[key]==1 else 32)
+            return rename(source,target)
+        with patch.object(Path,'rename',transient):
+            p=self.prepare()
+            before={s:(p.folder/s).read_bytes() for s in p.files}
+            target=p.publish()
+        self.assertTrue(all(3<=n<=len(atomic._RETRY_DELAYS)+1 for n in attempts.values()))
+        self.assertEqual(before,{s:(target/s).read_bytes() for s in p.files})
+        self.assertTrue(p.published)
+        self.assertFalse(list(p.stage.glob('.dwm-a32-*')))
+
+    def test_a32_retry_rechecks_cancel(self):
+        rename=Path.rename
+        attempts=[]
+        def transient(source,target):
+            if source.name=='complete' and source.parent.name.startswith('.dwm-a32-'):
+                attempts.append(source)
+                raise windows_error(5)
+            return rename(source,target)
+        with patch.object(Path,'rename',transient), patch.object(atomic,'sleep'):
+            with self.assertRaisesRegex(ValueError,'avbrutt'):
+                self.prepare(cancelled=lambda: bool(attempts))
+        self.assertEqual(len(attempts),1)
+        self.assertFalse(self.f.target.exists())
+        self.assertFalse(list(self.f.parent.glob('.dwm-a23-private-*')))
+
+    def test_a32_retry_rechecks_catalog_revision(self):
+        rename=Path.rename
+        attempts=[]
+        def transient(source,target):
+            if source.name=='complete' and source.parent.name.startswith('.dwm-a32-'):
+                attempts.append(source)
+                raise windows_error(5)
+            return rename(source,target)
+        with patch.object(Path,'rename',transient), patch.object(atomic,'sleep',
+                side_effect=lambda _: self.note('new during retry')):
+            with self.assertRaisesRegex(professional.ProfessionalReportError,'endret'):
+                self.prepare()
+        self.assertEqual(len(attempts),1)
+        self.assertFalse(self.f.target.exists())
+        self.assertFalse(list(self.f.parent.glob('.dwm-a23-private-*')))
+
+    def test_a23_retry_preserves_target_created_during_wait(self):
+        p=self.prepare()
+        def competing_target(_):
+            p.target.mkdir()
+            (p.target/'keep').write_text('keep')
+        with patch.object(Path,'rename',side_effect=windows_error(5)) as rename, \
+             patch.object(atomic,'sleep',side_effect=competing_target):
+            with self.assertRaises(FileExistsError):
+                p.publish()
+        self.assertEqual(rename.call_count,1)
+        self.assertFalse(p.published)
+        self.assertEqual((p.target/'keep').read_text(),'keep')
+        self.assertTrue(p.folder.is_dir())
+
+    def test_a23_retry_rechecks_preview_and_cancel(self):
+        p=self.prepare()
+        with patch.object(Path,'rename',side_effect=windows_error(5)) as rename, \
+             patch.object(atomic,'sleep',side_effect=lambda _: (p.folder/p.entry).write_text('changed')):
+            with self.assertRaisesRegex(ValueError,'endret'):
+                p.publish()
+        self.assertEqual(rename.call_count,1)
+        self.assertFalse(p.published)
+        self.assertFalse(p.target.exists())
+        p2=self.prepare()
+        with patch.object(Path,'rename',side_effect=windows_error(5)) as rename, \
+             patch.object(atomic,'sleep'):
+            with self.assertRaisesRegex(ValueError,'avbrutt'):
+                p2.publish(cancelled=lambda: bool(rename.call_count))
+        self.assertEqual(rename.call_count,1)
+        self.assertFalse(p2.published)
+        self.assertFalse(p2.target.exists())
+
+    def test_a23_permanent_lock_preserves_preview(self):
+        p=self.prepare()
+        with patch.object(Path,'rename',side_effect=windows_error(5)) as rename, \
+             patch.object(atomic,'sleep'):
+            with self.assertRaises(PermissionError):
+                p.publish()
+        self.assertEqual(rename.call_count,len(atomic._RETRY_DELAYS)+1)
+        self.assertFalse(p.published)
+        self.assertFalse(p.target.exists())
+        self.assertEqual(process._inventory(p.folder),p.files)
+
     def test_owner_exchange_is_report_bound_and_no_approval(self):
         args=dict(party='Test archive owner',journal_reference='TEST-1',document_date='2026-12-12',user=self.user)
         with self.assertRaises(ValueError):

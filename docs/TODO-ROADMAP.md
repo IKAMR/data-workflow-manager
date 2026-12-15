@@ -1,7 +1,53 @@
 # ToDo og videre plan
 
 
-## v0.3.1-a6 – masterplan for Enkel og Avansert modus
+## v0.3.1-a7 – dokumentkjede, referanser og formatvurdering
+
+a6 er committet og pushet på `dev-0.3.1-alpha`
+(`0ad92b7e79f4f29600ccbb8745bab978ef8d7177`).
+a7 viderefører trinn 6 uten ny teknisk kontroll eller separat faglig register.
+Windows-klientakseptanse av a7 gjenstår.
+
+- **a7-r02:** Lokal avslutningsdiagnostikk i Applogg (APP_SHUTDOWN),
+  Python-/Qt-feil under lukking og avslutning, kvitterbart varsel ved
+  neste oppstart. Ingen endring av fagstatus, Source eller Work.
+  Native Windows-test av lukking og gjenåpning gjenstår; native krasj
+  og direkte konsollutskrift utenom hookene er ikke garantert fanget.
+
+- **Dokumentbeskrivelse → dokumentobjekt → dokumentfil:** samlet opptelling
+  med riktig omfang. Objekter og filer er ikke én-til-én; antallsdifferanse
+  er ikke i seg selv et avvik. Måleverdier/typer bruker lagret dokumentgrunnlag.
+- **Filreferanser:** A29-status og antall absolutte stier, manglende
+  inventarmatch, tomme referanser og samlede observasjoner vises inline.
+  Gjenbruk verifisert lagret A29, ingen automatisk bygging; ved fravær kan
+  brukeren uttrykkelig klargjøre A29. Kategorier, XML-linje, objekt-ID og
+  beskrivelse-ID via eksisterende sidevis referansedialog. Merknad/avvik
+  registreres i eksisterende KS. Arkivdelfilter bruker bare entydig ID;
+  observasjoner uten sikker tilordning beholdes i heluttrekket.
+- **PUID / formatprofil:** egen ryddig tabell med PUID, navn, versjon,
+  antall filobservasjoner, resultat mot valgt datert Nasjonalarkivet-profil
+  og separat KS-status. Sortering og filter; åpne den eksakte eksisterende
+  KS-posten for vurdering/kommentar. Akseptert PUID er ikke depotgodkjenning.
+  Tabellen gjelder hele uttrekkets SHA-bundne PRONOM-statistikk; ikke
+  arkivdeltall eller nødvendigvis unike filer. Historisk RAF separat.
+- **Dekning:** skille mellom ingen lagrede funn i valgt kildestatus/omfang,
+  eksisterende funn skjult av filter, og manglende eller delvis
+  kontrollgrunnlag. Kontrollmotorenes tilgjengelighet er ikke full
+  kravdekning per hovedområde. Manglende A29 er aldri null avvik.
+
+### Revidert plan a8–a10
+
+| Milepæl | Hovedprioritering | Gjenstående arbeid |
+|---|---|---|
+| a8 | Struktur, metadata og relasjoner | Nivå 1–8 med typer/statuser, spesialiseringer, obligatoriske felt, kardinalitet, system-ID og referanser. Første versjonsbundne krav-/dekningmatrise med dokumentert testutfall eller ikke kontrollert. Faglig vurdering per objekt/egenskap. Dokumentobjektets størrelse/hash/format mot faktisk evidens (ikke automatisk ny fulltest). |
+| a9 | Periode, journaler og avstemming | Deklarert/observert periode, årsfrekvenser, løpende/offentlig journal, avskrivning, skjerming, endringslogg og videre kontrollmatrise. Kartlegg ukoblet/manglende evidens. |
+| a10 | Samlet faglig vurdering | Felles gjennomgangsdekning, restpunkter, KS-rapport og beslutningsgrunnlag i trinn 7. Ingen automatisk depotgodkjenning. |
+
+Eksisterende spesialistvisninger beholdes i Avansert modus. Neste
+prioriteringer kan justeres etter klienttest. A280-kontrollpunkt og
+A270-indeks skal ikke endres av denne gjennomgangen.
+
+## Historikk: v0.3.1-a6 – masterplan for Enkel og Avansert modus
 
 a5 er committet og pushet (ee4ad2e5f81f2d823baa07720924afb3b0b2a094).
 a6 innfører en veiledet faglig arbeidsflate; ingen ny kontrollmotor eller

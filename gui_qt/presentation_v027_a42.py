@@ -184,7 +184,8 @@ def _paint_splitter_grip(handle, hovered=False):
 
 def _install_splitter_visibility(window):
     from PySide6.QtWidgets import QApplication, QSplitter, QSplitterHandle, QWidget
-    from PySide6.QtCore import QObject, QEvent, Qt
+    from PySide6.QtCore import QObject, QEvent, Qt, QCoreApplication
+    from .window_layout_v030_a17 import qt_valid
     app = QApplication.instance()
     if app is None:
         return
@@ -196,23 +197,40 @@ def _install_splitter_visibility(window):
             super().__init__(application)
             self.handles = set()
             self.hovered = set()
+            self.stopped = False
+            self.busy = False
+            application.aboutToQuit.connect(self.dispose)
+
+        def dispose(self):
+            if self.stopped:
+                return
+            self.stopped = True
+            if qt_valid(app):
+                app.removeEventFilter(self)
+            self.handles.clear()
+            self.hovered.clear()
 
         def register(self, root):
             # Called on showing a new popup. No timers, no filesystem reads.
+            if self.stopped or not qt_valid(root):
+                return
+            self.handles = {h for h in self.handles if qt_valid(h)}
+            self.hovered.intersection_update(self.handles)
             found = []
             if isinstance(root, QSplitter):
                 found.append(root)
             if isinstance(root, QWidget):
                 found.extend(root.findChildren(QSplitter))
             for splitter in found:
+                if not qt_valid(splitter):
+                    continue
                 if splitter.handleWidth() < 8:
                     splitter.setHandleWidth(8)
                 for i in range(1, splitter.count()):
                     handle = splitter.handle(i)
-                    if handle is None or handle in self.handles:
+                    if not qt_valid(handle) or handle in self.handles:
                         continue
                     self.handles.add(handle)
-                    handle.installEventFilter(self)
                     handle.setMouseTracking(True)
                     handle.setCursor(Qt.CursorShape.SplitVCursor if
                                      splitter.orientation() == Qt.Orientation.Vertical
@@ -220,31 +238,46 @@ def _install_splitter_visibility(window):
                     handle.update()
 
         def eventFilter(self, watched, event):
+            if (self.stopped or self.busy or QCoreApplication.closingDown()
+                    or not qt_valid(watched) or not qt_valid(event)):
+                return False
             kind = event.type()
-            if watched in self.handles:
-                if kind == QEvent.Type.Paint:
-                    _paint_splitter_grip(watched, watched in self.hovered)
-                    return True
-                if kind in (QEvent.Type.Enter, QEvent.Type.Leave):
-                    if kind == QEvent.Type.Enter:
-                        self.hovered.add(watched)
-                    else:
-                        self.hovered.discard(watched)
-                    watched.update()
-            elif kind == QEvent.Type.Show and isinstance(watched, QWidget):
-                self.register(watched)
-            elif (kind == QEvent.Type.PaletteChange and watched is window):
-                _style_dock_separators(window)
-                for handle in tuple(self.handles):
-                    handle.update()
-            return False
+            if kind not in (QEvent.Type.Paint, QEvent.Type.Enter, QEvent.Type.Leave,
+                            QEvent.Type.Show, QEvent.Type.PaletteChange):
+                return False
+            self.busy = True
+            try:
+                if watched in self.handles:
+                    if kind == QEvent.Type.Paint:
+                        _paint_splitter_grip(watched, watched in self.hovered)
+                        return True
+                    if kind in (QEvent.Type.Enter, QEvent.Type.Leave):
+                        if kind == QEvent.Type.Enter:
+                            self.hovered.add(watched)
+                        else:
+                            self.hovered.discard(watched)
+                        watched.update()
+                elif kind == QEvent.Type.Show and isinstance(watched, QWidget):
+                    self.register(watched)
+                elif kind == QEvent.Type.PaletteChange and watched is window and qt_valid(window):
+                    _style_dock_separators(window)
+                    for handle in tuple(self.handles):
+                        if qt_valid(handle):
+                            handle.update()
+                return False
+            finally:
+                self.busy = False
 
     painter = Grips(app)
     app._a42_splitter_filter = painter
     app.installEventFilter(painter)
     # Main/docked and already open standalone windows.
-    for widget in app.topLevelWidgets():
-        painter.register(widget)
+    painter.busy = True
+    try:
+        for widget in app.topLevelWidgets():
+            painter.register(widget)
+    finally:
+        painter.busy = False
 
 
 def _refresh_presentation(window):

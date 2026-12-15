@@ -7,6 +7,26 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a7
+
+- r04: Skalerbart avslutningsvarsel og Applogg med flyttbar splitter;
+  eksplisitt frakobling av Qt-presentasjonsfiltre ved avslutning.
+
+- r03: Avgrenset retry ved Windows-lås også i A32-rapportstaging og
+  A23-publisering av forhåndsvisning; ny kontroll av grunnlag og avbrudd.
+
+- r02: Lokal avslutningsdiagnostikk i Applogg, kvitterbart oppstartsvarsel
+  og sikring av Qt-konsollbro ved widget-opprydding.
+
+- Dokumentkjede i faglig gjennomgang med dokumentbeskrivelse, dokumentobjekt
+  og fysisk dokumentinventar; eksplisitt omfang og manglende grunnlag.
+- Direkte A29-referansestatus, kategoritall og detaljer, inklusive absolutte
+  filstier og manglende inventarmatch; gjenbruk av eksisterende KS-merknader.
+- PUID-tabell med format, versjon, filobservasjoner, valgt profil og
+  fagstatus; direkte navigasjon til eksisterende KS-vurdering.
+- Skiller fravær av lagrede funn, filter uten treff og ufullstendig dekning.
+  Revidert roadmap/backlog a8–a10. Ingen ny normativ kontrollregel.
+
 ## v0.3.1-a6
 
 - r04: Faglig gjennomgang bruker separat funnnavigasjon uten å overskygge

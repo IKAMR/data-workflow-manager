@@ -129,7 +129,8 @@ def popup_on_main_screen(main: Rect, wanted: tuple[int, int],
 
 def install_window_positions(main_window):
     """Install after main UI setup. Qt is imported only for runtime usage."""
-    from PySide6.QtCore import QObject, QEvent, QTimer, Qt
+    from PySide6.QtCore import QObject, QEvent, QTimer, Qt, QCoreApplication
+    from .window_layout_v030_a17 import qt_valid
     from PySide6.QtWidgets import QApplication, QDialog, QWidget
 
     def rect(qrect):
@@ -141,6 +142,7 @@ def install_window_positions(main_window):
             self.main = main
             self._ready = False
             self._positioning = False
+            self._stopped = False
             self._save_timer = QTimer(self)
             self._save_timer.setSingleShot(True)
             self._save_timer.setInterval(450)
@@ -154,9 +156,24 @@ def install_window_positions(main_window):
             self._result_timer.setSingleShot(True)
             self._result_timer.setInterval(450)
             self._result_timer.timeout.connect(self._save_result)
-            QApplication.instance().installEventFilter(self)
-            main.installEventFilter(self)
-            QTimer.singleShot(0, self._initialize)
+            self._app = QApplication.instance()
+            self._app.installEventFilter(self)
+            self._app.aboutToQuit.connect(self.dispose)
+            self._init_timer = QTimer(self)
+            self._init_timer.setSingleShot(True)
+            self._init_timer.timeout.connect(self._initialize)
+            self._init_timer.start(0)
+
+        def dispose(self):
+            if self._stopped:
+                return
+            self._stopped = True
+            for timer in (self._init_timer, self._save_timer, self._result_timer):
+                if qt_valid(timer):
+                    timer.stop()
+            if qt_valid(self._app):
+                self._app.removeEventFilter(self)
+            self._result_viewer = None
 
         def _screens(self):
             return [rect(s.availableGeometry()) for s in QApplication.screens()]
@@ -183,6 +200,8 @@ def install_window_positions(main_window):
             return screen, ''
 
         def _initialize(self):
+            if self._stopped or not qt_valid(self.main):
+                return
             main = self.main
             screens = self._screens()
             if not screens:
@@ -241,7 +260,7 @@ def install_window_positions(main_window):
 
         def _save_main(self):
             main = self.main
-            if (not self._ready or not main.isVisible() or main.isMinimized()
+            if (self._stopped or not qt_valid(main) or not self._ready or not main.isVisible() or main.isMinimized()
                     or getattr(main, '_a5_extraction_geometry_active', False)):
                 return
             screens = self._screens()
@@ -267,7 +286,6 @@ def install_window_positions(main_window):
         def register_result_window(self, viewer):
             """A result viewer is independent; persist its geometry separately."""
             self._result_viewer = viewer
-            viewer.installEventFilter(self)
             saved = self.main.config.value('qt/a14_result_geometry')
             was_maximized = self.main.config.value(
                 'qt/a14_result_maximized', False, type=bool)
@@ -291,7 +309,7 @@ def install_window_positions(main_window):
 
         def _save_result(self):
             viewer = self._result_viewer
-            if viewer is None:
+            if self._stopped or not qt_valid(viewer) or not qt_valid(self.main):
                 return
             try:
                 if not viewer.isVisible() or viewer.isMinimized():
@@ -346,7 +364,13 @@ def install_window_positions(main_window):
                 self._positioning = False
 
         def eventFilter(self, watched, event):
+            if (self._stopped or self._positioning or QCoreApplication.closingDown()
+                    or not qt_valid(self.main) or not qt_valid(watched) or not qt_valid(event)):
+                return False
             kind = event.type()
+            if kind not in (QEvent.Type.Move, QEvent.Type.Resize, QEvent.Type.WindowStateChange,
+                            QEvent.Type.Close, QEvent.Type.Show):
+                return False
             if watched is self._result_viewer:
                 if kind in (QEvent.Type.Move, QEvent.Type.Resize,
                             QEvent.Type.WindowStateChange):
@@ -364,12 +388,8 @@ def install_window_positions(main_window):
                 elif self._ready and kind == QEvent.Type.Close:
                     self._save_timer.stop()
                     self._save_main()
-            elif isinstance(watched, QWidget) and watched.isWindow() and isinstance(watched, QDialog):
-                if kind == QEvent.Type.Show and self._ready:
-                    self._place(watched)
-            elif isinstance(watched, QWidget) and watched.isWindow():
-                if kind == QEvent.Type.Show and self._ready:
-                    self._place(watched)
+            elif kind == QEvent.Type.Show and self._ready and isinstance(watched, QWidget) and watched.isWindow():
+                self._place(watched)
             return False
 
     return WindowPositionController(main_window)

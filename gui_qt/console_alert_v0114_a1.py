@@ -137,6 +137,7 @@ def install_console_alert(main, navigation):
     from PySide6.QtCore import QObject, Signal, Qt, qInstallMessageHandler
     from PySide6.QtWidgets import QPushButton
     import sys
+    from shiboken6 import isValid
 
     class Bridge(QObject):
         received = Signal(str)
@@ -171,8 +172,6 @@ def install_console_alert(main, navigation):
 
     previous = [None]
     def handler(kind, context, message):
-        if should_flag_qt_message(kind, message):
-            bridge.received.emit(str(message))
         if previous[0] is not None:
             previous[0](kind, context, message)
         else:
@@ -181,6 +180,13 @@ def install_console_alert(main, navigation):
                 sys.__stderr__.write(str(message) + '\n')
             except (AttributeError, OSError, ValueError):
                 pass
+        if should_flag_qt_message(kind, message):
+            if isValid(bridge):
+                try:
+                    bridge.received.emit(str(message))
+                except RuntimeError:
+                    if isValid(bridge):
+                        sys.excepthook(*sys.exc_info())
 
     previous[0] = qInstallMessageHandler(handler)
     bridge.destroyed.connect(lambda _obj=None: qInstallMessageHandler(previous[0]))

@@ -13,7 +13,7 @@ from noark5_workflow.reporting.qa_workflow_v022_a3 import build_review_snapshot_
 
 
 class ReferenceDialog(QDialog):
-    def __init__(self, parent, session, part, meta, db):
+    def __init__(self, parent, session, part, meta, db, *, counts=None):
         super().__init__(parent)
         self.session, self.part, self.meta, self.db = session, part, meta, db
         self.saved = False
@@ -28,8 +28,14 @@ class ReferenceDialog(QDialog):
         scope_label=QLabel('Omfang: '+(part or 'Hele uttrekket'))
         scope_label.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(scope_label)
         self.category = QComboBox(self)
-        self.category.addItem('Alle observasjoner','')
-        for key,label in REFERENCE_LABELS.items():self.category.addItem(label,key)
+        self.category.addItem('Alle observasjoner' + (f' ({sum(counts.values())})' if counts is not None else ''),'')
+        for key,label in REFERENCE_LABELS.items():
+            self.category.addItem(label + (f' ({counts.get(key,0)})' if counts is not None else ''),key)
+        if counts is not None:
+            info=QLabel(' · '.join(f'{REFERENCE_LABELS[k]}: {counts[k]}' for k in
+                ('absolute','missing_file','missing','shared'))+
+                '\nAntall lagrede observasjoner; manglende match er ikke bevis for slettet fil. Ingen full kravdekning.')
+            info.setWordWrap(True);layout.addWidget(info)
         layout.addWidget(self.category)
         self.table=QTreeWidget(self); self.table.setHeaderLabels(
             ['Kategori','Filreferanse (fra XML)','Dokumentobjekt-ID','XML-linje'])

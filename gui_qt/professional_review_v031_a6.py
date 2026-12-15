@@ -1,6 +1,7 @@
 """Focused guided review, launched from extraction overview; original views remain."""
 from __future__ import annotations
 import json
+import sqlite3
 
 from PySide6.QtCore import Qt, QSignalBlocker, QTimer, Slot
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
@@ -8,6 +9,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, Q
     QWidget, QHeaderView)
 from app import professional_review_v031_a6 as data
 from app import validation_workspace_v030_a1 as validation
+from app import document_workflow_v031_a7 as documents
 from app.validation_presentation_v030_a2 import finding_detail
 from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES
 from .validation_workspace_v030_a1 import LoadTask, Rows, label, button
@@ -25,6 +27,7 @@ class GuidedReview(QDialog):
         self.session=None;self.worker=None;self.callback=None;self.saving=False;self.closing=False
         self.initial_mode=mode;self.initial_part=part;self.expected_report_sha=expected_report_sha
         self.group='';self.page=0;self._page_result=None;self._filling=False;self._ready=False
+        self.doc_summaries={}
         self._last_group_key='';self._group_page=0;self._table_schema=None
         root=QVBoxLayout(self)
         self.identity=label(f'{target.job_id} · {target.name}',self);root.addWidget(self.identity)
@@ -45,6 +48,11 @@ class GuidedReview(QDialog):
         self.metrics=button('Måleverdier / typer …',sr,self.scope_actions,self.open_metrics)
         self.objects=button('Utforsk objekter …',sr,self.scope_actions,self.open_objects)
         root.addWidget(self.scope_actions)
+        self.doc_actions=QWidget(self);dr=QHBoxLayout(self.doc_actions);dr.setContentsMargins(0,0,0,0)
+        self.references=button('Dokumentreferanser (A29) …',dr,self.doc_actions,self.open_references)
+        self.puids=button('PUID / formatprofil …',dr,self.doc_actions,self.open_formats)
+        root.addWidget(self.doc_actions)
+        self.coverage_note=label('',self);root.addWidget(self.coverage_note)
         self.heading=label('',self);root.addWidget(self.heading)
         self.table=Rows(('Alvorlighet','Kilde / test','Funngruppe','Funnposter'),self)
         self.table.currentItemChanged.connect(self.changed_row)
@@ -98,6 +106,9 @@ class GuidedReview(QDialog):
         self.next_level.setEnabled(ready and structure and lev<9)
         self.objects.setEnabled(ready and structure and 1<=lev<=9)
         self.metrics.setEnabled(ready and structure)
+        self.doc_actions.setVisible(lev in (7,8,9))
+        self.references.setEnabled(ready)
+        self.puids.setEnabled(ready)
         self.coverage.setEnabled(ready)
         self.reload.setEnabled(idle)
         self.table.setEnabled(available)
@@ -142,7 +153,7 @@ class GuidedReview(QDialog):
     def load(self,*_):
         if self.worker is not None or self.closing:return
         self.remember()
-        self.session=None;self._page_result=None;self.table.fill([]);self.detail.clear()
+        self.session=None;self.doc_summaries.clear();self._page_result=None;self.table.fill([]);self.detail.clear()
         self.status.setText('Leser og verifiserer lagret grunnlag …')
         t=self.target
         self.start(lambda c,p:validation.load_session(t.work,t.job_id,t.name,t.uid,cancelled=c,progress=p,
@@ -192,6 +203,15 @@ class GuidedReview(QDialog):
         if self.mode.currentData()=='structure':
             self.summary.setText(data.structure_summary(self.session,part,lev) or 'Tverrgående funn; ingen egen objektopptelling.')
         else:self.summary.setText('Prioritert gjennomgang av eksisterende KS-funn. Kildestatus er ikke faglig konklusjon.')
+        if self.mode.currentData()=='structure' and lev in (7,8,9):
+            coverage=self.doc_summaries.get(part)
+            ref_note='A29: ikke verifisert i denne visningen.'
+            if coverage is not None:
+                ref_note=documents.reference_note(coverage)
+            if part:ref_note+=' Kun entydig arkivdelkobling.'
+            self.summary.setText(documents.chain_summary(self.session,part)+
+                '\n'+ref_note+' Ulike objekttyper og fysiske filer; forskjell i antall er ikke i seg selv et avvik.')
+        self.coverage_note.setText(documents.coverage_summary(self.session))
         self.heading.setText('Valgt funngruppe · enkeltposter' if self.group else 'Funngrupper – kilde, test og verdi')
         self.scope_actions.setVisible(self.mode.currentData()=='structure')
 
@@ -212,8 +232,24 @@ class GuidedReview(QDialog):
                     grouped=not self.group,page=page,anchor=key)
         session=self.session
         self.status.setText('Leser sidevis fra eksisterende KS-indeks …')
-        self.start(lambda c,p:data.page(session,cancelled=c,**params),
-                   lambda result:self.show_page(result,key,index,advance_after))
+        doc_scope=self.mode.currentData()=='structure' and params['level'] in (7,8,9)
+        part=params['part'];needs_summary=doc_scope and part not in self.doc_summaries
+        def operation(c,p):
+            result=data.page(session,cancelled=c,**params)
+            summary=None
+            if needs_summary:
+                try:
+                    ref=documents.reference_summary(session,part,cancelled=c,progress=p)
+                    summary={'counts':ref[2]} if ref is not None else {'counts':None}
+                except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
+                    summary={'counts':None,'error':str(exc)}
+            return result,summary
+        def completed(value):
+            result,summary=value
+            if summary is not None:self.doc_summaries[part]=summary
+            self.show_summary()
+            self.show_page(result,key,index,advance_after)
+        self.start(operation,completed)
 
     def show_page(self,result,key='',index=0,advance_after=''):
         self._page_result=result;self.page=result['page']
@@ -262,8 +298,8 @@ class GuidedReview(QDialog):
         self.status.setText(f"Kildestatus: {codes.get('ERROR',0)} feil · {codes.get('WARNING',0)} advarsler · "
             f"{result['scope_total']-codes.get('ERROR',0)-codes.get('WARNING',0)} øvrige. "
             "Ingen ny kontroll; null funn er ikke dokumentert kravdekning.")
-        if self.session.qa_error or self.session.coverage_error:self.status.setText(self.status.text()+' Deler av grunnlaget mangler.')
-        if not rows:self.status.setText(self.status.text()+' Ingen treff i valgt filter.'+(' Velg Funngrupper for å fortsette.' if self.group else ''))
+        self.coverage_note.setText(documents.coverage_summary(self.session,result))
+        if not rows and self.group:self.status.setText(self.status.text()+' Velg Funngrupper for å fortsette.')
         self.changed_row();self._actions()
 
     def position(self):
@@ -352,7 +388,7 @@ class GuidedReview(QDialog):
                 if ReviewUserProfileDialog(self).exec()!=QDialog.DialogCode.Accepted:return
                 profile=load_user_profile()
             actor=actor_from_profile(profile)
-        except (OSError,ValueError,RuntimeError) as exc:
+        except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
             QMessageBox.warning(self,'Vurdering',str(exc));return
         if not self.guard():return
         session=self.session;position=self.position();key=row['finding_key']
@@ -368,8 +404,128 @@ class GuidedReview(QDialog):
         if not self.session or self.worker is not None:return
         s=self.session;part=self.part.currentData() or '';lev=self.level.currentData()
         self.status.setText('Leser måleverdier i valgt omfang …')
-        self.start(lambda c,p:validation.load_scope(s,part,cancelled=c,progress=p,include_documents=False),
+        self.start(lambda c,p:validation.load_scope(s,part,cancelled=c,progress=p,include_documents=lev in (7,8,9)),
                    lambda rows:self.show_rows('Måleverdier / typer – '+validation.LEVELS[max(0,lev)],rows.get(max(0,lev),[])))
+
+    def open_references(self):
+        if not self.session or self.worker is not None or not self.guard():return
+        session=self.session;part=self.part.currentData() or ''
+        self.status.setText('Leser lagret A29-referanseregister …')
+        def operation(c,p):
+            result=documents.reference_summary(session,part,cancelled=c,progress=p)
+            return (result,)  # None is a valid absent register, not a failed worker.
+        def completed(result):
+            if result[0] is None:
+                self.doc_summaries[part]={'counts':None};self.show_summary()
+                self.status.setText('A29 ikke tilgjengelig – referanseavvik kan ikke avkreftes.')
+                if QMessageBox.question(self,'Dokumentreferanser',
+                    'Ingen verifisert A29-referansedetalj i valgt grunnlag. Klargjøre registeret for hele uttrekket fra lagret Siegfried og kildeverifisert XML? Ingen ny Siegfried- eller A280-kjøring.') == QMessageBox.StandardButton.Yes:
+                    self.prepare_references()
+                return
+            meta,db,counts=result[0]
+            self.session.document_meta=meta
+            self.doc_summaries[part]={'counts':counts};self.show_summary()
+            from .document_references_v031_a3 import ReferenceDialog
+            self.status.setText('A29-referanseregister verifisert for valgt omfang.')
+            dialog=ReferenceDialog(self,session,part,meta,db,counts=counts)
+            dialog.exec()
+            if dialog.saved:self.load()
+        self.start(operation,completed)
+
+    def prepare_references(self):
+        if self.worker is not None or not self.guard():return
+        from app.document_index_v027_a29 import build_document_index
+        session=self.session
+        # Existing A29 engine: immutable Source and existing Work register.
+        def operation(c,p):
+            validation.check_revision(session,c)
+            p('Klargjør A29 fra lagret inventar og kildeverifisert XML …')
+            meta=build_document_index(session.snapshot,cancelled=c,progress=lambda n:p(f'A29 – filer: {n}'))
+            validation.check_revision(session,c)
+            return meta
+        def completed(meta):
+            session.document_meta=meta
+            from app.document_scope_v027_a29 import REFERENCE_MODEL
+            if meta.get('reference_model')!=REFERENCE_MODEL or (meta.get('reconciliation') or {}).get('state')!='work_sha256_verified':
+                self.status.setText('A29 klargjort, men referanseavstemming er ikke verifisert. Ingen konklusjon om avvik.')
+                return
+            self.open_references()
+        self.start(operation,completed)
+
+    def open_formats(self):
+        if not self.session or self.worker is not None:return
+        if self.part.currentData():
+            QMessageBox.information(self,'PUID / formatprofil',
+                'Den valgte PRONOM-statistikken gjelder hele uttrekket, ikke valgt arkivdel. Velg Hele uttrekket for profilvurdering. Bruk Dokumentreferanser for arkivdelens A29-observasjoner.')
+            return
+        session=self.session
+        self.status.setText('Leser formatprofil og KS-vurderinger …')
+        self.start(lambda c,p:documents.format_table(session,cancelled=c,progress=p),self.show_formats)
+
+    def show_formats(self,rows):
+        from app.format_policy_v0110_a4 import STATUS_ACCEPTED
+        d=QDialog(self);d.setWindowTitle('PUID og valgt formatprofil – hele uttrekket')
+        d.resize(1200,720);l=QVBoxLayout(d)
+        profile=self.session.qa_index['format_assessment']
+        l.addWidget(label(profile['label']+' · Hele uttrekket · lagret Arkade PRONOM-statistikk',d))
+        accepted=sum(r['count'] for r in rows if r['profile_status']==STATUS_ACCEPTED)
+        total=sum(r['count'] for r in rows)
+        l.addWidget(label(f'{len(rows)} PUID-grupper · {total:,} filobservasjoner · {accepted:,} i valgt profil · {total-accepted:,} til avklaring / uidentifisert. Ikke unike filer eller depotgodkjenning.'.replace(',',' '),d))
+        filters=QHBoxLayout();l.addLayout(filters)
+        combo=QComboBox(d)
+        for title,key in (('Til avklaring / uidentifisert','open'),('Alle PUID-er','all'),('I valgt profil','accepted'),
+                          ('Ikke vurdert (KS)','new'),('Krever avklaring (KS)','clarification'),('Vurdert (KS)','reviewed'),('KS-grunnlag mangler','unavailable')):
+            combo.addItem(title,key)
+        filters.addWidget(combo,1)
+        order=QComboBox(d)
+        for title,key in (('Flest filobservasjoner først','count'),('PUID','puid'),('Formatnavn','name')):
+            order.addItem(title,key)
+        filters.addWidget(order,1)
+        table=Rows(('PUID','Format','Versjon','Filobservasjoner','Valgt profil','Faglig KS-status'),d)
+        l.addWidget(table,1)
+        for i,width in enumerate((115,260,105,135,210,190)):table.header().resizeSection(i,width)
+        footer=QHBoxLayout();l.addLayout(footer)
+        counter=label('',d);footer.addWidget(counter,1)
+        chosen=[]
+        def review_selected():
+            row=table.selected()
+            if row and row['key']:
+                chosen.append(row);d.accept()
+        review_btn=button('Åpne / vurder KS-funn …',footer,d,review_selected)
+        button('Lukk',footer,d,d.reject)
+        detail=label('',d);l.addWidget(detail)
+        def selection(*_):
+            row=table.selected();review_btn.setEnabled(bool(row and row['key']))
+            detail.setText(row['explanation'] if row else '')
+        def fill(*_):
+            filt=combo.currentData()
+            visible=[r for r in rows if {
+                'all':True,'open':r['profile_status']!=STATUS_ACCEPTED,'accepted':r['profile_status']==STATUS_ACCEPTED,
+                'new':r['review_status']=='','clarification':r['review_status']=='requires_clarification',
+                'reviewed':bool(r['key'] and r['review_status']),'unavailable':r['review_status']=='unavailable'}[filt]]
+            visible.sort(key=lambda r:(-r['count'],r['puid']) if order.currentData()=='count' else (r[order.currentData()].casefold(),r['puid']))
+            def review_label(r):
+                return {'not_required':'Ikke KS-funn','unavailable':'Grunnlag mangler','':'Ikke vurdert'}.get(
+                    r['review_status'],STATUSES.get(r['review_status'],r['review_status']))
+            table.fill([((r['puid'],r['name'],r['version'],f"{r['count']:,}".replace(',',' '),
+                          r['profile_label'],review_label(r)),r) for r in visible])
+            counter.setText(f'{len(visible)} av {len(rows)} PUID-grupper')
+            selection()
+        combo.currentIndexChanged.connect(fill);order.currentIndexChanged.connect(fill)
+        table.currentItemChanged.connect(selection);table.itemDoubleClicked.connect(lambda *_:review_selected())
+        fill();d.exec()
+        self.status.setText('Formatprofil lest fra lagret statistikk.')
+        if chosen:
+            row=chosen[0]
+            self._filling=True
+            try:
+                self.level.setCurrentIndex(self.level.findData(9))
+                self.part.setCurrentIndex(self.part.findData(''))
+                self.status_filter.setCurrentIndex(self.status_filter.findData('all'))
+                self.severity.setCurrentIndex(self.severity.findData('all'))
+            finally:self._filling=False
+            self.group=row['group'];self._last_group_key=self.group;self._group_page=0
+            self.detail.show();self.show_summary();self.refresh(0,key=row['key'])
 
     def show_coverage(self):
         s=self.session

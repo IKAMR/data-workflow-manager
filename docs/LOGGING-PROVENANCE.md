@@ -456,3 +456,38 @@ atomisk med ny kontroll av rapporthash og kommentarregisterets revisjon
 før hvert forsøk. Ved konflikt eller varig feil beholdes eksisterende
 register, uten ny kommentar-ID eller overskriving. Revisjonskontrollen
 er ikke en distribuert lås.
+
+## Lokal avslutningsdiagnostikk (v0.3.1-a7-r02)
+
+Qt-klienten registrerer Python-unntak (inklusive tråd- og unraisable-hook),
+relevante Qt-advarsler/kritiske feil og returkode under lukking, aboutToQuit
+og etter event-loopens retur. Avbrutt lukking nullstiller lukketilstanden.
+Brukerens eksisterende Applogg er autoritativ lokal visning; operasjonsfilter
+`APP_SHUTDOWN`. Loggfilene ligger i den lokale DWM-diagnostikkmappen, ikke
+Source, Work, jobblisten eller PREMIS. Rå unntakstekst/Qt-tekst blir ikke lagret
+i disse hendelsene; teknisk type, stakk, kjent Qt-kategori og fase beholdes.
+Normal avslutning registreres uten varsel.
+
+Neste Qt-oppstart viser ikke-kvitterte advarsler/feil fra tidligere økter i
+den avgrensede lokale historikken. Kvittering lagres klientlokalt med
+hendelses-ID; den sletter ikke logg eller endrer faglige statuskoder.
+Senere lar varselet vises på nytt. Åpne Applogg kvitterer og åpner detaljene.
+Lesingen følger Apploggs eksisterende historikkgrense; ikke en ubegrenset
+krasjrapport. Prosessdrap, native krasj før hooken eller direkte stderr
+utenom hookene er ikke garantert fanget; bruk start-debug.bat ved behov.
+Praktisk akseptanse: normal lukking uten oppstartsvarsel, avbrutt lukking,
+feil under Qt-opprydding og gjenåpning med kvittering. Windows/native Qt
+gjenstår.
+
+### Visning og Qt-livssyklus (a7-r04)
+
+Oppstartsvarselet har et skalerbart detaljfelt med vertikale og horisontale
+rullefelt. Applogg bruker vertikal splitter med automatisk plassfordeling
+for kort/lang hendelsesliste, lagret manuell plassfordeling og eksplisitt
+Tilpass visning. Innstillingene endrer ikke logg eller kvitteringer.
+Ved faktisk aboutToQuit kobles presentasjonsfiltrene for font, meny,
+vindusplassering og splittergrep fra, eide timere stoppes og Qt-objekters
+gyldighet kontrolleres. Dobbeltregistrering av filtre er fjernet.
+Unntakshookene beholdes under etterfølgende opprydding. Gammel feil-
+historikk slettes ikke. Native regresjonstester dekker lukking, avbrutt
+lukking, detaljrulling og splitter; praktisk Windows-akseptanse gjenstår.

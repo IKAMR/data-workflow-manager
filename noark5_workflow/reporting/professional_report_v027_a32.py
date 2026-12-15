@@ -19,6 +19,7 @@ import shutil
 import sqlite3
 import tempfile
 
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 from . import qa_complete_report_v023_a13 as complete
 
 MODEL = 'dwm.noark5.professional-report.v027-a32.v1'
@@ -826,12 +827,15 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
         _cancel(cancelled)
         # Re-read selected report, ledgers, exact collection evidence and KS
         # revisions. No stale catalogue can silently accompany a new report.
-        after = load_catalog(root, snapshot, index, cancelled=cancelled)
-        if after.revision != catalog.revision:
-            raise ProfessionalReportError('Faglig rapportgrunnlag ble endret før publisering. Velg på nytt.')
-        _cancel(cancelled)
-        complete._safe_destination(root, target)
-        inner.rename(target)
+        def check_publication():
+            _cancel(cancelled)
+            complete._safe_destination(root, target)
+            after = load_catalog(root, snapshot, index, cancelled=cancelled)
+            if after.revision != catalog.revision:
+                raise ProfessionalReportError('Faglig rapportgrunnlag ble endret før publisering. Velg på nytt.')
+            _cancel(cancelled)
+        publish_atomic(inner, target, replace_existing=False,
+                       before_attempt=check_publication)
         result = {**result, 'directory': target, 'index': target / 'index.html',
                   'ks_html': target / 'ks-rapport-utkast.html', 'depot_html': target / 'depot-rapport-utkast.html',
                   'manifest': target / 'evidensmanifest.json', 'professional_in_ks': counts['ks'],

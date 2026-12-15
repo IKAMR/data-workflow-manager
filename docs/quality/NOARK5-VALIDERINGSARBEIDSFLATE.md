@@ -293,3 +293,43 @@ ikke med ny felles gjennomgangsstatus. Gruppegodkjenning, individuell
 gjennomgangsdekning for alle objekter, komplett krav-/dekningmatrise og
 trinn 7 er planlagt, ikke implementert. Native Windows/DPI og faktisk
 storuttrekkytelse må verifiseres. Se roadmap og konsolidert backlog.
+
+
+## v0.3.1-a7 – dokumentgjennomgang i Enkel modus
+
+Trinn 6, strukturorientert, nivå 7–9: dokumentkjeden bruker rapportens
+opptelling og separat A210-inventar der det finnes; heluttrekkets
+filantall skal ikke kopieres til arkivdel. A29 referansediagnostikk leses
+fra SHA-verifisert register bundet til samme Work/rapport. Ved første
+passering per omfang leses kategoritall i arbeidstråden; visningen
+opplyser om tidspunktet (ved innlasting). Oppdater grunnlag nullstiller
+lokal cache. Ved manglende A29 vises utilgjengelig (ikke null); direkte
+knapp kan klargjøre register etter eksplisitt valg. Eksisterende A29-regler,
+evidens, originalsti og manuell KS-registrering er uendret. Ikke åpne
+absolutte stier fra original-XML som lokale filer. Null i et verifisert
+register betyr ingen lagrede observasjoner i kategorien/omfanget,
+ikke normativ godkjenning.
+
+PUID-tabell bruker samme kilde og profilhash som aktiv a5 KS-projeksjon.
+Identisk PUID aggregeres over kilderader i den valgte PRONOM-statistikken,
+format/versjon fra kilden eller profilens navn når kilden mangler navn.
+Fagstatus hentes fra a13-hendelser med eksakt funnnøkkel; fravær av
+påkrevd KS-post merkes som manglende grunnlag. Akseptert PUID krever
+ikke automatisk KS-post. Hele uttrekkets statistikk vises ikke som
+arkivdelens fordeling. Åpne/vurder fører inn i den eksisterende
+funngruppen i trinn 6, ikke til et nytt vurderingsregister.
+
+Kontrolldekning i trinn 6 viser eksistens av lagret motorgrunnlag og
+fravær av lagrede KS-funn i valgt omfang/kildestatus separat fra
+filtertreff. Full matrise per krav, versjon og hovedområde samt
+dokumentobjektets størrelse/hash/formatavstemming er videre arbeid.
+
+Kildekontroll for videreført feltkontekst: intern referansesamling
+`IKAMR/digital-archive-workflow` commit
+`8d28e312e1e38af8cb93bfe05cecef11e09af34f`,
+`docs/kilder/noark/noark5/v3.1/schemas/arkivstruktur.xsd`,
+`docs/kilder/noark/noark5/v4.0/schemas/arkivstruktur.xsd` og
+`docs/kilder/noark/noark5/v5.0/schemas/arkivstruktur.xsd` er sammenholdt
+med lokale Git-blobber og feltet referanseDokumentfil. A29 er en
+operativ avstemming, ikke en ny XSD-/XPath-regel; ingen endring av
+normativt innhold eller KDRS-regelgrunnlag.

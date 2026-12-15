@@ -733,7 +733,11 @@ Fra v0.3.1-a6-r02 benytter klassiske og komplette KS-rapportutkast den
 felles avgrensede retry-hjelperen ved Windows-feilkode 5, 32 og 33.
 Målmappen må fortsatt være ny; ingen sletting eller kopiering som fallback.
 Komplett eksport verifiserer avbrudd, kildebinding og vurderingsrevisjon
-på nytt før hvert publiseringsforsøk. Permanente feil rapporteres.
+på nytt før hvert publiseringsforsøk. Fra a7-r03 gjelder samme retry også
+A32-staging og A23s publisering av eksakte forhåndsvisningsfiler.
+A32 kontrollerer katalogrevisjon og A23 kontrollerer både filinventar og
+katalogrevisjon før hvert forsøk; avbrudd og målsperrer gjelder fortsatt.
+Permanente feil rapporteres; A23 beholder forhåndsvisningen ved feil.
 Avbrutt eksport må ikke framstå komplett. Valgt målform påvirker
 overskrifter, ikke automatisk oversettelse av lagret vurderingstekst.
 Komplett lokal rapportpakke kan inneholde interne depotmerknader; den skal
