@@ -20,7 +20,13 @@ a15 levert i delta: Periode og år og Journaler og sammenheng i trinn 6,
 valg av rad viser separate dateringsgrunnlag og SHA; direkte Analyse og
 kontrollmatrise alle nivåer. Windows: prøv hele uttrekk og arkivdel,
 ulik deklarert/observert periode, manglende serier og retur.
-a16: trinn 7 med restpunkter og rapport. a17+: Windows-akseptanse.
+a16 levert i delta: trinn 7 fra trinn 5 og 6, gjenbruk A33-status,
+restpunkter og eksplisitt beslutning; rapportvalg/frosset forhåndsvisning for
+hele uttrekket (ny innstilling registreres fortsatt i KS-arbeidsflaten).
+Periode og antall: velg diagram, tabell eller begge; separate datofelt,
+serievalg, sum registrerte år og kildevisning. Akseptanse: målbildet 17,
+omfang, klikk/retur, full rapport, store uttrekk, DPI og avbrudd.
+a17+: Windows-akseptanse og releaseport.
 
 
 ## GUI – faglig gjennomgang a11

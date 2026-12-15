@@ -95,7 +95,7 @@ class ReviewCombo(QComboBox):
 
 
 class GuidedReview(QDialog):
-    def __init__(self, target, format_source, parent, *, guard, mode=None, part='', settings=None, expected_report_sha='', initial_level=None, open_analysis=None):
+    def __init__(self, target, format_source, parent, *, guard, mode=None, part='', settings=None, expected_report_sha='', initial_level=None, open_analysis=None, open_combined=None, initial_theme=None):
         super().__init__(parent, Qt.WindowType.Window)
         self.setWindowTitle('DWM – 6. Faglig gjennomgang')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
@@ -107,6 +107,8 @@ class GuidedReview(QDialog):
         self.initial_mode=mode;self.initial_part=part;self.expected_report_sha=expected_report_sha
         self.initial_level=initial_level
         self.analysis_route=open_analysis
+        self.combined_route=open_combined
+        self.initial_theme=initial_theme
         self.group='';self.page=0;self._page_result=None;self._filling=False;self._ready=False
         self.doc_summaries={};self.content_cache={};self.content_rows=[]
         self._last_group_key='';self._group_page=0;self._group_index=0;self._table_schema=None
@@ -184,7 +186,14 @@ class GuidedReview(QDialog):
             ('Journaler og sammenheng','Lagrede måleverdier i valgt omfang, på tvers av Noark-nivåer. Ikke nye kontroller.','Bevaring og skjerming')):
             page=QWidget(self.content_tabs);layout=QVBoxLayout(page)
             note=label(caption,page);layout.addWidget(note)
-            split=QSplitter(Qt.Orientation.Horizontal,page);layout.addWidget(split,1)
+            if name=='Periode og år':
+                from .review_period_v031_a16 import AnnualCounts
+                vertical=QSplitter(Qt.Orientation.Vertical,page);layout.addWidget(vertical,1)
+                self.annual_counts=AnnualCounts(vertical);vertical.addWidget(self.annual_counts)
+                split=QSplitter(Qt.Orientation.Horizontal,vertical);vertical.addWidget(split)
+                vertical.setStretchFactor(0,3);vertical.setStretchFactor(1,2)
+            else:
+                split=QSplitter(Qt.Orientation.Horizontal,page);layout.addWidget(split,1)
             table=Rows(('Tema','Egenskap / kilde','Verdi','Grunnlag / status'),split)
             for i,w in enumerate((195,300,175,210)):table.header().resizeSection(i,w)
             table.header().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
@@ -196,7 +205,7 @@ class GuidedReview(QDialog):
             button('Åpne Analyse – '+theme,actions,page,lambda checked=False,t=theme:self.open_analysis(t))
             button('Krav og dekning – alle nivåer …',actions,page,lambda:self.show_matrix(all_levels=True))
             self.context_tables[name]=(table,detail,note,caption)
-            self.content_tabs.addTab(page,name)
+            self.content_tabs.addTab(page,'Periode og antall' if name=='Periode og år' else name)
         self.views.addTab(content,'Innhold og metadata')
         findings=QWidget(self.views);fl=QVBoxLayout(findings)
         self.heading=label('',findings);fl.addWidget(self.heading)
@@ -233,6 +242,8 @@ class GuidedReview(QDialog):
         self.coverage=button('Krav og dekning …',footer,self,self.show_matrix)
         self.control_summary=button('Kjørt kontrolloversikt …',footer,self,self.show_coverage)
         footer.addStretch(1)
+        self.combined_btn=button('7. Samlet faglig vurdering …',footer,self,self.open_combined)
+        self.combined_btn.setVisible(callable(self.combined_route))
         self.close_btn=button('Avslutt / fortsett senere',footer,self,self.reject)
         for combo in (self.mode,self.part,self.level,self.status_filter,self.severity,self.order):
             combo.currentIndexChanged.connect(self.filter_changed)
@@ -270,6 +281,7 @@ class GuidedReview(QDialog):
         self.prev_level.setText('← '+validation.LEVELS[lev-1] if lev>0 else '← Forrige område')
         self.next_level.setText(validation.LEVELS[lev+1]+' →' if 0<=lev<9 else 'Neste område →')
         self.analysis_btn.setEnabled(ready and callable(self.analysis_route))
+        self.combined_btn.setEnabled(ready and callable(self.combined_route))
         self.prev_level.setEnabled(ready and structure and lev>0)
         self.next_level.setEnabled(ready and structure and lev<9)
         objects, references, puids = data.specialist_actions(lev)
@@ -372,6 +384,11 @@ class GuidedReview(QDialog):
                                  mode=self.initial_mode if not self._ready else None,
                                  part=self.initial_part if not self._ready else '',
                                  level=self.initial_level if not self._ready else None)
+        if not self._ready:
+            if self.initial_theme in ('new','clarification'):
+                cursor['status']=self.initial_theme
+            elif self.initial_theme=='formats':
+                cursor['level']=9
         self._filling=True
         try:
             self.part.clear();self.part.addItem('Hele uttrekket','')
@@ -383,6 +400,8 @@ class GuidedReview(QDialog):
                               (self.status_filter,'status'),(self.severity,'severity'),(self.order,'order')):
                 combo.setCurrentIndex(max(0,combo.findData(cursor[key])))
         finally:self._filling=False
+        if not self._ready and self.initial_theme in ('period','thematic'):
+            self.content_tabs.setCurrentIndex(2 if self.initial_theme=='period' else 3)
         self._ready=True
         self.group=cursor['group'];self._last_group_key=self.group
         self._group_page=cursor['group_page'];self._group_index=cursor['group_index']
@@ -621,6 +640,14 @@ class GuidedReview(QDialog):
         if self.session is not None and self.worker is None and 0<=level<len(validation.LEVELS):
             self.level.setCurrentIndex(self.level.findData(level))
 
+    def open_combined(self):
+        if self.session and self.worker is None and callable(self.combined_route) and self.guard():
+            try:
+                self.combined_route(self.session,self.part.currentData() or '')
+                self._refresh_after_specialist(register_changed=True)
+            except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+                QMessageBox.warning(self,'Samlet faglig vurdering',str(exc))
+
     def open_analysis(self,theme=None):
         if self.session is None or self.worker is not None or not self.guard() or not callable(self.analysis_route):return
         # Modal child uses the active Analyse implementation; this review is
@@ -747,6 +774,7 @@ class GuidedReview(QDialog):
         self.fill_content()
 
     def set_context(self,period,thematic,message):
+        self.annual_counts.set_rows(period)
         for name,rows in (('Periode og år',period),('Journaler og sammenheng',thematic)):
             table,detail,note,caption=self.context_tables[name]
             note.setText(caption+' · '+message if message else caption)

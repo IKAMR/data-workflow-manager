@@ -995,7 +995,7 @@ def install(window):
             finally:dialog.deleteLater()
             return go_to_ks[0]
 
-        def guided_review(mode=None, part_id='', expected=None, model=None, initial_level=None):
+        def guided_review(mode=None, part_id='', expected=None, model=None, initial_level=None, initial_theme=None, from_combined=False):
             try:
                 if nav.busy(window) or not nav.selected(window):
                     return nav.info(window,'Velg en registrert jobb og avslutt aktiv kjøring.')
@@ -1027,12 +1027,52 @@ def install(window):
                 dialog=GuidedReview(target,chosen_format_source(window.api.settings),window,
                                     guard=guard,mode=mode,part=part_id,settings=window.api.settings,
                                     initial_level=initial_level,open_analysis=open_review_analysis,
+                                    initial_theme=initial_theme,open_combined=None if from_combined else lambda session,part:open_combined(session=session,part=part,binding=binding),
                                     expected_report_sha=model.get('report_sha','') if (part_id or initial_level is not None) and model else '')
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
                 dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
                 dialog.exec()
             except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
                 QMessageBox.warning(window,'Faglig gjennomgang',str(exc))
+
+        def open_combined(*,session=None,part='',binding=None,model=None):
+            try:
+                current=data.validation_target(window.api,nav.selected(window))
+                if binding is not None and current!=binding:
+                    raise ValueError('Valgt jobb eller Work er endret.')
+                target=current[1]
+                def guard():
+                    return (not nav.busy(window) and nav.selected(window)==target.job_id
+                            and data.same_validation_target(window.api,current))
+                if not guard():raise ValueError('Avslutt aktiv kjøring og velg riktig jobb.')
+                from .professional_review_v031_a6 import review_operation
+                if session is None:
+                    session=review_operation(window,lambda cancelled,progress:data.load_session(
+                        target.work,target.job_id,target.name,target.uid,cancelled=cancelled,progress=progress,
+                        format_source=chosen_format_source(window.api.settings)))
+                if not guard() or session.snapshot.job_uid!=target.uid:
+                    raise ValueError('Jobbidentitet endret under innlasting.')
+                if model and model.get('report_sha') and model['report_sha']!=session.report_sha:
+                    raise ValueError('Rapporten er endret. Oppdater uttrekksoversikten.')
+                data.check_revision(session)
+                if not session.qa_index or not session.qa_snapshot:
+                    raise ValueError('Samlet status trenger verifisert KS-grunnlag: '+session.qa_error)
+                if part and part not in dict(session.choices):
+                    raise ValueError('Arkivdel er ikke entydig.')
+                def route(key,scope):
+                    if not guard():raise ValueError('Jobb eller Work er endret.')
+                    data.check_revision(session)
+                    guided_review('findings' if key in ('new','clarification') else 'structure',scope,
+                        expected=current,model={'report_rel':session.report_rel,'report_sha':session.report_sha},
+                        initial_level=0 if key in ('new','clarification') else 9 if key=='formats' else 1,
+                        initial_theme={'period':'period','preservation':'thematic','formats':'formats','new':'new','clarification':'clarification'}.get(key),from_combined=True)
+                from .combined_review_v031_a16 import CombinedReview
+                dialog=CombinedReview(window,session,part=part,guard=guard,route=route)
+                dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
+                dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
+                dialog.exec()
+            except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
+                QMessageBox.warning(window,'Samlet faglig vurdering',str(exc))
 
         def home_route(binding,key,part_id='',model=None):
             try:
@@ -1093,7 +1133,7 @@ def install(window):
                 QMessageBox.warning(window,'Uttrekksoversikt',str(exc))
         from .extraction_navigation_v031_a5 import install_basic_home
         install_basic_home(window, overview, entry, open_home, launch,
-                           context=home_context,route=home_route,review=guided_review)
+                           context=home_context,route=home_route,review=guided_review,combined=open_combined)
     window._a22_open_validation_from_analysis = lambda snapshot: launch(expected=snapshot)
     window._v030_a1_installed = True
     return True

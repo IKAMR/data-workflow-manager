@@ -51,6 +51,7 @@ class YearBarChart(QWidget):
         super().__init__(parent)
         self.data: AnnualTable | None = None
         self.visible_metrics = tuple(key for key, _ in METRICS)
+        self.metric_titles = {}
         self.setMinimumHeight(285)
         self.setToolTip("Søyler per år. Eksakte tall og ukjente verdier vises i tabellen under.")
 
@@ -72,7 +73,7 @@ class YearBarChart(QWidget):
                              "Ingen lagret årsfordeling for valgt uttrekk / arkivdel")
             painter.end()
             return
-        metrics = [(key, name, self.COLORS[i]) for i, (key, name) in enumerate(METRICS)
+        metrics = [(key, self.metric_titles.get(key,name), self.COLORS[i]) for i, (key, name) in enumerate(METRICS)
                    if key in self.visible_metrics]
         if not metrics:
             painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "Velg minst ett måltall")

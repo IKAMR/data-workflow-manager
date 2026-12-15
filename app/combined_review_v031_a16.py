@@ -1,0 +1,69 @@
+"""Read-only projections for MP-07 and annual counts. No new registers."""
+from app.review_context_v031_a15 import SERIES
+from app.validation_workspace_v030_a1 import selected_part
+
+METRICS = ('folder', 'registration', 'journal', 'document_description', 'document_object')
+
+
+def annual_projection(period_rows):
+    series = {}
+    for key, (_, label, _) in zip(METRICS, SERIES[:5]):
+        matches = [r.raw_preview for r in period_rows if r.label == label
+                   and r.category != 'missing' and isinstance(r.raw_preview, dict)]
+        series[key] = matches[0] if len(matches) == 1 else {}
+    years = sorted(set().union(*(set(s) for s in series.values())))
+    rows = tuple(dict(year=y, **{k: s.get(y) for k, s in series.items()}) for y in years)
+    totals = {k: sum(s.values()) if s else None for k, s in series.items()}
+    return rows, totals
+
+
+def scope_part(bucket):
+    """None is deliberately not the whole-extract empty-string identity."""
+    if not bucket or not bucket.get('identity_verified'):
+        return None
+    scope = bucket.get('scope_id')
+    if scope == 'extract':
+        return ''
+    native = bucket.get('native_id')
+    return native if native and scope == 'part:' + native else None
+
+
+def restpoints(bucket):
+    """Independent units, not a sum of findings or an approval calculation."""
+    points = []
+    for caption, key, route in (
+        ('KS-funn uten direkte vurdering', 'direct_unreviewed_count', 'new'),
+        ('Direkte KS krever avklaring', 'clarification_count', 'clarification'),
+        ('Sperrede faglige registreringer', 'blocked_record_count', 'records'),
+    ):
+        n = bucket.get(key)
+        points.append((caption, 'Ukjent' if n is None else str(n),
+                       'Ikke dokumentert' if n is None else 'Oppfølging' if n else 'Ingen registrert', route))
+    total, done = bucket.get('checklist_total'), bucket.get('checklist_direct_control_count')
+    points.append(('Direkte sjekklistepunkter',
+                   ('Ukjent' if done is None else str(done)) + (' / ' + str(total) if total is not None else ''),
+                   'Dekning, ikke godkjenning', 'checklist'))
+    for caption, key, route in (('Periodevurdering','period_assessment','period'),
+                                ('Depotvurdering','depot_assessment','decision')):
+        val = bucket.get(key)
+        points.append((caption, 'Ikke verifisert' if val and val.get('blocked') else
+                       val.get('status','Ikke dokumentert') if val else 'Ikke registrert',
+                       'Eksakt omfang – ingen arv', route))
+    points.extend((('Krav og kontrollgrunnlag','Se dekning','Ikke normativ konklusjon','structure'),
+                   ('Dokumenter og filformater','Se grunnlag','Objekter og filer holdes adskilt','formats'),
+                   ('Bevaring og skjerming','Se grunnlag','Lagrede måleverdier','preservation')))
+    return points
+
+def preservation_counts(report, part_id):
+    """Same reported fields as thematic Analyse; unknown never rolled up as zero."""
+    if part_id:
+        rows = [selected_part(report,part_id)]
+    else:
+        rows = report.get('archive_parts') or []
+    result = []
+    for label,key in (('Skjerming','screening_count'),('Kassasjonsvedtak','disposal_decision_count'),
+                      ('Utført kassasjon','performed_disposal_count'),('Sletting','deletion_count')):
+        values = [r.get(key) for r in rows if isinstance(r,dict)]
+        total = sum(values) if rows and len(values)==len(rows) and all(type(n) is int and n>=0 for n in values) else None
+        result.append((label,total))
+    return result

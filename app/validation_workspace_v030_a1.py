@@ -283,6 +283,7 @@ class Session:
     inventory_error: str = ''
     document_meta: dict = field(default_factory=dict)
     canonical_sha: str = ''
+    qa_snapshot: dict = field(default_factory=dict)
 
     def scope_bucket(self, part_id):
         key = 'part:' + part_id if part_id else 'extract'
@@ -336,6 +337,7 @@ def load_session(work, job_id, job_name, uid, *, cancelled=None, progress=None, 
                 index.get('depot_sha256') != session.report_sha):
             raise ValueError('KS-indeks gjelder annen jobb eller rapport')
         session.qa_index = index
+        session.qa_snapshot = qa
         session.coverage = qa.get('control_coverage') or {}
         for item in index.get('source_files') or ():
             if item.get('path') and item.get('sha256'):

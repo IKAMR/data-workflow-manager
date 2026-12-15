@@ -239,6 +239,28 @@ binding: forhåndsvis full pakke, eksport samme verifiserte bytes, ingen
 automatisk godkjenning eller nytt vedtaksregister. Uavklart skal vises
 og eventuelle beslutninger registreres av bemyndiget bruker.
 
+### a16 – implementasjon og kontroll mot målbildet
+
+- Trinn 7 er en egen dialog over trinn 5 eller 6; A33-tabellen velger
+  hele uttrekket eller entydig arkivdel, med separat uavklart identitet.
+  Restpunkter og hovedtall vises med direkte innganger til eksisterende
+  arbeidsflater. Uavgrensbare rader får ikke aktiv beslutningshandling.
+- Kildebundet rapportvalg og frosset forhåndsvisning bruker A32/A23.
+  Rapport er på uttrekksnivå; velg hele uttrekket eksplisitt. Ingen ny
+  KS-innstilling fra trinn 7; eksisterende KS-arbeidsflate eier den.
+  Depoteditor A19 krever eksplisitt valg og bruker, eventuell fullmakt og
+  journalreferanse. Native sammenligning med målbildet 17 gjenstår.
+- Tillegg trinn 6: «Periode og antall», deklarerte og observerte rader
+  ved siden av årsdiagram/tabell. Vis separate serier for mapper,
+  registreringer, journalposter, dokumentbeskrivelser og dokumentobjekter
+  (forelderdato); sum per måltall, ikke på tvers av typer. Manglende år
+  vises med strek, eksplisitt null som 0. Journalfiler/endringslogg
+  beholdes i separate kilde-rader. Diagram/Tabell/Diagram + tabell.
+- Ingen ny normativ kontroll, automatisk konklusjon eller register.
+  Direkte sjekklistepunkter og KS-funn har forskjellige nevnere.
+  Restpunkter for kravdekning og detaljert periodevurdering beholder
+  etablerte spesialistvisninger; videre målbildetilpasning i MP-08.
+
 ## 10. Omfang, gjenbruk og kontroll
 
 Se [kodekart](../../CODE-MAP.md) for faktiske innganger. Ved hver endring:

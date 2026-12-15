@@ -7,6 +7,17 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a16
+
+- Trinn 7 Samlet faglig vurdering fra produksjonslinjen og gjennomgangen:
+  eksisterende A33-status, restpunkter, eksakt Work/rapport og valgt omfang.
+- Direkte tilbake til KS-funn, periodegrunnlag og lagrede registreringer;
+  eksplisitt depotvurdering og eksisterende frosset rapportprosess for hele uttrekket.
+- Periode og antall: årsfordeling og sum registrerte år per datofelt,
+  diagram, tabell eller begge, valg av serier og adskilt deklarert periode.
+  Manglende år er ukjent, ikke null. Ingen ny test eller automatisk beslutning.
+- Native Windows-akseptanse og visuell tilpasning mot målbildet gjenstår.
+
 ## v0.3.1-a15
 
 - Faglig gjennomgang: egne lesende faner Periode og år og Journaler og
