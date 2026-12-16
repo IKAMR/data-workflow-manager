@@ -1,5 +1,57 @@
 # Etterkontroll og avhengig etterbehandling
 
+## QA-03/04 – KS- og dokumentregisterkontrakt etter a23 (planlagt)
+
+Kodegrunnlag: a23 c4919ef8eb084d3f925ef41c10e7faddd619617a.
+Faktisk klient-Work er ikke verifisert. Se
+[backlog](../plans/DWM-BACKLOG-CONSOLIDATED.md).
+
+### To uavhengige evidensbaner
+
+1. KS: load_session i app/validation_workspace_v030_a1.py kaller
+   build_review_snapshot_v022_a3. Med canonical-results.json velges
+   eldre build_snapshot i qa_decision_v021_a12.py; _external avviser
+   over MAX_ISSUES=300 (rapporterte feil-/advarselsforekomster, ikke
+   unike filer). Også eldre saved-Work-leser har begrenset listebane.
+   Interaktiv KS kan feile før build_paged_index selv om A260s
+   strømmede eksport lyktes. Gjenbruk A8/A12 og eksisterende
+   strømmet kildeverifisering/eksport når kontrakten holder.
+   Ingen tap, dobbelttelling, forkortet komplett-status eller
+   uavgrenset minnelast.
+2. A29: A265 finnes fra a10. Nye relevante planer har A265 etter
+   A260 med A140/A210/A250/A260 som krav. Historisk plan migreres
+   ikke ved åpning. a23 bruker Work-basert register_status ved
+   PUID-åpning; nivåvis referanseprojeksjon har fortsatt generisk
+   feilmelding. I klient-Work er faktisk A265-status og årsak til
+   manglende register ukjent. QA-04 gjør konkrete årsaker synlige
+   gjennom eksisterende statustjenester.
+
+### Videreføringskrav
+
+- Behold valgt jobb/Work, rapport, A210/A250/A260-revisjon og
+  kilde-/manifest-/indeks-SHA. Behold A29s XML/Siegfried-binding
+  og verifisering av historisk råevidens. Gjenbruk uten ny kontroll
+  når verifiserbart; bygging kan kreve tilgjengelig korrekt Source.
+- Eldre Work: lesende status først; tilby avbrytbar klargjøring
+  med eksplisitt samtykke. Ingen automatisk endret plan, ny
+  A29-bygger eller ny deljobb-ID. Eventuell nødvendig ny test
+  begrunnes; ingen stille omskriving av historisk resultat.
+- Uavhengig feilbehandling for KS, A29, importert Arkade og DWM.
+  Historisk kjøremarkør, artefaktstatus, projeksjonsdekning,
+  faglig vedtak og testutfall skal ikke blandes.
+- Bevar funnnøkkel/revisjon, vurderingsledger, proveniens og
+  rapportbinding. Komplett indeks før publisering; avbrudd,
+  korrupte/ikke verifiserbare data gir sperre, ikke falsk OK.
+- Syntetisk 299/300/301 og minst 8 160 KS-forekomster; verifisert
+  total, filter, paginering, historikk, endret kilde og rapportstatus.
+  A29: likt N av beskrivelser, objekter og filer, men N absolutte
+  referanser; scope-korrekt kategori, feilrevisjon og verifisert null.
+- Ingen reelle casestier, arkivverdier eller skjermbilder i repo.
+  Målt tid/ressurser på Windows, eksisterende applogg med
+  avgrenset diagnostikk. QA-03/04 er releaseblokkerende.
+
+Dette er plan og kodeanalyse, ikke utført implementering.
+
 ## Navigasjon og gjenbruk i v0.3.1-a11
 
 - Trinn 6: `gui_qt/professional_review_v031_a6.py` bruker

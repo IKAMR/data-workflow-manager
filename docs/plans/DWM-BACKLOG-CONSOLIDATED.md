@@ -1,5 +1,108 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## QA-01–07 – praktisk oppfølging etter a22/a23 (2026-12-16)
+
+Grunnlag: praktiske GUI-observasjoner på a22/a23 og kollegas forslag
+til A29/KS-referanseavstemming 16.12.2026. Kode verifisert mot
+dev-0.3.1-alpha, commit c4919ef8eb084d3f925ef41c10e7faddd619617a
+(v0.3.1-a23). Faktisk klient-Work ikke verifisert. Ikke legg inn
+skjermbilder, casestier eller arkivverdier i repo. Ingen normative
+kontrollendringer. [Roadmap](../TODO-ROADMAP.md) styrer rekkefølgen.
+MP-01–13 og tidligere FR/EW-krav gjelder fortsatt.
+
+| ID | Prioritet / inkrement | Omfang og status |
+| --- | --- | --- |
+| QA-01 | Høy / a24 | Vinduspolicy trinn 1–7, Qt-geometri og justerbare kolonner; delvis eksisterende a23-layout. |
+| QA-02 | Middels / a25 | Tegnforklaring og Y-akse skal stå fast; bekreftet tegning inne i rullbar canvas. |
+| QA-03 | Kritisk / a26 | Eldre MAX_ISSUES=300 sperrer komplett interaktiv kanonisk KS før sidevis indeks. Kodevei bekreftet. |
+| QA-04 | Høy / a27 | A265 planlegges siden a10; a23 Work-basert A29-gjenbruk. Presis status, verifisering og direkte referanseavstemming er delvis dekket. Klientårsak ukjent. |
+| QA-05 | Høy / a28 | Arkade N5.59/60: rapporterte lese- og avstemmingsproblemer. DWM har egne journalmålinger; full praktisk diagnostikk ikke bekreftet. |
+| QA-06 | Middels / a29 | Systematisk gruppevurdering utover eksisterende maks 20 nye funn; kontrakt avklares. |
+| QA-07 | Releaseport / a30+ | Native Windows, representative store Work, full test.bat og ende-til-ende. |
+
+### Akseptansekriterier
+
+**QA-01/02:** se [GUI-ToDo](GUI-TODO.md). Vindu, tabeller og diagram
+må fungere på laptop, ekstern ultrabred skjerm og blandet DPI.
+Behold brukerstyrt maksimering og returposisjon.
+
+**QA-03 – komplett KS (KS-01–03, GUI-02):**
+
+- Kanonisk Work med 299, 300, 301 og minst 8 160 syntetiske
+  Arkade-feil-/advarselsforekomster skal kunne åpnes i eksisterende KS,
+  filtreres på kilde/test/omfang, grupperes og pagineres med verifisert
+  total, uten tap eller dobbelttelling.
+- Test uendret versus endret/importert på nytt evidens, avbrudd,
+  avvist SHA, manglende import og eksisterende vurderinger.
+  Gjenoppbygging må ikke miste vurderinger av samme funnnøkkel eller
+  feilaktig arve vurdering ved revidert kilde.
+- Behold sperrer for manglende/usikkert grunnlag og A32/A33/rapport.
+  Ingen oppjustering av MAX_ISSUES alene, uavgrenset minnelasting
+  eller forkortet liste presentert som komplett.
+- Uavhengig lesing av verifiserte A29- og kontrollgrunnlag ved KS-feil;
+  presis feil og brukbar inngang.
+
+**QA-04 – A29 (A29-01–05, GUI-01–04):**
+
+- Relevant ny komplett godkjent plan inkluderer eksisterende A265.
+  Ferdig A265 skal gi eksakt verifisert A29 direkte i nivå 0/8/9.
+  Kartlegg profil, plan, kvittering og A210/A250/A260-revisjoner.
+- Syntetisk N=8 160 dokumentbeskrivelser, objekter og filer med én
+  absolutt referanse per objekt skal vise N absolute-observasjoner
+  i verifisert heluttrekk selv ved like totaler. Kontroller separat
+  verifisert null, tomme/ugyldige referanser og manglende inventarmatch.
+- Avvis feil A210/run/rapport/XML-/indeksrevisjon, råhash eller omfang
+  med konkret årsak. Eldre kompatibelt Work åpnes uten skjult bygging,
+  kan klargjøres selektivt etter bekreftelse. Source, historisk plan
+  og opprinnelige kontrollresultater forblir uendret.
+- Skill ikke planlagt, sperret, avbrutt, feilet, manglende evidens,
+  gammel registermodell og uverifiserbar indeks. Ikke publiser
+  ufullstendig indeks som klar. Kontroller gjenåpning og frakoblet
+  Source ved fullt verifiserbar Work-lesing.
+- Nivå 0/8/9: A29, fysisk inventar og Arkade N5.32/33 (og relevante
+  N5.28/30/34) separat. Snarvei til eksisterende dokumentreferanser,
+  forhåndsfilter der mulig, lokal inspeksjon av referanseverdi,
+  objekt-ID og XML-linje. Riktig scope, ingen antatt én-til-én-kobling
+  eller automatiske KS-funn. Andel bare ved samme verifiserte enhet/scope.
+- Responsiv GUI, synlige faser, avbrudd/lukking, mål faktisk tid/
+  ressursbruk, PUID MIN/MAX, enkeltfil, klassifisering og supplert
+  oversikt. Ingen ny test ved ren lesing.
+
+**QA-05 – journal (JOUR-01–03):**
+
+- I01/I02, H01–H07 og N5.59/N5.60 vises med kilde. Sammenhold
+  arkivstruktur, løpende og offentlig journal med separate antall,
+  datoavgrensning og lesestatus; DIAS/arkivuttrekk-perioder og
+  observerte datofelt holdes adskilt.
+- Test lik/ulik årsfordeling, ulike eksakte datoer der de faktisk
+  finnes, manglende/uleselig/ugyldig XML, tom gyldig journal og
+  ikke kjørt. Manglende kilde er ikke null eller samsvar.
+  Heluttrekkstall skal ikke konstrueres som arkivdeltall.
+- Behold Arkades periodeskille-semantikk og rapporterte meldinger,
+  ikke anta normativ ekvivalens. Faktisk lesefeil undersøkes i
+  lokale logger/evidens uten kildeendring.
+
+**QA-06 – gruppevurdering (GROUP-01–03):**
+
+- Kartlegg A12/A13, grupperingsidentitet, 20-grense, A32/A33 og
+  rapport. Eier må godkjenne eventuell ny beslutningskontrakt.
+  Vis eksakt scope, kilde/revisjon, test/kategori, antall og
+  grunnlag før bekreftet lagring.
+- Behold sporbarhet til eksakte funnidentiteter, individuelle
+  vurderinger og uavklarte funn. Ingen skjult overstyring,
+  auto-godkjenning eller scope-fallback. Test større populasjon,
+  blandet status, avbrudd/delvis feil, revisjonsendring, gjenopptakelse.
+- Gjenbruk ledger og rapport om mulig. Ikke bare øk GROUP_LIMIT.
+  Ved utsettelse av ny kontrakt må eier eksplisitt avgrense release
+  og dokumentere eksisterende arbeidsmåte og begrensning.
+
+**QA-07 – sluttakseptanse:** QA-03/04 er releaseblokkerende.
+Gjennomfør QA-01–06, MP-08/12/13 og tidligere åpne praktiske punkter
+eller dokumenter eksplisitt avgrensning godkjent av eier. Windows med
+minst to jobber, nye/eldre Work, store uttrekk, faktiske skjermstørrelser,
+rapporter og normal avslutning. Full test.bat på siste alpha og release,
+docs-layout og releasegate. Ikke erklær release på syntetisk test alene.
+
 ## v0.3.1-a23 – oppfølging av MP-06/08/12/13
 
 - PUID: eksisterende A29 skal åpnes direkte fra verifisert Work,

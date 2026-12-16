@@ -1,5 +1,51 @@
 # DWM – løpende GUI-ToDo
 
+## QA-01–02 – vindu, tabeller og årsdiagram (planlagt a24/a25)
+
+### Felles vinduspolicy i Enkel modus
+
+- Trinn 1–4 er geometrisk anker; trinn 5–7 åpnes på samme skjerm
+  nær samme plassering, høyreforankret ved høyreplassert hovedvindu.
+  Sentrale underdialoger tar utgangspunkt i eier. Ingen ubetinget
+  maksimering eller gjenbruk av tidligere laptopmaksimering.
+- Standardåpning: opptil 1600 logiske px bredde og 90 % av
+  tilgjengelig skjermhøyde, avgrenset til faktisk arbeidsareal
+  inkludert ramme/taskbar. Ikke maksimal brukerstyrt størrelse:
+  manuell maksimering og større vindu skal fungere. Responsiv
+  layout på mindre flater, ikke overdimensjonert minimumsstørrelse.
+- Gjenbruk aktiv vindus-/settingspolicy. Ved skjermbytte/utkobling
+  og blandet DPI: les aktuell QScreen, begrens geometri før Qt
+  får gamle verdier. Retur beholder faktisk foregående plassering
+  og tilstand.
+- Forventet ufarlig geometrijustering kan klassifiseres som
+  GUI-informasjon med teknisk logg beholdt. Ikke blanket-filtrer
+  setGeometry-advarsler eller skjul reelle Qt-livssyklusfeil.
+- Test laptop → ultrabred → laptop, hovedvindu oppe til høyre,
+  normal/maksimert, gammel geometri, skjerm frakoblet, blandet DPI,
+  zoom, negativ skjermkoordinat, alle innganger og gjentatt retur.
+- Trinn 5 arkivstruktur/arkivdel: initial innholdstilpasset bredde,
+  synlig helt tall, manuell justering og dobbeltklikk kolonneskille
+  for innholdstilpasning. Behold splitter, brukertilpasning og
+  sortering ved refresh. Test store tall, lange titler, flere
+  arkivdeler, smal/høy DPI. Samme prinsipp for relevante øvrige tabeller.
+
+### Årsdiagram
+
+- Fast tegnforklaring og Y-akse mens år/søyler rulles horisontalt.
+  Akse/rutenett skal stemme; serieidentitet og farge bevares ved
+  av/på. Serievelgere og diagram/tabellvalg utenfor scrollareal,
+  bryt til flere rader ved smal flate.
+- Gjenbruk YearBarChart i Analyse, Resultatvisninger og Faglig
+  gjennomgang. Ingen ny diagrammotor eller endring av tellinger.
+- Test alle/få/ingen valgte serier, langt årsspenn, null/ukjent,
+  store tall, 49-tommers skjerm, laptop, zoom/DPI og temaer.
+  Forklaring og akse synlig ved start, midt og slutt av rulling.
+  Behold tabell og kildeverktøytips.
+
+QA-03–07: praktisk kontroll etter [backlog](DWM-BACKLOG-CONSOLIDATED.md)
+med store funnsett, A29, journalhull, gruppevurdering, retur og frosset
+rapport. Native Windows-akseptanse er åpen.
+
 ## v0.3.1-a23 – PUID og periode
 
 Akseptanse: åpne PUID fra trinn 5/6 med gyldig A29 (og frakoblet

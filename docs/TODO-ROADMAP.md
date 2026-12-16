@@ -26,8 +26,24 @@ for tekniske kontrakter, eksisterende kode og akseptanse.
 | v0.3.1-a21 | Praktisk akseptanse og releaseport | Committet/pushet 3ccf9f932e; fulltest 6 305 kjørt, 6 189 bestått, 116 hoppet over, 0 feil. Implementert: PUID og sentrale returknapper i kontrastfarge, kontekstriktig retur trinn 6/7 og syntetisk ende-til-ende-regresjon (MP-12). Full test.bat på kandidat og release, nye/eldre Work, store uttrekk, omfang, visning, avbrudd, normal avslutning, rapportsporbarhet gjenstår på Windows. Kun blokkerende feil utløser nytt inkrement. |
 | v0.3.1-a21-r02 | Praktiske rettelser til a21 (samme runtimeversjon) | Ordinære snarveier, blå MIN/MAX, nøyaktig objektinngang og uavhengig objektnivåbytte. PUID rapportert fungerende av prosjekteier; objektstopp ved Klasse observert, årsak på faktisk Work ikke verifisert. Native akseptanse av nivå 5–8, eventuelt eksplisitt gjenoppbygging av objektindeks, full test.bat og releaseport gjenstår. |
 | v0.3.1-a22 | Samlet faglig vurdering – målbildet 17 | MP-13 committet/pushet bd7843d64d: helhetsvalg, ni temainnganger, låst KS-omfang uten sikker arkivdel, lagret konklusjon, eksisterende rapportsperrer og retur til restpunkt. Praktisk Windows-/rapportakseptanse og full test.bat gjenstår; a23 kun ved blokkerende avvik. Se [masterplanstatus](design-reference/noark5/MASTERPLAN-STATUS-OG-SLUTTAKSEPTANSE.md). |
-| v0.3.1-a23 | PUID-register og periodeavstemming | Delta mot pushet a22 bd7843d64d: Work-verifisert gjenbruk, eksplisitt klargjøring, direkte årsdiagram og periodematrise i trinn 5–7; native akseptanse/full test.bat gjenstår. |
-| v0.3.1 (release) | Sammenhengende produksjonslinje og arbeidsbenk | Først etter akseptanse; ingen dato-garanti. |
+| v0.3.1-a23 | PUID-register og periodeavstemming | Committet, verifisert c4919ef8eb084d3f925ef41c10e7faddd619617a: Work-verifisert gjenbruk, eksplisitt klargjøring, direkte årsdiagram og periodematrise i trinn 5–7; native akseptanse åpen. |
+| v0.3.1-a24 | Felles vinduspolicy og tabeller | Planlagt (QA-01): trinn 5–7 forankres i hovedvinduet, standard maks 1600 logiske px / 90 % skjermhøyde, skjerm-/DPI-tilpasning, bevar retur, justerbare kolonner og presis Qt-geometridiagnostikk. |
+| v0.3.1-a25 | Årsdiagrammer | Planlagt (QA-02): fast tegnforklaring og Y-akse, bare år/søyler ruller; felles komponent og separate serier. |
+| v0.3.1-a26 | Komplett skalerbar KS | Planlagt (QA-03, releaseblokkerende): kanonisk Work via kildeverifisert, sidevis/strømmende funnbane; 300-grensen i eldre rapport må ikke sperre interaktiv KS. Behold funnidentitet og vurderingshistorikk. |
+| v0.3.1-a27 | A265/A29 og referanseavstemming | Planlagt (QA-04, releaseblokkerende): konkret status og eksakt evidens, gjenbruk/selektiv klargjøring, direkte målerader og detaljer i nivå 0, 8 og 9 uavhengig av KS-tilstand. |
+| v0.3.1-a28 | Journal- og periodeavstemming | Planlagt (QA-05): kildevis kontrollutfall, lesestatus og separate antall/datoer fra arkivstruktur og begge journalfiler; manglende grunnlag er ukjent. |
+| v0.3.1-a29 | Gruppevurdering av gjentatte avvik | Planlagt (QA-06): avklar kontrakt for større entydige grupper, behold forekomster og historikk. Ingen automatisk godkjenning. |
+| v0.3.1-a30+ | Praktisk akseptanse og releaseport | Planlagt (QA-07): ende-til-ende på Windows med nye/eldre Work, store funnsett, A29, journalhull, PUID, skjermbytte og rapport. Full test.bat før release. |
+| v0.3.1 (release) | Sammenhengende produksjonslinje og arbeidsbenk | Først etter QA-03/04 og øvrige avtalte akseptansekrav, full test.bat på siste alpha og release; ingen dato-garanti. |
+
+**Oppdatert 2026-12-16 – plan etter a23:** Praktiske observasjoner og
+kollegas kodeanalyse er innarbeidet som QA-01–07 i
+[konsolidert backlog](plans/DWM-BACKLOG-CONSOLIDATED.md). Tidligere
+forventning om umiddelbar release er historisk. Denne øverste tabellen
+styrer videre arbeid; nummereringen er planlagt, ikke leverte alphaer.
+Ved blokkerende KS-/A29-feil kan eier prioritere a26/a27 tidligere
+med eksplisitt oppdatert roadmap. Ingen ny funksjonalitet leveres
+med planoppdateringen. Faktisk Work må undersøkes lokalt.
 
 **Retning:** Revidert masterplan 2026-12-15. Se [målbilder og kontrakt](design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md).
 Gjenbruk lagret, verifisert testgrunnlag. Skill teknisk kjøring, etterarbeid,

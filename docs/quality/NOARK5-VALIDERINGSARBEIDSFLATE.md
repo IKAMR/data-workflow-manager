@@ -1,5 +1,34 @@
 # Faglig valideringsarbeidsflate
 
+## Oppfølging etter a23 – QA-03–06 (planlagt)
+
+Se [roadmap](../TODO-ROADMAP.md) og
+[backlog](../plans/DWM-BACKLOG-CONSOLIDATED.md).
+
+- **KS:** eldre 300-grense bekreftet i aktiv kanonisk innlastingsvei.
+  Full sidevis kildetro KS, eksakte funn-/vurderingsidentiteter og
+  rapportbar status for store populasjoner er releasekrav.
+- **Referanser:** nivå 0/8/9 viser verifiserte A29-kategorier,
+  relevante Arkade-kontroller og fysisk inventar separat; snarvei
+  til eksisterende dokumentreferansedialog med eksakt filter der
+  mulig. Utilgjengelig KS skal ikke skjule A29 og utilgjengelig
+  A29 skal ikke skjule verifisert Arkade/DWM. Like totaler for
+  beskrivelser, objekter og filer beviser ikke korrekte referanser.
+  A29-observasjoner, rapporterte kontrollfeil og inventar teller
+  ulike enheter. Skill verifisert null, ukjent, delvis og ikke relevant.
+- **Journal/perioder:** arkivstruktur, løpende og offentlig journal
+  som tre kilder med separate antall, datointervall og lesestatus.
+  N5.59/60 er Arkades rapporterte utfall, I01/I02/H01–H07 er DWM-
+  grunnlag med egen semantikk. Behold periodeskille og datofelt.
+  Uleselig/manglende er ukjent, ikke null. Ikke konstruer eksakt
+  dato der kun år finnes. Behold a23 årsdiagram og start/slutt-matrise.
+- **Systematiske avvik:** avklar større gruppevurdering enn 20 nye
+  funn med eier, gjenbruk register, bevar individuelle identiteter
+  og historikk. Ingen automatisk lukking eller godkjenning.
+
+Ingen normativ Noark-endring, kildeendring eller implementert
+rettelse med denne dokumentasjonsoppdateringen.
+
 ## v0.3.1-a23 – PUID og perioder
 
 Statistikkvisning uten A29 er read-only; verifisert A210/Work-register

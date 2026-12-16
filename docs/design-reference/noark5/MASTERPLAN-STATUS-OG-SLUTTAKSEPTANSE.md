@@ -1,5 +1,30 @@
 # Masterplan – status etter v0.3.1-a21-r02
 
+## Oppdatering etter praktisk a22/a23-gjennomgang (16. desember 2026)
+
+A23 verifisert på dev-0.3.1-alpha, commit
+c4919ef8eb084d3f925ef41c10e7faddd619617a. Praktiske observasjoner og
+kollegas kodeanalyse har identifisert gjenstående forhold.
+Tidligere forventning om umiddelbar release etter a21/a22/a23
+erstattes av aktiv [roadmap](../../TODO-ROADMAP.md).
+
+- QA-01/02: felles vinduspolicy, justerbare kolonner og fast
+  tegnforklaring/Y-akse.
+- QA-03: eldre 300-funnsgrense blokkerer komplett interaktiv KS.
+- QA-04: A265/A29 status og referanseavstemming i nivå 0/8/9,
+  uavhengig av KS.
+- QA-05: kildevis journal-/periodeavstemming og lesediagnostikk.
+- QA-06: vurdering av mange gjentatte avvik, avklar kontrakt.
+- QA-07: native Windows og full test.bat på siste alpha og release.
+  QA-03/04 releaseblokkerende; øvrige åpne punkter må være
+  akseptert eller uttrykkelig avgrenset av eier.
+
+Dette viderefører MP-06/08/12/13 og eksisterende krav, ikke ny
+masterplan. Delvis implementerte funksjoner beholdes. Se
+[backlog](../../plans/DWM-BACKLOG-CONSOLIDATED.md) og
+[GUI-ToDo](../../plans/GUI-TODO.md) for kriterier.
+Ingen ny kode eller nye testutfall.
+
 ## Oppdatering v0.3.1-a23 (16. desember 2026)
 
 Utvidelse av praktisk sluttakseptanse etter pushet a22 (bd7843d64d):

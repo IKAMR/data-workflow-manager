@@ -1,5 +1,27 @@
 # Code map og samspill mellom kilder
 
+## QA-01–07 – kartlegging og gjenbruk etter a23
+
+Se [roadmap](TODO-ROADMAP.md) og [backlog](plans/DWM-BACKLOG-CONSOLIDATED.md).
+Identifiser aktiv installasjonskjede før endring; dette er plan, ikke ny kode.
+
+| Område | Eksisterende kode og gjenbruk |
+| --- | --- |
+| QA-01 vindu/GUI | gui_qt/extraction_navigation_v031_a5.py (geometrioverganger), validation_workspace_v030_a1.py (ruter), mode_geometry_v027_a57.py, window_placement_v0110_a3.py, main_v022_a10.py, app/window_geometry_v022_a10_2.py, console_alert_v0114_a1.py (is_minor_windows_geometry_adjustment). Tabeller: gui_qt/extraction_home_v031_a5.py, analysis_overview_v030_a22.py. |
+| QA-02 diagram | gui_qt/result_center_v018_a13.py: YearBarChart tegner forklaring og akse inne i canvas; analysis_workspace_v027_a3.py (scroll), workshop_analysis_v027_a29.py (fixed_chart_controls), review_period_v031_a16.py (AnnualCounts). |
+| QA-03 KS | app/validation_workspace_v030_a1.py (load_session) → noark5_workflow/reporting/qa_workflow_v022_a3.py (build_review_snapshot_v022_a3) → qa_decision_v021_a12.py (build_snapshot/_external) når A210 finnes; eldre MAX_ISSUES. Gjenbruk qa_work_snapshot_v022_a3.py, qa_paged_v023_a8.py, qa_paged_review_v023_a12.py, qa_a260_v023_a6.py der kontrakten holder. Sjekk A13/A32/A33 og funnnøkler. |
+| QA-04 A29 | noark5_workflow/operations/document_register_v031_a10.py, app/workflow_dependencies_v022_a7.py, run_profiles_v022_a8.py/a9; app/document_index_v027_a29.py (register_status/find_saved_register), document_scope_v027_a29.py, document_workflow_v031_a7.py (reference_summary), validation_workspace_v030_a1.py; gui_qt/document_references_v031_a3.py, professional_review_v031_a6.py, workshop_analysis_v027_a29.py. |
+| QA-05 journal | noark5_workflow/analysis/period_reconciliation.py, app/review_context_v031_a15.py (period_rows/period_comparisons), gui_qt/review_period_v031_a16.py, config/noark5/tests/xpath_catalog_2026_05_26.json og config/noark5/external/arkade5_test_catalog.json / dwm_arkade5_mapping.json (N5.59/60 delvis relasjon). |
+| QA-06 gruppe | app/validation_findings_v031_a4.py, app/professional_review_v031_a6.py (query/group_preview/save_group og GROUP_LIMIT), gui_qt/professional_review_v031_a6.py, A12/A13 ledger, A32/A33 og frosset rapport. |
+
+Utvid eksisterende regresjoner: test_a10_window_geometry_setup,
+test_v0114_a1_window_positions, test_window_placement_a17,
+test_v027_a29_workshop, test_v031_a23_puid_period, test_v023_a8_paged_qa,
+test_v023_a12_paged_review, test_v031_a10_document_register,
+test_v031_a3_reference_diagnostics, test_v031_a7_document_workflow,
+test_v031_a15_review_context, test_v031_a16_combined_review,
+test_v031_a14_review_progress. Ikke innfør alpha-låser.
+
 ## v0.3.1-a23
 
 - A29: `app/document_index_v027_a29.py` register_status og
