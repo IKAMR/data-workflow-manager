@@ -71,10 +71,11 @@ class ExtractionHomePanel(QWidget):
         action_row=QGridLayout();self.action_grid=action_row;root.addLayout(action_row)
         self.buttons={}
         for key,title in (('structure','Utforsk arkivstruktur …'),('formats','Dokumenter og formater …'),
-                          ('quality','Kvalitet og avvik …'),('reports','KS og rapportering …'),('analysis','Analyse …')):
+                          ('period','Periode og årsfordeling …'),('quality','Kvalitet og avvik …'),('reports','KS og rapportering …'),('analysis','Analyse …')):
             b=QPushButton(title,self);b.setAutoDefault(False);b.clicked.connect(lambda _,k=key:self.choose(k))
             action_row.addWidget(b,0,len(self.buttons));self.buttons[key]=b
         foot=QGridLayout();self.footer_grid=foot;root.addLayout(foot)
+        self.buttons['period'].setToolTip('Hele uttrekket, eller valgt arkivdel i høyre tabell. Viser stolpediagram og start/slutt-avstemming.')
         self.buttons['quality'].setToolTip('Faglig validering mot valgt formatprofil; historisk evidens beholdes.')
         self.more=QToolButton(self);self.more.setText('Spesialistvisninger …');self.more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         menu=QMenu(self.more)
@@ -247,7 +248,15 @@ class ExtractionHomePanel(QWidget):
 
     def choose(self,key):
         if self.active and self.worker is None and self.model is not None:
-            self.routeRequested.emit(key,self.part_id if key=='structure' else '')
+            part=self.part_id if key=='structure' else ''
+            if key=='period':
+                index=selected(self.parts)
+                if type(index) is int:
+                    part=self.model['parts'][index]['id']
+                    if not part:
+                        self.part_info.setText('Valgt arkivdel mangler entydig system-ID; ingen overgang til hele uttrekket.')
+                        return
+            self.routeRequested.emit(key,part)
         self.part_id=''
 
     @Slot()

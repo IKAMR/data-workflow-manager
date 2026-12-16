@@ -226,6 +226,15 @@ class CombinedReview(ProfessionalStatusDialog):
         if theme in (4,6):lines.extend(label+': '+('Ikke dokumentert' if n is None else str(n))
                      for label,n in preservation_counts(self.session.snapshot.report,part))
         if theme in (2,6):lines.extend(r.label+': '+r.value for r in period_rows(self.session,part) if r.group=='Deklarert / oppgitt')
+        if theme==2:
+            from app.review_context_v031_a15 import period_comparisons,period_assessment_label
+            for comparison in period_comparisons(self.session,part):
+                lines.append(comparison['title']+' · '+str(comparison['first'] or '–')+' – '+str(comparison['last'] or '–')+
+                             ' · '+comparison['status']+' · '+period_assessment_label(comparison))
+                for metric in comparison['items']:
+                    lines.append('  '+metric['label']+': '+str(metric['first'] or '–')+' – '+str(metric['last'] or '–')+' · '+metric['status']+
+                                 (' ('+', '.join(metric['outside'])+')' if metric['outside'] else ''))
+            lines.append('Åpne Periodevurdering for stolpediagram, periodeavstemming og faglig registrering.')
         if theme in (6,7,8):
             current=b.get('depot_assessment')
             lines.append('Lagret depotvurdering: '+_assessment(current))

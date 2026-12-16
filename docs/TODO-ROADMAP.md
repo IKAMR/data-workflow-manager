@@ -1,6 +1,6 @@
 # ToDo og videre plan
 
-## Gjeldende roadmap – 2026-12-15
+## Gjeldende roadmap – 2026-12-16
 
 Denne tabellen er autoritativ for videre prioritering i v0.3.1-serien.
 Eldre milepælsplaner nedenfor beholdes som historikk, ikke som konkurrerende
@@ -25,7 +25,8 @@ for tekniske kontrakter, eksisterende kode og akseptanse.
 | v0.3.1-a20 | Samlet rapportgrunnlag og tydelig navigasjon | Implementert i delta (MP-11): aktuelle strukturvurderinger med verifisert kilde, separat status/restpunkter i trinn 7, valg per mottaker i eksisterende frosset rapportprosess. a20-r02: samme kontrastfarge for Forrige/Neste på tvers av Qt-vinduer og profiler; egen lagringsrolle. Committet/pushet 2939b3a845; full Windows-test 6 292 kjørt, 6 183 bestått, 109 hoppet over, 0 feil. Praktisk skjermverifisering av navigasjonspar; to retur-/PUID-justeringer i a21. |
 | v0.3.1-a21 | Praktisk akseptanse og releaseport | Committet/pushet 3ccf9f932e; fulltest 6 305 kjørt, 6 189 bestått, 116 hoppet over, 0 feil. Implementert: PUID og sentrale returknapper i kontrastfarge, kontekstriktig retur trinn 6/7 og syntetisk ende-til-ende-regresjon (MP-12). Full test.bat på kandidat og release, nye/eldre Work, store uttrekk, omfang, visning, avbrudd, normal avslutning, rapportsporbarhet gjenstår på Windows. Kun blokkerende feil utløser nytt inkrement. |
 | v0.3.1-a21-r02 | Praktiske rettelser til a21 (samme runtimeversjon) | Ordinære snarveier, blå MIN/MAX, nøyaktig objektinngang og uavhengig objektnivåbytte. PUID rapportert fungerende av prosjekteier; objektstopp ved Klasse observert, årsak på faktisk Work ikke verifisert. Native akseptanse av nivå 5–8, eventuelt eksplisitt gjenoppbygging av objektindeks, full test.bat og releaseport gjenstår. |
-| v0.3.1-a22 | Samlet faglig vurdering – målbildet 17 | MP-13 implementert i delta: helhetsvalg, ni temainnganger, låst KS-omfang uten sikker arkivdel, lagret konklusjon, eksisterende rapportsperrer og retur til restpunkt. Praktisk Windows-/rapportakseptanse og full test.bat gjenstår; a23 kun ved blokkerende avvik. Se [masterplanstatus](design-reference/noark5/MASTERPLAN-STATUS-OG-SLUTTAKSEPTANSE.md). |
+| v0.3.1-a22 | Samlet faglig vurdering – målbildet 17 | MP-13 committet/pushet bd7843d64d: helhetsvalg, ni temainnganger, låst KS-omfang uten sikker arkivdel, lagret konklusjon, eksisterende rapportsperrer og retur til restpunkt. Praktisk Windows-/rapportakseptanse og full test.bat gjenstår; a23 kun ved blokkerende avvik. Se [masterplanstatus](design-reference/noark5/MASTERPLAN-STATUS-OG-SLUTTAKSEPTANSE.md). |
+| v0.3.1-a23 | PUID-register og periodeavstemming | Delta mot pushet a22 bd7843d64d: Work-verifisert gjenbruk, eksplisitt klargjøring, direkte årsdiagram og periodematrise i trinn 5–7; native akseptanse/full test.bat gjenstår. |
 | v0.3.1 (release) | Sammenhengende produksjonslinje og arbeidsbenk | Først etter akseptanse; ingen dato-garanti. |
 
 **Retning:** Revidert masterplan 2026-12-15. Se [målbilder og kontrakt](design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md).

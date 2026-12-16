@@ -1,5 +1,17 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.1-a23 – PUID og periode
+
+Akseptanse: åpne PUID fra trinn 5/6 med gyldig A29 (og frakoblet
+Source), uten A29 (avslå / bekreft klargjøring), endret eller manglende
+evidens; statistikk er ikke MIN/MAX. Etter klargjøring skal MIN/MAX,
+enkeltfiler, klassifisering, supplert formatoversikt og kopiering virke.
+Kontroller A265 i nye profiler. Trinn 5 periodeinngang, trinn 6 diagram og
+start/slutt-matrise, dobbeltklikk til eksakt arkivdel, eksisterende
+vurderingsdialog og A33 i trinn 7. Kontroller ukjente/doble ID-er, hull,
+forelderdato, retur, lesbarhet på bredskjerm og mindre skjerm.
+Native Windows-akseptanse er åpen.
+
 ## GUI – produksjonslinje og arbeidsbenk (masterplan)
 
 MP-01–08 i [backlog](DWM-BACKLOG-CONSOLIDATED.md), [målbilder](../design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md).

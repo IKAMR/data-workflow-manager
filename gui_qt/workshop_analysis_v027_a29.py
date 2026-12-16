@@ -67,10 +67,18 @@ class DocumentWorkerV29(DocumentWorker):
         self.initial_part=initial_part
         self.prepared_groups=None
         self.prepared_raf=None
+        self.reuse_reason=''
 
     def run(self):
         try:
-            meta=build_document_index(self.snapshot, cancelled=self.isInterruptionRequested,
+            if self.reuse_only and self.inventory:
+                from app.document_index_v027_a29 import register_status
+                self.phase.emit('Verifiserer eksisterende A29 i Work – uten ny kontroll')
+                state,meta,self.reuse_reason=register_status(self.snapshot,self.inventory,
+                                                     cancelled=self.isInterruptionRequested)
+                if state=='blocked':raise ValueError(self.reuse_reason)
+            else:
+                meta=build_document_index(self.snapshot, cancelled=self.isInterruptionRequested,
                                       progress=lambda n: self.progress.emit(n, 0),
                                       reuse_only=self.reuse_only,phase=self.phase.emit,inventory=self.inventory)
             if meta is not None and self.initial_part is not None and not self.isInterruptionRequested():
@@ -113,6 +121,9 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
         self._guided_inventory=inventory or {}
         self._guided_inventory_error=error
         self._guided_first=True
+        self._guided_offer=False
+        self._guided_reason=''
+        self._guided_build_confirmed=False
         self._guided_preview=QWidget(self);layout=QVBoxLayout(self._guided_preview)
         self._guided_preview_label=_plain_label('',self._guided_preview);layout.addWidget(self._guided_preview_label)
         self._guided_preview_table=Rows(('PUID','Format','Versjon','Lagret antall'),self._guided_preview)
@@ -127,6 +138,7 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
         self.scope.currentIndexChanged.connect(self._render_saved_inventory)
         self.level.currentIndexChanged.connect(self._render_saved_inventory)
         self._render_saved_inventory()
+        self._guided_actions()
 
     def _render_saved_inventory(self,*_):
         if not hasattr(self,'_guided_preview'):return
@@ -144,8 +156,34 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
             msg=f"Lagret Siegfried-statistikk · {inventory.get('files','Ukjent')} filer · {inventory.get('scope','')} · Ingen ny kontroll."
         else:
             msg='Lagret Siegfried-statistikk utilgjengelig: '+self._guided_inventory_error
-        self._guided_preview_label.setText(msg+' Filvisning, kopiering og individuell vurdering krever dokumentregister.')
+        self._guided_preview_label.setText('STATISTIKK – IKKE PUID-ARBEIDSFLATE. '+msg+
+            ' MIN/MAX, enkeltfiler, klassifisering, supplering og kopiering krever A29. '
+            + self._guided_reason)
+        self._guided_preview_table.header().setStretchLastSection(True)
+        self._guided_preview_table.header().resizeSection(1,320)
+        self._guided_actions()
         self.reload.setText('Klargjør / åpne filregisteret …')
+
+    def _guided_actions(self):
+        if not hasattr(self,'_guided_preview'):return
+        # Only the real three-panel workbench can switch presentation modes.
+        ready=bool(self.meta) and self._worker is None
+        for name in ('a9_compact_button','a9_details','a9_review','a9_all','a9_none'):
+            control=getattr(self,name,None)
+            if control is not None:control.setEnabled(ready)
+        if not ready:
+            for name in ('to_groups','show_files','_a12_formats','_a13_button','copy_button'):
+                control=getattr(self,name,None)
+                if control is not None:control.setEnabled(False)
+        if not self._guided_inventory:self.reload.setEnabled(False)
+
+    def _confirm_register(self):
+        return QMessageBox.question(self,'Klargjør PUID-arbeidsflaten',
+            'Ingen verifisert A29-register er tilgjengelig. '+self._guided_reason+
+            '\n\nKlargjøre fra lagret Siegfried og kildeverifisert XML i Work nå? '
+            'Dette kan ta tid. Ingen ny Arkade- eller Siegfried-kontroll.',
+            QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No)==QMessageBox.StandardButton.Yes
 
     def _cancel_guided_index(self):
         if self._worker_running() and not self._copy_mode:
@@ -163,12 +201,10 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
             self._render_saved_inventory()
             return
         if guided and not first and self.meta is None:
-            if QMessageBox.question(self,'Klargjør dokumentregister',
-                'Klargjøre registeret fra lagret Siegfried og kildeverifisert XML ved behov? '
-                'Dette kan ta tid. Ingen ny kontroll.',
-                QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:return
-        if guided:self._guided_first=False
+            if not self._guided_build_confirmed and not self._confirm_register():return
+        if guided:self._guided_build_confirmed=False
+        if guided:
+            self._guided_first=False;self._guided_offer=False;self._guided_reason=''
         reuse_only=guided and (first or self.meta is not None)
         self.meta = None
         self._a29_notes = {}
@@ -216,7 +252,9 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
                 return
             if value is None:self._guided_activity.finish('incomplete')
             if value is None:
-                self.status.setText('Ingen verifisert gjenbrukbar A29-indeks. Klargjør bare ved behov.')
+                self._guided_reason=getattr(self._worker,'reuse_reason','') or 'Register mangler eller samsvarer ikke.'
+                self._guided_offer=bool(getattr(self._worker,'reuse_only',False))
+                self.status.setText('A29 ikke tilgjengelig: '+self._guided_reason)
                 self._render_saved_inventory()
                 return
             self._guided_initial_groups=getattr(self._worker,'prepared_groups',None)
@@ -237,18 +275,28 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
                 self._guided_activity.finish('finished')
             self._guided_activity.hide()
             if self.meta and not self._close_later:
+                self._guided_reason=''
+                self._guided_actions()
                 self.layout().activate()
                 fit=getattr(self,'_a16_fit_splitter',None)
                 if fit:fit()
+            if self._guided_offer and not self._close_later and not self._guided_cancelled:
+                self._guided_offer=False
+                if self._confirm_register() and not self._close_later:
+                    self._guided_build_confirmed=True
+                    self._start_index()
 
     def _buttons(self):
         super()._buttons()
         if hasattr(self,'_guided_preview'):
             self.scope.setEnabled(self._worker is None)
+            self._guided_actions()
 
     def _failed(self, message):
         if hasattr(self,'_guided_activity') and not self._copy_mode:
             cancelled=self._guided_cancelled or (self._worker is not None and self._worker.isInterruptionRequested())
+            self._guided_offer=False
+            self._guided_reason='Avbrutt' if cancelled else str(message)
             self._guided_activity.finish('cancelled' if cancelled else 'failed')
             self._render_saved_inventory()
             if cancelled:

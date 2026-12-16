@@ -1,5 +1,17 @@
 # Code map og samspill mellom kilder
 
+## v0.3.1-a23
+
+- A29: `app/document_index_v027_a29.py` register_status og
+  find_saved_register; `gui_qt/workshop_analysis_v027_a29.py`
+  DocumentWorkerV29 og guided preview; trinn 5/6 via
+  `validation_workspace_v030_a1.py`. A265 eksisterende etterarbeid.
+- Periode: `app/review_context_v031_a15.py` period_comparisons,
+  `gui_qt/review_period_v031_a16.py` AnnualCounts/PeriodMatrix,
+  `professional_review_v031_a6.py` og `combined_review_v031_a16.py`.
+  Eksisterende PeriodReviewDialog og period_assessment_a16, A33.
+  Regresjonstest `tests/test_v031_a23_puid_period.py`.
+
 ## Masterplan: gjenbruk før ny GUI
 
 | Område | Aktiv/eksisterende kode å kartlegge eller gjenbruke |

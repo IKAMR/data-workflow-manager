@@ -147,3 +147,86 @@ def context_rows(rows_by_level, part_id='', *, error=''):
                           error or 'Ingen tilgjengelig tematisk målerad; ikke null funn.')]
         result.extend(selected)
     return result
+
+
+def period_comparison(session, part_id=''):
+    """One exact scope: declared dates vs positive observed years, never day precision.
+
+    The five structural series overlap; their extrema may be combined but
+    their counts must not be added. Missing series remain unknown.
+    """
+    report=session.snapshot.report
+    part=selected_part(report,part_id)
+    if part is None:
+        declaration=_dict(_dict(report.get('period_reconciliation')).get('declared_period'))
+        start,end=declaration.get('start_date'),declaration.get('end_date')
+        title='Hele uttrekket'
+    else:
+        ident=_dict(part.get('archive_part'))
+        start,end=ident.get('archive_period_start_date'),ident.get('archive_period_end_date')
+        title=str(ident.get('title') or part_id)
+    def year(value):
+        return value[:4] if isinstance(value,str) and re.match(r'^[0-9]{4}(?:-|$)',value) else None
+    lo,hi=year(start),year(end)
+    valid=bool(lo and hi and lo<=hi)
+    items=[]
+    observed=set()
+    source_rows=period_rows(session,part_id)
+    for _,label,_ in SERIES[:5]:
+        matches=[r for r in source_rows if r.label==label]
+        source=matches[0] if len(matches)==1 else None
+        counts=source.raw_preview if source and isinstance(source.raw_preview,dict) else None
+        active=sorted(y for y,n in (counts or {}).items() if n>0)
+        observed.update(active)
+        outside=[y for y in active if valid and (y<lo or y>hi)]
+        if not counts:status='Ikke dokumentert'
+        elif not active:status='Ingen positive registrerte år'
+        elif not valid:status='Oppgitte ytterår mangler eller er ugyldige'
+        elif outside:status='Aktivitet utenfor oppgitte ytterår'
+        elif (active[0],active[-1])!=(lo,hi):status='Innenfor – ulike ytterår'
+        else:status='Samme ytterår'
+        items.append(dict(label=label,first=active[0] if active else None,last=active[-1] if active else None,
+                          outside=outside,status=status,source=source,counts=counts))
+    outside=sorted(y for y in observed if valid and (y<lo or y>hi))
+    missing=sum(i['counts'] is None for i in items)
+    if not observed:status='Ikke dokumentert' if missing else 'Ingen positive registrerte år'
+    elif not valid:status='Oppgitte ytterår mangler eller er ugyldige'
+    elif outside:status='Aktivitet utenfor oppgitte ytterår'
+    elif (min(observed),max(observed))!=(lo,hi):status='Innenfor – ulike ytterår'
+    else:status='Samme ytterår'
+    if observed and missing:status+=' · Delvis grunnlag'
+    scope='part:'+part_id if part_id else 'extract'
+    professional=getattr(session,'professional',{}) or {}
+    buckets=[b for b in professional.get('scopes',()) if b.get('scope_id')==scope]
+    assessment=buckets[0].get('period_assessment') if len(buckets)==1 else None
+    return dict(scope=scope,title=title,start=start,end=end,first=min(observed) if observed else None,
+                last=max(observed) if observed else None,outside=outside,status=status,items=items,
+                missing=missing,assessment=assessment,assessment_available=len(buckets)==1)
+
+
+def period_comparisons(session, part_id=''):
+    """Whole extraction plus each uniquely identified part, or selected part.
+
+    Unresolved archive parts appear as explicit unavailable entries.
+    """
+    if part_id:return [period_comparison(session,part_id)]
+    rows=[period_comparison(session)]
+    from collections import Counter
+    parts=session.snapshot.report.get('archive_parts') or []
+    identities=[_dict(_dict(p).get('archive_part')) for p in parts]
+    ids=Counter(i.get('system_id') for i in identities if isinstance(i.get('system_id'),str))
+    for i,ident in enumerate(identities,1):
+        native=ident.get('system_id')
+        if isinstance(native,str) and native.strip() and ids[native]==1:
+            rows.append(period_comparison(session,native))
+        else:
+            rows.append(dict(scope='unresolved:'+str(i),title=str(ident.get('title') or 'Arkivdel '+str(i)),
+                            start=ident.get('archive_period_start_date'),end=ident.get('archive_period_end_date'),
+                            first=None,last=None,outside=[],status='Uten entydig system-ID',items=[],missing=5,assessment=None))
+    return rows
+
+
+def period_assessment_label(row):
+    val=row.get('assessment')
+    if not row.get('assessment_available'):return 'Ikke verifisert'
+    return ('Ikke verifisert' if val.get('blocked') else val.get('status','Ikke registrert')) if val else 'Ikke registrert'

@@ -1000,7 +1000,7 @@ def install(window):
             finally:dialog.deleteLater()
             return go_to_ks[0]
 
-        def guided_review(mode=None, part_id='', expected=None, model=None, initial_level=None, initial_theme=None, from_combined=False, unassigned=False, expected_index=None, bound_session=None):
+        def guided_review(mode=None, part_id='', expected=None, model=None, initial_level=None, initial_theme=None, from_combined=False, unassigned=False, expected_index=None, bound_session=None, from_home_period=False):
             try:
                 if nav.busy(window) or not nav.selected(window):
                     return nav.info(window,'Velg en registrert jobb og avslutt aktiv kjøring.')
@@ -1028,14 +1028,37 @@ def install(window):
                     from app.validation_workspace_v030_a1 import check_revision
                     check_revision(session)
                     return thematic_analysis(session.snapshot,part,from_review=True,theme=theme)
+                def open_period(parent,session,part):
+                    from noark5_workflow.reporting.period_assessment_a16 import assessment_path
+                    from .result_center_v018_a13 import PeriodReviewDialog
+                    def verify():
+                        if not guard():raise ValueError('Jobb eller Work er endret.')
+                        data.check_revision(session)
+                        if part and part not in dict(session.choices):raise ValueError('Arkivdel er ikke entydig.')
+                        jobs=window.api.selected_report_jobs((target.job_id,))
+                        if len(jobs)!=1:raise ValueError('Jobben er ikke entydig.')
+                        job=jobs[0]
+                        actual=assessment_path(job).resolve()
+                        expected=(Path(session.snapshot.work)/'noark5_reports'/'period_assessments'/(target.job_id+'.json')).resolve()
+                        if actual!=expected:raise ValueError('Periodevurderingens Work er ikke entydig.')
+                        return job
+                    job=verify()
+                    class GuardedPeriod(PeriodReviewDialog):
+                        def _save(self):
+                            try:verify()
+                            except (OSError,ValueError,RuntimeError) as exc:
+                                QMessageBox.warning(self,'Periodevurdering',str(exc));return
+                            super()._save()
+                    return GuardedPeriod(job,session.snapshot.report,native_id=part,parent=parent).exec()==QDialog.DialogCode.Accepted
                 from .professional_review_v031_a6 import GuidedReview
                 dialog=GuidedReview(target,chosen_format_source(window.api.settings),window,
                                     guard=guard,mode=mode,part=part_id,settings=window.api.settings,
-                                    initial_level=initial_level,open_analysis=open_review_analysis,
+                                    initial_level=initial_level,open_analysis=open_review_analysis,open_period=open_period,
                                     initial_theme=initial_theme,unassigned=unassigned,expected_index=expected_index,bound_session=bound_session,open_combined=None if from_combined else lambda session,part:open_combined(session=session,part=part,binding=binding,
                                         return_label='← Tilbake til faglig gjennomgang'),
                                     expected_report_sha=model.get('report_sha','') if (part_id or initial_level is not None) and model else '')
                 if from_combined:dialog.close_btn.setText('← Tilbake til samlet faglig vurdering')
+                elif from_home_period:dialog.close_btn.setText('← Tilbake til uttrekksoversikt')
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
                 dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
                 try:dialog.exec()
@@ -1103,6 +1126,7 @@ def install(window):
                 if key=='legacy_findings':return window._a3_open_qa()
                 if key in ('quality','findings'):return guided_review('findings',expected=binding)
                 if key=='structure':return guided_review('structure',part_id,expected=binding,model=model)
+                if key=='period':return guided_review('structure',part_id,expected=binding,model=model,initial_level=0,initial_theme='period',from_home_period=True)
                 if key=='analysis':
                     from app.analysis_workspace_v027_a2 import load_analysis
                     from app import individual_analysis_v027_a46 as a46
@@ -1122,10 +1146,25 @@ def install(window):
                                 snap.report_path.resolve()!=a46.work_file(Path(target.work).resolve(),model['report_rel']).resolve() or
                                 a46._digest(snap.report_path)!=model['report_sha']):
                             return nav.info(window,'Rapporten er endret. Oppdater uttrekksoversikten.')
+                    from .professional_review_v031_a6 import review_operation
+                    from app.document_index_v027_a29 import selected_inventory
+                    def inventory(c,p):
+                        try:return selected_inventory(snap,cancelled=c),''
+                        except (OSError,ValueError,RuntimeError,KeyError,TypeError) as exc:
+                            if c():raise InterruptedError('Avbrutt')
+                            return {},str(exc)
+                    saved,error=review_operation(window,inventory,title='PUID – lagret grunnlag',
+                                                initial_message='Verifiserer lagret A210/Siegfried …')
+                    if nav.busy(window) or nav.selected(window)!=target.job_id or not data.same_validation_target(window.api,binding):
+                        return nav.info(window,'Jobb eller Work er endret.')
                     dialog=individual.Noark5ControlWorkspaceV46(snap,window.api.settings,window)
-                    dialog.level.setCurrentIndex(dialog.level.findData('dokumentfil'))
+                    dialog.configure_guided_entry()
+                    dialog.attach_saved_inventory(saved,error)
                     dialog.close_button.setText('← Tilbake til uttrekksoversikt')
-                    dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.exec()
+                    dialog.setStyleSheet(stylesheet_for(window.api.settings))
+                    dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
+                    try:dialog.exec()
+                    finally:dialog.deleteLater()
                     return
                 return nav.open_workspace(window,{'reports':'ks','classic':'classic'}[key])
             except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:

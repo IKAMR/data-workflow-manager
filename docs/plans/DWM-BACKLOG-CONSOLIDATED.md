@@ -1,5 +1,16 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.1-a23 – oppfølging av MP-06/08/12/13
+
+- PUID: eksisterende A29 skal åpnes direkte fra verifisert Work,
+  også uten Source. Statistikk-reservevisningen må ikke forveksles
+  med MIN/MAX. Behovsstyrt klargjøring, avbrudd og klar årsak.
+  A265 i nye profiler beholdes. Ingen ny teknisk kontroll.
+- Perioder: synlig inngang fra trinn 5 og 7 til trinn 6 med stolpediagram,
+  separate datofelt, start/slutt per uttrekk og arkivdel, felles
+  periodeeditor og eksakt A33-status. Observasjon på årsnivå er ikke
+  faglig godkjenning. Implementert i delta; native GUI og full test åpen.
+
 ## Masterplan – ferdigstilling v0.3.1 (2026-12-15)
 
 Se [målbilder og detaljkontrakt](../design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md).

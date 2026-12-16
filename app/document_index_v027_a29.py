@@ -45,9 +45,10 @@ def _source_matches(meta, run):
     return token(meta.get('source_root')) == token(run['source'])
 
 
-def _cached(snapshot, run, scope):
+def _cached(snapshot, run, scope, *, diagnostics=None):
     folder = run['work'] / a6.INDEX_DIR
     if a6._linked(folder.parent) or a6._linked(folder) or not folder.is_dir():
+        if diagnostics is not None:diagnostics.add('Registermappe mangler eller er ikke tilgjengelig')
         return None
     for path in sorted(folder.glob('*.json'), reverse=True)[:150]:
         if not re.fullmatch(r'[a-f0-9]{32}\.json', path.name) or a6._linked(path):
@@ -61,14 +62,18 @@ def _cached(snapshot, run, scope):
                     or meta.get('run_raw_sha256') != run['raw_sha']
                     or meta.get('run_inventory_sha256') != run['inventory_sha']
                     or not _source_matches(meta, run)):
+                if diagnostics is not None:diagnostics.add('Registermanifest samsvarer ikke med valgt run, scope, kilde eller referansemodell')
                 continue
             from app.noark_object_browser_v027_a5 import _expected_source_sha
             if (meta.get('reconciliation') or {}).get('xml_sha256') != _expected_source_sha(snapshot):
+                if diagnostics is not None:diagnostics.add('XML-kildefingeravtrykk samsvarer ikke')
                 continue
             a6._checked_db(snapshot, meta, digest=True)
             return meta
         except (OSError, ValueError):
+            if diagnostics is not None:diagnostics.add('Registerdatabase eller manifest kunne ikke integritetsverifiseres')
             continue
+    if diagnostics is not None and not diagnostics:diagnostics.add('Ingen gjenbrukbare registermanifester funnet')
     return None
 
 
@@ -259,7 +264,7 @@ def find_verified_register(snapshot, inventory=None, *, cancelled=None):
     return meta
 
 
-def find_saved_register(snapshot, inventory=None, *, cancelled=None, verify_raw=False):
+def find_saved_register(snapshot, inventory=None, *, cancelled=None, verify_raw=False, diagnostics=None):
     """Verify saved A29 against selected A210 using Work only (Source may be offline)."""
     from app import individual_analysis_v027_a46 as a46
     if inventory is None:
@@ -285,7 +290,7 @@ def find_saved_register(snapshot, inventory=None, *, cancelled=None, verify_raw=
         return None
     run=dict(work=work,source=m['source_root'],manifest=m,work_only=True,
              raw_sha=m['raw_sha256'],inventory_sha=m['inventory_sha256'])
-    meta=_cached(snapshot,run,scope)
+    meta=_cached(snapshot,run,scope,diagnostics=diagnostics)
     if meta is not None and verify_raw:
         base=inventory['manifest'].rsplit('/',1)[0]
         for rel,digest in ((base+'/siegfried_files.jsonl',run['raw_sha']),
@@ -301,10 +306,11 @@ def register_status(snapshot, inventory, *, cancelled=None):
     if not inventory:
         return 'missing_input',None,'Siegfried-grunnlag ikke dokumentert/verifisert i valgt A210'
     try:
-        meta = find_saved_register(snapshot,inventory,cancelled=cancelled,verify_raw=True)
+        diagnostics=set()
+        meta = find_saved_register(snapshot,inventory,cancelled=cancelled,verify_raw=True,diagnostics=diagnostics)
         if meta is not None:
             return 'ready',meta,'Verifisert lagret A29-register for valgt A210'
-        return 'missing_or_stale',None,'A29-register mangler eller samsvarer ikke med valgt grunnlag'
+        return 'missing_or_stale',None,'; '.join(sorted(diagnostics)) or 'A29-register mangler eller samsvarer ikke med valgt grunnlag'
     except (OSError,ValueError,RuntimeError) as exc:
         if cancelled and cancelled():raise InterruptedError('Avbrutt')
         return 'blocked',None,str(exc)

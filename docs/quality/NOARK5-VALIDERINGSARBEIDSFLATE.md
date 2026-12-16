@@ -1,5 +1,18 @@
 # Faglig valideringsarbeidsflate
 
+## v0.3.1-a23 – PUID og perioder
+
+Statistikkvisning uten A29 er read-only; verifisert A210/Work-register
+gjenbrukes, ellers tilbys eksplisitt klargjøring. Manglende,
+utdatert eller endret grunnlag er ikke lik null. A265 beholdes.
+Periode og årsfordeling i trinn 6 har stolpediagram og separat
+start/slutt-matrise for hele uttrekket og entydige arkivdeler.
+Fem årskilder overlapper og summeres ikke; dokumentobjekt bruker
+forelders opprettelsesdato. Oppgitt DIAS og arkivuttrekk.xml vises
+separat. A33 viser eksakt faglig periodevurdering; lagring via
+eksisterende editor etter identitets- og revisjonskontroll.
+Ingen automatisk godkjenning eller kildeendring.
+
 ## Samlet faglig konklusjon – v0.3.1-a22 (MP-13)
 
 CombinedReview beholder A33-tabellen og statusdetaljene. Hovedinngangene

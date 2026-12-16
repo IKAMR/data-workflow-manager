@@ -59,7 +59,7 @@ def review_values(parent,row,group_rows=None):
                 include_in_ks=ks.isChecked(),include_in_depot=depot.isChecked())
 
 
-def review_operation(parent, operation, *, saving=False):
+def review_operation(parent, operation, *, saving=False, title='KS-vurdering', initial_message=None):
     """Reuse the guided-workspace worker; keep it owned until it stops."""
     class Progress(QDialog):
         def reject(self):
@@ -71,9 +71,9 @@ def review_operation(parent, operation, *, saving=False):
             event.ignore()
             self.reject()
     dialog=Progress(parent)
-    dialog.setWindowTitle('KS-vurdering')
+    dialog.setWindowTitle(title)
     layout=QVBoxLayout(dialog)
-    message=label('Verifiserer og lagrer …' if saving else 'Verifiserer KS-grunnlag …',dialog)
+    message=label(initial_message or ('Verifiserer og lagrer …' if saving else 'Verifiserer KS-grunnlag …'),dialog)
     layout.addWidget(message)
     task=LoadTask(operation,dialog)
     if not saving:button('Avbryt',layout,dialog,dialog.reject)
@@ -97,7 +97,7 @@ class ReviewCombo(QComboBox):
 
 
 class GuidedReview(QDialog):
-    def __init__(self, target, format_source, parent, *, guard, mode=None, part='', settings=None, expected_report_sha='', initial_level=None, open_analysis=None, open_combined=None, initial_theme=None, unassigned=False, expected_index=None, bound_session=None):
+    def __init__(self, target, format_source, parent, *, guard, mode=None, part='', settings=None, expected_report_sha='', initial_level=None, open_analysis=None, open_combined=None, initial_theme=None, unassigned=False, expected_index=None, bound_session=None, open_period=None):
         super().__init__(parent, Qt.WindowType.Window)
         self.setWindowTitle('DWM – 6. Faglig gjennomgang')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
@@ -114,9 +114,10 @@ class GuidedReview(QDialog):
         self.unassigned=unassigned
         self.expected_index=expected_index
         self.bound_session=bound_session
+        self.period_route=open_period
         if unassigned:
             if part or mode!='findings' or bound_session is None:raise ValueError('Ugyldig inngang til uavklarte funn')
-            self.analysis_route=None;self.combined_route=None
+            self.analysis_route=None;self.combined_route=None;self.period_route=None
         self.group='';self.page=0;self._page_result=None;self._filling=False;self._ready=False
         self.doc_summaries={};self.content_cache={};self.content_rows=[]
         self.structure_history=None;self.structure_level=None;self.structure_targets={}
@@ -208,9 +209,15 @@ class GuidedReview(QDialog):
             page=QWidget(self.content_tabs);layout=QVBoxLayout(page)
             note=label(caption,page);layout.addWidget(note)
             if name=='Periode og år':
-                from .review_period_v031_a16 import AnnualCounts
+                from .review_period_v031_a16 import AnnualCounts, PeriodMatrix
                 vertical=QSplitter(Qt.Orientation.Vertical,page);layout.addWidget(vertical,1)
-                self.annual_counts=AnnualCounts(vertical);vertical.addWidget(self.annual_counts)
+                self.period_views=QTabWidget(vertical)
+                self.annual_counts=AnnualCounts(self.period_views)
+                self.period_views.addTab(self.annual_counts,'Stolpediagram / årsfordeling')
+                self.period_matrix=PeriodMatrix(self.period_views)
+                self.period_matrix.itemDoubleClicked.connect(self.open_period_scope)
+                self.period_views.addTab(self.period_matrix,'Start/slutt – periodeavstemming')
+                vertical.addWidget(self.period_views)
                 split=QSplitter(Qt.Orientation.Horizontal,vertical);vertical.addWidget(split)
                 vertical.setStretchFactor(0,3);vertical.setStretchFactor(1,2)
             else:
@@ -223,10 +230,12 @@ class GuidedReview(QDialog):
             table.currentItemChanged.connect(lambda *_,t=table,d=detail:self.context_selection(t,d))
             table.itemDoubleClicked.connect(lambda *_,t=table,d=detail:self.context_selection(t,d))
             actions=QHBoxLayout();layout.addLayout(actions)
+            if name=='Periode og år':
+                self.period_review_btn=button('Vurder periode – valgt omfang …',actions,page,self.open_period_review)
             button('Åpne Analyse – '+theme,actions,page,lambda checked=False,t=theme:self.open_analysis(t))
             button('Krav og dekning – alle nivåer …',actions,page,lambda:self.show_matrix(all_levels=True))
             self.context_tables[name]=(table,detail,note,caption)
-            self.content_tabs.addTab(page,'Periode og antall' if name=='Periode og år' else name)
+            self.content_tabs.addTab(page,'Periode og årsfordeling' if name=='Periode og år' else name)
         self.views.addTab(content,'Innhold og metadata')
         findings=QWidget(self.views);fl=QVBoxLayout(findings)
         self.heading=label('',findings);fl.addWidget(self.heading)
@@ -308,6 +317,7 @@ class GuidedReview(QDialog):
         self.prev_level.setText('← '+validation.LEVELS[lev-1] if lev>0 else '← Forrige område')
         self.next_level.setText(validation.LEVELS[lev+1]+' →' if 0<=lev<9 else '7. Samlet faglig vurdering →')
         self.analysis_btn.setEnabled(ready and callable(self.analysis_route))
+        self.period_review_btn.setEnabled(ready and structure and callable(self.period_route))
         self.combined_btn.setEnabled(ready and callable(self.combined_route))
         # In the structure route step 7 is a shortcut; the ordered
         # next-level button owns the accent, including the final 9 → 7.
@@ -502,7 +512,8 @@ class GuidedReview(QDialog):
         self.group='';self._last_group_key='';self._group_page=0;self._group_index=0
         self.detail.hide();self.show_summary()
         if sender in (self.mode,self.part,self.level):
-            self.content_tabs.setCurrentIndex(0)
+            if self.content_tabs.currentIndex()!=2 or self.mode.currentData()!='structure':
+                self.content_tabs.setCurrentIndex(0)
             with QSignalBlocker(self.views):
                 self.views.setCurrentIndex(0 if self.mode.currentData()=='structure' and self.level.currentData()!=-1 else 1)
         self.refresh(0)
@@ -756,6 +767,40 @@ class GuidedReview(QDialog):
             except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
                 QMessageBox.warning(self,'Samlet faglig vurdering',str(exc))
 
+    def open_period_scope(self,item,column):
+        if self.worker is not None or self.session is None:return
+        scope=item.data(0,Qt.ItemDataRole.UserRole)
+        if scope=='extract':part=''
+        elif isinstance(scope,str) and scope.startswith('part:'):part=scope[5:]
+        else:return
+        index=self.part.findData(part)
+        if index>=0:
+            self.part.setCurrentIndex(index)
+            self.period_views.setCurrentIndex(0)
+
+    def open_period_review(self):
+        if self.worker is not None or not self.session or not self.guard() or not callable(self.period_route):return
+        part=self.part.currentData() or ''
+        try:
+            if self.period_route(self,self.session,part):
+                # Re-read only the existing A33 view, not the technical controls.
+                from noark5_workflow.reporting.professional_status_v027_a33 import build_status
+                session=self.session
+                if not session.qa_index:
+                    self.status.setText('Periodevurdering lagret; A33-status krever verifisert KS-grunnlag.')
+                    return
+                self.period_matrix.clear()
+                def operation(c,p):
+                    validation.check_revision(session,c)
+                    return build_status(session.snapshot.work,session.qa_snapshot,session.qa_index,cancelled=c)
+                def completed(model):
+                    session.professional=model
+                    self.refresh(self.page,index=self.position()%data.PAGE_SIZE)
+                session.professional={}
+                self.start(operation,completed)
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+            QMessageBox.warning(self,'Periodevurdering',str(exc))
+
     def open_analysis(self,theme=None):
         if self.session is None or self.worker is not None or not self.guard() or not callable(self.analysis_route):return
         # Modal child uses the active Analyse implementation; this review is
@@ -885,6 +930,10 @@ class GuidedReview(QDialog):
 
     def set_context(self,period,thematic,message):
         self.annual_counts.set_rows(period)
+        if period and self.session is not None:
+            from app.review_context_v031_a15 import period_comparisons
+            self.period_matrix.set_comparisons(period_comparisons(self.session,self.part.currentData() or ''))
+        else:self.period_matrix.clear()
         for name,rows in (('Periode og år',period),('Journaler og sammenheng',thematic)):
             table,detail,note,caption=self.context_tables[name]
             note.setText(caption+' · '+message if message else caption)

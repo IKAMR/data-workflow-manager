@@ -1,5 +1,15 @@
 # Masterplan – status etter v0.3.1-a21-r02
 
+## Oppdatering v0.3.1-a23 (16. desember 2026)
+
+Utvidelse av praktisk sluttakseptanse etter pushet a22 (bd7843d64d):
+PUID skal verifisere Work-register før klargjøring, ikke presentere
+statistikk som MIN/MAX. Periodeinngang og eksisterende stolpediagram
+sammen med eksplisitt avstemming av ytterår i trinn 5–7.
+Enkeltfilfunksjoner, avbrudd, gjenåpning, scope og faglige perioderegistreringer
+skal verifiseres i Windows før release. Ingen ny masterplan eller
+endring av godkjenningsregler.
+
 15. desember 2026. Vurdert mot masterplanens 11 punkter, målbilder 13–17,
 supplerende prinsippskisser 18–23, tilgjengelig a21-r02-kode og praktisk
 skjermgjennomgang. GitHub-grenen dev-0.3.1-alpha hadde ved kontroll

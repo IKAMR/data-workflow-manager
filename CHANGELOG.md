@@ -7,6 +7,18 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a23
+
+- PUID i trinn 5/6: verifiser eksisterende A29 i Work mot valgt A210 før
+  eventuell klargjøring. Statistikk alene er eksplisitt merket, MIN/MAX
+  og registerfunksjoner sperres, konkret årsak vises. Manglende register
+  gir valg om klargjøring; ingen ny Arkade/Siegfried-kontroll.
+- Periode og årsfordeling: direkte inngang fra trinn 5, eksisterende
+  stolpediagrammer og ny start/slutt-avstemming i trinn 6, periodestatus
+  i trinn 7. Hele uttrekket, hver entydig arkivdel og fem separate
+  datofelt, eksisterende periodeeditor og A33-status. Årsgranularitet,
+  ingen automatisk godkjenning. Native akseptanse gjenstår.
+
 ## v0.3.1-a22
 
 - Trinn 7: eksplisitt hele-uttrekket- og uavklart-omfang, ni temaer,
