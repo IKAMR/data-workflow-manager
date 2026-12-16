@@ -36,6 +36,10 @@ def finding_key(finding: dict[str, Any]) -> str:
         raise ReviewError("Funn er ikke et objekt")
     fields = ("source", "test_id", "severity", "message", "context", "file", "source_ref", "lines")
     canonical = {key: finding.get(key) for key in fields}
+    # Only repeated, source-identified occurrences gain an extra key field;
+    # historical singleton fingerprints remain byte-for-byte identical.
+    if finding.get("review_occurrence_uid"):
+        canonical["review_occurrence_uid"] = finding["review_occurrence_uid"]
     if not canonical["source"] or not canonical["test_id"] or not canonical["message"]:
         raise ReviewError("Funn mangler nødvendig kilde, test-ID eller melding")
     value = json.dumps(canonical, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
@@ -151,6 +155,10 @@ def latest_reviews(work: str | Path, snapshot: dict) -> dict[str, Any]:
         if key not in allowed:
             older += 1
             continue
+        arkade = snapshot.get("a8_paged_index") or {}
+        if event.get("finding_source_sha256") and event["finding_source_sha256"] != arkade.get("source_sha256"):
+            older += 1
+            continue
         previous = state.get(key)
         if previous is None or _event_order(event) > _event_order(previous):
             state[key] = event
@@ -201,6 +209,10 @@ def record_review(work: str | Path, snapshot: dict, finding: dict, *,
         "include_in_depot": include_in_depot,
         "author": author,
     }
+    arkade = snapshot.get("a8_paged_index") or {}
+    if finding.get("source") == "Arkade 5" and finding.get("source_ref") == arkade.get("source_relative_path"):
+        if arkade.get("source_sha256"):
+            event["finding_source_sha256"] = arkade["source_sha256"]
     event["event_sha256"] = sha256(json.dumps(event, ensure_ascii=False, sort_keys=True,
                                             separators=(",", ":")).encode("utf-8")).hexdigest()
     raw = json.dumps(event, ensure_ascii=False, indent=2) + "\n"

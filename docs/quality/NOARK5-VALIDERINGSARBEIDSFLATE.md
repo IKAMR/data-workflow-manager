@@ -1,5 +1,27 @@
 # Faglig valideringsarbeidsflate
 
+## a26 – komplett kildebasert KS (QA-03)
+
+- Kanonisk A220 kan inneholde maks 250 viste avvik per test, og
+  a12 hadde en samlet 300-grense. For valgt depotbundet import
+  strømleses nå hele normaliserte Arkade-kilden i eksisterende A8;
+  A12 bygger full KS, ikke en union med forhåndsvisningen. Behold
+  verifisert original, manifest, jobbidentitet og normalisert SHA.
+- En preview er ikke en komplett rapport. Eksport går gjennom
+  A13/A32/A23; alle kildefunn beholdes og mottakervalg styrer
+  fortsatt faglige kommentarer. A33 bruker samme register.
+- Identiske Arkade-funn beholdes som separate forekomster.
+  Historisk nøkkel for første forekomst beholdes, ytterligere
+  forekomster bruker kilde-/posisjonsbundet UID. Ny vurdering av
+  en ekstra forekomst er individuell, ikke automatisk gruppegodkjenning.
+  Nye Arkade-vurderinger har kilde-SHA; gamle hendelser beholdes.
+- Syntetiske regresjoner for 299/300/301/10 000, duplikater,
+  side/filter/gruppe, vurdering utenfor preview, ny import,
+  avbrutt bygging og endret SHA. Praktisk native akseptanse gjenstår.
+  Ingen normativ eller teknisk kontrollregel er endret.
+- Mottakerdialogen presiserer at den gjelder faglige tillegg,
+  ikke hele rapportens statistikk, avvik, hovedtall og vedlegg.
+
 ## a25 – gjeldende faglig rapport og mottakervalg
 
 - Trinn 7 foreslår depot som mottaker; A32s verifiserte fagposter
@@ -67,7 +89,7 @@ før praktisk delakseptanse. Se QA-08–10 i [backlog](../plans/DWM-BACKLOG-CONS
 Se [roadmap](../TODO-ROADMAP.md) og
 [backlog](../plans/DWM-BACKLOG-CONSOLIDATED.md).
 
-- **KS:** eldre 300-grense bekreftet i aktiv kanonisk innlastingsvei.
+- **KS:** eldre 300-grense bekreftet i aktiv kanonisk innlastingsvei; a26 erstatter denne banen for verifisert depotbundet import (se ovenfor).
   Full sidevis kildetro KS, eksakte funn-/vurderingsidentiteter og
   rapportbar status for store populasjoner er releasekrav.
 - **Referanser:** nivå 0/8/9 viser verifiserte A29-kategorier,

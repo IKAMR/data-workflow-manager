@@ -4,6 +4,22 @@ Testpublisering: `tests/run_tests.py` anonymiserer brukernavn i lokale
 hjemmestier ved skriving av Markdown-rapport, ikke i konsollen,
 testutfall eller Work. Se [Testing](TESTING.md) og AGENTS.md.
 
+## a26 – komplett KS for kanonisk Work (QA-03)
+
+`qa_decision_v021_a12._external` bruker `qa_work_snapshot_v022_a3._linked_arkade`
+ved depotbundet Arkade-import, også når A220 har avgrenset forhåndsvisning.
+A8 strømleser ved hjelp av A260s parser; kanonisk nøkkelmodus bevarer
+historiske tekstfelter, egen cacheidentitet og verifisert kilde-SHA.
+A12 leser alle forekomster fra A8; A13s persistente vurderingsledger,
+A33, A32, A23 og rapporteksport beholdes. Første identiske funn
+bevarer nøkkel; senere identiske kildeforekomster får nøkkel med
+eksakt A260-funn-UID. Nye Arkade-vurderinger binder normalisert SHA
+i tillegg til depot-SHA. Gamle vurderinger uten dette feltet beholder
+opprinnelig binding (jobb, depot-SHA og funnnøkkel).
+`app/ks_workshop_v022_a12` strømleser store native testtabeller og
+bruker blokkvis kildehash. `tests/test_v031_a26_complete_ks.py` bruker
+reell kanonisk byggesti og eksisterende side-/rapport-APIer.
+
 ## a25 – mottakeravgrenset depotrapport (QA-09)
 
 **r02:** A32 `_Sources` og `_safe_file` normaliserer Work før
@@ -64,7 +80,7 @@ Identifiser aktiv installasjonskjede før endring; dette er plan, ikke ny kode.
 | --- | --- |
 | QA-01 vindu/GUI | gui_qt/extraction_navigation_v031_a5.py (geometrioverganger), validation_workspace_v030_a1.py (ruter), mode_geometry_v027_a57.py, window_placement_v0110_a3.py, main_v022_a10.py, app/window_geometry_v022_a10_2.py, console_alert_v0114_a1.py (is_minor_windows_geometry_adjustment). Tabeller: gui_qt/extraction_home_v031_a5.py, analysis_overview_v030_a22.py. |
 | QA-02 diagram | gui_qt/result_center_v018_a13.py: YearBarChart tegner forklaring og akse inne i canvas; analysis_workspace_v027_a3.py (scroll), workshop_analysis_v027_a29.py (fixed_chart_controls), review_period_v031_a16.py (AnnualCounts). |
-| QA-03 KS | app/validation_workspace_v030_a1.py (load_session) → noark5_workflow/reporting/qa_workflow_v022_a3.py (build_review_snapshot_v022_a3) → qa_decision_v021_a12.py (build_snapshot/_external) når A210 finnes; eldre MAX_ISSUES. Gjenbruk qa_work_snapshot_v022_a3.py, qa_paged_v023_a8.py, qa_paged_review_v023_a12.py, qa_a260_v023_a6.py der kontrakten holder. Sjekk A13/A32/A33 og funnnøkler. |
+| QA-03 KS | app/validation_workspace_v030_a1.py (load_session) → noark5_workflow/reporting/qa_workflow_v022_a3.py (build_review_snapshot_v022_a3) → qa_decision_v021_a12.py (build_snapshot/_external) når A210 finnes; a26 bruker verifisert komplett A8 i stedet for MAX_ISSUES ved depotbundet import. Gjenbruk qa_work_snapshot_v022_a3.py, qa_paged_v023_a8.py, qa_paged_review_v023_a12.py, qa_a260_v023_a6.py der kontrakten holder. Sjekk A13/A32/A33 og funnnøkler. |
 | QA-04 A29 | noark5_workflow/operations/document_register_v031_a10.py, app/workflow_dependencies_v022_a7.py, run_profiles_v022_a8.py/a9; app/document_index_v027_a29.py (register_status/find_saved_register), document_scope_v027_a29.py, document_workflow_v031_a7.py (reference_summary), validation_workspace_v030_a1.py; gui_qt/document_references_v031_a3.py, professional_review_v031_a6.py, workshop_analysis_v027_a29.py. |
 | QA-05 journal | noark5_workflow/analysis/period_reconciliation.py, app/review_context_v031_a15.py (period_rows/period_comparisons), gui_qt/review_period_v031_a16.py, config/noark5/tests/xpath_catalog_2026_05_26.json og config/noark5/external/arkade5_test_catalog.json / dwm_arkade5_mapping.json (N5.59/60 delvis relasjon). |
 | QA-06 gruppe | app/validation_findings_v031_a4.py, app/professional_review_v031_a6.py (query/group_preview/save_group og GROUP_LIMIT), gui_qt/professional_review_v031_a6.py, A12/A13 ledger, A32/A33 og frosset rapport. |

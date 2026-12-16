@@ -95,7 +95,7 @@ def _issue_uid(source_sha: str, test_index: int, result_index: int) -> str:
 
 
 def iter_arkade_findings(events: Iterable[tuple[str, str, Any]], *,
-                         source_ref: str, source_sha: str) -> Iterator[dict]:
+                         source_ref: str, source_sha: str, canonical_keys: bool = False) -> Iterator[dict]:
     """Consume ijson.parse() events. Never load an entire test/results array.
 
     Disk-spool result detail rows until the test ID/status are known, even when
@@ -119,6 +119,11 @@ def iter_arkade_findings(events: Iterable[tuple[str, str, Any]], *,
                 format_ok = value == 2
             elif prefix == 'tests' and event == 'start_array':
                 has_tests = True
+            elif canonical_keys and prefix in ('tests.item', 'tests.item.results.item') and event in (
+                    'null', 'string', 'number', 'integer', 'boolean', 'start_array'):
+                raise A260CapacityError('Ugyldig Arkade-test-/resultatpost')
+            elif canonical_keys and prefix == 'tests.item.results' and event not in ('start_array', 'end_array'):
+                raise A260CapacityError('Ugyldig Arkade-resultatliste')
             elif prefix == 'tests.item' and event == 'start_map':
                 if per_test is not None:
                     raise A260CapacityError('Ugyldig nestet testpost')
@@ -155,9 +160,9 @@ def iter_arkade_findings(events: Iterable[tuple[str, str, Any]], *,
                     severity = 'WARNING' if kind in ('warning', 'warn') else 'ERROR'
                     payload = {
                         'severity': severity,
-                        'message': issue['message'] or 'Arkade reports an issue without details',
+                        'message': issue['message'] or ('Arkade rapporterer feil/advarsel uten detaljmelding' if canonical_keys else 'Arkade reports an issue without details'),
                         'context': ' / '.join(issue['result_set_path']),
-                        'file': issue['file_name'] or issue['location_string'],
+                        'file': issue['file_name'] or ('Ikke oppgitt' if canonical_keys else issue['location_string']),
                         'lines': issue['line_numbers'],
                         'result_index': result_index,
                     }
@@ -175,7 +180,7 @@ def iter_arkade_findings(events: Iterable[tuple[str, str, Any]], *,
             elif prefix == 'tests.item' and event == 'end_map':
                 if per_test is None or current is None:
                     raise A260CapacityError('Uventet slutten på test')
-                test_id = current['test_id'].strip()
+                test_id = current['test_id'] if canonical_keys else current['test_id'].strip()
                 if not test_id:
                     raise A260CapacityError(f'Arkade-testpost {test_index} mangler test_id')
                 per_test.seek(0)
@@ -193,8 +198,8 @@ def iter_arkade_findings(events: Iterable[tuple[str, str, Any]], *,
                                            (isinstance(raw_count, (int, Decimal)) and not isinstance(raw_count, bool) and raw_count > 0)):
                     row = {'source': 'Arkade 5', 'test_id': test_id,
                            'severity': 'WARNING' if status in ('warning', 'warn') else 'ERROR',
-                           'message': 'Arkade reports a non-OK test; check its original source report.',
-                           'context': '', 'file': '', 'lines': [], 'source_ref': source_ref,
+                           'message': ('Arkade rapporterer feil/advarsel uten detaljmelding' if canonical_keys else 'Arkade reports a non-OK test; check its original source report.'),
+                           'context': '', 'file': 'Ikke oppgitt' if canonical_keys else '', 'lines': [], 'source_ref': source_ref,
                            'requires_review': True}
                     row['finding_uid'] = _issue_uid(source_sha, test_index, -1)
                     row['finding_key'] = _finding_key(row)
@@ -460,7 +465,7 @@ def _manual_and_depot_findings(work: Path, identity: dict, depot_path: Path,
             yield row
 
 
-def _reviews(work: Path, identity: dict, depot_hash: str) -> dict[str, dict]:
+def _reviews(work: Path, identity: dict, depot_hash: str, arkade_sha: str = '') -> dict[str, dict]:
     """Latest verified event per fingerprint, streamed from the original ledger.
 
     A14 handles unlimited historic events without an in-memory history list.
@@ -474,6 +479,8 @@ def _reviews(work: Path, identity: dict, depot_hash: str) -> dict[str, dict]:
     ranks: dict[str, tuple[int, str, int]] = {}
     for sequence, ev in enumerate(reader(work), 1):
         if ev.get('job_uid') != identity['job_uid'] or ev.get('depot_report_sha256') != depot_hash:
+            continue
+        if ev.get('finding_source_sha256') and ev['finding_source_sha256'] != arkade_sha:
             continue
         key = str(ev.get('finding_key') or '')
         stamp = ev.get('recorded_ns')
@@ -547,7 +554,7 @@ def build_qa_basis_a6(work: str | Path, *, job_id: str = '') -> dict:
             for item in imports):
         raise A260CapacityError('A220-valgt Arkade-evidens er ikke koblet til depotrapporten')
     depot_sha = _sha(depot_path)
-    reviews = _reviews(root, identity, depot_sha)
+    reviews = _reviews(root, identity, depot_sha, declared)
     from .qa_delivery_v023_a11 import (
         DELIVERY_SOURCES, AGGREGATE_CATEGORIES,
         _binding as _delivery_binding, iter_verified_delivery,
@@ -569,6 +576,8 @@ def build_qa_basis_a6(work: str | Path, *, job_id: str = '') -> dict:
     except Exception as exc:
         message = str(exc)
         known = ('Too many Arkade findings', 'Flere Arkade-funn enn sikker rapportgrense',
+                 'Ufullstendig Arkade-forhåndsvisning uten import',
+                 'Komplett KS krever Arkade-import knyttet til depotrapporten',
                  'Too many review findings', 'Evidensfil er for stor:',
                  'Manglende, for stor eller utrygg rapportfil:',
                  'Ingen kanonisk Arkade-analyse')

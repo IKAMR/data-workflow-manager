@@ -147,7 +147,7 @@ MP-01–13 og tidligere FR/EW-krav gjelder fortsatt.
 | --- | --- | --- |
 | QA-01 | Høy / a29 | Vinduspolicy trinn 1–7, Qt-geometri og justerbare kolonner; delvis eksisterende a23-layout. |
 | QA-02 | Middels / a30 | Tegnforklaring og Y-akse skal stå fast; bekreftet tegning inne i rullbar canvas. |
-| QA-03 | Kritisk / a26 | Eldre MAX_ISSUES=300 sperrer komplett interaktiv kanonisk KS før sidevis indeks. Kodevei bekreftet. |
+| QA-03 | Kritisk / a26 | Implementert for depotbundet Arkade-import: komplett A8/A12; syntetisk testet, praktisk native akseptanse gjenstår. |
 | QA-04 | Høy / a27 | A265 planlegges siden a10; a23 Work-basert A29-gjenbruk. Presis status, verifisering og direkte referanseavstemming er delvis dekket. Klientårsak ukjent. |
 | QA-05 | Høy / a31 | Arkade N5.59/60: rapporterte lese- og avstemmingsproblemer. DWM har egne journalmålinger; full praktisk diagnostikk ikke bekreftet. |
 | QA-06 | Middels / a32 | Systematisk gruppevurdering utover eksisterende maks 20 nye funn; kontrakt avklares. |
@@ -160,6 +160,21 @@ må fungere på laptop, ekstern ultrabred skjerm og blandet DPI.
 Behold brukerstyrt maksimering og returposisjon.
 
 **QA-03 – komplett KS (KS-01–03, GUI-02):**
+
+**a26 implementert, ikke sluttakseptert:** A220 er ikke et komplett
+funnregister ved avgrensede resultater; reell import koblet til
+depotrapporten brukes som kilde for A8/A12 med verifisert original
+og normalisert SHA. Gjenbruker A260s strømparser. Første eksakte
+funnnøkkel og gammel vurderingshistorikk beholdes; identiske ekstra
+Arkade-forekomster får unik kilde-/posisjonsbundet nøkkel. Nye
+Arkade-vurderinger inkluderer kilde-SHA. Eldre vurderingshendelser
+med bare depot-SHA og funnnøkkel beholdes uendret; ikke omskriv historikk.
+Sperr ufullstendig forhåndsvisning uten koblet import. Gamle komplette
+kanoniske projeksjoner uten slik import har fortsatt avgrenset
+kompatibilitetsvei (ikke en stor-funn-bane). Ingen ny kontroll eller
+automatisk godkjenning. Native test av første innlasting, avbrudd,
+navigasjon og store reelle Work i begge modi gjenstår.
+
 
 - Kanonisk Work med 299, 300, 301 og minst 10 000 syntetiske
   Arkade-feil-/advarselsforekomster skal kunne åpnes i eksisterende KS,

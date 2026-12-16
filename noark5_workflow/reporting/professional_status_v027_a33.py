@@ -440,7 +440,8 @@ def status_for_analysis(analysis, *, cancelled=None, progress=None, format_sourc
     report._cancel(cancelled)
     try:
         snapshot = build_review_snapshot_v022_a3(work=root, depot_report=relative,
-                                               **({"format_source":format_source} if format_source else {}))
+                                               **({"format_source":format_source} if format_source else {}),
+                                           **({"cancelled":cancelled} if cancelled else {}))
         index = build_paged_index(root, snapshot, cancelled=cancelled)
         if (index.get('job_uid') != uid or index.get('depot_report_relative') != relative
                 or index.get('depot_sha256') != expected):

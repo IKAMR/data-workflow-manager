@@ -353,7 +353,7 @@ def attach_a3_findings(work: str | Path, snapshot: dict, *, format_source=None) 
 
 def build_review_snapshot_v022_a3(*, work: str | Path, depot_report: str | None = None,
                                    kdrs_qa: str | Path | None = None,
-                                   arkade_evidence: str | None = None, format_source=None) -> dict:
+                                   arkade_evidence: str | None = None, format_source=None, cancelled=None) -> dict:
     """Use the established a12/a13/a14/a15 reporting and review models."""
     from .qa_context_v021_a14 import enrich_snapshot
     from .qa_checklist_v021_a15 import attach_checklist
@@ -365,7 +365,7 @@ def build_review_snapshot_v022_a3(*, work: str | Path, depot_report: str | None 
     builder = build_snapshot if canonical.is_file() else build_saved_work_snapshot
     base = builder(work=work, depot_report=depot_report,
                    kdrs_qa=Path(kdrs_qa) if kdrs_qa else None,
-                   arkade_evidence=arkade_evidence)
+                   arkade_evidence=arkade_evidence, **({"cancelled": cancelled} if cancelled else {}))
     extended = attach_a3_findings(work, attach_delivery_to_snapshot(work, base), format_source=format_source)
     reviewed = with_selected_reviews(work, extended)
     enriched = enrich_snapshot(work, reviewed)

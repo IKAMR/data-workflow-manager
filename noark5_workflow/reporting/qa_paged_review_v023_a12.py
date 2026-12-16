@@ -46,6 +46,8 @@ def finding_key(finding: dict) -> str:
     """Exact canonical fingerprint from qa_review_v021_a13, no new ledger."""
     fields = ('source', 'test_id', 'severity', 'message', 'context', 'file', 'source_ref', 'lines')
     data = {key: finding.get(key) for key in fields}
+    if finding.get('review_occurrence_uid'):
+        data['review_occurrence_uid'] = finding['review_occurrence_uid']
     return sha256(json.dumps(data, ensure_ascii=False, sort_keys=True,
                              separators=(',', ':')).encode('utf-8')).hexdigest()
 
@@ -217,9 +219,16 @@ def build_paged_index(work: str | Path, snapshot: dict, *,
     Never commits a partial index on cancel/error. Report- and source-bound
     caching avoids re-reading a 100k-row archive on every review save.
     """
+    if cancelled and cancelled():
+        raise PagedReviewError('Indeksering avbrutt')
     root = _root(work)
     uid, depot_rel, depot_sha, depot_path = _identity(root, snapshot)
     arkade = _arkade_meta(snapshot)
+    if arkade:
+        selected = [m for m in snapshot.get('evidence_manifest') or ()
+                    if m.get('kind') == 'external' and m.get('path') == arkade['source_relative_path']]
+        if selected and (len(selected) != 1 or selected[0].get('sha256') != arkade['source_sha256']):
+            raise PagedReviewError('A8-indeksen avviker fra valgt Arkade-revisjon')
     delivery = snapshot.get('delivery_qa') or {}
     use_delivery = bool(str(delivery.get('status') or '').startswith('completed_'))
     if use_delivery:
@@ -311,6 +320,16 @@ def build_paged_index(work: str | Path, snapshot: dict, *,
             payload = dict(row)
             for old in ('review_status','review_comment','include_in_ks','include_in_depot','reviewed_by'):
                 payload.pop(old, None)
+            # Identical source rows are separate reported occurrences. Keep
+            # the first historic key; give subsequent verified Arkade
+            # occurrences their own stable source/position-bound key.
+            if row['source'] == 'Arkade 5' and arkade and connection.execute(
+                    'SELECT 1 FROM findings WHERE finding_key=?', (key,)).fetchone():
+                uid = row.get('finding_uid')
+                if not isinstance(uid, str) or len(uid) != 64:
+                    raise PagedReviewError('Gjentatt Arkade-funn uten entydig forekomst-ID')
+                payload['review_occurrence_uid'] = uid
+                key = finding_key(payload)
             payload['finding_key'] = key
             raw = json.dumps(payload, ensure_ascii=False, allow_nan=False)
             if len(raw.encode('utf-8')) > MAX_ROW_BYTES:
@@ -391,6 +410,8 @@ def build_paged_index(work: str | Path, snapshot: dict, *,
                'arkade_original_sha256': arkade.get('original_source_sha256') if arkade else None,
                'delivery_source_sha256': delivery.get('source_sha256') if use_delivery else None,
                'automatic_approval': False}
+        if cancelled and cancelled():
+            raise PagedReviewError('Indeksering avbrutt – ingen ufullstendige funn publisert')
         # Publish immutable complete DB first, then its manifest.
         os.replace(tmpname, db)
         tmpname = ''
@@ -483,6 +504,8 @@ def load_review_events(work: str | Path, metadata: dict) -> dict[str, dict]:
             if (ev.get('job_uid') != metadata['job_uid'] or
                     ev.get('depot_report_sha256') != metadata['depot_sha256']):
                 continue
+            if ev.get('finding_source_sha256') and ev['finding_source_sha256'] != metadata.get('arkade_source_sha256'):
+                continue
             key = str(ev.get('finding_key') or '')
             stamp = ev.get('recorded_ns')
             # All real events have a signed integer recorded_ns. Preserve
@@ -570,6 +593,10 @@ def save_review_for_page(work: str | Path, snapshot: dict, metadata: dict,
     if (uid != metadata['job_uid'] or depot_rel != metadata['depot_report_relative']
             or digest != metadata['depot_sha256']):
         raise PagedReviewError('Siden er knyttet til feil KS-/depotrapport')
+    arkade = _arkade_meta(snapshot)
+    if arkade and (arkade.get('index_sha256') != metadata.get('arkade_index_sha256')
+                   or arkade.get('source_sha256') != metadata.get('arkade_source_sha256')):
+        raise PagedReviewError('Siden er knyttet til feil Arkade-revisjon')
     key = finding_key(finding)
     with closing(sqlite3.connect(db.as_uri() + '?mode=ro', uri=True)) as conn:
         found = conn.execute('SELECT payload FROM findings WHERE finding_key=?', (key,)).fetchone()
@@ -584,6 +611,11 @@ def save_review_for_page(work: str | Path, snapshot: dict, metadata: dict,
     from .qa_review_v021_a13 import record_review
     narrow = dict(snapshot)
     narrow['findings'] = [original]
+    if original['source'] == 'Arkade 5' and metadata.get('arkade_source_sha256'):
+        narrow['a8_paged_index'] = {
+            'source_relative_path': original['source_ref'],
+            'source_sha256': metadata['arkade_source_sha256'],
+        }
     return record_review(root, narrow, original, status=status, comment=comment,
                          user=user, include_in_ks=include_in_ks,
                          include_in_depot=include_in_depot)

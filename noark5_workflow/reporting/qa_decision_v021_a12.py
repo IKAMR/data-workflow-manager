@@ -305,7 +305,8 @@ def _parts(depot: dict) -> list[dict]:
     return out
 
 
-def _external(work: Path, external: dict, manifest: list[dict], selection: str | None) -> dict:
+def _external(work: Path, external: dict, manifest: list[dict], selection: str | None,
+              *, depot=None, job_id='', job_uid='', cancelled=None) -> dict:
     from noark5_workflow.analysis.canonical_external_import_v0115_a10 import MAX_SOURCE_ARKADE, MAX_SOURCE_NORMALIZED
     sources = external.get("sources") or []
     if not isinstance(sources, list):
@@ -326,20 +327,47 @@ def _external(work: Path, external: dict, manifest: list[dict], selection: str |
         record = _source(work, relative, declared_hash, limit=source_limit)
         manifest.append({"kind": "external", **record})
         if (src.get("analysis") or {}).get("source_format") == "arkade_normalized_v2":
-            arkade.append((relative, src.get("analysis") or {}))
+            arkade.append((relative, src.get("analysis") or {}, record["sha256"]))
     if selection:
         arkade = [item for item in arkade if item[0] == selection]
         if not arkade:
             raise ReportInputError("Valgt --arkade-evidence er ikke verifisert i kanonisk analyse")
     if len(arkade) > 1:
         raise ReportInputError("Flere Arkade-kjøringer: velg én med --arkade-evidence for å unngå dobbelttelling")
+    imports = (((depot or {}).get("external_validation") or {}).get("arkade5") or {}).get("imports") or []
+    if imports:
+        from .qa_work_snapshot_v022_a3 import _linked_arkade
+        rel, data, source_sha = arkade[0] if arkade else (None, {}, '')
+        if data.get("interpretation") == "not_parsed":
+            raise ReportInputError("Ugyldig kanonisk Arkade-analyse")
+        linked_manifest = []
+        result = _linked_arkade(work, depot, job_id, linked_manifest, rel, job_uid,
+                                canonical_keys=True, expected_source_sha=source_sha,
+                                cancelled=cancelled)
+        # Avoid duplicate manifest entries for normalized/PRONOM files.
+        existing = {m["path"]: m["sha256"] for m in manifest}
+        for entry in linked_manifest:
+            if entry["path"] in existing:
+                if existing[entry["path"]] != entry["sha256"]:
+                    raise ReportInputError("Motstridende SHA-256 i Arkade-grunnlaget")
+            else:
+                manifest.append(entry)
+        return result
     if not arkade:
         return {"status": "not_available", "source": None, "summary": {}, "findings": [], "test_count": None}
-    rel, data = arkade[0]
+    rel, data, source_sha = arkade[0]
     results = []
     tests = data.get("records") or []
     if not isinstance(tests, list):
         raise ReportInputError("Ugyldig Arkade-kontrolliste")
+    # Historical canonical projections without a linked import can still
+    # use their bounded complete rows, but never publish a preview as full.
+    if data.get("interpretation") == "not_parsed" or any(
+            isinstance(t, dict) and (t.get("reported_issues_complete") is False
+            or (isinstance(t.get("reported_issues_total"), int) and
+                t["reported_issues_total"] > len(t.get("reported_issues") or [])))
+            for t in tests):
+        raise ReportInputError("Ufullstendig Arkade-forhåndsvisning uten import knyttet til depotrapporten")
     for test in tests:
         if not isinstance(test, dict):
             continue
@@ -357,6 +385,8 @@ def _external(work: Path, external: dict, manifest: list[dict], selection: str |
             lines = loc.get("line_numbers") or []
             if not isinstance(lines, list):
                 lines = []
+            if len(results) >= MAX_ISSUES:
+                raise ReportInputError("Komplett KS krever Arkade-import knyttet til depotrapporten")
             results.append({"source": "Arkade 5", "test_id": str(test.get("external_test_id") or "Ukjent"),
                             "severity": str(typ).upper(),
                             "message": str(issue.get("message") or "Arkade rapporterer feil/advarsel uten detaljmelding"),
@@ -364,8 +394,6 @@ def _external(work: Path, external: dict, manifest: list[dict], selection: str |
                             "file": str(loc.get("file_name") or "Ikke oppgitt"),
                             "lines": [x for x in lines if type(x) is int and x > 0],
                             "source_ref": rel})
-    if len(results) > MAX_ISSUES:
-        raise ReportInputError("Flere Arkade-funn enn sikker rapportgrense; velg detaljrapport")
     return {"status": "reported_unverified", "source": rel,
             "summary": data.get("reported_summary") or {}, "test_count": len(tests),
             "findings": results}
@@ -518,7 +546,7 @@ def _extraction_label(job_props: dict) -> str:
 
 def build_snapshot(*, work: Path, depot_report: str | None = None,
                    kdrs_qa: Path | None = None, arkade_evidence: str | None = None,
-                   created_at: str | None = None) -> dict:
+                   created_at: str | None = None, cancelled=None) -> dict:
     work = Path(work).resolve(strict=True)
     if not work.is_dir():
         raise ReportInputError("--work må være en DWM-jobbs Work-katalog")
@@ -567,7 +595,8 @@ def build_snapshot(*, work: Path, depot_report: str | None = None,
             raise ReportInputError("Ekstern analyse mangler versjonsbinding til kanonisk resultat")
         _source(work, canonical_path, canonical_ref.get("sha256"))
         manifest.append({"kind": "external_analysis", **_source(work, ext_rel, limit=MAX_ANALYSIS_OUTPUT)})
-    arkade = _external(work, external or {"sources": []}, manifest, arkade_evidence)
+    arkade = _external(work, external or {"sources": []}, manifest, arkade_evidence,
+                       depot=depot, job_id=job_id, job_uid=uid, cancelled=cancelled)
     if not external and arkade_evidence:
         raise ReportInputError("Ingen kanonisk Arkade-analyse å velge fra")
     parts = _parts(depot)
@@ -614,7 +643,10 @@ def build_snapshot(*, work: Path, depot_report: str | None = None,
     if job_props.get("job_uid") and job_props["job_uid"] != uid:
         raise ReportInputError("Motstridende job_uid i jobbdefinisjon")
     return {
-        "model_id": MODEL, "created_utc": _date(created_at), "report_status": "DRAFT_REVIEW_REQUIRED",
+        "model_id": MODEL, "created_utc": _date(created_at), "report_status": ("DRAFT_REVIEW_REQUIRED" if arkade.get("findings_complete", True) else "DRAFT_PARTIAL_PREVIEW_NOT_FOR_PUBLICATION"),
+        "findings_complete": arkade.get("findings_complete", True),
+        "full_finding_count": len(issues) + arkade.get("finding_count", len(arkade["findings"])) - len(arkade["findings"]),
+        "a8_paged_index": arkade.get("a8_paged_index"),
         "work_identity": {"job_uid": uid, "job_id": str(job_props.get("job_id") or ""),
                           "job_name": str(job_props.get("name") or ""),
                           "extraction_label": _extraction_label(job_props),
@@ -772,6 +804,10 @@ def render_reports(snapshot: dict) -> dict[str, str]:
     meta = "Uttrekk: " + str(i["extraction_label"]) + " · DWM jobb " + str(i["job_id"])
     qa_body = _report_body(snapshot, depot=False)
     depot_body = _report_body(snapshot, depot=True)
+    if snapshot.get("findings_complete") is False:
+        notice = "<p>Ufullstendig forhåndsvisning – bruk komplett sidevis KS-/depotrapport.</p>"
+        qa_body = notice + qa_body
+        depot_body = notice + depot_body
     if "a13_review_summary" in snapshot:
         # a13 adds only expressly selected professional notes, never approval.
         from .qa_review_v021_a13 import review_html
@@ -835,6 +871,8 @@ def _csv(snapshot: dict) -> bytes:
 
 
 def publish(snapshot: dict, directory: str | Path, *, work: str | Path) -> Path:
+    if snapshot.get("findings_complete") is False:
+        raise ReportInputError("Bruk komplett sidevis KS-/depotrapport for fullstendig funnregister")
     out = Path(directory).resolve(strict=False)
     if out.exists():
         raise FileExistsError("Rapportmappen finnes allerede (historikk overskrives aldri): " + str(out))

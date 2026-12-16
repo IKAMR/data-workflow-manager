@@ -7,6 +7,16 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a26
+
+- Komplett, kildebundet Arkade-funnregister i kanonisk KS via eksisterende
+  A8/A12, uten 300-grense for verifisert import. A220-forhåndsvisning
+  kan ikke publiseres som komplett. Sidevis filtrering, vurdering og rapport.
+- Bevarer historiske funnnøkler; identiske gjentatte kildefunn får egne
+  forekomstbundne nøkler. Nye Arkade-vurderinger binder også kilde-SHA.
+- Strømmende lesing av store Arkade-testtabeller og filhash. Faglig
+  rapportvalg forklarer at tilleggene ikke er hele rapporten.
+
 ## v0.3.1-a25
 
 - r02: Normaliser Work-stien ved faglig kildeoppslag (Windows 8.3/alias),

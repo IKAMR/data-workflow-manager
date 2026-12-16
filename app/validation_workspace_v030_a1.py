@@ -347,7 +347,8 @@ def load_session(work, job_id, job_name, uid, *, cancelled=None, progress=None, 
         a46.check_cancel(cancelled)
         if progress: progress('Leser kontroll- og KS-grunnlag')
         qa = build_review_snapshot_v022_a3(work=ctx.work, depot_report=ctx.report_rel,
-                                           **({"format_source":format_source} if format_source else {}))
+                                           **({"format_source":format_source} if format_source else {}),
+                                           **({"cancelled":cancelled} if cancelled else {}))
         a46.check_cancel(cancelled)
         index = build_paged_index(ctx.work, qa, cancelled=cancelled,
                                   progress=(lambda n: progress(f'KS-funn: {n:,}')) if progress else None)

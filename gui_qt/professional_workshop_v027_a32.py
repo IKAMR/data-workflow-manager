@@ -63,13 +63,14 @@ class ReportSelectionDialog(QDialog):
         self.chosen = {'ks': set(), 'depot': set()}
         self._page = 0
         self._visible = []
-        self.setWindowTitle('Faglig rapportinnhold – velg mottakere')
+        self.setWindowTitle('Velg faglige tillegg til rapporten')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         self.setSizeGripEnabled(True)
         self.resize(1150, 750)
         self.setMinimumSize(720, 490)
         outer = QVBoxLayout(self)
-        outer.addWidget(_label('Velg hvilke lagrede merknader og vurderinger som skal følge KS-rapporten '
+        outer.addWidget(_label('Dette er valg av faglige tillegg, ikke hele rapporten. Teknisk kontrollgrunnlag og komplett funnregister følger rapporten separat. Depotrapporten har også arkivstatistikk, arkivdeler og periodevedlegg der grunnlaget finnes.\n\n'
+                               'Velg hvilke lagrede merknader og vurderinger som skal følge KS-rapporten '
                                'til arkivskaper, depotrapporten eller begge. Nye rapportvalg foreslår alle verifiserte '
                                'faglige tillegg for depot; ingen for arkivskaper. KS og sjekklisten beholder sine mottakervalg.', self))
         self.status = _label('Kontrollerer valgt rapport, faglige registre og samlingsgrunnlag…', self)

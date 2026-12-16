@@ -1,5 +1,14 @@
 # Masterplan – status etter v0.3.1-a21-r02
 
+## a26: komplett KS (QA-03)
+
+a25 committet/pushet 9dd9768; 6 340 Windows-tester, 0 feil.
+a26 bruker eksisterende A8/A12 for fullstendig KS fra depotbundet
+kanonisk Arkade-import. Historikk, kildeidentitet, fullstendige A13-
+funnregistre og A32/A33 bevares. Syntetisk testet; native Windows,
+store reelle nye/eldre Work og praktisk vurdering/rapport gjenstår.
+QA-04 neste; QA-08/09 er fremdeles praktiske akseptansekrav.
+
 ## a24–a25: vurderingsintegrasjon og rapport
 
 a24 er committet/pushet; fulltest 6 324 kjørt, 0 feil.

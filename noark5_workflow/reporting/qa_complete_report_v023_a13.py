@@ -113,6 +113,10 @@ def _check_binding(work: str | Path, snapshot: dict, index: dict) -> tuple[Path,
     if (uid != index.get('job_uid') or depot_rel != index.get('depot_report_relative')
             or depot_sha != index.get('depot_sha256')):
         raise CompleteReportError('Rapportindeks og valgt Work-jobb har ulik identitet')
+    arkade = snapshot.get('a8_paged_index') or (snapshot.get('arkade') or {}).get('a8_paged_index')
+    if arkade and (index.get('arkade_index_sha256') != arkade.get('index_sha256')
+                   or index.get('arkade_source_sha256') != arkade.get('source_sha256')):
+        raise CompleteReportError('Rapportindeks og valgt Arkade-revisjon samsvarer ikke')
     if (snapshot.get("format_assessment") or {}) != (index.get("format_assessment") or {}):
         raise CompleteReportError("Rapportindeks og valgt formatprofil samsvarer ikke")
     return root, db
