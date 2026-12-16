@@ -77,6 +77,38 @@ class CandidateTests(unittest.TestCase):
         result=prepare_candidate(self.root)
         self.assertEqual(result['files'],3)
         self.assertTrue(any('ikke verifisert' in x for x in result['manifest']['missing_sources']))
+    def test_transient_windows_lock_retried_without_overwrite(self):
+        from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+        from test_v030_a26_atomic_publish import windows_error
+        rename=Path.rename
+        attempts=[]
+        def transient(source,target):
+            attempts.append(source)
+            if len(attempts)==1:
+                raise windows_error(5)
+            return rename(source,target)
+        with patch.object(Path,'rename',transient), patch.object(atomic,'sleep',wraps=atomic.sleep):
+            result=prepare_candidate(self.root)
+        self.assertGreaterEqual(len(attempts),2)
+        self.assertEqual(result['files'],4)
+        self.assertTrue(verify_candidate(self.root)['verified'])
+        self.assertFalse(attempts[0].exists())
+
+    def test_competing_candidate_survives_retry(self):
+        from noark5_workflow.core import atomic_publish_v030_a26 as atomic
+        from test_v030_a26_atomic_publish import windows_error
+        target=self.root/OUT
+        def competing(_):
+            target.mkdir()
+            (target/INDEX).write_text('existing',encoding='utf8')
+        with patch.object(Path,'rename',side_effect=windows_error(5)) as rename, \
+             patch.object(atomic,'sleep',side_effect=competing):
+            with self.assertRaises(PackageCandidateError):
+                prepare_candidate(self.root)
+        rename.assert_called_once()
+        self.assertEqual((target/INDEX).read_text(encoding='utf8'),'existing')
+        self.assertFalse(any(target.parent.glob('.aip-candidate-*')))
+
     def test_source_symlink_refused(self):
         try:(self.root/'noark5_evidence/canonical-context.json').symlink_to(self.root/'job.json')
         except (OSError,NotImplementedError):self.skipTest('symlink unsupported')

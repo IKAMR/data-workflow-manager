@@ -54,6 +54,7 @@ table{width:100%;border-collapse:collapse;margin:12px 0 18px;table-layout:fixed}
 th,td{border:1px solid #d7dfe6;text-align:left;padding:7px;vertical-align:top;overflow-wrap:anywhere}
 th{background:#eef2f6}.small{font-size:12px;color:#536273}
 nav{display:flex;gap:18px;flex-wrap:wrap;margin:18px 0}.muted{color:#536273}
+.year-chart{max-width:100%;margin:12px 0 20px}.year-chart svg{display:block;width:100%;height:auto}
 @media print{body{max-width:none;margin:12mm;font-size:11pt}tr{break-inside:avoid}}
 </style>'''
 
@@ -289,7 +290,7 @@ def _overview_page(scope: str, snapshot: dict, index: dict, *, stats: dict,
     title = 'KS-rapport til arkivskaper' if scope == 'ks' else 'Depotets validerings- og ferdigstillingsrapport'
     html = [_html_start(title + ' – UTKAST'), '<h1>' + _h(title) + ' – UTKAST</h1>',
             '<p><b>Jobb:</b> ' + _h(ident.get('job_id')) + ' · ' + _h(ident.get('job_name')) + '</p>',
-            '<p class="notice"><strong>IKKE GODKJENT.</strong> Dette er et kildesporbart rapportutkast. '
+            '<p class="notice"><strong>RAPPORTUTKAST – IKKE GODKJENT som rapport.</strong> Dette er et kildesporbart rapportutkast. '
             'Ingen automatisk arkivskaperaksept eller formelt depotvedtak. '
             'Faglige vurderinger endrer ikke teknisk teststatus.</p>']
     profile=index.get('format_assessment') or {}

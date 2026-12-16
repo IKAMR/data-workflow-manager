@@ -385,7 +385,8 @@ class CombinedReview(ProfessionalStatusDialog):
             # This entry does not set a new recommendation or formal decision.
             QMessageBox.information(self,'Rapportinnstilling',
                 'Dette er et rapportutkast uten ny KS-innstilling. Lagrede observasjoner og beslutninger følger det eksisterende rapportgrunnlaget. Bruk KS-arbeidsflaten for å registrere en ny innstilling.')
-            FrozenReportDialog(self,work,qa,index,choose.selection,dict(recommendation='pending')).exec()
+            FrozenReportDialog(self,work,qa,index,choose.selection,dict(recommendation='pending'),
+                               initial_scope='depot').exec()
             self._start()
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             QMessageBox.warning(self,'Rapportprosess',str(exc))

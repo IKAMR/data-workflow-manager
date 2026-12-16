@@ -1,5 +1,16 @@
 # Masterplan – status etter v0.3.1-a21-r02
 
+## a24–a25: vurderingsintegrasjon og rapport
+
+a24 er committet/pushet; fulltest 6 324 kjørt, 0 feil.
+a25 leverer QA-09s integrerte, revisjonsbundne depotrapport via
+eksisterende A32/A23 med standard depotutvalg, egne vedlegg A–D,
+faglige begrunnelser og separate tekniske/faglige statuser.
+Sjekklistestatus er ikke en godkjenningsgrad. Eldre
+jobblisterapport forblir teknisk/periodisk. Native akseptanse av
+alle vurderingsfamilier, eldre Work, samt store KS/A29-grunnlag
+gjenstår. Aktiv prioritering er fortsatt roadmap.
+
 ## Tillegg etter samlet depotgjennomgang – 16. desember 2026
 
 Masterplanens 11 punkter og A–D, målbildene 13–17 og 18–23 beholdes.

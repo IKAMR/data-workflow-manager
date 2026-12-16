@@ -150,10 +150,9 @@ def _checklist_snapshot(root, snapshot, known, sources):
 
 
 def _combine_checklist(catalog, checklist_rows):
-    # The A32 catalogue contains only selected checklist entries. Replace
-    # those rows with the exact current set (including private answers),
-    # verifying that selected IDs and their recipient choices did not change.
-    prior = {r['id']: r for r in catalog.rows if r['family'] == 'Depotets sjekkliste'}
+    # Both projections use the same current register; verify the selected
+    # subset (older callers may still pass only selected rows).
+    prior = {r['id']: r for r in catalog.rows if r['family'] == 'Depotets sjekkliste' and r['fixed_recipients']}
     chosen = {r['id']: r for r in checklist_rows if r['fixed_recipients']}
     if set(prior) != set(chosen):
         raise StatusError('Sjekklistegrunnlaget endret seg. Oppdater oversikten.')

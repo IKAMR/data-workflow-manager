@@ -53,6 +53,18 @@ i QA-09, KS/A29-grunnlag i QA-03/04. Ikke erklær QA-08 lukket.
 
 ### QA-09 – rapport og beslutning
 
+**a25 (implementert i delta, syntetisk kontroll):** A32 foreslår
+verifiserte valgbare fagposter til depot (ikke KS), viser valget inline
+med fullstendige paginerte registre, eksakt arkiv/arkivdelstatistikk,
+status, år/perioder og egne depotvedlegg A–D i A23s frosne pakke.
+Sjekklistesvar uten mottaker er med i intern status, ikke rapporttekst;
+ingen godkjenningsprosent. A13s direkte KS-valg beholdes.
+Eldre assessed HTML har separate tekniske og faglige statuser; eldre
+jobblisterapport A–D er fortsatt en teknisk/periodisk oversikt, ikke
+en mottakeravgrenset beslutningsrapport. Full praktisk akseptanse og
+eventuelle dekningshull i QA-03/04 er åpne.
+
+
 - Kartlegg alle aktive rapportinnganger, spesielt eldre
   `depot_validation_report.assessed.html`, hovedrapport med vedlegg A–D
   og A32/A23 frosset rapport. Eldre HTML-badge beregnes fra teknisk

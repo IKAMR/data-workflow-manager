@@ -54,10 +54,15 @@ def _inventory(root):
     return {p.relative_to(root).as_posix(): _fingerprint(_file(root,p.relative_to(root).as_posix()))
             for p in sorted(root.rglob('*')) if p.is_file() or p.is_symlink()}
 
+def professional_context_files():
+    from .report_context_v031_a25 import ANNEXES
+    return ANNEXES.keys()
+
 def _belongs(rel, scope):
     return rel in {scope+'-rapport-utkast.html',scope+'-funn.csv',scope+'-funn.jsonl',
                    scope+'-faglige-vurderinger.html',scope+'-faglige-vurderinger.csv',scope+'-faglige-vurderinger.jsonl'} or bool(
-                       re.fullmatch(scope+r'-(?:detaljer|faglige-sider)/side-[0-9]{6,}\.html',rel))
+                       re.fullmatch(scope+r'-(?:detaljer|faglige-sider)/side-[0-9]{6,}\.html',rel)) or (
+                       scope == 'depot' and rel in professional_context_files())
 
 def report_target_suggestion(work, joblist=None):
     """Suggest only an existing parent; actual target is validated before staging."""

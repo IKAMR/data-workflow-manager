@@ -4,6 +4,23 @@ Testpublisering: `tests/run_tests.py` anonymiserer brukernavn i lokale
 hjemmestier ved skriving av Markdown-rapport, ikke i konsollen,
 testutfall eller Work. Se [Testing](TESTING.md) og AGENTS.md.
 
+## a25 – mottakeravgrenset depotrapport (QA-09)
+
+**r02:** A32 `_Sources` og `_safe_file` normaliserer Work før
+inneholdskontroll. `analysis/canonical_preservation_v0115_a15.py`
+gjenbruker `core/atomic_publish_v030_a26.py` ved Windows-lås;
+eksisterende mål forblir uendret.
+
+A32 `Catalog.report_model` er allerede SHA-verifisert.
+`reporting/report_context_v031_a25.py` renderer fra modellen og valgte
+A32-rader, gjenbruker A16-årsdiagrammer og periodekandidat; ingen
+Source/Work-søk. A32 `default_depot_choices` brukes kun som GUI-forslag;
+A13 beholder direkte KS-flagg, A15 sjekklistevalg, A23 kopierer bare
+mottakerens filer og verifiserer frosset katalogrevisjon.
+`depot_report_builder.py` skiller eldre materialiserte depotvedtak
+fra teknisk status; `report_package_a16.py` merker forskjellen fra
+jobblisterapporten. Sjekklistekatalogens hendelses-SHA er uendret.
+
 ## a24 – felles vurderingslesing (QA-08)
 
 `reporting/assessment_status_v031_a24.py` gjenbruker A32s

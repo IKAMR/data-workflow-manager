@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from noark5_workflow.reporting.professional_report_v027_a32 import (
     Selection, load_catalog, select_rows, preview_professional_summary,
-    export_professional_reports,
+    export_professional_reports, default_depot_choices,
 )
 
 PAGE = 100
@@ -70,8 +70,8 @@ class ReportSelectionDialog(QDialog):
         self.setMinimumSize(720, 490)
         outer = QVBoxLayout(self)
         outer.addWidget(_label('Velg hvilke lagrede merknader og vurderinger som skal følge KS-rapporten '
-                               'til arkivskaper, depotrapporten eller begge. Ingen nye valg er avmerket '
-                               'automatisk. Veiledet KS og sjekklisten beholder sine tidligere mottakervalg.', self))
+                               'til arkivskaper, depotrapporten eller begge. Nye rapportvalg foreslår alle verifiserte '
+                               'faglige tillegg for depot; ingen for arkivskaper. KS og sjekklisten beholder sine mottakervalg.', self))
         self.status = _label('Kontrollerer valgt rapport, faglige registre og samlingsgrunnlag…', self)
         outer.addWidget(self.status)
         controls = QHBoxLayout()
@@ -143,13 +143,15 @@ class ReportSelectionDialog(QDialog):
         changed = self.previous is not None and self.previous.revision != catalog.revision
         if self.previous is not None and not changed:
             self.chosen = {scope: set(getattr(self.previous, scope)) for scope in ('ks', 'depot')}
+        else:
+            self.chosen = {'ks': set(), 'depot': set(default_depot_choices(catalog))}
         with QSignalBlocker(self.family):
             for name in sorted({r['family'] for r in catalog.rows}):
                 self.family.addItem(name, name)
         blocked = sum(bool(r['blocked']) for r in catalog.rows)
         self.status.setText(f'{len(catalog.rows)} faglige registreringer · {blocked} uten verifiserbart grunnlag (sperret). '
                             'KS-enkeltfunn beholdes separat. '
-                            + ('Grunnlaget er endret; tidligere rapportvalg er nullstilt.' if changed else
+                            + ('Grunnlaget er endret; depotforslaget er fornyet. KS-valg er nullstilt.' if changed else
                                'Avkryssing gjelder alle sider; målform endrer bare overskrifter i den nye seksjonen.'))
         self.use.setEnabled(True)
         self._fill()
@@ -250,7 +252,7 @@ class ReportSelectionDialog(QDialog):
         if self.catalog is None:
             self.counts.clear()
             return
-        totals = {scope: len(self.chosen[scope]) + sum(scope in (r['fixed_recipients'] or ())
+        totals = {scope: len(self.chosen[scope]) + sum(scope in (r['fixed_recipients'] or ()) and not r['blocked']
                     for r in self.catalog.rows) for scope in ('ks', 'depot')}
         self.counts.setText(f'KS: {totals["ks"]} faglige tillegg + {self.catalog.qa_counts["ks"]} enkeltfunnsvurderinger · '
                             f'Depot: {totals["depot"]} faglige tillegg + {self.catalog.qa_counts["depot"]} enkeltfunnsvurderinger. '

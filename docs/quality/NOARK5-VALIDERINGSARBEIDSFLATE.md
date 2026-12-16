@@ -1,5 +1,24 @@
 # Faglig valideringsarbeidsflate
 
+## a25 – gjeldende faglig rapport og mottakervalg
+
+- Trinn 7 foreslår depot som mottaker; A32s verifiserte fagposter
+  foreslås til depot, aldri automatisk til arkivskaper. Tidligere
+  direkte KS- og sjekklistevalg beholdes; bruker kan endre utvalget.
+- A23 fryser hovedrapport og vedlegg A–D for depot i samme
+  rapportrevisjon. Faglige begrunnelser vises i hovedrapporten
+  (avgrenset utdrag ved store registre), fullstendige registre
+  ligger i samme pakke. Avvik, arkiv/arkivdeltall, år og perioder,
+  ikke-valgt/sperret fagstatus og sjekklistestatus vises separat.
+- Sjekklisten er ikke en Noark-kontroll eller en godkjenningsgrad.
+  Eldre materialisert HTML viser egen teknisk og faglig status,
+  jobblisterapporten er fortsatt teknisk/periodisk, ikke formelt
+  depotvedtak. Ingen nye kontroller eller vurderingsregistre.
+- Native kontroll: lagre og gjenåpne vurdering, velg rapport,
+  les alle sider og vedlegg, endre grunnlaget og verifiser ny
+  forhåndsvisning; kontroller at privat depotinnhold ikke følger KS.
+  QA-03/04 og full praktisk QA-08/09-akseptanse gjenstår.
+
 ## a24 – depot- og periodevurderinger uavhengig av KS
 
 - Autoritativ kilde er eksisterende Work-registre, ikke jobbens

@@ -7,6 +7,24 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a25
+
+- r02: Normaliser Work-stien ved faglig kildeoppslag (Windows 8.3/alias),
+  og bruk eksisterende avgrenset atomisk retry ved publisering av
+  AIP-kandidat. Ingen overskriving av tidligere kandidat.
+
+- Faglig rapportvalg foreslår alle verifiserte, valgbare vurderinger til
+  depot; arkivskaper og eksisterende KS-/sjekklistevalg forblir eksplisitte.
+- Faktisk rapportoversikt viser valgte vurderinger og begrunnelse direkte,
+  depotstatus og arkivdelsstatus adskilt fra teknisk status, samt utvalg,
+  sperrer og sjekklistestatus. Vedlegg A–D fra eksakt rapportgrunnlag med
+  lagrede tellinger, årsdiagrammer, perioder og lenker til komplette funn.
+- A23 fryser de samme mottakeravgrensede filene; manifest og revisjon
+  kontrolleres før eksport. Eldre materialisert HTML skiller depotvurdering
+  og teknisk status. Jobblisterapporten merkes som teknisk/periodisk oversikt.
+- Oppdatert referanseblob for renset sjekklistemal uten å endre
+  sjekkpunkter, katalogidentitet eller historikk.
+
 ## v0.3.1-a24
 
 - Personvern: renset skjult metadata og intern kobling i Word-referanser,
