@@ -1000,7 +1000,7 @@ def install(window):
             finally:dialog.deleteLater()
             return go_to_ks[0]
 
-        def guided_review(mode=None, part_id='', expected=None, model=None, initial_level=None, initial_theme=None, from_combined=False):
+        def guided_review(mode=None, part_id='', expected=None, model=None, initial_level=None, initial_theme=None, from_combined=False, unassigned=False, expected_index=None, bound_session=None):
             try:
                 if nav.busy(window) or not nav.selected(window):
                     return nav.info(window,'Velg en registrert jobb og avslutt aktiv kjøring.')
@@ -1032,7 +1032,7 @@ def install(window):
                 dialog=GuidedReview(target,chosen_format_source(window.api.settings),window,
                                     guard=guard,mode=mode,part=part_id,settings=window.api.settings,
                                     initial_level=initial_level,open_analysis=open_review_analysis,
-                                    initial_theme=initial_theme,open_combined=None if from_combined else lambda session,part:open_combined(session=session,part=part,binding=binding,
+                                    initial_theme=initial_theme,unassigned=unassigned,expected_index=expected_index,bound_session=bound_session,open_combined=None if from_combined else lambda session,part:open_combined(session=session,part=part,binding=binding,
                                         return_label='← Tilbake til faglig gjennomgang'),
                                     expected_report_sha=model.get('report_sha','') if (part_id or initial_level is not None) and model else '')
                 if from_combined:dialog.close_btn.setText('← Tilbake til samlet faglig vurdering')
@@ -1068,13 +1068,15 @@ def install(window):
                     raise ValueError('Samlet status trenger verifisert KS-grunnlag: '+session.qa_error)
                 if part and part not in dict(session.choices):
                     raise ValueError('Arkivdel er ikke entydig.')
-                def route(key,scope):
+                def route(key,scope,*,unassigned=False):
                     if not guard():raise ValueError('Jobb eller Work er endret.')
                     data.check_revision(session)
-                    guided_review('findings' if key in ('new','clarification') else 'structure',scope,
+                    guided_review('findings' if unassigned or key in ('new','clarification','findings') else 'structure',scope,
                         expected=current,model={'report_rel':session.report_rel,'report_sha':session.report_sha},
-                        initial_level=0 if key in ('new','clarification') else 9 if key=='formats' else 8 if key=='references' else 1,
-                        initial_theme={'period':'period','preservation':'thematic','formats':'formats','new':'new','clarification':'clarification'}.get(key),from_combined=True)
+                        initial_level=0 if unassigned or key in ('new','clarification','findings') else 9 if key=='formats' else 8 if key=='references' else 1,
+                        initial_theme={'period':'period','preservation':'thematic','formats':'formats','references':'references','new':'new','clarification':'clarification','findings':'all'}.get(key),from_combined=True,unassigned=unassigned,
+                        expected_index=tuple(session.qa_index.get(k) for k in ('index_sha256','fingerprint')) if unassigned else None,
+                        bound_session=session if unassigned else None)
                 from .combined_review_v031_a16 import CombinedReview
                 dialog=CombinedReview(window,session,part=part,guard=guard,route=route,return_label=return_label)
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())

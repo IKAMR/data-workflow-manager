@@ -97,7 +97,7 @@ class ReviewCombo(QComboBox):
 
 
 class GuidedReview(QDialog):
-    def __init__(self, target, format_source, parent, *, guard, mode=None, part='', settings=None, expected_report_sha='', initial_level=None, open_analysis=None, open_combined=None, initial_theme=None):
+    def __init__(self, target, format_source, parent, *, guard, mode=None, part='', settings=None, expected_report_sha='', initial_level=None, open_analysis=None, open_combined=None, initial_theme=None, unassigned=False, expected_index=None, bound_session=None):
         super().__init__(parent, Qt.WindowType.Window)
         self.setWindowTitle('DWM – 6. Faglig gjennomgang')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
@@ -111,6 +111,12 @@ class GuidedReview(QDialog):
         self.analysis_route=open_analysis
         self.combined_route=open_combined
         self.initial_theme=initial_theme
+        self.unassigned=unassigned
+        self.expected_index=expected_index
+        self.bound_session=bound_session
+        if unassigned:
+            if part or mode!='findings' or bound_session is None:raise ValueError('Ugyldig inngang til uavklarte funn')
+            self.analysis_route=None;self.combined_route=None
         self.group='';self.page=0;self._page_result=None;self._filling=False;self._ready=False
         self.doc_summaries={};self.content_cache={};self.content_rows=[]
         self.structure_history=None;self.structure_level=None;self.structure_targets={}
@@ -288,9 +294,11 @@ class GuidedReview(QDialog):
         row=self.table.selected() if available and self._page_result is not None else None
         grouped=not self.group
         self.controls.setEnabled(ready)
+        if self.unassigned:
+            self.mode.setEnabled(False);self.part.setEnabled(False)
         structure=self.mode.currentData()=='structure'
         self.scope_actions.setVisible(structure)
-        self.level.setEnabled(ready)
+        self.level.setEnabled(ready and not self.unassigned)
         lev=int(self.level.currentData() or 0)
         self.level_menu.setVisible(structure)
         self.level_menu.setEnabled(ready or (structure and self.session is not None and not self.saving and not self.closing))
@@ -320,11 +328,11 @@ class GuidedReview(QDialog):
         for combo in (self.status_filter,self.severity,self.order):
             combo.setVisible(finding_view)
             combo._field_label.setVisible(finding_view)
-        self.doc_actions.setVisible(references or puids)
+        self.doc_actions.setVisible(not self.unassigned and (references or puids))
         self.references.setVisible(references);self.references.setEnabled(ready and references)
         self.puids.setVisible(puids);self.puids.setEnabled(ready and puids)
-        self.coverage.setEnabled(ready)
-        self.control_summary.setEnabled(ready)
+        self.coverage.setEnabled(ready and not self.unassigned)
+        self.control_summary.setEnabled(ready and not self.unassigned)
         self.reload.setEnabled(idle)
         self.table.setEnabled(available)
         self.back_groups.setVisible(not grouped);self.back_groups.setEnabled(available)
@@ -402,6 +410,16 @@ class GuidedReview(QDialog):
         self.set_context([], [], 'Leser grunnlag …')
         self.status.setText('Leser og verifiserer lagret grunnlag …')
         t=self.target
+        if self.unassigned:
+            # Reuse the parent Work session, never rebuild the index on entry.
+            def verify_bound(c,p):
+                from noark5_workflow.reporting.qa_paged_review_v023_a12 import _open_index
+                session=self.bound_session
+                validation.check_revision(session,c)
+                _open_index(session.snapshot.work,session.qa_index)
+                return session
+            self.start(verify_bound,self.loaded)
+            return
         self.start(lambda c,p:validation.load_session(t.work,t.job_id,t.name,t.uid,cancelled=c,progress=p,
                     format_source=self.format_source),self.loaded)
 
@@ -409,6 +427,10 @@ class GuidedReview(QDialog):
         if (self.expected_report_sha and session.report_sha!=self.expected_report_sha or
                 self.initial_part and self.initial_part not in dict(session.choices)):
             self.status.setText('Rapport eller valgt arkivdel er endret. Lukk og oppdater uttrekksoversikten.')
+            return
+        if self.unassigned and (not session.qa_index or
+                tuple(session.qa_index.get(k) for k in ('index_sha256','fingerprint')) != self.expected_index):
+            self.status.setText('KS-indeksen er endret. Tilbake til samlet vurdering og oppdater.')
             return
         self.session=session
         self.identity.setText(f'{self.target.job_id} · {self.target.name} · Noark {session.version or "ukjent"}')
@@ -422,16 +444,19 @@ class GuidedReview(QDialog):
                                  mode=self.initial_mode if not self._ready else None,
                                  part=self.initial_part if not self._ready else '',
                                  level=self.initial_level if not self._ready else None)
+        if self.unassigned:
+            cursor=data.entry_cursor(None,dict(session.choices),mode='findings')
+            cursor['status']=self.initial_theme if self.initial_theme in ('new','clarification') else 'all'
         if not self._ready:
-            if self.initial_theme in ('new','clarification'):
+            if self.initial_theme in ('new','clarification','all'):
                 cursor['status']=self.initial_theme
-            elif self.initial_theme=='formats':
-                cursor['level']=9
+            elif self.initial_theme in ('formats','references'):
+                cursor['level']=9 if self.initial_theme=='formats' else 8
         self._filling=True
         try:
-            self.part.clear();self.part.addItem('Hele uttrekket','')
+            self.part.clear();self.part.addItem('Uten sikker arkivdel / uttrekksfunn' if self.unassigned else 'Hele uttrekket','')
             names=[name for _,name in session.choices]
-            for ident,name in session.choices:
+            for ident,name in (() if self.unassigned else session.choices):
                 self.part.addItem(name if names.count(name)==1 else name+' | '+ident,ident)
                 self.part.setItemData(self.part.count()-1,ident,Qt.ItemDataRole.ToolTipRole)
             for combo,key in ((self.mode,'mode'),(self.part,'part'),(self.level,'level'),
@@ -456,7 +481,7 @@ class GuidedReview(QDialog):
         lev=self.level.currentData()
         if self.mode.currentData()=='structure':
             self.summary.setText(data.structure_summary(self.session,part,lev) or 'Tverrgående funn; ingen egen objektopptelling.')
-        else:self.summary.setText('Prioritert gjennomgang av eksisterende KS-funn. Kildestatus er ikke faglig konklusjon.')
+        else:self.summary.setText(('Kun A33-funn uten sikker arkivdel. Individuelt KS-funn kan vurderes; ingen arkivdelbeslutning. ' if self.unassigned else '')+'Prioritert gjennomgang av eksisterende KS-funn. Kildestatus er ikke faglig konklusjon.')
         if self.mode.currentData()=='structure' and lev in (7,8,9):
             coverage=self.doc_summaries.get(part)
             ref_note='A29: ikke verifisert i denne visningen.'
@@ -490,7 +515,7 @@ class GuidedReview(QDialog):
         self.structure_summary.setText('Leser faglig strukturgrunnlag …')
         params=dict(part=self.part.currentData() or '',level=self.level.currentData(),status=self.status_filter.currentData(),
                     severity=self.severity.currentData(),order=self.order.currentData(),group=self.group,
-                    grouped=not self.group,page=page,anchor=key,priorities=self.priorities)
+                    grouped=not self.group,page=page,anchor=key,priorities=self.priorities,unassigned=self.unassigned)
         session=self.session
         self.status.setText('Leser lagret innhold og KS-grunnlag …')
         doc_scope=self.mode.currentData()=='structure' and params['level'] in (7,8,9)
@@ -621,7 +646,7 @@ class GuidedReview(QDialog):
         else:
             self.table.setColumnCount(5)
             self.table.setHeaderLabels(('Kildestatus','Melding','Arkivdel','Faglig vurdering','Kilde / test-ID'))
-            items=[((r['severity'],r['message'],dict(self.session.choices).get(r['_validation_part_id'],'Ikke entydig'),
+            items=[((r['severity'],r['message'],('Uten sikker arkivdel' if self.unassigned else dict(self.session.choices).get(r['_validation_part_id'],'Ikke entydig')),
                      STATUSES.get(r['review_status'],'Ikke vurdert'),r['source']+' | '+r['test_id']),r) for r in rows]
             keys=[r['finding_key'] for r in rows]
         self.table.fill(items)
@@ -764,7 +789,7 @@ class GuidedReview(QDialog):
             self.prefs.setValue('qt/v031_a6_columns/'+self._table_schema,self.table.header().saveState())
 
     def remember(self):
-        if self.prefs is None or self.session is None or self._filling or not self._ready or self.worker is not None or self._page_result is None:return
+        if self.unassigned or self.prefs is None or self.session is None or self._filling or not self._ready or self.worker is not None or self._page_result is None:return
         row=self.table.selected() or {}
         state=dict(mode=self.mode.currentData(),part=self.part.currentData(),level=self.level.currentData(),
             status=self.status_filter.currentData(),severity=self.severity.currentData(),order=self.order.currentData(),
@@ -829,6 +854,8 @@ class GuidedReview(QDialog):
         row=self.table.selected()
         if not row or not self.group or self.worker is not None or not self.guard():return
         from app.validation_findings_v031_a4 import save_existing
+        if self.unassigned and not data.is_a33_unassigned(row,set(dict(self.session.choices))):
+            QMessageBox.warning(self,'KS-funn','Funnet tilhører ikke valgt uavklart omfang.');return
         values=review_values(self,row)
         if values is None or not self.guard():return
         session=self.session;position=self.position();key=row['finding_key']

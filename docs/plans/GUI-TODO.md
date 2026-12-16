@@ -98,9 +98,23 @@ ny strømmetelling av tomt tekstfelt er rettet.
   viser, dokumenter indeksstatus; prøv eksplisitt ny objektindeks (kun Work).
   Gjenta PUID MIN/MAX og vurder kontrast i andre profiler.
 
-### Foreslått MP-13 – trinn 7 mot målbildet
+### MP-13 – trinn 7 mot målbildet (a22)
 
-Se [masterplanstatus](../design-reference/noark5/MASTERPLAN-STATUS-OG-SLUTTAKSEPTANSE.md). Tydelig heluttrekksvalg, temaoppsummering, lesende oppfølging av funn uten sikker arkivdel, behold eksplisitte beslutnings-/rapportsperrer. Ikke implementert; avklar før a22.
+Se [masterplanstatus](../design-reference/noark5/MASTERPLAN-STATUS-OG-SLUTTAKSEPTANSE.md). Implementert i delta: helhetsvalg, ni temaer, lagret konklusjon,
+eksakt A33-filter for funn uten sikker arkivdel, eksisterende KS-editor
+og uendrede beslutnings-/rapportsperrer.
+
+- [ ] Native: bytt tema og omfang, filtrer/sorter arkivdeltabellen, velg
+  Hele uttrekket eller Uten sikker arkivdel eksplisitt, og kontroller
+  at passiv oppdatering ikke bytter omfang.
+- [ ] Åpne uavklart KS-restpunkt, kontroller gruppetotal mot A33, åpne
+  enkeltfunn, lagre og gå videre, returner til samme restpunkt og les
+  oppdatert status/historikk. Endret rapport/indeks skal sperres.
+- [ ] Konklusjon: kontroller begrunnelse, formell myndighet, journalreferanse
+  og vilkår; arkivdelvedtak og heluttrekksrapport sperres i uavklart omfang.
+  Gjennomfør eksisterende mottakervalg og forhåndsvisning/eksport.
+- [ ] Visuell praktisk akseptanse mot målbildet 17 og full test.bat.
+  Ingen påstand om godkjenning før faktisk akseptanse.
 
 ### MP-08 – akseptansematrise før v0.3.1
 

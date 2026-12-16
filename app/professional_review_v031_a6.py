@@ -105,14 +105,21 @@ def entry_cursor(raw, parts, *, mode=None, part='', level=None):
     return cursor
 
 
+def is_a33_unassigned(row, known):
+    """Exact A33 population: only a unique directly recorded part counts."""
+    from noark5_workflow.reporting.professional_status_v027_a33 import _scope_for_part, UNASSIGNED
+    return _scope_for_part(row.get('archive_part_id'), known) == UNASSIGNED
+
+
 def query(db, *, parts, mapping, version, reviews, part='', level=0, status='open',
-          severity='all', order='severity', group='', grouped=True, page=0, anchor='', priorities=(), cancelled=None):
+          severity='all', order='severity', group='', grouped=True, page=0, anchor='', priorities=(), cancelled=None, unassigned=False):
     """Read-only full-scope counts and bounded pages, not a list of all objects.
 
     Groups are source-specific, and group counts count original KS rows, not
     unique objects. Multi-level routing never duplicates rows in whole scope.
     """
     if part and part not in parts: raise ValueError('Ikke entydig arkivdel')
+    if unassigned and part: raise ValueError('Uforenlige omfangsvalg')
     if type(level) is not int or not -1 <= level <= 9: raise ValueError('Ugyldig hovedområde')
     if status not in dict((v,k) for k,v in REVIEW_FILTERS): raise ValueError('Ugyldig statusfilter')
     if severity not in dict((v,k) for k,v in SEVERITIES): raise ValueError('Ugyldig kildestatus')
@@ -131,6 +138,7 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
     def part_rank(raw):
         return part_order.get(presentation.scope_binding(json.loads(raw),known)[0],len(parts))
     conditions=[];args=[]
+    if unassigned: conditions.append('a33_unassigned(payload)=1')
     if part: conditions.append('part_id(payload)=?');args.append(part)
     if level: conditions.append('at_level(payload)=1')
     if severity=='note': conditions.append("severity IN ('NOTE','INFORMATION')")
@@ -149,6 +157,7 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
         conn.execute('PRAGMA query_only=ON')
         for name,n,fn in (
             ('part_id',1,lambda r:presentation.scope_binding(json.loads(r),known)[0]),
+            ('a33_unassigned',1,lambda r:int(is_a33_unassigned(json.loads(r),known))),
             ('part_rank',1,part_rank),('level_rank',1,lambda r:min(route(r))),
             ('at_level',1,at_level),('review_status',1,rv),
             ('matches_status',1,lambda k:int(review_matches(rv(k),status))),

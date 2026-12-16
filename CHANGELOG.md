@@ -7,6 +7,16 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a22
+
+- Trinn 7: eksplisitt hele-uttrekket- og uavklart-omfang, ni temaer,
+  restpunkter, lagret konklusjon og rapportinngang.
+- Uten sikker arkivdel: åpne eksakt A33-populasjon i eksisterende KS
+  med låst omfang og verifisert indeks; kun kildeidentifiserte
+  enkeltfunn kan vurderes. Arkivdelvedtak og rapport forblir sperret.
+- Behold restpunkt ved retur og oppdater faglig status fra eksisterende
+  registre. Native akseptanse og full test.bat gjenstår.
+
 ## v0.3.1-a21
 
 - r02: Praktisk GUI-tilbakemelding: Utforsk objekter, Dokumentreferanser

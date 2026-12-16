@@ -7,7 +7,7 @@ styrer inkrementene; [backlog](../../plans/DWM-BACKLOG-CONSOLIDATED.md) styrer o
 Illustrasjonene er **syntetiske målbilder**, ikke skjermdump av fungerende kode.
 Visuelt uttrykk følger aktivt Setup-tema; ingen obligatorisk grønn fargeprofil.
 
-Se [status mot masterplan og supplerende prinsippskisser](MASTERPLAN-STATUS-OG-SLUTTAKSEPTANSE.md) for vurdering etter a21-r02 og foreslått sluttføring.
+Se [status mot masterplan og supplerende prinsippskisser](MASTERPLAN-STATUS-OG-SLUTTAKSEPTANSE.md) for vurdering etter a21-r02 og implementert a22-sluttføring.
 
 ## 1. Hva videreføres
 
@@ -331,13 +331,22 @@ spesialistinnganger/returknapper får samme navigasjonsfarge. Vis eksplisitt
 tilbake til faktisk foregående arbeidsflate: trinn 7 → faglig gjennomgang
 eller uttrekksoversikt; restpunkt → samlet vurdering. Ingen endring i
 modal livssyklus, aktivering, lagring, omfang eller revisjonsvern.
-Native akseptanse mot målbilder består; a21 er siste planlagte alpha.
+Native akseptanse mot målbilder består. a22 implementerer MP-13 etter ny vurdering.
 
 r02 presiserer: kontrastfarge for sekvens, hovedretur og PUID/MIN/MAX;
 Utforsk objekter, Dokumentreferanser og Analyse er ordinære snarveier.
 Objektutforsker skal nå valgt nivå 1–8 og kunne bytte type uavhengig
 av om valgt objekt har barn. Avvik i faktisk indeks skal vises, ikke
 skjules ved overgang til en annen type.
+
+a22: Trinn 7 har ni temainnganger og standard Uavklarte forhold.
+Heluttrekk og uten sikker arkivdel kan velges eksplisitt uavhengig av
+tabellfilter. Uavklart omfang åpner låst eksisterende KS-arbeidsflate
+med presis A33-populasjon, gruppe- og funnidentitet og rapport/indeksbinding;
+ingen nytt register eller automatisk arkivdeltilordning. Registrert
+konklusjon og formelle beslutningsopplysninger vises fra A33. Rapport
+forblir en eksplisitt handling for hele uttrekket. Retur til samme
+omfang/restpunkt og native akseptanse kontrolleres mot målbildet 17.
 
 ## 10. Omfang, gjenbruk og kontroll
 
@@ -350,7 +359,7 @@ masterplanens illustrasjoner; alle navn og tall er fiktive.
 
 ## 11. Leveranse og releaseport
 
-Følg revidert roadmap a12–a21 og MP-01–MP-12 i backlog. Et inkrement
+Følg revidert roadmap a12–a22 og MP-01–MP-13 i backlog. Et inkrement
 leveres som én rot-relativ delta, dokumentasjon og commit-tekst. Bruker
 kjører test.bat og praktisk akseptanse før commit. Ingen release når
 blokkerende feil, manglende nødvendig test, feil scope eller datatap

@@ -8,6 +8,18 @@ denne vurderingen gjelder den senere lokalt leverte kandidaten. Bruker
 rapporterer at siste endringer så langt virker. Full Windows-akseptanse
 er ikke dokumentert som bestått.
 
+## Oppdatering v0.3.1-a22 (16. desember 2026)
+
+MP-13 er implementert i delta mot pushet a21 (3ccf9f932e). Eksplisitt
+helhetsvalg og uavklart omfang, ni temaer i trinn 7, restpunkter,
+lagret konklusjon og bruk av eksisterende KS-/rapport-/depoteditorer.
+Avvik uten sikker arkivdel åpnes i eksakt A33-populasjon; individuelt
+funn verifiseres og lagres eksisterende ledger. Ingen omfangsfallback.
+Dette løfter punkt 9 funksjonelt; visuell og praktisk akseptanse mot
+målbildet 17 er fortsatt åpen. Øvrige åpnede MP-08-punkter består.
+Neste er praktisk akseptanse; a23 ved blokkerende feil, deretter release.
+Den historiske a21-r02-vurderingen følger nedenfor uendret.
+
 ## Status mot alle 11 punkter
 
 | Punkt | Status | Vurdering og gjenstående |

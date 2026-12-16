@@ -1,5 +1,29 @@
 # Faglig valideringsarbeidsflate
 
+## Samlet faglig konklusjon – v0.3.1-a22 (MP-13)
+
+CombinedReview beholder A33-tabellen og statusdetaljene. Hovedinngangene
+Hele uttrekket og Uten sikker arkivdel / uttrekksfunn er eksplisitte.
+Ni temaer bruker eksisterende projeksjoner og spesialistinnganger.
+Uavklarte forhold er standard; tekniske tall, registrerte vurderingsmål
+og mulig dekningsgrad vises separat. Lagret depotvurdering, begrunnelse
+og eventuelt formelt vedtak med myndighet/journalreferanse/vilkår leses
+fra A33s eksisterende A32-projeksjon. Ingen automatisk godkjenning.
+
+Uavklart omfang bruker samme A33-regel om direkte entydig arkivdel som
+statusberegningen. Arkade-kontekst alene tilordner ikke et funn i denne
+populasjonen. GuidedReview åpnes låst til denne gruppen med eksisterende
+Work-session, rapport og indeksfingeravtrykk; gruppe- og funnnøkler
+brukes i eksisterende sidevisning og A13-lagring. Ingen grupperedigering
+eller nytt register. Ingen gjetting av arkivdel eller heluttrekksfallback.
+Sperrede registreringer leses i A33-detaljene. Uavklart omfang kan ikke
+registrere depotvedtak eller eksportere heluttrekksrapport.
+Alle øvrige vurderinger, mottakervalg og frosset A23-rapportprosess
+beholdes. Endret grunnlag krever ny verifisering.
+
+Akseptanse: MP-13 og MP-08 i GUI-ToDo. Syntetisk regresjon leveres;
+Windows/Qt, store Work, faktisk konklusjon og rapportflyt gjenstår.
+
 ## Sluttkandidat – v0.3.1-a21
 
 r02: praktisk rapportert objektstopp ved Klasse og for mange uthevede

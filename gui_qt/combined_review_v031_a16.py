@@ -3,7 +3,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QSignalBlocker
 from PySide6.QtWidgets import (QDialog,QWidget,QVBoxLayout,QHBoxLayout,QPushButton,
     QTabWidget,QTableWidgetItem,QMessageBox,QPlainTextEdit,QCheckBox,QHeaderView,QSplitter,QComboBox)
-from app.combined_review_v031_a16 import restpoints, scope_part, preservation_counts, exact_scope_row
+from app.combined_review_v031_a16 import restpoints, scope_part, preservation_counts, exact_scope_row, THEMES, theme_points, can_follow
 from app.validation_workspace_v030_a1 import check_revision, count_rows
 from app.review_context_v031_a15 import period_rows
 from .professional_status_v027_a33 import ProfessionalStatusDialog, _label, _table
@@ -11,7 +11,7 @@ from .professional_status_v027_a33 import ProfessionalStatusDialog, _label, _tab
 
 class CombinedReview(ProfessionalStatusDialog):
     def __init__(self, parent, session, *, part='', guard, route, return_label='← Tilbake til uttrekksoversikt'):
-        self.session=session;self.guard=guard;self.route=route;self._close_result=None
+        self.session=session;self.guard=guard;self.route=route;self._close_result=None;self._rest_anchor=None
         super().__init__(parent,work=session.snapshot.work,snapshot=session.qa_snapshot,
                          index=session.qa_index,initial_scope='part:'+part if part else 'extract')
         self.setObjectName('v031_a16_combined_review')
@@ -32,6 +32,14 @@ class CombinedReview(ProfessionalStatusDialog):
         self.structure_filter.currentIndexChanged.connect(self._reset_records)
         self.record_controls.insertWidget(2,self.structure_filter)
         self._set_columns(False)
+        scope_buttons=QHBoxLayout()
+        self.whole_btn=QPushButton('Hele uttrekket',self)
+        self.whole_btn.clicked.connect(lambda:self.select_scope('extract'))
+        self.unassigned_btn=QPushButton('Uten sikker arkivdel / uttrekksfunn',self)
+        self.unassigned_btn.clicked.connect(lambda:self.select_scope('unassigned'))
+        scope_buttons.addWidget(self.whole_btn);scope_buttons.addWidget(self.unassigned_btn)
+        scope_buttons.addStretch(1)
+        self.layout().insertLayout(self.layout().indexOf(self.findChild(QSplitter)),scope_buttons)
         self.summary.cellDoubleClicked.connect(self._open_scope)
         tabs=self.findChild(QTabWidget)
         split=self.findChild(QSplitter)
@@ -39,12 +47,18 @@ class CombinedReview(ProfessionalStatusDialog):
         split.setSizes([220,620])
         page=QWidget(tabs);layout=QVBoxLayout(page)
         self.rest_title=_label('Velg omfang i tabellen over.',page);layout.addWidget(self.rest_title)
+        self.theme=QComboBox(page)
+        for i,(title,_) in enumerate(THEMES):self.theme.addItem(title,i)
+        self.theme.setCurrentIndex(6)
+        self.theme.currentIndexChanged.connect(self._scope_changed)
+        layout.addWidget(self.theme)
         self.metrics=_label('',page);self.metrics.setStyleSheet('font-weight: 600;')
         layout.addWidget(self.metrics)
         self.rest=_table(page,('Restpunkt / grunnlag','Verdi','Betydning'))
         self.rest.horizontalHeader().setStretchLastSection(True)
-        self.rest.setColumnWidth(0,260);self.rest.setColumnWidth(1,130)
+        self.rest.setColumnWidth(0,300);self.rest.setColumnWidth(1,150)
         self.rest.cellDoubleClicked.connect(lambda row,col:self.open_point(row))
+        self.rest.itemSelectionChanged.connect(self._point_changed)
         layout.addWidget(self.rest,2)
         self.content=QPlainTextEdit(page);self.content.setReadOnly(True);layout.addWidget(self.content,1)
         tabs.insertTab(0,page,'Restpunkter og hovedtall');tabs.setCurrentWidget(page)
@@ -58,6 +72,27 @@ class CombinedReview(ProfessionalStatusDialog):
                        (self.open_btn,'navigation'),(self.report_btn,'primary')):
             emphasize(b,role)
         self._clear_actions()
+
+    def select_scope(self,key):
+        # Explicit buttons may clear the detail filter; passive refresh cannot.
+        if self.model is None or self.worker is not None:return
+        self._clear_actions();self._rest_anchor=None
+        self.scope_id=key
+        with QSignalBlocker(self.filter),QSignalBlocker(self.search_scope):
+            self.filter.setCurrentIndex(0);self.search_scope.clear()
+        self._fill_summary()
+        self.findChild(QTabWidget).setCurrentIndex(0)
+
+    def _point_changed(self):
+        if not hasattr(self,'open_btn'):return
+        item=self.rest.item(self.rest.currentRow(),0)
+        route=item.data(Qt.ItemDataRole.UserRole) if item is not None else None
+        b=self.bucket()
+        self.open_btn.setEnabled(self.worker is None and self._close_result is None
+                                 and item is not None and item.isSelected()
+                                 and route is not None and can_follow(b,route))
+        self.open_btn.setToolTip('Åpne eksisterende arbeidsflate for valgt restpunkt.' if self.open_btn.isEnabled()
+                                 else 'Velg et tilgjengelig, entydig restpunkt i dette omfanget.')
 
     def _set_columns(self, full):
         # Keep A33's complete data, with a narrower default presentation.
@@ -86,13 +121,16 @@ class CombinedReview(ProfessionalStatusDialog):
 
     def _clear_actions(self):
         if not hasattr(self,'rest'):return
-        self.rest.setRowCount(0);self.content.clear()
+        with QSignalBlocker(self.rest):self.rest.setRowCount(0)
+        self.content.clear()
         self.rest_title.setText('Velg omfang eksplisitt. Ingen verifisert status for valgt rad.')
         self.metrics.clear()
-        for b in (self.open_btn,self.decision,self.report_btn):b.setEnabled(False)
+        for b in (self.open_btn,self.decision,self.report_btn,self.whole_btn,self.unassigned_btn):b.setEnabled(False)
 
     def _start(self,*args):
         if self.worker is not None or self._close_result is not None:return
+        item=self.rest.item(self.rest.currentRow(),0) if hasattr(self,'rest') else None
+        if item is not None:self._rest_anchor=(self.scope_id,item.data(Qt.ItemDataRole.UserRole))
         self._clear_actions()
         self.session.professional={}
         super()._start(*args)
@@ -125,10 +163,16 @@ class CombinedReview(ProfessionalStatusDialog):
 
     def _scope_changed(self):
         if self._close_result is not None:return
+        previous_scope=self.scope_id
         super()._scope_changed()
         if not hasattr(self,'rest') or self._building:return
+        item=self.rest.item(self.rest.currentRow(),0)
+        if item is not None and self.bucket() is not None:
+            self._rest_anchor=(previous_scope,item.data(Qt.ItemDataRole.UserRole))
         self._clear_actions()
         b=self.bucket()
+        scope_ready=self.model is not None and self.worker is None and self._close_result is None
+        self.whole_btn.setEnabled(scope_ready);self.unassigned_btn.setEnabled(scope_ready)
         if not b:return
         part=scope_part(b)
         from .professional_status_v027_a33 import _assessment
@@ -142,13 +186,16 @@ class CombinedReview(ProfessionalStatusDialog):
             '  |  Direkte vurdert: '+count('direct_reviewed_count')+
             '  |  Uten direkte vurdering: '+count('direct_unreviewed_count')+
             '  |  Krever avklaring: '+count('clarification_count'))
-        points=restpoints(b);self.rest.setRowCount(len(points))
+        points=theme_points(b,self.theme.currentData());self.rest.setRowCount(len(points))
         for i,(caption,value,status,route) in enumerate(points):
             for col,txt in enumerate((caption,value,status)):
                 item=QTableWidgetItem(txt)
                 if col==0:item.setData(Qt.ItemDataRole.UserRole,route)
                 self.rest.setItem(i,col,item)
-        if points:self.rest.selectRow(0)
+        if points:
+            anchor=self._rest_anchor
+            row=next((i for i,p in enumerate(points) if anchor==(b['scope_id'],p[3])),0)
+            self.rest.setCurrentCell(row,0);self.rest.selectRow(row)
         structure=b.get('structure_assessments')
         if structure is not None:
             self.metrics.setText(self.metrics.text()+'\nStruktur: '+str(structure['done'])+
@@ -156,23 +203,47 @@ class CombinedReview(ProfessionalStatusDialog):
                 ' sperrede vurderingsmål (ikke dekningsgrad)')
         ready=self.worker is None and self._close_result is None
         self.report_btn.setEnabled(ready and part=='')
-        self.open_btn.setEnabled(ready and part is not None);self.decision.setEnabled(ready and part is not None)
+        self.decision.setEnabled(ready and part is not None);self._point_changed()
         if part is None:
-            self.content.setPlainText('Omfang uten entydig identitet. Ingen automatisk overgang til hele uttrekket.')
+            self.content.setPlainText('Omfang uten entydig identitet. Ingen automatisk overgang til hele uttrekket. '
+                + ('Åpne KS-restpunkter for å vurdere entydige kildebundne enkeltfunn. '
+                   'Arkivdelvurdering og rapport er sperret.' if b['scope_id']=='unassigned' else
+                   'Faglig vurdering og rapport er sperret.'))
             return
         rows=count_rows(self.session.snapshot.report,part,[],self.session.report_rel,self.session.report_sha)
-        lines=[r.label+': '+r.value for r in rows if r.target not in (7,8,9)]
+        theme=self.theme.currentData()
+        lines=[]
+        if theme in (0,1,6):
+            lines.extend(r.label+': '+r.value for r in rows if r.target not in (7,8,9))
+        if theme in (0,5,6,8):
+            lines.append('Sjekkliste: '+count('checklist_direct_control_count')+' / '+count('checklist_total')+' direkte kontrollpunkter')
+            lines.append('Kildestatus og KS-behandling: '+b['review_state'])
         # Inventory is separate from document objects and must be scope-verified.
         from app.document_workflow_v031_a7 import chain_summary
-        lines.append(chain_summary(self.session,part))
-        if not part and self.session.inventory:
+        if theme in (3,6):lines.append(chain_summary(self.session,part))
+        if theme in (3,6) and not part and self.session.inventory:
             lines.append('PUID-/identifikasjonsgrupper (lagret): '+str(len(self.session.inventory.get('groups',[]))))
-        lines.extend(label+': '+('Ikke dokumentert' if n is None else str(n))
+        if theme in (4,6):lines.extend(label+': '+('Ikke dokumentert' if n is None else str(n))
                      for label,n in preservation_counts(self.session.snapshot.report,part))
-        lines.extend(r.label+': '+r.value for r in period_rows(self.session,part) if r.group=='Deklarert / oppgitt')
-        lines.append('Åpne strukturgjennomgangen for fullstendige måleverdier, kravdekning og skjerming/bevaring.')
+        if theme in (2,6):lines.extend(r.label+': '+r.value for r in period_rows(self.session,part) if r.group=='Deklarert / oppgitt')
+        if theme in (6,7,8):
+            current=b.get('depot_assessment')
+            lines.append('Lagret depotvurdering: '+_assessment(current))
+            if current and not current.get('blocked'):
+                matches=[r for r in self.model['records'] if r.get('id')==current.get('id')]
+                if len(matches)==1:
+                    record=matches[0]
+                    lines.extend((str(record.get('text') or ''), 'Registrert: '+str(current.get('recorded_at') or '')))
+                    formal=(record.get('evidence') or {}).get('formal_decision')
+                    if formal:
+                        lines.extend(('Formell beslutning: '+str(current['status']),
+                                      'Myndighet: '+formal['authority'],
+                                      'Journalreferanse: '+formal['journal_reference'],
+                                      'Vilkår: '+(formal['conditions'] or 'Ikke oppgitt')))
+            lines.append('Faglig vurdering og formell beslutning krever eksplisitt registrering.')
+        if theme==8:lines.append('Rapport velges for hele uttrekket; endret grunnlag krever ny forhåndsvisning.')
         from app.document_workflow_v031_a7 import coverage_summary
-        lines.append(coverage_summary(self.session))
+        if theme in (0,1,5,6,8):lines.append(coverage_summary(self.session))
         self.content.setPlainText('\n'.join(lines))
 
     def _advanced(self,count):
@@ -221,7 +292,17 @@ class CombinedReview(ProfessionalStatusDialog):
         item=self.rest.item(row,0)
         if item is None:return
         try:
-            part=self.checked_part();route=item.data(Qt.ItemDataRole.UserRole)
+            route=item.data(Qt.ItemDataRole.UserRole)
+            b=self.bucket()
+            if not can_follow(b,route):raise ValueError('Handlingen er sperret for dette omfanget.')
+            unassigned=b['scope_id']=='unassigned'
+            if unassigned:
+                if self.worker is not None or self._close_result is not None or not self.guard():
+                    raise ValueError('Innlasting pågår eller jobb endret.')
+                check_revision(self.session)
+                part=None
+            else:part=self.checked_part()
+            if route=='report':return self.open_report()
             if route=='decision':return self.open_decision()
             if route in ('records','checklist') or route.startswith('structure-'):
                 tabs=self.findChild(QTabWidget)
@@ -238,7 +319,9 @@ class CombinedReview(ProfessionalStatusDialog):
                     self.search_records.clear()
                 self._reset_records()
                 return
-            self.route(route,part)
+            if unassigned:
+                self.route(route,'',unassigned=True)
+            else:self.route(route,part)
             self._start()
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             QMessageBox.warning(self,'Samlet faglig vurdering',str(exc))

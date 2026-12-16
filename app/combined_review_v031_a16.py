@@ -86,3 +86,41 @@ def preservation_counts(report, part_id):
         total = sum(values) if rows and len(values)==len(rows) and all(type(n) is int and n>=0 for n in values) else None
         result.append((label,total))
     return result
+
+
+# Nine themes in masterplan order. Restpoints remains the default comprehensive
+# view; other themes present the same existing measures with contextual routes.
+THEMES = (
+    ('Leveranse og dokumentasjon', ('checklist','structure')),
+    ('Arkivstruktur og innhold', ('structure-level','structure-measurement','structure-object','structure')),
+    ('Perioder og sammenheng', ('period',)),
+    ('Dokumenter og filformater', ('references','formats')),
+    ('Bevaring og skjerming', ('preservation',)),
+    ('Kvalitetssikring og avvik', ('new','clarification','findings','records','checklist')),
+    ('Uavklarte forhold', None),
+    ('Samlet faglig konklusjon', ('decision',)),
+    ('Rapporter og beslutningsgrunnlag', ('report','checklist','decision')),
+)
+
+
+def theme_points(bucket, theme):
+    points=restpoints(bucket)
+    if theme == 6:
+        return points
+    if not 0 <= theme < len(THEMES):
+        raise ValueError('Ukjent tema')
+    routes=THEMES[theme][1]
+    if theme == 5:
+        count=bucket.get('finding_count')
+        points.append(('Alle KS-funn','Ukjent' if count is None else str(count),'Åpne eksisterende KS-arbeidsflate','findings'))
+    if theme == 8:
+        points.append(('KS-/depotrapport','Hele uttrekket',
+                       'Eksplisitt rapportvalg, forhåndsvisning og eksport','report'))
+    return [p for p in points if p[3] in routes]
+
+
+def can_follow(bucket, route):
+    if scope_part(bucket) is not None:
+        return route != 'report' or scope_part(bucket) == ''
+    return bool(bucket and bucket.get('scope_id') == 'unassigned'
+                and route in ('new','clarification','findings','records','structure-blocked'))
