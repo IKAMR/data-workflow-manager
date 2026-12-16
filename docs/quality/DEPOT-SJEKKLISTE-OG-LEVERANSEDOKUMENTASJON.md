@@ -1,5 +1,27 @@
 # Depotets sjekkliste og leveransedokumentasjon
 
+## Avgrensning mot uttrekksspesifikk validering (2026-12-16)
+
+Den generelle sjekklisten er et løpende KAI-depotarbeid og omfatter
+hele innleverings-/depotprosessen, også andre uttrekkstyper. Noark 5-
+valideringen gjelder det konkrete uttrekket og kompletterer sjekklisten,
+ikke omvendt. Behold Noark 5-kontroller, måleverdier og egne faglige
+vurderinger. Overlappende temaer kan dele evidens og lenker til samme
+registrerte vurdering; et eksplisitt sjekklistesvar er ikke det samme
+som en Noark-vurdering. Ikke automatisk oppfylling eller duplisering.
+
+De to DOCX-utkastene på main er kontrollert mot tidligere registrerte
+blob-hasher; A15 eksisterer (49 kontrollpunkter, 8 tekstfelt, 21 METS-felt).
+Ikke revider katalog eller normative utsagn i workshopløpet.
+Sjekklisten skal være tilgjengelig, eksisterende svar og begrunnelser
+gjenbrukes og tas med i depotrapport etter relevant mottakervalg.
+Synliggjør gjenstående punkter, ikke dokumentert og ikke relevant.
+Full sjekkliste er ikke en generell sperre for workshop, godkjenning
+eller v0.3.1. Depot må eksplisitt vurdere faktisk nødvendig grunnlag,
+inkl. uavklarte forhold, avtale og institusjonens prosess; godkjenning
+og klargjøring for DIAS AIP er adskilte. Videre helfaseintegrasjon
+følger opprinnelig plan, ikke workshopkrav. Se QA-08–10 i backlog.
+
 **Retning fra 2026-12-06.** Del av [DWM – faglig valideringsstrategi for Noark 5](../plans/NOARK5-VALIDERINGSSTRATEGI.md) for utviklingsløpet fra v0.3.0. Utgangspunktet er eksisterende sjekkliste, METS-kontekst, vurderingsregister og rapportering i v0.2.7. Dokumentet beskriver ønsket integrasjon, ikke en ny implementasjon, ferdig sjekklisteakseptanse eller ny normativ kontroll.
 
 ## 1. Sjekklistens funksjon og kilder

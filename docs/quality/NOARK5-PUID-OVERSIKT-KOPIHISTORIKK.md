@@ -1,5 +1,17 @@
 # DWM v0.2.7-a7 – kontrollnivåer, PUID-oversikt og kopihistorikk
 
+## QA-11 – planlagt, underordnet workshop
+
+Prosjekteiers forslag: valgfritt kopier inntil N (f.eks. 5) per
+valgt formatgruppe/PUID; Unknown separat. Dokumenter valgt metode,
+filidentitet, omfang, faktisk utvalg og kopiresultat i eksisterende
+kopihistorikk; eventuell faglig stikkprøvevurdering er separat.
+Videre valgfri underinndeling av Unknown per sikker normalisert
+filendelse, inkl. uten endelse. Standard eksisterende kopistruktur
+beholdes, ingen endring i originaler eller identifikasjon på grunnlag
+av endelse. Ta med ved naturlig PUID-arbeid hvis avgrenset, ikke
+prioriter foran QA-08/09. Se konsolidert backlog.
+
 **Grunnlag:** `dev-0.2.7-alpha` etter committet v0.2.7-a6 (`1607221b06ad14d135e921c634412a631acce305`). A5-objektnavigasjon og a6-format-/kopimotor er bevart.
 
 ## 1. To innganger – samme kildegrunnlag

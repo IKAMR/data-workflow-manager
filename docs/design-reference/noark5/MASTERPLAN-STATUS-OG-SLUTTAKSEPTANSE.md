@@ -1,5 +1,28 @@
 # Masterplan – status etter v0.3.1-a21-r02
 
+## Tillegg etter samlet depotgjennomgang – 16. desember 2026
+
+Masterplanens 11 punkter og A–D, målbildene 13–17 og 18–23 beholdes.
+QA-01–07 fra dokumentasjonscommit 705ce594 beholdes; rekkefølgen
+revideres i [roadmap](../../TODO-ROADMAP.md). QA-08–10 konkretiserer
+spesielt punkt 5, 8, 9, 10 og 11: vurderinger og rapportering skal
+henge sammen i praktisk arbeid; vurdering er ikke én universell status.
+Ekspertens frie navigasjon i Avansert bevares, Enkel er veiledning.
+Begge bruker samme autoritative registreringer, kildeomfang og
+rapporter. Det skal ikke kreves systematisk gjennomgang av hvert
+strukturnivå i avviksveien hvis beslutningsgrunnlaget kan dokumenteres
+via overordnet arkiv-/arkivdel-/periodegjennomgang og avvik.
+
+Workshop 18./21. desember er et praktisk delmål, ikke release eller
+automatisk godkjenning. P0: QA-08/09; kritiske avhengigheter QA-03/04
+løses først hvis de sperrer arbeidet. Test både modusbytte, registrering,
+gjenåpning, faktisk HTML/vedlegg og eksplisitt beslutning. Videre
+releaseport krever QA-03/04/08/09, øvrige avtalte kriterier, native
+Windows og full test.bat. Ufullstendig generell sjekkliste alene
+blokkerer ikke beslutning; faktisk nødvendig grunnlag kan ikke
+utelates. Se [backlog](../../plans/DWM-BACKLOG-CONSOLIDATED.md).
+Ingen ny implementasjon eller praktisk akseptanse i denne planen.
+
 ## Oppdatering etter praktisk a22/a23-gjennomgang (16. desember 2026)
 
 A23 verifisert på dev-0.3.1-alpha, commit

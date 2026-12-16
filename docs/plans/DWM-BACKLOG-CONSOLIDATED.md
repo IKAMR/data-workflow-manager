@@ -1,5 +1,113 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## QA-08–11 – integrasjon og workshop (16. desember 2026, planlagt)
+
+Grunnlag: praktiske observasjoner fra IKAMR og IKAR; IKAR-kollegaen er
+ekspert og bruker Avansert, Enkel og rå evidens etter behov. Positivt:
+HTML med hovedtall, arkivdeler, årsdiagrammer og avviksseksjon.
+Mangel: rapportert «ikke vurdert» der vurdering finnes, og manglende
+registrerte vurderinger i rapporter. Screenshots og møtereferat viser
+symptomer, ikke full klient-Work eller rapportfiler. Ikke anta samme
+grunnårsak for alle symptomer. Stikkprøver/Unknown-underinndeling er
+prosjekteiers forslag, ikke kritiske krav fra IKAR.
+
+| ID | Prioritet | Akseptansemål |
+| --- | --- | --- |
+| QA-08 | P0 / a24 | Samme autoritative vurdering og revisjon vises konsistent i relevante flater, uavhengig av modus. |
+| QA-09 | P0 / a25 | Vurderinger, begrunnelser, status, avvik og konklusjon i valgt depotrapport; faglig og teknisk status adskilt. |
+| QA-10 | P1 / a28 | Arbeidsvei fra arkiv/arkivdeler og perioder til avvik og samlet beslutning, uten obligatorisk gjennomgang av alle nivåer. |
+| QA-11 | P2 / ved naturlig arbeid | Rapportmaler/moduler, stikkprøver, valgfri gruppering av Unknown etter endelse og senere DWM-analysator. |
+
+### QA-08 – lagre, lese og vise
+
+- Inventer eksisterende writer/reader pr. familie: samlet uttrekk og
+  arkivdel, perioder, direkte KS-funn, gruppe-/samlemerknader,
+  struktur/nivå/målerad/objekt, PUID/format, kontekst og sjekklistesvar.
+  Gjenbruk Work-registre, A33 statusprojeksjon og eksisterende editorer.
+  Ikke opprett enda en vurderingsdatabase eller en felles boolsk status.
+- Test samme jobb-UID, rapport/SHA, arkivdel-systemID, funn-/mål-ID og
+  revisjon: registrer begrunnelse i Avansert; vis i relevant Enkel-flate
+  og trinn 7; rediger fra Enkel; se i Avansert, Analyse og spesialist
+  etter retur/oppfriskning; lukk og åpne på nytt. Gjenta for hver familie
+  hvor det finnes editor. Vurdering på ett omfang arves ikke automatisk.
+- Merk ikke vurdert, vurdert, avklaring, ikke relevant, ikke dokumentert,
+  uverifiserbar/utdatert og faktisk teknisk feil korrekt. Skill merknad,
+  eksplisitt faglig status og formell beslutning. Bevar identitet,
+  bruker/tid/historikk, original evidens, kildebindingsvern og gammel Work.
+- Ingen omkjøring eller skjult gjenoppbygging ved lesing; ingen feil
+  status ved mislykket innlasting. Store funnsett og manglende A29
+  må ikke føre til at andre verifiserte vurderinger forsvinner.
+  Hvis QA-03/04 sperrer relevant grunnlag, avklar/lever disse først.
+
+### QA-09 – rapport og beslutning
+
+- Kartlegg alle aktive rapportinnganger, spesielt eldre
+  `depot_validation_report.assessed.html`, hovedrapport med vedlegg A–D
+  og A32/A23 frosset rapport. Eldre HTML-badge beregnes fra teknisk
+  status/avvik selv med registrert accepted; materialisering fletter
+  samlet beslutning, ikke alle fagregistre. Demonstrer med syntetisk
+  fixture før endring. A32 har eksisterende fagkatalog og mottakervalg.
+- Ett verifisert, revisjonsbundet rapportgrunnlag; gjenbruk eksisterende
+  presentasjon med arkiv/arkivdel/nøkkeltall og stolper. Vis gjeldende
+  uttrekks-/arkivdelvurdering, periode (deklarert/observert/vurdert),
+  avvik med kommentarer og direktestatus, PUID/Unknown, struktur og
+  øvrige relevante faglige registreringer samt samlet konklusjon,
+  restavvik og evidens. Vis registrerte sjekklistesvar etter mottakervalg
+  og ufullstendighet uten å påstå fullført sjekkliste.
+- Standard intern depotmal inkluderer relevante aktuelle faglige
+  vurderinger; tydelig oversikt over ekskluderte/sperrede forhold,
+  begrunnelse og rapportmottaker. Arkivskaper-rapport er separat; ingen
+  automatisk deling av internmerknader eller rådata.
+- Forhåndsvis og eksporter samme verifiserte revisjon/bytes/manifest.
+  Kontrollert beslutning med bruker, begrunnelse, omfang, tid og
+  ev. myndighet, journalreferanse og vilkår etter eksisterende kontrakt.
+  Tidligere frosne rapporter beholdes; ved ny vurdering vis utdatert,
+  generer ny rapport eksplisitt. Ingen automatisk vedtaksregistrering.
+- Workshoptest: konkret uttrekk med tidligere lagrede og nye vurderinger,
+  vis dem i app, lagre og gjenåpne; inspiser faktisk HTML, vedlegg og
+  rapportpakke linje for linje mot kildeposter og utvalg. Ingen godkjenning
+  hvis vesentlig nødvendig grunnlag mangler, men ikke krev 100 %
+  generell sjekkliste. DWM endrer ikke originaler, produserer ikke
+  automatisk AIP ved godkjenning.
+
+### QA-10 – arbeidsveier og sjekkliste
+
+- Behold strukturvei 0–9, Neste/Forrige/Fortsett, Analyse og ekspertens
+  direkte innsyn i JSON/HTML/XML, kontroller, logger og Work. Begge
+  moduser og begge arbeidsveier skal dele vurderinger og kontekst.
+- Avviksorientert: arkivoversikt → arkivdeler, nøkkeltall og årsprofiler
+  → vurder aktuelle avvik per del og heluttrekk, også uten sikker
+  arkivdel → dokumenter/PUID/Unknown ved behov → restpunkter/konklusjon
+  → rapport. Hopp ikke over nødvendige faglige kontroller. Direkte
+  detalj/retur til samme gruppe og omfang; ingen tredje wizard.
+- Generell sjekkliste er tverrgående for hele depotprosessen,
+  Noark 5-spesifikk validering er selvstendig supplement. Bruk
+  eksisterende 49 kontrollpunkter/8 tekstfelt, METS og vurderingshistorikk
+  der relevant. Koble evidens, ikke auto-besvar eller krev dobbelt
+  registrering. Ingen 100 %-port for generell sjekkliste til workshop
+  eller v0.3.1; vurder faktisk nødvendig beslutningsgrunnlag særskilt.
+
+### QA-11 – supplerende og langsiktig
+
+- LEGO-rapportmoduler (fast depotmal først): innlevering/METS, arkiv,
+  arkivdeler, perioder/diagram, kontroller, avvik/merknader, PUID,
+  sjekkliste, faglige vurderinger, restpunkter, beslutning og evidens.
+  Gjenbruk samme kildekatalog, mottakervalg og rapportprosess; senere
+  profiler for valg, rekkefølge, sammendrag/vedlegg og presentasjon.
+  Ikke skjul relevant beslutningsgrunnlag, ukjent eller restavvik.
+- Stikkprøve: kopier inntil N (f.eks. 5) per valgt PUID/formatgruppe,
+  Unknown separat, valgfritt utvalg, dokumenter eksakt utvalgsmetode,
+  medlemskap, faktisk antall og kopiresultat; ikke automatisk godkjenn
+  øvrige filer. Valgfri Unknown-kopistruktur per normalisert og sikker
+  filendelse, inkludert uten endelse; ingen identifikasjon basert
+  på endelse alene og ingen endring i Source.
+- Senere DWM Unknown-analyse: innholdsbaserte, versjonerte regler,
+  f.eks. HTML med tekstlinjer før markør. Dokumenter treff, kilde,
+  regel, kandidat og sikkerhet, faglig bekreftelse før klassifisering.
+  Behold rå Siegfried/PUID separat. Bruk eksisterende lokal `tmp/nnn`
+  (ikke innfør `temp/`) og felles `fil/nnn` godkjent i DAKM-master.
+  Ingen normative/endringsregler i dette planinkrementet.
+
 ## QA-01–07 – praktisk oppfølging etter a22/a23 (2026-12-16)
 
 Grunnlag: praktiske GUI-observasjoner på a22/a23 og kollegas forslag
@@ -12,13 +120,13 @@ MP-01–13 og tidligere FR/EW-krav gjelder fortsatt.
 
 | ID | Prioritet / inkrement | Omfang og status |
 | --- | --- | --- |
-| QA-01 | Høy / a24 | Vinduspolicy trinn 1–7, Qt-geometri og justerbare kolonner; delvis eksisterende a23-layout. |
-| QA-02 | Middels / a25 | Tegnforklaring og Y-akse skal stå fast; bekreftet tegning inne i rullbar canvas. |
+| QA-01 | Høy / a29 | Vinduspolicy trinn 1–7, Qt-geometri og justerbare kolonner; delvis eksisterende a23-layout. |
+| QA-02 | Middels / a30 | Tegnforklaring og Y-akse skal stå fast; bekreftet tegning inne i rullbar canvas. |
 | QA-03 | Kritisk / a26 | Eldre MAX_ISSUES=300 sperrer komplett interaktiv kanonisk KS før sidevis indeks. Kodevei bekreftet. |
 | QA-04 | Høy / a27 | A265 planlegges siden a10; a23 Work-basert A29-gjenbruk. Presis status, verifisering og direkte referanseavstemming er delvis dekket. Klientårsak ukjent. |
-| QA-05 | Høy / a28 | Arkade N5.59/60: rapporterte lese- og avstemmingsproblemer. DWM har egne journalmålinger; full praktisk diagnostikk ikke bekreftet. |
-| QA-06 | Middels / a29 | Systematisk gruppevurdering utover eksisterende maks 20 nye funn; kontrakt avklares. |
-| QA-07 | Releaseport / a30+ | Native Windows, representative store Work, full test.bat og ende-til-ende. |
+| QA-05 | Høy / a31 | Arkade N5.59/60: rapporterte lese- og avstemmingsproblemer. DWM har egne journalmålinger; full praktisk diagnostikk ikke bekreftet. |
+| QA-06 | Middels / a32 | Systematisk gruppevurdering utover eksisterende maks 20 nye funn; kontrakt avklares. |
+| QA-07 | Releaseport / a33+ | Native Windows, representative store Work, full test.bat og ende-til-ende. |
 
 ### Akseptansekriterier
 
@@ -96,7 +204,7 @@ Behold brukerstyrt maksimering og returposisjon.
   Ved utsettelse av ny kontrakt må eier eksplisitt avgrense release
   og dokumentere eksisterende arbeidsmåte og begrensning.
 
-**QA-07 – sluttakseptanse:** QA-03/04 er releaseblokkerende.
+**QA-07 – sluttakseptanse:** QA-03/04/08/09 er releaseblokkerende. Workshoppunktet er en særskilt praktisk delakseptanse.
 Gjennomfør QA-01–06, MP-08/12/13 og tidligere åpne praktiske punkter
 eller dokumenter eksplisitt avgrensning godkjent av eier. Windows med
 minst to jobber, nye/eldre Work, store uttrekk, faktiske skjermstørrelser,

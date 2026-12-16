@@ -1,6 +1,22 @@
 # DWM – løpende GUI-ToDo
 
-## QA-01–02 – vindu, tabeller og årsdiagram (planlagt a24/a25)
+## QA-08–10 – tverrmodus og rapportakseptanse (plan 2026-12-16)
+
+- Fra Avansert: registrer uttrekks-/arkivdelvurdering, relevant
+  periode, KS og PUID. Gå til Enkel 5/6/7 og omvendt; vis samme
+  omfang og aktuelle lagrede begrunnelser. Oppfrisk etter retur,
+  ved gjenåpning og etter eksplisitt lagring. Ikke skjul feil som
+  «ikke vurdert». Adskilt kildestatus og fagstatus; ikke auto-arv.
+- Behold ekspertens direkte resultater/fil-/evidensinnsyn, begge
+  arbeidsveier og Analyse. I kort avviksvei: arkiv/arkivdel/perioder,
+  avvik, dokumenter ved behov og restpunkter; retur til faktisk
+  foregående omfang. Ikke påtving ny sekvens eller ekstra vindu.
+- Workshop: forhåndsvis faktisk rapportpakke, kontroller vurderinger,
+  begrunnelser, avvik og vedlegg, eksport og gjenåpning. Sjekkliste
+  tilgjengelig uten tvungen full gjennomføring. Test native Windows.
+  QA-01/02 nedenfor består; kritisk funksjonell vindusfeil fremskyndes.
+
+## QA-01–02 – vindu, tabeller og årsdiagram (planlagt a29/a30)
 
 ### Felles vinduspolicy i Enkel modus
 

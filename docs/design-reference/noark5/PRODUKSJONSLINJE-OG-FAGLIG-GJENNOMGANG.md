@@ -1,5 +1,26 @@
 # Noark 5 – produksjonslinje og arkivfaglig arbeidsbenk
 
+## Presisering av målbildet – to moduser, samme faglige grunnlag (2026-12-16)
+
+A–D er komplementære prinsipper, ikke fire separate vurderingsprosesser.
+Enkel modus veileder via trinn 1–7, strukturvei og avviksvei.
+Avansert modus gir ekspert fri tilgang til alle eksisterende resultater,
+Analyse, spesialistvisninger, editorer, output JSON/HTML, evidens og
+logger. Modusbytte skal bevare jobb, relevant omfang og registreringer;
+ikke tving ekspert inn i samme sekvens. Ingen etablert ekspertfunksjon
+fjernes ved forenkling av Enkel.
+
+Avviksveien rendyrkes som arkiv/arkivdeler (nøkkeltall og års-/periodeprofil)
+→ avvik og vurderingspunkter per del/heluttrekk (inkl. uavklart omfang)
+→ dokumenter/formater ved behov → uavklarte forhold og trinn 7.
+Strukturveien 0–9 og fri tematisk Analyse beholdes; direkte evidens og
+retur til samme omfang fra begge veier. Trinn 7 samler, viser og åpner
+eksisterende registreringer, ikke et ekstra kravsett. 
+Faglig status skal reflektere registrerte vurderinger med identitet,
+omfang og revisjon, uansett inngang. Rapportene er projeksjoner av
+samme grunnlag, ikke en selvstendig faglig arbeidsprosess.
+Se QA-08–10 i [backlog](../../plans/DWM-BACKLOG-CONSOLIDATED.md).
+
 **Målbilde vedtatt som utviklingsretning 2026-12-15; ikke ferdig implementasjon.**
 Utgangspunkt: v0.3.1-a11, commit `44690e545cde8758e929631986b53965b329d75b`.
 Masterplanens 11 punkter ligger til grunn. Roadmap i [TODO-ROADMAP](../../TODO-ROADMAP.md)

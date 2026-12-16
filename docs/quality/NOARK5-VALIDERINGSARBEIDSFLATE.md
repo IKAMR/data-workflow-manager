@@ -1,5 +1,21 @@
 # Faglig valideringsarbeidsflate
 
+## QA-08/10 – praktisk vurderingsintegrasjon (plan 2026-12-16)
+
+Prioriter korrekt registrering, oppfriskning og lesing av eksisterende
+vurderinger i Enkel, Avansert, Analyse, KS, PUID, trinn 7 og rapport.
+Kartlegg faktisk aktiv editor/leser og omfang; registrering fra en
+inngang må vises der samme vurdering gjelder. Separate tellere for
+KS, struktur, perioder, sjekkliste, formell beslutning beholdes.
+Ikke la et avvik i én projeksjon skjule andre verifiserbare data.
+
+Den avviksorienterte veien starter med arkiv og arkivdeler med
+hovedtall og år, går til avvik og relevante dokument-/formatspørsmål,
+restpunkter og beslutning. Behold fri ekspertarbeidsbenk og strukturvei
+med Neste/Forrige. Sjekklisten er generell, supplerer og erstatter
+ikke uttrekksspesifikke Noark-kontroller. Ingen plikt til 100 % sjekkliste
+før workshop. Se QA-08–10 i [backlog](../plans/DWM-BACKLOG-CONSOLIDATED.md).
+
 ## Oppfølging etter a23 – QA-03–06 (planlagt)
 
 Se [roadmap](../TODO-ROADMAP.md) og

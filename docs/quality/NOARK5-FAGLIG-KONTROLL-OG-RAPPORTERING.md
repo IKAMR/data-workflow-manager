@@ -1,5 +1,39 @@
 # Noark 5 – faglig kontroll, vurderinger, kvalitetssikring og bevaring
 
+## QA-09 – felles rapportgrunnlag og modulbasert presentasjon (plan 2026-12-16)
+
+Behold eksisterende HTML med hovedtall, arkivdeler, årlige stolpediagram
+og avviksseksjon, hovedrapport og vedlegg A–D. Observasjon fra praktisk
+bruk: eldre assessed HTML kan ha teknisk «Krever vurdering» øverst
+selv om depotstatus er accepted nederst. Koden i depot_report_builder
+beregner overskriften fra teknisk status og avvik; depot_assessment
+materialiserer heluttrekkets status/begrunnelse, ikke alle fagregistre.
+Det er en konkret kartlagt kodeforskjell, ikke bevis for alle
+observerte rapportmangler. A32/A33 har allerede samlet katalog/
+status av flere fagregistre; A23 fryser mottakertilpasset rapport.
+
+Før workshop: standard depotrapport med sammenhengende lesbar
+vurdert presentasjon, knyttet til samme aktuelle Work som appen.
+Vis faglig status, omfang, begrunnelse, historikkreferanse, perioder,
+arkivdelvurderinger, avvik inkl. KS-vurdering, PUID-/struktur- og
+øvrige relevante registreringer. Sjekkliste etter valgt innhold,
+restpunkter, konklusjon og faktisk kontrollgrunnlag. Skill
+teknisk status, gjennomgang og eksplisitt depotbeslutning.
+Vis utelatelser og sperret/usikkert grunnlag; ingen automatisk
+godkjenning. Mottakerisolasjon, forhåndsvisning/eksport,
+kilde-/revisjonsbinding og bevaring av gamle frosne rapporter beholdes.
+
+LEGO-prinsipp: modulariser rapportens presentasjon rundt eksisterende
+verifisert fagkatalog og manifest, ikke nye lagringsregistre.
+Moduler: leveranse/METS, arkiv og arkivdeler, periode/år, kontroller,
+avvik med merknader, filformater, faglige vurderinger, generell
+sjekkliste, restpunkter og konklusjon, evidens. Begynn med fast
+depotmal og eksisterende separat KS-/arkivskaperutvalg; på sikt
+konfigurerbar rekkefølge, detaljnivå, vedlegg, språk og presentasjon
+i Setup. Obligatorisk beslutningsgrunnlag og uavklarte forhold kan
+ikke skjules utilsiktet. Ikke lag en ny rapportmotor før den aktive
+rapportkjeden er kartlagt. Se QA-09/11 i [backlog](../plans/DWM-BACKLOG-CONSOLIDATED.md).
+
 **Statusgrunnlag:** DWM v0.2.7-a44, `dev-0.2.7-alpha`, commit
 `ae2c2c40043925026a2ee4d80e690974372988bb`. Oppdatert 2026-12-04.
 

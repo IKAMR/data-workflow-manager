@@ -1,5 +1,25 @@
 # Code map og samspill mellom kilder
 
+## QA-08–11 – kartlagt gjenbruk (plan 2026-12-16)
+
+| Område | Eksisterende kode som skal undersøkes og gjenbrukes først |
+| --- | --- |
+| Uttrekk/arkivdel | `noark5_workflow/analysis/depot_assessment.py`: record/materialize/load; `app/depot_review_v019_a2.py`: record_part_decision/record_depot_review; `gui_qt/depot_review_v019_a2.py`: DepotDecisionDialog/DepotReviewPanel. |
+| Perioder | `noark5_workflow/reporting/period_assessment_a16.py`, review_context_v031_a15 og review_period_v031_a16; bevar kilder og individuell arkivdelidentitet. |
+| Struktur/merknader/PUID | `app/structure_assessment_v031_a19.py`, `structure_review_v031_a8.py`, `app/analysis_annotations_v027_a4.py`, `collection_annotations_v027_a31.py`, `noark5_workflow/analysis/depot_annotations.py`; `reporting/structure_assessment_projection_v031_a20.py` og A32s _annotation_rows. |
+| KS og avhengighet | QA-03/04 nedenfor. A12/A13 direkte funnledger, A32/33 og A23; ikke omgå indeks-/SHA-verifisering. |
+| Samlet status | `noark5_workflow/reporting/professional_status_v027_a33.py`: build_status, status_for_analysis, records_for_scope; `app/combined_review_v031_a16.py`, `gui_qt/combined_review_v031_a16.py`; kontroller aktiv refresh etter lagring/retur/modusbytte. |
+| Sjekkliste | `noark5_workflow/reporting/qa_checklist_v021_a15.py`: latest_checklist, record_checklist, attach_checklist, checklist_html; `gui_qt/checklist_v021_a15.py`. _checklist_rows i A32 bruker eksplisitte mottakervalg; A33 har separat sjekklisteprojeksjon. |
+| Eldre vurdert HTML / hovedrapport | `noark5_workflow/analysis/depot_report_builder.py` (write_depot_report_html) og `depot_assessment.py` (materialize_assessed_report); `reporting/report_package_a16.py`, `period_report_a18.py`, `archive_part_annex_a18.py`, `yearly_volume_a16.py`. Kartlegg aktive innganger før sammenkobling. |
+| Felles rapport | `noark5_workflow/reporting/professional_report_v027_a32.py`: load_catalog/select_rows, _depot_rows/_part_depot_rows/_period_rows/_checklist_rows; `report_process_v030_a23.py` og `gui_qt/report_process_v030_a23.py`: FrozenReportDialog. Test mottaker, historikk, manifest og ny revisjon. |
+| Avviksvei | `app/professional_review_v031_a6.py`, `gui_qt/professional_review_v031_a6.py`, `gui_qt/extraction_home_v031_a5.py`, CombinedReview; behold eksisterende detaljinnganger. |
+
+Kartlegging av relevante filer, ikke påstand om verifisert aktiv
+installasjonskjede for alle arbeidsflater; dette avklares ved hvert
+inkrement. Gjenbruk eksisterende milepæltester for A15, A19, A32,
+A33, A23, a19/a20, a22/a23 og bygg syntetisk ende-til-ende-matrise
+for app → vurdering → app → rapport. Ingen reelle arkivverdier i test.
+
 ## QA-01–07 – kartlegging og gjenbruk etter a23
 
 Se [roadmap](TODO-ROADMAP.md) og [backlog](plans/DWM-BACKLOG-CONSOLIDATED.md).
