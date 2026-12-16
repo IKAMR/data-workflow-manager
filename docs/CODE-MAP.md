@@ -1,5 +1,23 @@
 # Code map og samspill mellom kilder
 
+Testpublisering: `tests/run_tests.py` anonymiserer brukernavn i lokale
+hjemmestier ved skriving av Markdown-rapport, ikke i konsollen,
+testutfall eller Work. Se [Testing](TESTING.md) og AGENTS.md.
+
+## a24 – felles vurderingslesing (QA-08)
+
+`reporting/assessment_status_v031_a24.py` gjenbruker A32s
+`_depot_rows`, `_part_depot_rows`, `_period_rows` og A33s
+omfangsmodell. `read_status` leser eksakt rapport/SHA og eksisterende
+registrefiler uavhengig av KS; `partial_model` er kun en lesende
+A33-kompatibel delprojeksjon, aldri komplett rapportgrunnlag.
+`period_assessment_a16.work_assessment_path` og
+`assessment_binding_error` samordner gammel/nåværende Work og
+periodegrunnlag. Trinn 5/6 bruker samme leser, trinn 7/Analyse bruker
+full A33 der mulig, ellers delstatus. `app/result_evidence_v018_a13`
+og `app/depot_review_v019_a2` beholder eksisterende editorer og
+historikk; periodestatus kontrolleres mot samme kandidat/run.
+
 ## QA-08–11 – kartlagt gjenbruk (plan 2026-12-16)
 
 | Område | Eksisterende kode som skal undersøkes og gjenbrukes først |

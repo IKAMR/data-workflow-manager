@@ -1,5 +1,32 @@
 # Faglig valideringsarbeidsflate
 
+## a24 – depot- og periodevurderinger uavhengig av KS
+
+- Autoritativ kilde er eksisterende Work-registre, ikke jobbens
+  kjørestatus. Uttrekk/arkivdel bindes til rapportens SHA og unik
+  system-ID. Perioderegisterets gamle v1-format bevares, med per-del
+  run-binding på nye lagringer. Godkjent periode krever gyldige ytterår;
+  gammel kandidat eller run vises som uverifisert.
+- Egendefinert Work (f.eks. `dwm/a02`) har register under faktisk
+  `noark5_reports/period_assessments`. Hvis kun tidligere feilplassert
+  `dwm/noark5_reports/period_assessments` finnes innen dette Work,
+  gjenbrukes dette uten flytting. Ved begge filer sperres lesing/
+  skriving; ingen automatisk kombinasjon eller sletting.
+- Full A33 er fortsatt førstevalg. Delstatus ved manglende KS eller annen
+  faglig kilde er eksplisitt, med ukjente KS-/sjekkliste-/samletall.
+  Lagret depot-/periodebeslutning kan leses og entydig beslutning kan
+  registreres via eksisterende editor; komplett rapporteksport krever
+  full verifisering. Sjekklisten og Noark-kontrollene forblir separate.
+- Trinn 5 oppdaterer vurderingsfelt uten ny inventarlesing ved retur;
+  trinn 6 oppfrisker faglig status etter lagring/spesialist; trinn 7
+  og Analyse leser gjeldende registreringer. Avansert viser full
+  begrunnelse, bruker og historiske periodesperrer. Ingen nye kontroller,
+  register eller endring av original evidens.
+- Test faktisk eldre Work og ny Work på Windows: registrer på uttrekk
+  og arkivdel fra Avansert, se i trinn 5–7/Analyse, endre via Enkel og se
+  igjen i Avansert, med og uten tilgjengelig KS. Gjenta for alle øvrige
+  vurderingsfamilier og bekreft rapporten i a25.
+
 ## QA-08/10 – praktisk vurderingsintegrasjon (plan 2026-12-16)
 
 Prioriter korrekt registrering, oppfriskning og lesing av eksisterende
@@ -14,7 +41,7 @@ hovedtall og år, går til avvik og relevante dokument-/formatspørsmål,
 restpunkter og beslutning. Behold fri ekspertarbeidsbenk og strukturvei
 med Neste/Forrige. Sjekklisten er generell, supplerer og erstatter
 ikke uttrekksspesifikke Noark-kontroller. Ingen plikt til 100 % sjekkliste
-før workshop. Se QA-08–10 i [backlog](../plans/DWM-BACKLOG-CONSOLIDATED.md).
+før praktisk delakseptanse. Se QA-08–10 i [backlog](../plans/DWM-BACKLOG-CONSOLIDATED.md).
 
 ## Oppfølging etter a23 – QA-03–06 (planlagt)
 
@@ -172,14 +199,14 @@ Se [etterarbeidskontrakten](../workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md
 
 ## Praktisk observasjon og status etter a9 (2026-12-15)
 
-Prosjekteier åpnet et tidligere kontrollert uttrekk. A29-registeret var
+Et tidligere kontrollert uttrekk ble åpnet. A29-registeret var
 først ikke klart, men ble klargjort fra lagret Siegfried og kildeverifisert
 XML ved eksplisitt valg i a8; PUID MIN/MAX viste deretter innhold.
 Etter a9 viste trinn 6 også Arkade Noark som lagret kontrollgrunnlag og
 A29 som verifisert ved innlasting. Referanseavstemmingens kategorier
 ble tilgjengelige i arbeidsflaten. Dette er brukerens praktiske observasjon
 av funksjonalitet, ikke en ny testkjøring eller full akseptansetest.
-Reelle uttrekkstall, identiteter og skjermbilder lagres ikke i repo.
+Grunnlagsfiler og identifiserende arkivinnhold for denne observasjonen beholdes lokalt; ikke-sensitive tall og eksempler vurderes etter AGENTS.md.
 
 A9 retter to forskjellige forhold: A18 kunne avvise eksisterende
 DWM-normalisert Arkade-rapport på grunn av rapporttypemarkøren; A29 er
@@ -193,7 +220,7 @@ dokumentobjekter i grupper med delt filreferanse. De siste to er ikke
 samme mål. Gjentatt referanse er en observasjon, ikke automatisk avvik.
 Ingen automatisk kobling til normativt krav eller faglig godkjenning.
 
-A8-r04 ren gjenstart bekreftet av prosjekteier. A9 målrettet utviklertest
+A8-r04 ren gjenstart rapportert bekreftet. A9 målrettet utviklertest
 98 tester (90 bestått, 8 hoppet over); bred Linux-test ikke bestått
 (samme feilende testnavn som a8-r04 i dette miljøet). Full Windows-test
 og full praktisk akseptanse for a9 er ikke bekreftet. Ingen reell

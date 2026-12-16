@@ -168,7 +168,7 @@ class PeriodReviewDialog(QDialog):
     def __init__(self, job, report: dict, *, native_id: str = "", parent=None):
         super().__init__(parent)
         from noark5_workflow.reporting.period_assessment_a16 import (
-            load_assessment, load_part_assessment, review_candidate, part_review_candidate,
+            load_assessment, load_part_assessment, review_candidate, part_review_candidate, assessment_binding_error,
         )
         self._job = job
         self._report = report
@@ -178,8 +178,12 @@ class PeriodReviewDialog(QDialog):
         container = QVBoxLayout(self)
         info = (part_review_candidate(report, native_id) if native_id else review_candidate(report))
         saved = (load_part_assessment(job, native_id) if native_id else load_assessment(job)) or {}
+        binding_error = assessment_binding_error(report, load_assessment(job) or {}, saved, native_id) if saved else ''
         hint = QLabel("Viser forslag og lagret vurdering separat. Det er bare brukerens eksplisitte lagring "
                       "som registrerer en faglig beslutning. Originale Noark 5-data endres aldri.")
+        if binding_error:
+            hint.setText(hint.text() + "\nTidligere vurdering er ikke verifisert: " + binding_error +
+                         ". Velg status og ytterår på nytt ved ny vurdering.")
         hint.setWordWrap(True)
         container.addWidget(hint)
         self.source = QPlainTextEdit(self)
@@ -192,11 +196,11 @@ class PeriodReviewDialog(QDialog):
                    ("Godkjent av faglig ansvarlig", "godkjent"))
         for label, key in options:
             self.status.addItem(label, key)
-        current = self.status.findData(saved.get("status", "ikke_vurdert"))
+        current = self.status.findData("ikke_vurdert" if binding_error else saved.get("status", "ikke_vurdert"))
         if current >= 0:
             self.status.setCurrentIndex(current)
         fields.addRow("Vurdering", self.status)
-        proposed = saved.get("selected_years") or info.get("proposed_years") or info.get("dwm_observed_years") or []
+        proposed = (None if binding_error else saved.get("selected_years")) or info.get("proposed_years") or info.get("dwm_observed_years") or []
         self.first = QLineEdit(str(proposed[0]) if len(proposed) == 2 else "")
         self.last = QLineEdit(str(proposed[1]) if len(proposed) == 2 else "")
         fields.addRow("Fra år", self.first)
@@ -626,8 +630,8 @@ class ResultCenterWindow(QDialog):
                             key + ": " + describe_span(value) for key, value in record["observed"].items()
                             if isinstance(value, dict) and describe_span(value) != "Ukjent") or "Ukjent")
             item = self._row("Periodevurdering", (record["job"].name, record["scope"],
-                            declared, observed, assessment.get("status", "ikke_vurdert"), review_years),
-                            details={"evidens": record["details"], "vurdering": assessment},
+                            declared, observed, ("Ikke verifisert" if record.get("assessment_error") else assessment.get("status", "ikke_vurdert")), review_years),
+                            details={"evidens": record["details"], "vurdering": assessment, "bindingsmerknad": record.get("assessment_error")},
                             file=record["file"], payload=(record["job"].job_uid, record["native_id"]))
             self._period_items[(record["job"].job_uid, record["native_id"])] = record
         for record in report_links(shots):
@@ -810,12 +814,33 @@ class ResultCenterWindow(QDialog):
             QMessageBox.information(self, "Periode", "Lagret vurdering kan vises, men jobb må være tilgjengelig for lagring.")
             return
         try:
-            job = self._report_api.selected_report_jobs((record["job"].job_id,))[0]
+            from noark5_workflow.reporting.period_assessment_a16 import assessment_path, work_assessment_path
+            from hashlib import sha256
+            original = record["file"]
             report = next(shot.depot for shot in self._snapshots
                           if shot.job.job_uid == record["job"].job_uid)
-            if report is None:
+            if report is None or original is None:
                 raise ValueError("Mangler depotrapport")
-            dialog = PeriodReviewDialog(job, report, native_id=record["native_id"], parent=self)
+            raw = Path(original).read_bytes()
+            if json.loads(raw.decode('utf-8-sig')) != report:
+                raise ValueError("Depotrapporten er endret. Oppdater visningen.")
+            expected_sha = sha256(raw).hexdigest()
+            def verify():
+                jobs = self._report_api.selected_report_jobs((record["job"].job_id,))
+                if (len(jobs) != 1 or str(jobs[0].job_uid) != record["job"].job_uid
+                        or assessment_path(jobs[0]).resolve() !=
+                            work_assessment_path(record["job"].work, record["job"].job_id).resolve()
+                        or sha256(Path(original).read_bytes()).hexdigest() != expected_sha):
+                    raise ValueError("Jobb, Work eller rapport er endret. Oppdater visningen.")
+                return jobs[0]
+            job = verify()
+            class GuardedPeriod(PeriodReviewDialog):
+                def _save(self):
+                    try:verify()
+                    except (ValueError, OSError, RuntimeError) as exc:
+                        QMessageBox.warning(self, "Periode", str(exc));return
+                    super()._save()
+            dialog = GuardedPeriod(job, report, native_id=record["native_id"], parent=self)
             if dialog.exec() == QDialog.DialogCode.Accepted:
                 self.refresh()
         except (ValueError, OSError, RuntimeError) as exc:

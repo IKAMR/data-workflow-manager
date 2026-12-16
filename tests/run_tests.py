@@ -14,6 +14,21 @@ if str(ROOT) not in sys.path:
 from version import VERSION
 
 
+# A report is shareable diagnostic output, not a copy of the live console.
+# Match both raw paths and escaped paths in repr()/tracebacks, independent
+# of the current account or OS. Preserve the prefix, separators and suffix.
+_LOCAL_USER_PATH = re.compile(
+    r"(?i)(?P<root>[A-Z]:[\\/]+(?:Users|Brukere|Documents and Settings)[\\/]+"
+    r"|/(?:home|Users)/)"
+    r"(?:[\w.~%+@-]+(?: [\w.~%+@-]+)*(?=[\\/])|[\w.~%+@-]+)"
+)
+
+
+def redact_local_user_paths(text: str) -> str:
+    """Remove account names in home directory paths, without altering results."""
+    return _LOCAL_USER_PATH.sub(lambda m: m.group("root") + "<bruker>", text)
+
+
 
 def _iter_tests(suite: unittest.TestSuite):
     for item in suite:
@@ -113,7 +128,7 @@ def main() -> int:
         "```",
         "",
     ])
-    out_path.write_text("\n".join(lines), encoding="utf-8")
+    out_path.write_text(redact_local_user_paths("\n".join(lines)), encoding="utf-8")
     print(f"Testresultat skrevet til: {out_path.relative_to(ROOT)}")
 
     summary_path = out_dir / ".last-test-summary.txt"

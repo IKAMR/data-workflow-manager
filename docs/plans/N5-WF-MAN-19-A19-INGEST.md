@@ -69,8 +69,8 @@ Programversjonen er fortsatt `0.1.7-a19`.
 
 - `app/receiving_folders.py`: `resolve_receiving_base()` bruker fortsatt
   `Path.resolve(strict=True)` for eksistens-/containmentkontroll, men returnerer
-  valgt *leksikalsk* sti. Windows kan ellers utvide `TORBJO~1.AAS` til
-  `torbjorn.aasen` og få like mapper til å se ulike ut ved `Path`-sammenligning.
+  valgt *leksikalsk* sti. Windows kan ellers utvide `EKSEMP~1.BRU` til
+  `eksempel.bruker` og få like mapper til å se ulike ut ved `Path`-sammenligning.
 - `app/grouped_ingest.py`: `resolve_group()` bruker kanoniske stier til
   sikkerhetskontroll (inkludert krav til direkte barn av disken), men bygger
   resten av mottaks-/uttrekksstiene konsekvent fra den valgte disken. Den

@@ -1,4 +1,5 @@
 import json
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,6 +7,7 @@ from pathlib import Path
 from noark5_workflow.analysis.depot_assessment import (
     load_depot_assessment,
     record_depot_assessment,
+    validate_current_assessment,
 )
 from noark5_workflow.core.identity import UserIdentity
 
@@ -118,6 +120,47 @@ class A1DepotAssessmentTests(unittest.TestCase):
             report.write_text(json.dumps(model), encoding="utf-8")
             with self.assertRaises(ValueError):
                 load_depot_assessment(report)
+
+    def test_legacy_idless_journal_read_only_and_strict_export_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = self._report(Path(tmp))
+            current = {"status": "accepted", "reason": "Synthetic review",
+                       "assessed_at": "2026-01-01T12:00:00+00:00",
+                       "user": {"user_id": "test"}}
+            stored = {"report": {"sha256": hashlib.sha256(report.read_bytes()).hexdigest()},
+                      "current": current, "history": [current]}
+            sidecar = report.with_name("depot_assessment.json")
+            sidecar.write_text(json.dumps(stored), encoding="utf-8")
+            before = sidecar.read_bytes()
+            self.assertEqual(load_depot_assessment(report), stored)
+            self.assertEqual(sidecar.read_bytes(), before)
+            with self.assertRaises(ValueError):
+                validate_current_assessment(stored)
+
+    def test_idless_exception_does_not_accept_invalid_or_versioned_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = self._report(Path(tmp))
+            current = {"status": "accepted", "reason": "Synthetic review"}
+            base = {"report": {"sha256": hashlib.sha256(report.read_bytes()).hexdigest()},
+                    "current": current, "history": [current]}
+            sidecar = report.with_name("depot_assessment.json")
+            cases = (
+                dict(base, depot_assessment_format_version=1),
+                dict(base, history=[]),
+                dict(base, history=[dict(current, reason="Different")]),
+                dict(base, current=dict(current, assessment_id=""),
+                     history=[dict(current, assessment_id="")]),
+                dict(base, report={"sha256": "invalid"}),
+                dict(base, current=dict(current, reason=""),
+                     history=[dict(current, reason="")]),
+            )
+            for stored in cases:
+                with self.subTest(stored=stored):
+                    sidecar.write_text(json.dumps(stored), encoding="utf-8")
+                    before = sidecar.read_bytes()
+                    with self.assertRaises(ValueError):
+                        load_depot_assessment(report)
+                    self.assertEqual(sidecar.read_bytes(), before)
 
     def test_reason_and_known_status_are_required(self):
         with tempfile.TemporaryDirectory() as tmp:

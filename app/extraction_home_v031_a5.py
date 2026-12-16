@@ -75,6 +75,12 @@ def load(work,job_id,name,uid,profile,*,cancelled=None,progress=None):
     model=project(snap,ctx.version,inventory,size,profile,error)
     model["report_sha"]=ctx.anchors[ctx.report_rel]
     model["report_rel"]=ctx.report_rel
+    from noark5_workflow.reporting.assessment_status_v031_a24 import read_status
+    try:
+        model['assessment_status']=read_status(ctx.work,ctx.report_rel,model['report_sha'],job_id,uid,cancelled=cancelled)
+    except (OSError,ValueError,RuntimeError,TypeError,KeyError):
+        a46.check_cancel(cancelled)
+        model['assessment_status']={}
     return model
 
 

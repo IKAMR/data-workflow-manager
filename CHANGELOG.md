@@ -7,6 +7,27 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a24
+
+- Personvern: renset skjult metadata og intern kobling i Word-referanser,
+  syntetiske stieksempler, anonymisering av lokale brukernavn i
+  publiserte testrapporter og presisert publiseringspolicy. Historiske
+  testutfall og Word-innhold beholdt; ingen endring av Git-historikk.
+
+- r02: Gjenopprettet lesing av rapportbundet, eldre uversjonert
+  depotvurderingshistorikk uten eksplisitt vurderings-ID. Gjeldende
+  vurdering må samsvare med siste historikkpost. Versjonerte registre
+  og rapportkatalogen beholder kravet om eksplisitt ID; ingen migrering.
+
+- Felles kildebundet depot- og periodestatus i uttrekksoversikt,
+  faglig gjennomgang, samlet vurdering og Analyse; delvis status ved
+  utilgjengelig KS. Oppfriskning etter lagring og retur fra spesialist.
+- Perioderegister følger faktisk Work, også egendefinert undermappe;
+  unik eldre plassering gjenbrukes, doble registre sperres. Eksakt
+  arkivdel- og run-binding, historikk og begrunnelse bevares.
+- Avansert viser uverifiserbar historikk særskilt og full begrunnelse.
+  Komplett rapport og praktisk akseptanse gjenstår (QA-09 / QA-08).
+
 ## v0.3.1-a23
 
 - PUID i trinn 5/6: verifiser eksisterende A29 i Work mot valgt A210 før

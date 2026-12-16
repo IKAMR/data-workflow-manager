@@ -126,7 +126,7 @@ class SiegfriedJsonRecoveryTests(unittest.TestCase):
                     version='test', signature='sig', job_id='JOB-002', workers=2)
             records = [json.loads(row) for row in
                        (result['target']/'siegfried_files.jsonl').read_text().splitlines()]
-            # Windows can spell the Temp path as an 8.3 alias (TORBJO~1.AAS)
+            # Windows can spell the Temp path as an 8.3 alias (EKSEMP~1.BRU)
             # while the scanner records resolved long paths. Resolve both
             # identities; still demand exact inventory order and uniqueness.
             expected = [str((docs / f'{i:03d}.pdf').resolve(strict=True))

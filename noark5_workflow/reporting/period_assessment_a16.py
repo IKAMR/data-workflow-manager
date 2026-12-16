@@ -59,15 +59,36 @@ def review_candidate(data):
     }
 
 
+def work_assessment_path(base, job_id):
+    """Use the effective Work root; retain a unique earlier misplaced register."""
+    base = Path(base)
+    job_id = str(job_id)
+    if not job_id or '/' in job_id or chr(92) in job_id or job_id in ('.', '..'):
+        raise ValueError('Ugyldig jobb-ID')
+    relative = Path('noark5_reports') / 'period_assessments' / (job_id + '.json')
+    paths = [base / relative]
+    if base.name.lower() != 'dwm':
+        paths.append(base / 'dwm' / relative)
+    for path in paths:
+        for component in (path, *path.parents):
+            if component == base:
+                break
+            if component.is_symlink() or getattr(component, 'is_junction', lambda: False)():
+                raise ValueError('Periodevurdering kan ikke ligge bak en lenke')
+    existing = [path for path in paths if path.exists()]
+    if len(existing) > 1:
+        raise ValueError('Flere perioderegistre i valgt Work. Avklar plassering før vurdering.')
+    if existing and not existing[0].is_file():
+        raise ValueError('Perioderegister er ikke en fil')
+    return existing[0] if existing else paths[0]
+
+
 def assessment_path(job):
     effective = getattr(job, '_effective_work_operations', None)
     base = Path(effective or getattr(job, 'work_operations'))
-    if base.name.lower() != 'dwm':
+    if not effective and base.name.lower() != 'dwm':
         base = base / 'dwm'
-    job_id = str(job.job_id)
-    if not job_id or '/' in job_id or '\\' in job_id or job_id in ('.', '..'):
-        raise ValueError('Ugyldig jobb-ID')
-    return base / 'noark5_reports' / 'period_assessments' / (job_id + '.json')
+    return work_assessment_path(base, job.job_id)
 
 
 def load_assessment(job):
@@ -125,6 +146,12 @@ def save_assessment(job, data, *, status=None, years=None, comment=None):
     """Save whole-extraction review, retaining every per-part assessment."""
     previous = load_assessment(job) or {}
     updated = dict(previous)
+    # Old entries without a run binding inherit ONLY the previous root run.
+    if 'archive_part_assessments' in previous:
+        updated['archive_part_assessments'] = {
+            key: dict(item, source_report=item.get('source_report', previous.get('source_report')))
+            for key, item in (previous.get('archive_part_assessments') or {}).items()
+        }
     updated.update({'schema_version': 1, 'job_id': str(job.job_id),
                     'updated_at': datetime.now(timezone.utc).isoformat(),
                     'source_report': str((data or {}).get('run_id') or ''),
@@ -142,7 +169,9 @@ def _part_index(data):
 def part_review_candidate(data, system_id):
     """Read the part's own DWM evidence without borrowing the extraction years."""
     key = str(system_id)
-    part = _part_index(data).get(key)
+    matches = [p for p in (data or {}).get('archive_parts') or []
+               if str((p.get('archive_part') or {}).get('system_id') or '') == key]
+    part = matches[0] if key and len(matches) == 1 else None
     if part is None:
         raise ValueError('Arkivdelen finnes ikke i valgt uttrekksrapport')
     for item in ((data or {}).get('period_reconciliation') or {}).get('archive_parts') or []:
@@ -184,6 +213,7 @@ def save_part_assessment(job, data, system_id, *, status=None, years=None,
              'title': candidate['archive_part'].get('title') or key,
              'updated_at': datetime.now(timezone.utc).isoformat(),
              'candidate': candidate,
+             'source_report': str((data or {}).get('run_id') or ''),
              **_decision(old, status=status, years=years, comment=comment)}
     if source_note is not None:
         entry['source_note'] = str(source_note)
@@ -199,3 +229,24 @@ def reviewed_years(assessment):
         if isinstance(years, list) and len(years) == 2:
             return tuple(years)
     return None
+
+
+def assessment_binding_error(model, document, item, native_id=''):
+    """One validation rule for advanced, guided and report projections."""
+    if not isinstance(item, dict):
+        return 'Ugyldig periodevurdering'
+    try:
+        candidate = part_review_candidate(model, native_id) if native_id else review_candidate(model)
+        run = str(model.get('run_id') or '')
+        if not run or item.get('source_report', document.get('source_report')) != run or item.get('candidate') != candidate:
+            return 'Periodevurderingen er ikke entydig knyttet til valgt rapport og periodegrunnlag'
+        if item.get('status') not in _STATUSES:
+            return 'Ukjent periodestatus'
+        years = _normalize_years(item.get('selected_years'))
+        if item.get('status') == 'godkjent' and years is None:
+            return 'Godkjent periode mangler ytterår'
+        if native_id and item.get('system_id') != native_id:
+            return 'Periodevurdering har annen arkivdel-ID'
+    except (ValueError, KeyError, TypeError):
+        return 'Periodegrunnlaget kan ikke avstemmes'
+    return ''

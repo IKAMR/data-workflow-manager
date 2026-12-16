@@ -244,7 +244,7 @@ def build_saved_work_snapshot(work: str | Path, *, depot_report: str | None = No
         raise ReportInputError("Missing or contradictory Work job identity")
     report_path, depot_rel = _find_depot(root, depot_report)
     # Windows can spell the same directory as a long user name or as its
-    # short 8.3 alias (e.g. TORBJO~1.AAS).  Path.relative_to() compares
+    # short 8.3 alias (e.g. EKSEMP~1.BRU).  Path.relative_to() compares
     # spelling, not filesystem identity.  Anchor the selected report to the
     # already verified Work-relative path before calling older QA helpers.
     # Do not treat two files with the same filename/content as interchangeable:

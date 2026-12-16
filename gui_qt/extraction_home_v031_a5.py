@@ -27,7 +27,7 @@ class ExtractionHomePanel(QWidget):
         self.target=None;self.profile='';self.review_prefs=None
         self.binding=None;self.worker=None;self.model=None;self.part_id=''
         self.active=False;self.needs_load=False;self._generation=0;self._worker_generation=-1
-        self._layout_mode=None
+        self._layout_mode=None;self._assessment_only=False
         self.setObjectName('v031_a5_extraction_home')
         self.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding)
         root=QVBoxLayout(self)
@@ -158,6 +158,18 @@ class ExtractionHomePanel(QWidget):
             self._generation+=1
             self.worker.requestInterruption();self.needs_load=self.target is not None
         self._maybe_start();self._set_actions()
+        if self.active and not was_active and self.model is not None:self.refresh_assessments()
+
+    def refresh_assessments(self):
+        """Return from specialists without rereading inventory or rebuilding controls."""
+        if not self.active or self.target is None or self.worker is not None or self.model is None:return
+        from noark5_workflow.reporting.assessment_status_v031_a24 import read_status
+        t=self.target;m=self.model
+        if not m.get('report_rel') or not m.get('report_sha'):return
+        self._assessment_only=True;self._worker_generation=self._generation
+        self.worker=LoadTask(lambda c,p:read_status(t.work,m['report_rel'],m['report_sha'],t.job_id,t.uid,cancelled=c),self)
+        self.worker.finished.connect(self._loaded,Qt.ConnectionType.QueuedConnection)
+        self._set_actions();self.worker.start()
 
     def start(self,*_):
         if not self.active or self.target is None or self.worker is not None:return
@@ -166,7 +178,7 @@ class ExtractionHomePanel(QWidget):
 
     def _maybe_start(self):
         if not self.active or self.target is None or self.worker is not None or not self.needs_load:return
-        self.needs_load=False;self._worker_generation=self._generation
+        self.needs_load=False;self._assessment_only=False;self._worker_generation=self._generation
         self.status.setText('Leser lagret grunnlag …')
         t=self.target;profile=self.profile
         self.worker=LoadTask(lambda c,p:data.load(t.work,t.job_id,t.name,t.uid,profile,cancelled=c,progress=p),self)
@@ -187,7 +199,12 @@ class ExtractionHomePanel(QWidget):
         model,error=w.result,w.error
         current=self._worker_generation==self._generation and not w.cancelled and self.active
         w.deleteLater()
-        if current:
+        assessment_only=self._assessment_only;self._assessment_only=False
+        if current and assessment_only and self.model is not None:
+            self.model['assessment_status']=model or {}
+            self.show_assessment_status()
+            self.part_detail()
+        elif current:
             if model is None:self.status.setText('Lagret oversikt ikke tilgjengelig: '+(error or 'avbrutt'))
             else:self._show_model(model)
         self._maybe_start();self._set_actions()
@@ -218,7 +235,13 @@ class ExtractionHomePanel(QWidget):
         self.parts.sortItems(0,Qt.SortOrder.AscendingOrder)
         self.status.setText('Lagret teknisk status: '+show_value(model['technical'])+' · Ingen ny kontroll. Teknisk status er ikke depotgodkjenning.')
         if model['inventory_error']:self.status.setText(self.status.text()+' · Filinventar/størrelse delvis utilgjengelig.')
+        self._technical_status=self.status.text()
+        self.show_assessment_status()
         self.part_detail()
+
+    def show_assessment_status(self):
+        from noark5_workflow.reporting.assessment_status_v031_a24 import scope_text
+        self.status.setText(self._technical_status+'\n'+scope_text(self.model.get('assessment_status',{})))
 
     def part_detail(self):
         i=selected(self.parts)
@@ -228,6 +251,9 @@ class ExtractionHomePanel(QWidget):
         self.part_info.setText(f"{p['title']} · Mapper: {show_value(p['folders'])} · Dokumentbeskrivelser: {show_value(p['descriptions'])}\n"
                                f"Observert journalperiode: {period(p['observed_start'],p['observed_end'])}\n"
                                f"System-ID: {show_value(p['id'])} · Arkivdelstatus: {show_value(p['status'])}")
+        from noark5_workflow.reporting.assessment_status_v031_a24 import scope_text
+        if p['id']:
+            self.part_info.setText(self.part_info.text()+'\n'+scope_text(self.model.get('assessment_status',{}),p['id']))
 
     def open_structure(self,row,column):
         if not self.active or self.worker is not None or self.model is None:return

@@ -103,7 +103,8 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
             def dispatch(key,part):
                 if panel.active and panel.binding is not None and not closing[0]:
                     try:route(panel.binding,key,part,panel.model)
-                    finally:panel.update_resume()
+                    finally:
+                        panel.update_resume();panel.refresh_assessments()
             panel.routeRequested.connect(dispatch)
         # Restore normal width constraints outside step 5. On large displays
         # expand the content and reclaim the original horizontal spacers.
@@ -175,7 +176,8 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
                 if nav.busy(window):return nav.info(window,'Avslutt aktiv kjøring først.')
                 if current!='extraction':set_step('extraction')
                 try:return combined(model=panel.model,binding=panel.binding)
-                finally:panel.update_resume()
+                finally:
+                    panel.update_resume();panel.refresh_assessments()
             if key in ('review','review_resume') and review is not None:
                 # A dedicated modal pins the job; the underlying step 5
                 # remains in place and has no empty return page.
@@ -184,7 +186,8 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
                 if current!='extraction':
                     set_step('extraction')
                 try:return review('structure') if key=='review' else review()
-                finally:panel.update_resume()
+                finally:
+                    panel.update_resume();panel.refresh_assessments()
             changing=(current!=key and 'extraction' in (current,key))
             ordinary=extraction=None
             if changing:

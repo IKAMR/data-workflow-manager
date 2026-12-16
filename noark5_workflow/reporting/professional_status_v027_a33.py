@@ -439,10 +439,16 @@ def status_for_analysis(analysis, *, cancelled=None, progress=None, format_sourc
     if json.loads(original.read_text(encoding='utf-8-sig')) != analysis.report:
         raise StatusError('Analyse-rapporten er endret. Oppdater Analyse først.')
     report._cancel(cancelled)
-    snapshot = build_review_snapshot_v022_a3(work=root, depot_report=relative,
-                                           **({"format_source":format_source} if format_source else {}))
-    index = build_paged_index(root, snapshot, cancelled=cancelled)
-    if (index.get('job_uid') != uid or index.get('depot_report_relative') != relative
-            or index.get('depot_sha256') != expected):
-        raise StatusError('KS-grunnlaget tilhører ikke valgt Analyse-rapport')
-    return build_status(root, snapshot, index, cancelled=cancelled, progress=progress)
+    try:
+        snapshot = build_review_snapshot_v022_a3(work=root, depot_report=relative,
+                                               **({"format_source":format_source} if format_source else {}))
+        index = build_paged_index(root, snapshot, cancelled=cancelled)
+        if (index.get('job_uid') != uid or index.get('depot_report_relative') != relative
+                or index.get('depot_sha256') != expected):
+            raise StatusError('KS-grunnlaget tilhører ikke valgt Analyse-rapport')
+        return build_status(root, snapshot, index, cancelled=cancelled, progress=progress)
+    except (OSError, ValueError, RuntimeError, TypeError, KeyError, sqlite3.Error) as exc:
+        report._cancel(cancelled)
+        from .assessment_status_v031_a24 import partial_model
+        return partial_model(root, relative, expected, analysis.job_id, uid, analysis.job_name, exc,
+                             cancelled=cancelled)

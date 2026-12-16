@@ -101,7 +101,7 @@ def _part_id(value: str) -> str:
     return result
 
 
-def load_part_decisions(report_path: str | Path) -> dict[str, Any] | None:
+def load_part_decisions(report_path: str | Path, *, job_uid=None, run_id=None) -> dict[str, Any] | None:
     """Return decisions only for this exact, byte-identical report revision."""
     path = Path(report_path)
     sidecar = path.with_name(PART_FILE)
@@ -121,6 +121,15 @@ def load_part_decisions(report_path: str | Path) -> dict[str, Any] | None:
     binding = document.get("report") or {}
     if binding.get("sha256") != _hash_file(path) or binding.get("filename") != path.name:
         raise ValueError("Arkivdelvurderingene gjelder en annen rapportversjon. Historikk er bevart.")
+    if (job_uid is not None and binding.get("job_uid") not in (None, "", job_uid)
+            or run_id is not None and binding.get("run_id") not in (None, "", run_id)):
+        raise ValueError("Arkivdelvurderingene gjelder en annen Work-jobbidentitet eller kjøring.")
+    for key, value in document["parts"].items():
+        current, history = value["current"], value["history"]
+        if (value.get("system_id") != key or not history or history[-1] != current
+                or not current.get("assessment_id") or current.get("status") not in STATUS_LABELS
+                or not isinstance(current.get("reason"), str) or not current["reason"].strip()):
+            raise ValueError("Arkivdelhistorikken har ugyldig gjeldende vurdering.")
     return document
 
 
@@ -153,7 +162,7 @@ def record_part_decision(report_path: str | Path, system_id: str, *, status: str
             raise ValueError("Vurderingstidspunktet m\u00e5 inneholde tidssone.")
     else:
         moment = datetime.now(timezone.utc)
-    document = load_part_decisions(report)
+    document = load_part_decisions(report, job_uid=str(job_uid) if job_uid else None, run_id=str(data.get("run_id") or ""))
     if document is None:
         document = {
             "format_version": PART_FORMAT_VERSION,
@@ -232,6 +241,8 @@ def _period_details(period: dict[str, Any] | None) -> tuple[str, dict[str, Any]]
     if not period:
         return "Ikke vurdert", {}
     item = period.get("assessment") or {}
+    if period.get("assessment_error"):
+        return "Historisk periodevurdering krever kontroll", dict(item, binding_error=period["assessment_error"])
     status = str(item.get("status") or "ikke_vurdert")
     labels = {"ikke_vurdert": "Ikke vurdert", "undersokes": "Under unders\u00f8kelse",
               "godkjent": "Godkjent periode"}
@@ -277,14 +288,14 @@ def build_depot_review_rows(snapshots: Iterable[Any], *, sources=()) -> tuple[De
             except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
                 whole_warning = "Historisk depotvurdering kan ikke knyttes til rapporten: " + str(error)
             try:
-                parts_doc = load_part_decisions(report)
+                parts_doc = load_part_decisions(report, job_uid=uid, run_id=str(model.get("run_id") or ""))
             except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
                 parts_warning = "Arkivdelhistorikk kan ikke knyttes til rapporten: " + str(error)
         if not model:
             whole_warning = "Ingen tilgjengelig depotrapport for valgt Work."
         extraction_status, changed, history, current = _decision_information(overall)
-        if whole_warning and model:
-            extraction_status = "Historikk krever kontroll"
+        if whole_warning:
+            extraction_status = "Historikk krever kontroll" if model else "Ikke verifisert"
         period_status, period_saved = _period_details(periods.get((uid, "")))
         reconciliation = (model or {}).get("period_reconciliation") or {}
         deviations = (model or {}).get("deviations")

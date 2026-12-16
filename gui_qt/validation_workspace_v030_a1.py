@@ -1029,7 +1029,7 @@ def install(window):
                     check_revision(session)
                     return thematic_analysis(session.snapshot,part,from_review=True,theme=theme)
                 def open_period(parent,session,part):
-                    from noark5_workflow.reporting.period_assessment_a16 import assessment_path
+                    from noark5_workflow.reporting.period_assessment_a16 import assessment_path, work_assessment_path
                     from .result_center_v018_a13 import PeriodReviewDialog
                     def verify():
                         if not guard():raise ValueError('Jobb eller Work er endret.')
@@ -1039,7 +1039,7 @@ def install(window):
                         if len(jobs)!=1:raise ValueError('Jobben er ikke entydig.')
                         job=jobs[0]
                         actual=assessment_path(job).resolve()
-                        expected=(Path(session.snapshot.work)/'noark5_reports'/'period_assessments'/(target.job_id+'.json')).resolve()
+                        expected=work_assessment_path(session.snapshot.work,target.job_id).resolve()
                         if actual!=expected:raise ValueError('Periodevurderingens Work er ikke entydig.')
                         return job
                     job=verify()
@@ -1087,8 +1087,6 @@ def install(window):
                 if model and model.get('report_sha') and model['report_sha']!=session.report_sha:
                     raise ValueError('Rapporten er endret. Oppdater uttrekksoversikten.')
                 data.check_revision(session)
-                if not session.qa_index or not session.qa_snapshot:
-                    raise ValueError('Samlet status trenger verifisert KS-grunnlag: '+session.qa_error)
                 if part and part not in dict(session.choices):
                     raise ValueError('Arkivdel er ikke entydig.')
                 def route(key,scope,*,unassigned=False):

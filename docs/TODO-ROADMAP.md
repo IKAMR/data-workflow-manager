@@ -10,8 +10,8 @@ for tekniske kontrakter, eksisterende kode og akseptanse.
 
 | Versjon | Prioritet | Status / leveransemål |
 | --- | --- | --- |
-| v0.3.1-a1–a8 | Fundament, struktur og faglig gjennomgang | Levert; a8 committet/pushet ifølge prosjekteier. Praktisk ren gjenstart etter a8-r04 bekreftet. |
-| v0.3.1-a9 | Dokumentreferanser, PUID MIN/MAX og evidenslesing | Levert. Praktisk observasjon: tidligere Work viser nå verifisert A29 og lagret Arkade-grunnlag. Committet og pushet ifølge prosjekteier; full Windows-test ikke dokumentert her. |
+| v0.3.1-a1–a8 | Fundament, struktur og faglig gjennomgang | Levert; a8 committet/pushet. Praktisk ren gjenstart etter a8-r04 bekreftet. |
+| v0.3.1-a9 | Dokumentreferanser, PUID MIN/MAX og evidenslesing | Levert. Praktisk observasjon: tidligere Work viser nå verifisert A29 og lagret Arkade-grunnlag. Committet og pushet; full Windows-test ikke dokumentert her. |
 | v0.3.1-a10 | Automatisk planlagt etterarbeid og selektiv klargjøring | Committet og pushet (4138a9f710). A265 planlegger eksisterende A29 etter A260 i nye DWM-profiler med Siegfried. Eksakt A210-binding og behovsstyrt klargjøring av eldre Work. Praktisk akseptanse og bredere EW-status/audit gjenstår. |
 | v0.3.1-a11 | Stabilisering av trinn 6 / PUID | Committet og pushet, verifisert 44690e545c. Native Windows-akseptanse og brede restpunkter består. |
 | v0.3.1-a12 | Konsolider Målbilde og navigasjon | Committet og pushet, verifisert c93482f55e. Revidert masterplan, syntetiske målbilder og dobbeltklikk i trinn 5. MP-01. |
@@ -24,13 +24,13 @@ for tekniske kontrakter, eksisterende kode og akseptanse.
 | v0.3.1-a19 | Direkte faglig vurdering i strukturveien | Committet/pushet 0cb74fe2c2; fulltest 6 286 kjørt, 6 178 bestått, 108 hoppet over, 0 feil. MP-10 nivå, målerad og objekt/egenskap med historikk og separat fremdrift. Native akseptanse gjenstår. |
 | v0.3.1-a20 | Samlet rapportgrunnlag og tydelig navigasjon | Implementert i delta (MP-11): aktuelle strukturvurderinger med verifisert kilde, separat status/restpunkter i trinn 7, valg per mottaker i eksisterende frosset rapportprosess. a20-r02: samme kontrastfarge for Forrige/Neste på tvers av Qt-vinduer og profiler; egen lagringsrolle. Committet/pushet 2939b3a845; full Windows-test 6 292 kjørt, 6 183 bestått, 109 hoppet over, 0 feil. Praktisk skjermverifisering av navigasjonspar; to retur-/PUID-justeringer i a21. |
 | v0.3.1-a21 | Praktisk akseptanse og releaseport | Committet/pushet 3ccf9f932e; fulltest 6 305 kjørt, 6 189 bestått, 116 hoppet over, 0 feil. Implementert: PUID og sentrale returknapper i kontrastfarge, kontekstriktig retur trinn 6/7 og syntetisk ende-til-ende-regresjon (MP-12). Full test.bat på kandidat og release, nye/eldre Work, store uttrekk, omfang, visning, avbrudd, normal avslutning, rapportsporbarhet gjenstår på Windows. Kun blokkerende feil utløser nytt inkrement. |
-| v0.3.1-a21-r02 | Praktiske rettelser til a21 (samme runtimeversjon) | Ordinære snarveier, blå MIN/MAX, nøyaktig objektinngang og uavhengig objektnivåbytte. PUID rapportert fungerende av prosjekteier; objektstopp ved Klasse observert, årsak på faktisk Work ikke verifisert. Native akseptanse av nivå 5–8, eventuelt eksplisitt gjenoppbygging av objektindeks, full test.bat og releaseport gjenstår. |
+| v0.3.1-a21-r02 | Praktiske rettelser til a21 (samme runtimeversjon) | Ordinære snarveier, blå MIN/MAX, nøyaktig objektinngang og uavhengig objektnivåbytte. PUID rapportert fungerende; objektstopp ved Klasse observert, årsak på faktisk Work ikke verifisert. Native akseptanse av nivå 5–8, eventuelt eksplisitt gjenoppbygging av objektindeks, full test.bat og releaseport gjenstår. |
 | v0.3.1-a22 | Samlet faglig vurdering – målbildet 17 | MP-13 committet/pushet bd7843d64d: helhetsvalg, ni temainnganger, låst KS-omfang uten sikker arkivdel, lagret konklusjon, eksisterende rapportsperrer og retur til restpunkt. Praktisk Windows-/rapportakseptanse og full test.bat gjenstår; a23 kun ved blokkerende avvik. Se [masterplanstatus](design-reference/noark5/MASTERPLAN-STATUS-OG-SLUTTAKSEPTANSE.md). |
 | v0.3.1-a23 | PUID-register og periodeavstemming | Committet, verifisert c4919ef8eb084d3f925ef41c10e7faddd619617a: Work-verifisert gjenbruk, eksplisitt klargjøring, direkte årsdiagram og periodematrise i trinn 5–7; native akseptanse åpen. |
-| v0.3.1-a24 | Felles vurderingsstatus | Planlagt (QA-08, workshopkritisk): kartlegg og rett faktisk lagring, lesing og oppfriskning på tvers av Enkel, Avansert og spesialistvisninger; alle relevante registreringer og riktig omfang. |
-| v0.3.1-a25 | Integrert vurdert depotrapport | Planlagt (QA-09, workshopkritisk): A32/A33/A23, eksisterende HTML og vedlegg A–D; registrert begrunnelse, avvik, periode, PUID, struktur, sjekkliste etter valg og konklusjon. Forhåndsvisning/eksport med samme revisjon og mottaker. |
-| v0.3.1-a26 | Komplett skalerbar KS | Planlagt (QA-03, releaseblokkerende; fremskynd dersom workshopgrunnlaget sperres): sidevis/strømmende funnbane, fjern eldre 300-grense som reell sperre, bevar identitet og historikk. |
-| v0.3.1-a27 | A265/A29 og referanseavstemming | Planlagt (QA-04, releaseblokkerende; fremskynd dersom workshopgrunnlaget sperres): konkret verifisering, direkte målerader og detaljer i nivå 0/8/9 uavhengig av KS. |
+| v0.3.1-a24 | Felles vurderingsstatus | Implementert i a24-delta (QA-08): felles eksakt depot-/periodestatus, egendefinert Work, isolert delstatus ved manglende KS, oppfriskning ved retur og vurderingslagring. Praktisk tverrmodusakseptanse av alle familier og store Work gjenstår; QA-09 neste. |
+| v0.3.1-a25 | Integrert vurdert depotrapport | Planlagt (QA-09, prioritert): A32/A33/A23, eksisterende HTML og vedlegg A–D; registrert begrunnelse, avvik, periode, PUID, struktur, sjekkliste etter valg og konklusjon. Forhåndsvisning/eksport med samme revisjon og mottaker. |
+| v0.3.1-a26 | Komplett skalerbar KS | Planlagt (QA-03, releaseblokkerende; fremskynd dersom vurderings-/rapportgrunnlaget sperres): sidevis/strømmende funnbane, fjern eldre 300-grense som reell sperre, bevar identitet og historikk. |
+| v0.3.1-a27 | A265/A29 og referanseavstemming | Planlagt (QA-04, releaseblokkerende; fremskynd dersom vurderings-/rapportgrunnlaget sperres): konkret verifisering, direkte målerader og detaljer i nivå 0/8/9 uavhengig av KS. |
 | v0.3.1-a28 | Avviksorientert arbeidsvei og beslutningsflyt | Planlagt (QA-10): arkiv/arkivdeler/perioder → avvik → PUID/Unknown ved behov → trinn 7, med eksisterende detaljinnganger, sjekkliste og samlet vurdering. |
 | v0.3.1-a29 | Felles vinduspolicy og tabeller | Planlagt (QA-01): trinn 5–7 forankres i hovedvinduet, standard maks 1600 logiske px / 90 % skjermhøyde, skjerm-/DPI-tilpasning, retur, justerbare kolonner og presis Qt-geometridiagnostikk. |
 | v0.3.1-a30 | Årsdiagrammer | Planlagt (QA-02): fast tegnforklaring og Y-akse, bare år/søyler ruller; separate serier. Bevar eksisterende diagrammer fra a23. |
@@ -38,18 +38,17 @@ for tekniske kontrakter, eksisterende kode og akseptanse.
 | v0.3.1-a32 | Gruppevurdering av gjentatte avvik | Planlagt (QA-06): avklar kontrakt for større entydige grupper; behold forekomster og historikk. |
 | v0.3.1-a33+ | Praktisk sluttakseptanse og releaseport | Planlagt (QA-07): native Windows, nye/eldre Work, store funnsett, A29, journal, PUID, skjermbytte og komplett rapport. |
 | v0.3.1 (release) | Sammenhengende produksjonslinje og arbeidsbenk | Først etter QA-03/04/08/09 og øvrig avtalt sluttakseptanse, full test.bat på siste alpha og release. Ingen dato-garanti. |
-| Senere / ved naturlig PUID-arbeid | Supplerende filfunksjoner og rapportmaler | QA-11: stikkprøver og valgfri Unknown-filendelseinndeling, ikke workshopkrav; DWM Unknown-analysator og konfigurerbare rapportmoduler som videre produktutvikling. |
+| Senere / ved naturlig PUID-arbeid | Supplerende filfunksjoner og rapportmaler | QA-11: stikkprøver og valgfri Unknown-filendelseinndeling, ikke releaseblokkerende; DWM Unknown-analysator og konfigurerbare rapportmoduler som videre produktutvikling. |
 
-**Workshopdelmål 18. og 21. desember 2026:** Målet er faktisk
-arbeid på utvalgte systemer: kunne vurdere, registrere, gjenfinne
+**Praktisk delakseptanse:** Målet er kunne vurdere, registrere, gjenfinne
 og rapportere fra samme Work, deretter eksplisitt ta stilling til
 godkjenning. Først QA-08/09. QA-03/04 tas foran eller mellom
 disse hvis nødvendig for at verifisert vurderings-/rapportgrunnlag
 kan åpnes; prioriter faktisk blokkering, ikke versjonsnummeret.
 QA-10 kan avgrenses til fungerende snarveier og restpunkt/konklusjon
-i eksisterende trinn 5–7 før workshop. Ved tidsmangel utsettes
+i eksisterende trinn 5–7 for praktisk delakseptanse. Ved tidsmangel utsettes
 ikke-kritiske forbedringer, ikke sporbarhet, vurderingsintegritet
-eller rapportkvalitet. Workshopkandidat er ikke formell release.
+eller rapportkvalitet. Praktisk delakseptanse er ikke formell release.
 
 **Planrevisjon:** Kodegrunnlag a23 `c4919ef8eb084d3f925ef41c10e7faddd619617a`;
 forrige dokumentasjonscommit `705ce594767a0d34b0bc2b0c7f305756b2692835`
@@ -58,7 +57,7 @@ akseptansekriterier, men noen inkrementer flyttes. QA-08–11
 utdyper vurderingsintegrasjon, rapport, arbeidsveier og senere
 forbedringer. Nummerering er planlagt, ikke leverte alphaer.
 Sjekkliste er generell, supplerer Noark-valideringen og fullføring
-er ikke generell workshop-/releaseport. Ingen ny kode leveres
+er ikke generell releaseport. Ingen ny kode leveres
 med denne planoppdateringen.
 
 **Retning:** Revidert masterplan 2026-12-15. Se [målbilder og kontrakt](design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md).

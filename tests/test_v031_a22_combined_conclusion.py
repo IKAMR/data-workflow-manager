@@ -81,7 +81,7 @@ class NativeConclusionTests(unittest.TestCase):
                  for key,title,native in [('extract','Hele uttrekket',''),('part:A','Arkivdel A','A'),('unassigned','Uavklart','')]}
         for b in buckets.values():b['checklist_direct_control_count']=0
         scopes=_finalize(buckets,[{'scope_id':'part:A'}],49)
-        model=dict(depot_sha256='hash',depot_report_relative='report.json',job_uid='uid',
+        model=dict(complete=True,depot_sha256='hash',depot_report_relative='report.json',job_uid='uid',
                    job_id='JOB',job_name='Synthetic',created_utc='now',scopes=scopes,records=[],
                    checklist_historical_count=0,unlinked_metadata_collections=[],limitations=[])
         s=SimpleNamespace(snapshot=SimpleNamespace(work='Work',job_uid='uid',report={'archive_parts':[]}),

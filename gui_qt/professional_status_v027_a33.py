@@ -72,10 +72,11 @@ class _StatusWorker(QThread):
     failed = Signal(str)
     advanced = Signal(int)
 
-    def __init__(self, parent, *, work=None, snapshot=None, index=None, analysis=None, format_source=None):
+    def __init__(self, parent, *, work=None, snapshot=None, index=None, analysis=None, format_source=None, fallback=None):
         super().__init__(parent)
         self.work, self.snapshot, self.index, self.analysis = work, snapshot, index, analysis
         self.format_source=format_source
+        self.fallback=fallback
 
     def run(self):
         try:
@@ -87,7 +88,15 @@ class _StatusWorker(QThread):
                 model = build_status(self.work, self.snapshot, self.index, **options)
         except (OSError, ValueError, RuntimeError, TypeError, KeyError, sqlite3.Error) as exc:
             if not self.isInterruptionRequested():
-                self.failed.emit(str(exc))
+                if self.fallback:
+                    try:
+                        from noark5_workflow.reporting.assessment_status_v031_a24 import partial_model
+                        model=partial_model(*self.fallback, error=exc, cancelled=self.isInterruptionRequested)
+                    except (OSError, ValueError, RuntimeError, TypeError, KeyError) as fallback_error:
+                        self.failed.emit(str(fallback_error))
+                    else:
+                        if not self.isInterruptionRequested():self.ready.emit(model)
+                else:self.failed.emit(str(exc))
         else:
             if not self.isInterruptionRequested():
                 self.ready.emit(model)
@@ -96,10 +105,11 @@ class _StatusWorker(QThread):
 class ProfessionalStatusDialog(QDialog):
     """One exact Work job, with complete register counts and scoped details."""
     def __init__(self, parent=None, *, work=None, snapshot=None, index=None, analysis=None,
-                 initial_scope=EXTRACT, format_source=None):
+                 initial_scope=EXTRACT, format_source=None, fallback=None):
         super().__init__(parent)
         self.args = dict(work=work, snapshot=snapshot, index=index, analysis=analysis)
         if format_source:self.args["format_source"]=format_source
+        if fallback:self.args["fallback"]=fallback
         self.initial_scope = initial_scope
         self.model = None
         self.worker = None
@@ -252,7 +262,7 @@ class ProfessionalStatusDialog(QDialog):
         self.model = model
         self.setWindowTitle('Samlet faglig status – ' + model['job_id'] + ' – ' + model['job_name'])
         self.heading.setText('Samlet faglig status – ' + model['job_id'] + ' – ' + model['job_name'])
-        self.status.setText('Kildeverifisert øyeblikksbilde · ' + model['created_utc'] + ' · Ingen vedtak opprettet.')
+        self.status.setText(('Kildeverifisert øyeblikksbilde' if model.get('complete') else 'DELVIS STATUS – KS / øvrige faglige registre utilgjengelige') + ' · ' + model['created_utc'] + ' · Ingen vedtak opprettet.')
         with QSignalBlocker(self.record_family):
             self.record_family.clear()
             self.record_family.addItem('Alle faglige kilder', '')
@@ -362,7 +372,7 @@ class ProfessionalStatusDialog(QDialog):
             text += ['', 'Uttrekksraden summerer alle KS-funn og registreringer. '
                      'Direkte periode-/depotvurdering gjelder bare uttrekket selv.',
                      'Historiske/endret sjekklistehendelser: ' + _num(self.model['checklist_historical_count']),
-                     'Metadatasamlinger uten entydig KS-kildebinding: ' + _num(len(self.model['unlinked_metadata_collections']))]
+                     'Metadatasamlinger uten entydig KS-kildebinding: ' + _num(len(self.model['unlinked_metadata_collections']) if self.model.get('complete') else None)]
         text += ['', 'Rapport: ' + self.model['depot_report_relative'], 'SHA-256: ' + self.model['depot_sha256'], '', *self.model['limitations']]
         self.scope_detail.setPlainText('\n'.join(text))
         self._reset_records()

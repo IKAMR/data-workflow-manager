@@ -13,7 +13,9 @@ class CombinedReview(ProfessionalStatusDialog):
     def __init__(self, parent, session, *, part='', guard, route, return_label='← Tilbake til uttrekksoversikt'):
         self.session=session;self.guard=guard;self.route=route;self._close_result=None;self._rest_anchor=None
         super().__init__(parent,work=session.snapshot.work,snapshot=session.qa_snapshot,
-                         index=session.qa_index,initial_scope='part:'+part if part else 'extract')
+                         index=session.qa_index,initial_scope='part:'+part if part else 'extract',
+                         fallback=(session.snapshot.work,session.report_rel,session.report_sha,
+                                   getattr(session.snapshot, "job_id", ""),getattr(session.snapshot, "job_uid", ""),getattr(session.snapshot, "job_name", "")))
         self.setObjectName('v031_a16_combined_review')
         self.setWindowTitle('DWM – 7. Samlet faglig vurdering')
         self.heading.setText('7. Samlet faglig vurdering')
@@ -149,6 +151,8 @@ class CombinedReview(ProfessionalStatusDialog):
             return
         # Publish only a status verified against the same report/job.
         self.session.professional=model
+        self.session.assessment_status={b['scope_id']: {field:b[field] for field in ('depot_assessment','period_assessment')}
+                                        for b in model['scopes'] if b['identity_verified']}
         super()._ready(model)
         self.setWindowTitle('DWM – 7. Samlet faglig vurdering')
         self.heading.setText('7. Samlet faglig vurdering – '+model['job_id']+' – '+model['job_name'])
@@ -202,7 +206,7 @@ class CombinedReview(ProfessionalStatusDialog):
                 ' ferdige · '+str(structure['open'])+' åpne · '+str(structure['blocked'])+
                 ' sperrede vurderingsmål (ikke dekningsgrad)')
         ready=self.worker is None and self._close_result is None
-        self.report_btn.setEnabled(ready and part=='')
+        self.report_btn.setEnabled(ready and part=='' and self.model.get('complete'))
         self.decision.setEnabled(ready and part is not None);self._point_changed()
         if part is None:
             self.content.setPlainText('Omfang uten entydig identitet. Ingen automatisk overgang til hele uttrekket. '
@@ -369,6 +373,7 @@ class CombinedReview(ProfessionalStatusDialog):
 
     def open_report(self):
         try:
+            if not self.model or not self.model.get('complete'):raise ValueError('Rapport krever komplett verifisert faglig status.')
             if self.checked_part()!='':raise ValueError('Rapportprosessen gjelder hele uttrekket. Velg hele uttrekket eksplisitt.')
             from .professional_workshop_v027_a32 import ReportSelectionDialog
             from .report_process_v030_a23 import FrozenReportDialog

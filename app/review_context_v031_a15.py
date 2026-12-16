@@ -198,10 +198,16 @@ def period_comparison(session, part_id=''):
     scope='part:'+part_id if part_id else 'extract'
     professional=getattr(session,'professional',{}) or {}
     buckets=[b for b in professional.get('scopes',()) if b.get('scope_id')==scope]
-    assessment=buckets[0].get('period_assessment') if len(buckets)==1 else None
+    independent=getattr(session,'assessment_status', None)
+    if independent is not None:
+        available=scope in independent
+        assessment=independent.get(scope,{}).get('period_assessment')
+    else:
+        available=len(buckets)==1
+        assessment=buckets[0].get('period_assessment') if available else None
     return dict(scope=scope,title=title,start=start,end=end,first=min(observed) if observed else None,
                 last=max(observed) if observed else None,outside=outside,status=status,items=items,
-                missing=missing,assessment=assessment,assessment_available=len(buckets)==1)
+                missing=missing,assessment=assessment,assessment_available=available)
 
 
 def period_comparisons(session, part_id=''):

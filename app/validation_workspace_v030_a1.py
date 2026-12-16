@@ -240,22 +240,25 @@ def control_rows(coverage, report_rel, report_sha, error='', refs=None):
 
 
 def finding_counts(bucket, error=''):
-    if not isinstance(bucket, dict) or type(bucket.get('finding_count')) is not int:
+    if not isinstance(bucket, dict):
         return [Row('KS-funn', 'Funnregister', 'Ukjent', 'Ikke verifisert', 'missing', detail=error)]
-    rows = [Row('KS-funn', 'Registrerte funn', text(bucket['finding_count']), 'Funnposter, ikke antall tester', 'info')]
-    counts = bucket.get('severity_counts') or {}
-    for severity, cat in SEVERITY.items():
-        count = counts.get(severity, 0)
-        rows.append(Row('KS-funn', severity, text(count), 'Opprinnelig alvorlighetskode', cat if count else 'info',
-                        detail='Rapportert alvorlighetsgrad. Ikke automatisk faglig avvik eller avvisning.'))
-    for severity, count in counts.items():
-        if severity not in SEVERITY:
-            rows.append(Row('KS-funn', str(severity), text(count), 'Ukjent alvorlighetskode', 'review' if count else 'info'))
-    for key, label in (('direct_reviewed_count', 'Direkte KS-vurdert'), ('direct_unreviewed_count', 'Ikke direkte KS-vurdert'),
-                       ('clarification_count', 'Krever avklaring'), ('professional_record_count', 'Faglige registreringer')):
-        n = bucket.get(key)
-        rows.append(Row('Faglig status', label, text(n), 'Lagret status' if n is not None else 'Ikke verifisert',
-                        'missing' if n is None else 'review' if key == 'clarification_count' and n else 'info'))
+    if type(bucket.get('finding_count')) is not int:
+        rows = [Row('KS-funn', 'Funnregister', 'Ukjent', 'Ikke verifisert', 'missing', detail=error)]
+    else:
+        rows = [Row('KS-funn', 'Registrerte funn', text(bucket['finding_count']), 'Funnposter, ikke antall tester', 'info')]
+        counts = bucket.get('severity_counts') or {}
+        for severity, cat in SEVERITY.items():
+            count = counts.get(severity, 0)
+            rows.append(Row('KS-funn', severity, text(count), 'Opprinnelig alvorlighetskode', cat if count else 'info',
+                            detail='Rapportert alvorlighetsgrad. Ikke automatisk faglig avvik eller avvisning.'))
+        for severity, count in counts.items():
+            if severity not in SEVERITY:
+                rows.append(Row('KS-funn', str(severity), text(count), 'Ukjent alvorlighetskode', 'review' if count else 'info'))
+        for key, label in (('direct_reviewed_count', 'Direkte KS-vurdert'), ('direct_unreviewed_count', 'Ikke direkte KS-vurdert'),
+                           ('clarification_count', 'Krever avklaring'), ('professional_record_count', 'Faglige registreringer')):
+            n = bucket.get(key)
+            rows.append(Row('Faglig status', label, text(n), 'Lagret status' if n is not None else 'Ikke verifisert',
+                            'missing' if n is None else 'review' if key == 'clarification_count' and n else 'info'))
     for key, label in (('depot_assessment', 'Depotvurdering'), ('period_assessment', 'Periodevurdering')):
         value = bucket.get(key)
         status = ('Ikke verifisert' if key not in bucket else 'Ikke registrert' if not value else 'Ikke verifisert' if value.get('blocked') else str(value.get('status') or 'Ukjent'))
@@ -284,15 +287,25 @@ class Session:
     document_meta: dict = field(default_factory=dict)
     canonical_sha: str = ''
     qa_snapshot: dict = field(default_factory=dict)
+    assessment_status: dict = field(default_factory=dict)
+
+    def refresh_assessments(self, cancelled=None):
+        from noark5_workflow.reporting.assessment_status_v031_a24 import read_status
+        check_revision(self, cancelled)
+        return read_status(self.snapshot.work, self.report_rel, self.report_sha,
+                           self.snapshot.job_id, self.snapshot.job_uid, cancelled=cancelled)
 
     def scope_bucket(self, part_id):
         key = 'part:' + part_id if part_id else 'extract'
         rows = [s for s in self.professional.get('scopes', ()) if s.get('scope_id') == key]
+        base = None
         if len(rows) == 1 and rows[0].get('identity_verified'):
-            return rows[0]
-        if not part_id and self.qa_index:
-            return {'finding_count': self.qa_index['finding_count'], 'severity_counts': self.qa_index.get('severity_counts', {})}
-        return None
+            base = dict(rows[0])
+        elif not part_id and self.qa_index:
+            base = {'finding_count': self.qa_index['finding_count'], 'severity_counts': self.qa_index.get('severity_counts', {})}
+        if key in self.assessment_status:
+            return dict(base or {}, **self.assessment_status[key])
+        return base
 
 
 def check_revision(session, cancelled=None):
@@ -324,6 +337,11 @@ def load_session(work, job_id, job_name, uid, *, cancelled=None, progress=None, 
                       choices, unresolved, mapping.get('test_levels') or {})
     session.canonical_sha=ctx.anchors.get('noark5_evidence/canonical-results.json','')
     session.control_refs['dwm_xpath'] = (ctx.master_rel, ctx.anchors[ctx.master_rel])
+    try:
+        session.assessment_status = session.refresh_assessments(cancelled)
+    except (OSError, ValueError, RuntimeError, TypeError, KeyError) as exc:
+        a46.check_cancel(cancelled)
+        session.assessment_status = {}
     qa = None
     try:
         a46.check_cancel(cancelled)

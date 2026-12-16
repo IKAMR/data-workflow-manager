@@ -120,6 +120,8 @@ def theme_points(bucket, theme):
 
 
 def can_follow(bucket, route):
+    if bucket and bucket.get('partial'):
+        return scope_part(bucket) is not None and route in ('decision','period','structure','references','formats','preservation','records')
     if scope_part(bucket) is not None:
         return route != 'report' or scope_part(bucket) == ''
     return bool(bucket and bucket.get('scope_id') == 'unassigned'

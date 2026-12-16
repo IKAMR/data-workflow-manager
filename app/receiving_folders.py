@@ -199,7 +199,7 @@ def resolve_receiving_base(disk: str | Path, relative_root: str = "") -> Path:
         raise ValueError("Mottaksrot m\u00e5 ligge p\u00e5 den valgte disken")
     # Validate the canonical target for containment, but retain the path form
     # selected by the caller. On Windows, resolve() may expand an 8.3 user
-    # directory (TORBJO~1.AAS -> torbjorn.aasen), which makes equal paths
+    # directory (EKSEMP~1.BRU -> eksempel.bruker), which makes equal paths
     # compare unequal and unexpectedly changes displayed target paths.
     return root
 

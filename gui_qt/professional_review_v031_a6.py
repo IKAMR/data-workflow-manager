@@ -500,6 +500,8 @@ class GuidedReview(QDialog):
             if part:ref_note+=' Kun entydig arkivdelkobling.'
             self.summary.setText(documents.chain_summary(self.session,part)+
                 '\n'+ref_note+' Ulike objekttyper og fysiske filer; forskjell i antall er ikke i seg selv et avvik.')
+        from noark5_workflow.reporting.assessment_status_v031_a24 import scope_text
+        self.summary.setText(self.summary.text()+'\n'+scope_text(self.session.assessment_status,part))
         self.coverage_note.setText(documents.coverage_summary(self.session))
         self.heading.setText('Valgt funngruppe · enkeltposter' if self.group else 'Funngrupper – kilde, test og verdi')
         self.scope_actions.setVisible(self.mode.currentData()=='structure')
@@ -518,7 +520,7 @@ class GuidedReview(QDialog):
                 self.views.setCurrentIndex(0 if self.mode.currentData()=='structure' and self.level.currentData()!=-1 else 1)
         self.refresh(0)
 
-    def refresh(self,page=0,*,key='',index=0,advance_after='',content_selection=None):
+    def refresh(self,page=0,*,key='',index=0,advance_after='',content_selection=None,refresh_status=False):
         if self.worker is not None or not self.session:return
         self._page_result=None;self.table.fill([]);self.detail.clear();self.progress.clear();self.review_summary.clear();self.progress_bar.hide()
         self.views.setTabText(1,'Funn og vurderinger')
@@ -528,6 +530,7 @@ class GuidedReview(QDialog):
                     severity=self.severity.currentData(),order=self.order.currentData(),group=self.group,
                     grouped=not self.group,page=page,anchor=key,priorities=self.priorities,unassigned=self.unassigned)
         session=self.session
+        if refresh_status:self.content_cache.clear()
         self.status.setText('Leser lagret innhold og KS-grunnlag …')
         doc_scope=self.mode.currentData()=='structure' and params['level'] in (7,8,9)
         part=params['part'];needs_summary=doc_scope and part not in self.doc_summaries
@@ -548,11 +551,28 @@ class GuidedReview(QDialog):
         def operation(c,p):
             result=None;finding_error=''
             try:
+                saved_status=session.refresh_assessments(c)
+            except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+                if c():raise InterruptedError('Avbrutt')
+                saved_status={}
+
+            try:
                 if session.qa_index:result=data.page(session,cancelled=c,**params)
                 else:finding_error=session.qa_error or 'KS-indeks mangler'
             except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
                 if c():raise InterruptedError('Avbrutt')
                 finding_error=str(exc)
+            if refresh_status:
+                # Scope rows must not reuse before-save A33 totals. Failure leaves
+                # independent decisions intact and KS progress explicitly unknown.
+                session.professional={}
+                if session.qa_index:
+                    try:
+                        from noark5_workflow.reporting.professional_status_v027_a33 import build_status
+                        session.professional=build_status(session.snapshot.work,session.qa_snapshot,session.qa_index,cancelled=c)
+                    except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error):
+                        if c():raise InterruptedError('Avbrutt')
+                session.assessment_status=saved_status
             content=cached;content_error=''
             if structure:
                 try:
@@ -587,9 +607,10 @@ class GuidedReview(QDialog):
                     histories=assessment.history(session)
                 except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
                     history_error=str(exc)
-            return result,summary,content,content_error,finding_error,period,thematic,histories,history_error
+            return result,summary,content,content_error,finding_error,period,thematic,histories,history_error,saved_status
         def completed(value):
-            result,summary,content,content_error,finding_error,period,thematic,histories,history_error=value
+            result,summary,content,content_error,finding_error,period,thematic,histories,history_error,saved_status=value
+            session.assessment_status=saved_status
             if structure:
                 self.set_context(period,thematic,self.part.currentText())
                 for name,anchor in context_anchors.items():
@@ -783,21 +804,8 @@ class GuidedReview(QDialog):
         part=self.part.currentData() or ''
         try:
             if self.period_route(self,self.session,part):
-                # Re-read only the existing A33 view, not the technical controls.
-                from noark5_workflow.reporting.professional_status_v027_a33 import build_status
-                session=self.session
-                if not session.qa_index:
-                    self.status.setText('Periodevurdering lagret; A33-status krever verifisert KS-grunnlag.')
-                    return
                 self.period_matrix.clear()
-                def operation(c,p):
-                    validation.check_revision(session,c)
-                    return build_status(session.snapshot.work,session.qa_snapshot,session.qa_index,cancelled=c)
-                def completed(model):
-                    session.professional=model
-                    self.refresh(self.page,index=self.position()%data.PAGE_SIZE)
-                session.professional={}
-                self.start(operation,completed)
+                self._refresh_after_specialist()
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             QMessageBox.warning(self,'Periodevurdering',str(exc))
 
@@ -892,7 +900,7 @@ class GuidedReview(QDialog):
             if result['error']:QMessageBox.warning(self,'Gruppebehandling',message+' '+result['error']+' Oppdater og kontroller før nytt forsøk.')
             else:QMessageBox.information(self,'Gruppebehandling',message)
             page,index=divmod(pos,data.PAGE_SIZE)
-            self.refresh(page,key=row['key'],index=index)
+            self.refresh(page,key=row['key'],index=index,refresh_status=True)
         self.start(lambda c,p:data.save_group(session,[r['finding_key'] for r in rows],**params,values=values),done,saving=True)
 
     def review(self,advance):
@@ -908,7 +916,7 @@ class GuidedReview(QDialog):
         def done(_):
             self.content_cache.clear()
             p,i=divmod(position,data.PAGE_SIZE)
-            self.refresh(p,key=key,index=i,advance_after=key if advance else '')
+            self.refresh(p,key=key,index=i,advance_after=key if advance else '',refresh_status=True)
         self.start(lambda c,p:save_existing(session,row,**values),done,saving=True)
 
     def view_changed(self,*_):
@@ -1065,7 +1073,7 @@ class GuidedReview(QDialog):
                  (oi.text(0),oi.text(1)) if oi else None)
         row=self.table.selected() or {}
         self.refresh(self.page,key=row.get('finding_key') or row.get('key',''),
-                     index=self.position()%data.PAGE_SIZE,content_selection=content)
+                     index=self.position()%data.PAGE_SIZE,content_selection=content,refresh_status=True)
 
     def open_references(self):
         if not self.session or self.worker is not None or self.level.currentData()!=8 or not self.guard():return
@@ -1176,10 +1184,7 @@ class GuidedReview(QDialog):
             meta=d.meta
             register_changed=bool(meta and meta!=session.document_meta)
             if register_changed:session.document_meta=meta
-            if changed or register_changed:
-                self._refresh_after_specialist(register_changed=register_changed)
-            else:
-                self.status.setText(previous_status)
+            self._refresh_after_specialist(register_changed=register_changed)
             d.deleteLater()
         self.status.setText('Leser formatprofil og KS-vurderinger …')
         self.start(operation,completed)
@@ -1223,7 +1228,7 @@ class GuidedReview(QDialog):
                 d=ObjectBrowserA8(self.session,self,guard=self.guard,initial_kind=validation.CODES[lev-1],archive_part=part)
             else:return
             d.setWindowState(d.windowState() | Qt.WindowState.WindowMaximized);d.exec()
-            self.refresh(self.page,key=(self.table.selected() or {}).get('finding_key',''),index=self.position()%data.PAGE_SIZE)
+            self._refresh_after_specialist()
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             QMessageBox.warning(self,'Utforsk objekter',str(exc))
 

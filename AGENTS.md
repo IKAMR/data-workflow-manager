@@ -188,27 +188,32 @@
 ## Publiserbar dokumentasjon og syntetiske eksempler
 
 - Repoet dokumenterer varige funksjonskrav, arkitektur, beslutninger, kjente
-  begrensninger, versjonshistorikk og akseptansekriterier. Brukerens faktiske
-  depot-/arbeidsdata er ikke eksempelmateriale for et offentlig repository.
-- Ikke legg inn reelle uttrekks-ID-er, arkivskaper-/arkivdelnavn, saks- eller
-  dokumentidentiteter, dokumentinnhold, personopplysninger, lokale filstier,
-  konkrete uttrekkstall, måleresultater fra reelle uttrekk eller kopier av
-  deres logger/rapporter/skjermbilder i repoets dokumentasjon eller fixtures.
-  Oppbevar slike opplysninger i autorisert lokal arbeidsdokumentasjon utenfor
-  repoet. En generisk observasjon om funksjonalitet eller feil kan beholdes
-  når den ikke røper det konkrete grunnlaget.
-- Bruk konstruerte datasett og klart merkede syntetiske/illustrative tall i
-  dokumentasjon og eksempler. Skill syntetisk måling fra regneeksempel og
-  faktisk produksjonsmåling. Oppdiktede tall er ikke verifiserte testresultater.
-- Behold automatiserte testoppsummeringer, kode-/kildeproveniens og
-  test-fixture-resultater etter gjeldende testkontrakt. Sjekk at testrapporter,
-  vedlegg og logger ikke inneholder reelle uttrekksopplysninger før commit;
-  ikke endre historiske automatiserte testutfall for å pynte på status.
-- Ved dokumentasjonsdelta: les faktisk pushet versjon, bevar tidligere krav
-  og historikk, generaliser konkrete uttrekkseksempler i berørte dokumenter
-  og kontroller diff før levering. Ikke omskriv historiske Git-commits eller
-  påstå at gamle data er fjernet fra Git-historikken. Eventuell opprydding i
-  tidligere publisert historikk krever egen eksplisitt beslutning.
+  begrensninger, versjonshistorikk og akseptansekriterier. Reelle kommunenavn,
+  systemnavn, uttrekksperioder, aggregerte tellinger, feiltall og tekniske
+  avvik kan brukes etter konkret publiseringsvurdering. De er ikke i seg
+  selv sensitive; kombinasjoner som kan identifisere personer eller røpe
+  taushetsbelagt innhold, skal ikke publiseres.
+- Ikke publiser sensitive eller taushetsbelagte personopplysninger,
+  identifiserende arkivinnhold, reelle saks-/dokumentreferanser som røper
+  slike opplysninger, tilgangsopplysninger eller unødvendige private
+  personidentifikatorer. Offentlige faglige referanser og organisasjonsnavn
+  beholdes. Reelle uttrekksdata skal ikke brukes som ukritiske test-fixtures.
+- Foretrekk konstruerte datasett for reproduserbare tester. Fiktivt innhold
+  med reelle kommunenavn er tillatt når det er tydelig at innholdet er
+  fiktivt. Skill syntetiske tall, regneeksempler og faktiske målinger;
+  oppdiktede tall er ikke verifiserte testresultater.
+- Gjennomgå tekst, skjermbilder, vedlegg, logger og rapporter før commit.
+  Office-filer kontrolleres også for skjulte egenskaper, koblinger,
+  kommentarer, egendefinert XML og andre metadata. Bruk syntetiske
+  brukernavn i eksempler og regresjonstester.
+- Behold historiske testutfall, testnavn, datoer, summer og feilmeldinger.
+  Unødvendige lokale brukernavn i filstier kan anonymiseres uten å endre
+  utfallet. Testløperen redigerer slike brukernavn i publiserbar
+  Markdown-utskrift, ikke i original konsollutskrift eller arkivevidens.
+- Ved dokumentasjonsdelta: les faktisk pushet versjon, bevar krav og
+  historikk, vurder konkrete eksempler og kontroller diff før levering.
+  Ikke omskriv Git-commits eller påstå at tidligere publiserte data er
+  permanent fjernet. Historikkopprydding krever særskilt beslutning.
 
 ## Generelt GUI-prinsipp (GUI-057)
 

@@ -401,28 +401,46 @@ def kdrs_rows(snapshots: Iterable[WorkSnapshot]) -> tuple[dict[str, Any], ...]:
 
 
 def period_rows(snapshots: Iterable[WorkSnapshot]) -> tuple[dict[str, Any], ...]:
+    from noark5_workflow.reporting.period_assessment_a16 import load_assessment, assessment_binding_error
+    from collections import Counter
     rows = []
     for shot in snapshots:
         model = shot.depot or {}
         recon = model.get("period_reconciliation") or {}
-        declared = recon.get("declared_period") or {}
-        observed = recon.get("observed_series") or {}
-        assessment = safe_json(shot.job.work, f"noark5_reports/period_assessments/{shot.job.job_id}.json") or {}
-        rows.append({"job": shot.job, "scope": "Uttrekk", "native_id": "",
-                     "declared": declared, "observed": observed,
-                     "assessment": assessment, "details": recon,
-                     "file": shot.results.depot_report_path})
-        assessed_parts = assessment.get("archive_part_assessments") or {}
-        for row in recon.get("archive_parts", ()):
-            if not isinstance(row, dict):
-                continue
-            meta = row.get("archive_part") or {}
-            sid = str(meta.get("system_id") or "")
-            rows.append({"job": shot.job, "scope": str(meta.get("title") or sid or "Arkivdel"),
-                         "native_id": sid, "declared": {},
-                         "observed": row.get("observed_period") or {},
-                         "assessment": assessed_parts.get(sid) or {}, "details": row,
+        error = ''
+        try:
+            assessment = load_assessment(shot.job) or {}
+            if not model:
+                error = 'Original depotrapport utilgjengelig'
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            assessment = {}
+            error = str(exc)
+        def add(sid, title, declared, observed, item, details, invalid=''):
+            blocked = error or invalid or (assessment_binding_error(model, assessment, item, sid) if item else '')
+            rows.append({"job": shot.job, "scope": title, "native_id": sid,
+                         "declared": declared, "observed": observed,
+                         "assessment": item, "assessment_error": blocked, "details": details,
                          "file": shot.results.depot_report_path})
+        whole = assessment if assessment.get('status') != 'ikke_vurdert' or assessment.get('comment') else {}
+        add('', 'Uttrekk', recon.get('declared_period') or {}, recon.get('observed_series') or {},
+            whole, recon)
+        assessed_parts = assessment.get("archive_part_assessments") or {}
+        if not isinstance(assessed_parts, dict):
+            assessed_parts = {}
+            error = 'Ugyldig arkivdelregister for perioder'
+        period_parts = {str((row.get('archive_part') or {}).get('system_id') or ''): row
+                        for row in recon.get('archive_parts', ()) if isinstance(row, dict)}
+        native_parts = [p for p in model.get('archive_parts', ()) if isinstance(p, dict)]
+        counts = Counter(str((p.get('archive_part') or {}).get('system_id') or '') for p in native_parts)
+        # Include all native parts even if the period reconciliation is absent.
+        for part in native_parts:
+            meta = part.get('archive_part') or {}
+            sid = str(meta.get('system_id') or '')
+            if not sid or counts[sid] != 1:
+                continue
+            row = period_parts.get(sid, part)
+            add(sid, str(meta.get('title') or sid), {}, row.get('observed_period') or {},
+                assessed_parts.get(sid) or {}, row)
     return tuple(rows)
 
 

@@ -108,13 +108,13 @@ class PortableStorageTests(unittest.TestCase):
         # job.json.  A later preview may receive an offline old root written
         # with its original short parent name. This simulates Windows even
         # when the test suite itself runs on Linux.
-        short = r'C:\Users\TORBJO~1.AAS\AppData\Local\Temp\tmp001\drive-new'
-        long = (r'C:\Users\torbjorn.aasen\AppData\Local\Temp\tmp001'
+        short = r'C:\Users\EKSEMP~1.BRU\AppData\Local\Temp\tmp001\drive-new'
+        long = (r'C:\Users\eksempel.bruker\AppData\Local\Temp\tmp001'
                 r'\drive-new\package-001\repository_operations\dwm\job.json')
-        destination = r'C:\Users\TORBJO~1.AAS\AppData\Local\Temp\tmp001\drive-third'
+        destination = r'C:\Users\EKSEMP~1.BRU\AppData\Local\Temp\tmp001\drive-third'
 
         def expand_existing_short_parent(value):
-            return PureWindowsPath(str(value).replace('TORBJO~1.AAS', 'torbjorn.aasen'))
+            return PureWindowsPath(str(value).replace('EKSEMP~1.BRU', 'eksempel.bruker'))
 
         with patch('app.storage_portability_v019_a4._windows_canonical',
                    side_effect=expand_existing_short_parent):
@@ -124,7 +124,7 @@ class PortableStorageTests(unittest.TestCase):
                 'package-001/repository_operations/dwm/job.json',
             ))
             # An unrelated account/root must never be relinked by alias logic.
-            unrelated = long.replace('torbjorn.aasen', 'different.account')
+            unrelated = long.replace('eksempel.bruker', 'different.account')
             self.assertIsNone(rebase_storage_path(unrelated, short, destination))
 
     def test_a3_work_operations_suffix_survives_windows_83_alias(self):

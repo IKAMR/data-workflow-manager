@@ -580,7 +580,7 @@ Relaterte kontrakter og dokumenter:
 Ved a54-gjennomgang registreres per NAV-ID: aktiv rute i gjeldende kode,
 implementert/delvis/åpent, relevant automatisert test, praktisk verifikasjon
 og resterende begrensning. Bruk syntetiske fixtures og generiske beskrivelser
-av praktiske funn; reelle uttrekksidentiteter og måledata beholdes lokalt.
+av praktiske funn; måledata og uttrekkseksempler kan publiseres når de er vurdert som ikke-sensitive; identifiserende arkivinnhold beholdes lokalt.
 
 Oppdater NAV-status etter faktisk implementasjon og test. Nye funn føres
 med neste NAV-ID eller som et konkret GUI-ToDo-punkt som viser tilbake

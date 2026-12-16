@@ -395,7 +395,8 @@ def _depot_rows(root, report, index, sources):
     data = sources.read(rel, required=False)
     if data is None:
         return []
-    current = data.get('current')
+    from noark5_workflow.analysis.depot_assessment import validate_current_assessment
+    current = validate_current_assessment(data)
     if ((data.get('report') or {}).get('sha256') != index['depot_sha256']
             or not isinstance(current, dict) or not current.get('assessment_id')):
         raise ProfessionalReportError('Lagret depotvurdering gjelder en annen rapport eller er ugyldig')
@@ -468,16 +469,20 @@ def _period_rows(snapshot, model, sources):
     job_id = _text((snapshot.get('work_identity') or {}).get('job_id'))
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', job_id):
         return []
-    rel = 'noark5_reports/period_assessments/' + job_id + '.json'
+    from .period_assessment_a16 import work_assessment_path, assessment_binding_error
+    canonical = 'noark5_reports/period_assessments/' + job_id + '.json'
+    path = work_assessment_path(sources.root, job_id)
+    rel = path.relative_to(sources.root).as_posix()
+    # Track both present and absent candidate paths, including earlier custom Work layout.
+    sources.fingerprint(canonical, required=False)
+    if sources.root.name.lower() != 'dwm':
+        sources.fingerprint('dwm/' + canonical, required=False)
     data = sources.read(rel, required=False)
     if data is None:
         return []
     if data.get('schema_version') != 1 or data.get('job_id') != job_id:
         raise ProfessionalReportError('Ugyldig periodevurdering for valgt jobb')
-    from .period_assessment_a16 import review_candidate, part_review_candidate
     rows = []
-    report_run = _text(model.get('run_id'))
-    same_run = bool(report_run and data.get('source_report') == report_run)
     parts = data.get('archive_part_assessments') or {}
     if not isinstance(parts, dict):
         raise ProfessionalReportError('Ugyldig arkivdelregister for perioder')
@@ -486,22 +491,14 @@ def _period_rows(snapshot, model, sources):
             raise ProfessionalReportError('Ugyldig periodevurdering')
         if item.get('status') == 'ikke_vurdert' and not item.get('comment'):
             continue
-        blocked = ''
-        try:
-            candidate = part_review_candidate(model, key) if key else review_candidate(model)
-            if not same_run or item.get('candidate') != candidate:
-                blocked = 'Periodevurderingen er ikke entydig knyttet til valgt rapport og periodegrunnlag'
-        except (ValueError, KeyError, TypeError):
-            blocked = 'Periodegrunnlaget kan ikke avstemmes'
+        blocked = assessment_binding_error(model, data, item, key)
         labels = {'godkjent': 'Periode faglig godkjent (ikke depotvedtak)',
                   'undersokes': 'Undersøkes', 'ikke_vurdert': 'Merknad uten periodebeslutning'}
-        if item.get('status') not in labels:
-            blocked = 'Ukjent periodestatus'
         rows.append(_row('period:' + (key or 'extract'), 'Periodevurdering',
                          'Arkivperiode' + (' – ' + _text(item.get('title') or key) if key else ''),
                          'part:' + key if key else 'extract', labels.get(item.get('status'), ''),
                          item.get('comment'), None, item.get('updated_at'), rel, sources.hashes[rel],
-                         evidence={'selected_years': item.get('selected_years'), 'source_report': data.get('source_report'),
+                         evidence={'selected_years': item.get('selected_years'), 'source_report': item.get('source_report', data.get('source_report')),
                                    'note': 'Eldre perioderegister: run-ID og kandidatgrunnlag, ikke egen rapport-SHA eller brukeridentitet.'},
                          blocked=blocked, status_code=item.get('status')))
     return rows

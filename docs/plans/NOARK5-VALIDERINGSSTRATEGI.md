@@ -373,7 +373,7 @@ restarbeid i [arbeidsflatedokumentet](../quality/NOARK5-VALIDERINGSARBEIDSFLATE.
 - De seks fasene har tydelig omfang og fremdrift. Bytte av arkivdel/nivå, avbrutt arbeid og gjenåpning bevarer korrekt kontekst og vurderinger. Vindu, filviser og navigasjon fungerer på native Qt, også ved avbrutt innlasting og gjentatt åpning/lukking.
 - Data-/kontrolldekning dokumenteres for hele uttrekket og per arkivdel, med manglende/usikker/ikke relevant dekning separat. Kryssjekk summer og identiteter mot faktiske kilder, inkludert felles/ukjent omfang. Ikke skjul feil eller manglende kontroller bak aggregert status.
 - Ingen regresjon i eksisterende Enkel/Avansert kjøring, jobblister, Source/Work, A270/A280, rapportmotor, kildeidentitet, vurderingshistorikk eller mottakervalg. Full `test.bat`, delta-preflight, release-gate og praktisk akseptanse etter gjeldende repo-regler; rapporter reelt utførte tester.
-- Syntetiske tester og godkjente lokale data brukes med tydelige begrensninger. Offentlig repo skal ikke inneholde reelle uttrekksidentiteter, innhold, tall, logger, personopplysninger eller intern dypanalyse.
+- Syntetiske tester og godkjente lokale data brukes med tydelige begrensninger. Offentlig repo kan inneholde vurderte, ikke-sensitive uttrekkseksempler og aggregater; identifiserende eller taushetsbelagt innhold, rålogger med personopplysninger og uvedkommende interne metadata oppbevares lokalt. Se publiseringsreglene i AGENTS.md.
 - Gjeldende dokumentasjon og backlog oppdateres med faktisk implementasjons- og verifiseringsstatus per inkrement. Ikke erklær full Noark-dekning, ferdig godkjenning eller bevaring før dette er dokumentert.
 
 ## Relaterte fag- og utviklingsdokumenter
