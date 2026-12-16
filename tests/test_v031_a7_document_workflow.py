@@ -76,7 +76,7 @@ class DocumentWorkflowTests(unittest.TestCase):
                              [('p1','absolute'),('p1','missing_file'),('p1','missing_file'),('p2','shared')])
             conn.commit()
         meta={'reference_model':REFERENCE_MODEL,'reconciliation':{'state':'work_sha256_verified'}}
-        with patch('app.noark5_document_workbench_v027_a6.find_document_index',return_value=meta), \
+        with patch.object(model.validation,'document_register_status',return_value=('ready',meta,'')), \
              patch('app.document_index_v027_a29.reference_database',return_value=db):
             counts=model.reference_summary(self.session,'p1')[2]
             self.assertEqual(counts['absolute'],1)
@@ -84,7 +84,7 @@ class DocumentWorkflowTests(unittest.TestCase):
             self.assertEqual(counts['shared'],0)
             self.assertEqual(model.reference_summary(self.session,'')[2]['shared'],1)
             with self.assertRaises(ValueError):model.reference_summary(self.session,'other')
-        with patch('app.noark5_document_workbench_v027_a6.find_document_index',return_value=None):
+        with patch.object(model.validation,'document_register_status',return_value=('missing_input',None,'Mangler')):
             self.assertIsNone(model.reference_summary(self.session,'p1'))
         self.assertIn('manglende',model.reference_note({'counts':None}))
         self.assertIn('1 absolutte',model.reference_note({'counts':counts}))

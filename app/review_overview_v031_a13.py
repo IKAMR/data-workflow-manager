@@ -3,7 +3,7 @@ from app.validation_workspace_v030_a1 import LEVELS
 
 # Group prefixes refer to the existing presentation, not new tests or Noark rules.
 FOCUS = {
-    0: (),
+    0: ('Leveranseidentitet','Dokumentregister (A29)','Dokumentavstemming (A29)','Dokumentreferanser (A29)','Siegfried – A210','Arkade – dokumentkontroller'),
     1: ('Leveranseidentitet', 'Arkiv i arkivstrukturen'),
     2: ('Arkivdel', 'Arkivdeler'),
     3: ('Klassifikasjonssystem', 'Antall klassifikasjonssystemer'),
@@ -13,9 +13,9 @@ FOCUS = {
         'Registreringer uten dokumentbeskrivelse', 'Journalposter pr. status'),
     7: ('Dokumentbeskrivelser', 'Journalposter og dokumenttilknytning', 'Registreringer uten dokumentbeskrivelse'),
     8: ('Dokumentobjekt', 'Dokumentbeskrivelser uten dokumentobjekt', 'Konverterte dokumenter',
-        'Utførte slettinger utenom kassasjon', 'Dokumentreferanser (A29)'),
+        'Utførte slettinger utenom kassasjon', 'Dokumentreferanser (A29)', 'Dokumentregister (A29)', 'Dokumentavstemming (A29)', 'Siegfried – A210', 'Arkade – dokumentkontroller'),
     9: ('Dokumentregister (A29)', 'Dokumentavstemming (A29)', 'Siegfried – lagret dokumentindeks',
-        'Siegfried – A210', 'Dokumentreferanser (A29)', 'Siegfried – PUID-fordeling'),
+        'Siegfried – A210', 'Dokumentreferanser (A29)', 'Siegfried – PUID-fordeling', 'Arkade – dokumentkontroller'),
 }
 
 def overview_rows(rows, level):
@@ -25,8 +25,6 @@ def overview_rows(rows, level):
     headline = [r for r in rows if r.group == 'Hovedtall']
     focus = [r for r in rows if r.group != 'Hovedtall' and
              any(r.group.startswith(prefix) for prefix in FOCUS[level])]
-    if level == 0:
-        focus = [r for r in rows if r.group == 'Leveranseidentitet']
     # Large detailed lists and distributions remain available in Måleverdier.
     return headline + focus
 

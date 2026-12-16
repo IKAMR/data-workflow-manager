@@ -45,33 +45,53 @@ def _source_matches(meta, run):
     return token(meta.get('source_root')) == token(run['source'])
 
 
-def _cached(snapshot, run, scope, *, diagnostics=None):
+def _cached(snapshot, run, scope, *, diagnostics=None, cancelled=None):
     folder = run['work'] / a6.INDEX_DIR
     if a6._linked(folder.parent) or a6._linked(folder) or not folder.is_dir():
         if diagnostics is not None:diagnostics.add('Registermappe mangler eller er ikke tilgjengelig')
         return None
-    for path in sorted(folder.glob('*.json'), reverse=True)[:150]:
+    for path in sorted(folder.glob('*.json'), reverse=True):
+        if cancelled and cancelled(): raise InterruptedError('Avbrutt')
         if not re.fullmatch(r'[a-f0-9]{32}\.json', path.name) or a6._linked(path):
             continue
         try:
             meta = a6._json(path)
-            if (meta.get('reference_model') != REFERENCE_MODEL
-                    or (meta.get('reconciliation') or {}).get('state') != 'work_sha256_verified'
-                    or meta.get('scope_policy') != SCOPE_POLICY or meta.get('source_scope') != scope
-                    or meta.get('run_id') != run['manifest']['run_id']
-                    or meta.get('run_raw_sha256') != run['raw_sha']
-                    or meta.get('run_inventory_sha256') != run['inventory_sha']
-                    or not _source_matches(meta, run)):
-                if diagnostics is not None:diagnostics.add('Registermanifest samsvarer ikke med valgt run, scope, kilde eller referansemodell')
+            if meta.get('run_id') != run['manifest']['run_id']:
+                if diagnostics is not None: diagnostics.add('Register gjelder annen Siegfried-kjøring')
+                continue
+            checks = (
+                (meta.get('reference_model') == REFERENCE_MODEL, 'Eldre registermodell uten referansedetaljer'),
+                ((meta.get('reconciliation') or {}).get('state') == 'work_sha256_verified', 'XML-avstemming ikke verifisert'),
+                (meta.get('scope_policy') == SCOPE_POLICY and meta.get('source_scope') == scope, 'Registerets dokumentomfang samsvarer ikke'),
+                (meta.get('run_raw_sha256') == run['raw_sha'] and meta.get('run_inventory_sha256') == run['inventory_sha'], 'Registerets raw-/inventarrevisjon samsvarer ikke'),
+                (_source_matches(meta, run), 'Registerets registrerte Source samsvarer ikke'),
+                (meta.get('files_total') == run['manifest'].get('files_total'), 'Registerets filantall samsvarer ikke'),
+                (not meta.get('canonical_sha256') or not run.get('canonical_sha') or meta['canonical_sha256']==run['canonical_sha'], 'Registerets A210-revisjon samsvarer ikke'),
+            )
+            failed = [message for ok,message in checks if not ok]
+            if failed:
+                if diagnostics is not None: diagnostics.update(failed)
                 continue
             from app.noark_object_browser_v027_a5 import _expected_source_sha
-            if (meta.get('reconciliation') or {}).get('xml_sha256') != _expected_source_sha(snapshot):
-                if diagnostics is not None:diagnostics.add('XML-kildefingeravtrykk samsvarer ikke')
+            expected = _expected_source_sha(snapshot)
+            if not expected or (meta.get('reconciliation') or {}).get('xml_sha256') != expected:
+                if diagnostics is not None: diagnostics.add('XML-kildefingeravtrykk samsvarer ikke eller mangler')
                 continue
-            a6._checked_db(snapshot, meta, digest=True)
+            from app.individual_analysis_v027_a46 import _digest
+            db = a6._checked_db(snapshot, meta)
+            if _digest(db,cancelled) != meta.get('index_sha256'):
+                raise a6.DocumentWorkbenchError('Dokumentindeks har endret SHA-256')
+            from contextlib import closing
+            with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True)) as conn:
+                conn.set_progress_handler(lambda: int(bool(cancelled and cancelled())),5000)
+                actual = conn.execute('SELECT count(*) FROM files').fetchone()[0]
+                observations = dict(conn.execute('SELECT category,count(*) FROM reference_diagnostics GROUP BY category'))
+            if actual != meta['files_total'] or observations != meta['reconciliation'].get('reference_counts') or set(observations)-set(REFERENCE_LABELS):
+                raise a6.DocumentWorkbenchError('Registerets lagrede tellinger/referansemodell samsvarer ikke med databasen')
             return meta
-        except (OSError, ValueError):
-            if diagnostics is not None:diagnostics.add('Registerdatabase eller manifest kunne ikke integritetsverifiseres')
+        except (OSError, ValueError, TypeError, KeyError, sqlite3.Error) as exc:
+            if cancelled and cancelled(): raise InterruptedError('Avbrutt')
+            if diagnostics is not None: diagnostics.add('Register kunne ikke verifiseres: '+str(exc))
             continue
     if diagnostics is not None and not diagnostics:diagnostics.add('Ingen gjenbrukbare registermanifester funnet')
     return None
@@ -241,6 +261,7 @@ def _selected_run(snapshot, inventory, cancelled=None):
         raise a6.DocumentWorkbenchError('Ingen verifisert Siegfried-kilde i valgt A210. Kontroller lagret grunnlag.')
     run = a6._run(snapshot,selected_run=inventory['run_id'])
     _check_selected(run,inventory,cancelled)
+    run['canonical_sha']=inventory['canonical_sha']
     return run,inventory
 
 
@@ -258,7 +279,7 @@ def _preflight(run, snapshot):
 def find_verified_register(snapshot, inventory=None, *, cancelled=None):
     """Read-only manifest/DB verification against exact A210; no build."""
     run,inventory = _selected_run(snapshot,inventory,cancelled)
-    meta = _cached(snapshot,run,_scope(run))
+    meta = _cached(snapshot,run,_scope(run),cancelled=cancelled)
     if cancelled and cancelled():
         raise InterruptedError('Avbrutt')
     return meta
@@ -278,7 +299,7 @@ def find_saved_register(snapshot, inventory=None, *, cancelled=None, verify_raw=
     ref = (canonical_data.get('a7_evidence_sources') or {}).get('siegfried_pronom') or {}
     if any(ref.get(a)!=inventory.get(b) for a,b in
            (('file','source'),('sha256','sha'),('manifest','manifest'),('manifest_sha256','manifest_sha'))):
-        return None
+        raise a6.DocumentWorkbenchError('Valgt A210-kildereferanse samsvarer ikke')
     m,_ = a46._read(a46.work_file(work,inventory['manifest']),
         expected=inventory['manifest_sha'],cancelled=cancelled)
     a46._read(a46.work_file(work,inventory['source']),expected=inventory['sha'],cancelled=cancelled)
@@ -287,11 +308,11 @@ def find_saved_register(snapshot, inventory=None, *, cancelled=None, verify_raw=
             or m.get('files_total')!=inventory['files'] or not scope or scope!=inventory['scope']
             or not m.get('source_root') or not all(a6.HEX_SHA.fullmatch(str(m.get(k) or ''))
                        for k in ('raw_sha256','inventory_sha256'))):
-        return None
+        raise a6.DocumentWorkbenchError('Siegfried-manifest: jobb, run, filantall, scope eller kildehash samsvarer ikke')
     run=dict(work=work,source=m['source_root'],manifest=m,work_only=True,
-             raw_sha=m['raw_sha256'],inventory_sha=m['inventory_sha256'])
-    meta=_cached(snapshot,run,scope,diagnostics=diagnostics)
-    if meta is not None and verify_raw:
+             raw_sha=m['raw_sha256'],inventory_sha=m['inventory_sha256'],canonical_sha=inventory['canonical_sha'])
+    meta=_cached(snapshot,run,scope,diagnostics=diagnostics,cancelled=cancelled)
+    if verify_raw:
         base=inventory['manifest'].rsplit('/',1)[0]
         for rel,digest in ((base+'/siegfried_files.jsonl',run['raw_sha']),
                            (base+'/file_inventory.jsonl',run['inventory_sha'])):
@@ -311,7 +332,7 @@ def register_status(snapshot, inventory, *, cancelled=None):
         if meta is not None:
             return 'ready',meta,'Verifisert lagret A29-register for valgt A210'
         return 'missing_or_stale',None,'; '.join(sorted(diagnostics)) or 'A29-register mangler eller samsvarer ikke med valgt grunnlag'
-    except (OSError,ValueError,RuntimeError) as exc:
+    except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
         if cancelled and cancelled():raise InterruptedError('Avbrutt')
         return 'blocked',None,str(exc)
 
@@ -321,7 +342,7 @@ def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True,
     run, inventory = _selected_run(snapshot, inventory, cancelled)
     scope = _scope(run)
     if reuse:
-        prior = _cached(snapshot, run, scope)
+        prior = _cached(snapshot, run, scope,cancelled=cancelled)
         if prior is not None:
             from app.individual_analysis_v027_a46 import _digest
             if (_digest(run['raw'],cancelled) != run['raw_sha'] or
@@ -430,7 +451,11 @@ def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True,
                     formats_total=len(counts), by_puid=dict(sorted(counts.items())),
                     linked_files=linked_files, unlinked_files=total-linked_files,
                     xml_mapping=mapping, reconciliation=reconciliation, automatic_approval=False)
-        if inventory is not None: _check_selected(run,inventory,cancelled)
+        if inventory is not None:
+            meta['canonical_sha256']=inventory['canonical_sha']
+            _check_selected(run,inventory,cancelled)
+            if reconciliation.get('state') != 'work_sha256_verified':
+                raise a6.DocumentWorkbenchError('A29 ikke publisert: '+str(reconciliation.get('reason') or reconciliation.get('state')))
         if cancelled and cancelled(): raise InterruptedError('Avbrutt før publisering')
         os.replace(stage, destination)
         published = destination
@@ -455,10 +480,11 @@ def reference_database(snapshot, meta):
     return a6._checked_db(snapshot, meta, digest=True)
 
 
-def reference_counts(db, part_id=''):
+def reference_counts(db, part_id='', *, cancelled=None):
     from contextlib import closing
     where, args = (' WHERE part_id=?', (part_id,)) if part_id else ('', ())
     with closing(sqlite3.connect(db.as_uri()+'?mode=ro', uri=True)) as conn:
+        conn.set_progress_handler(lambda: int(bool(cancelled and cancelled())),5000)
         return dict(conn.execute('SELECT category,count(*) FROM reference_diagnostics'+where+
                                  ' GROUP BY category', args))
 

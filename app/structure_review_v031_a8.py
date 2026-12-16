@@ -322,7 +322,6 @@ def save(session,meta,obj,key,kind,text,user,*,state=None,expected_event=None):
 
 def document_evidence(session,meta,obj,*,verify_hash=False,cancelled=None,progress=None):
     from app.noark_navigation_v027_a37 import document_file
-    from app.noark5_document_workbench_v027_a6 import find_document_index
     from app.document_index_v027_a29 import reference_database
     from app.document_scope_v027_a29 import reference_key
     validation.check_revision(session,cancelled)
@@ -353,7 +352,7 @@ def document_evidence(session,meta,obj,*,verify_hash=False,cancelled=None,progre
     rows.append(('Sjekksum '+algo,checksum,digest or 'Ingen ny verifisert hash',status))
     identified='A29 mangler / ingen entydig kobling'
     try:
-        dm=session.document_meta or find_document_index(session.snapshot)
+        _,dm,_=validation.document_register_status(session,cancelled=cancelled)
         if (dm and meta.get('source_binding')=='work_sha256_verified' and obj.get('id_is_unique')
                 and dm.get('reconciliation',{}).get('xml_sha256')==meta['source_sha256']
                 and obj.get('reference_count')==1 and reference_key(info['reference'])):

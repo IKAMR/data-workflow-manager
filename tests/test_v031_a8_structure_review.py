@@ -118,7 +118,7 @@ class SelectedTests(unittest.TestCase):
         f.source.write_text(raw)
         f.report['delivery_validation']['source_sha256']=hashlib.sha256(f.source.read_bytes()).hexdigest();f._write_report()
         self.session.report_sha=hashlib.sha256(f.report_path.read_bytes()).hexdigest()
-        with f.source_stub(),patch('app.noark5_document_workbench_v027_a6.find_document_index',return_value=None):
+        with f.source_stub(),patch('app.validation_workspace_v030_a1.document_register_status',return_value=('missing_input',None,'')):
             meta=model.objects.build_object_index(f.snapshot,expanded=True)
             obj=model.objects.object_page(f.snapshot,meta,parent_id=None,kind='dokumentobjekt')['rows'][0]
             rows=model.document_evidence(self.session,meta,obj)
@@ -140,7 +140,8 @@ class SelectedTests(unittest.TestCase):
                              ('dokumenter/doc.txt','x-fmt/111','Text','','identified','obj-1',obj['line']))
                 conn.commit()
             self.session.document_meta={'reconciliation':{'xml_sha256':meta['source_sha256']}}
-            with patch('app.document_index_v027_a29.reference_database',return_value=db):
+            with patch('app.document_index_v027_a29.reference_database',return_value=db), \
+                 patch('app.validation_workspace_v030_a1.document_register_status',return_value=('ready',self.session.document_meta,'')):
                 rows=model.document_evidence(self.session,meta,obj)
                 self.assertIn('x-fmt/111',rows[3][2])
                 with closing(sqlite3.connect(db)) as conn:

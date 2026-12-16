@@ -269,9 +269,9 @@ class ValidationDialog(QDialog):
         self.doc_table.currentItemChanged.connect(self.show_detail)
         self.doc_table.itemDoubleClicked.connect(lambda *_:self.open_source())
         self.part_table.itemDoubleClicked.connect(self.choose_part)
-        self.table.itemDoubleClicked.connect(lambda *_: self.open_source())
+        self.table.itemDoubleClicked.connect(lambda *_: self.activate_measurement())
         self.findings.itemDoubleClicked.connect(lambda *_: self.open_group() if self.find_mode.currentData()=='groups' else self.open_source())
-        self.overview.itemDoubleClicked.connect(lambda *_: self.open_target() if self.current_target() is not None and self.current_target()!=self.level() else self.open_source())
+        self.overview.itemDoubleClicked.connect(lambda *_: self.activate_measurement(overview=True))
         from .working_surface_layout_v030_a3 import LayoutController
         self.surface_layout=LayoutController(self,split,v,year_split,layout_controls,{
             'measurements':self.table,'findings':self.findings,'overview':self.overview,'parts':self.part_table,
@@ -670,7 +670,18 @@ class ValidationDialog(QDialog):
         if count:
             self.table.setCurrentItem(self.table.topLevelItem(count-1 if position < 0 else position))
 
+    def activate_measurement(self, overview=False):
+        row=self.current()
+        if isinstance(row,data.Row) and row.group in ('Dokumentreferanser (A29)','Dokumentregister (A29)'):
+            self.open_references()
+        elif overview and self.current_target() is not None and self.current_target()!=self.level():
+            self.open_target()
+        else:self.open_source()
+
     def open_target(self):
+        row=self.current()
+        if isinstance(row,data.Row) and row.group in ('Dokumentreferanser (A29)','Dokumentregister (A29)'):
+            self.open_references();return
         target = self.current_target()
         if target is not None:self.select_measurement_level(target)
 
@@ -759,27 +770,23 @@ class ValidationDialog(QDialog):
 
     def open_references(self):
         if self.worker is not None or self.session is None:return
-        from app.document_scope_v027_a29 import REFERENCE_MODEL
-        from app.noark5_document_workbench_v027_a6 import find_document_index
-        from app.document_index_v027_a29 import reference_database
+        from app.document_workflow_v031_a7 import reference_summary, reference_controls
         from .document_references_v031_a3 import ReferenceDialog
         session, part = self.session, self._part
+        row=self.current()
+        category=(row.raw_preview or {}).get('reference_category','') if isinstance(row,data.Row) and row.group=='Dokumentreferanser (A29)' else ''
         def operation(cancelled, progress):
-            data.check_revision(session,cancelled)
-            meta = session.document_meta or find_document_index(session.snapshot)
-            if not meta or meta.get('reference_model') != REFERENCE_MODEL or (
-                    meta.get('reconciliation') or {}).get('state') != 'work_sha256_verified':
-                return False, None
-            progress('Verifiserer lagret A29-referanseregister')
-            return meta, reference_database(session.snapshot,meta)
-        def completed(result):
-            meta, db = result
-            if not meta:
-                if QMessageBox.question(self,'Dokumentreferanser',
-                    'Referansedetaljer mangler. Klargjøre A29 fra lagret Siegfried og kildeverifisert XML?') == QMessageBox.StandardButton.Yes:
-                    self.prepare_documents()
-                return
-            dialog=ReferenceDialog(self,session,part,meta,db)
+            controls,issues=reference_controls(session,part,cancelled=cancelled,progress=progress)
+            result=reference_summary(session,part,cancelled=cancelled,progress=progress)
+            if result is None:
+                _,_,reason=data.document_register_status(session,cancelled=cancelled)
+                issues=list(issues)+['A29: '+reason]
+            return result,controls,issues
+        def completed(value):
+            result,controls,issues=value
+            meta,db,counts=result if result is not None else (None,None,None)
+            dialog=ReferenceDialog(self,session,part,meta,db,counts=counts,controls=controls,issues=issues,
+                                   initial_category=category)
             dialog.exec()
             if dialog.saved:self.reload()
         self._run(operation,completed)
@@ -801,7 +808,7 @@ class ValidationDialog(QDialog):
             from app.document_index_v027_a29 import build_document_index
             data.check_revision(session,cancelled)
             progress('Verifiserer XML og lagret filinventar for hele uttrekket')
-            meta=build_document_index(session.snapshot,cancelled=cancelled,progress=lambda n:progress(f'A29 filer: {n}'))
+            meta=build_document_index(session.snapshot,inventory=session.inventory,cancelled=cancelled,progress=lambda n:progress(f'A29 filer: {n}'))
             data.check_revision(session,cancelled)
             progress('Register lest / klargjort – kontrollerer valgt omfang')
             new_session=replace(session,document_meta=meta)

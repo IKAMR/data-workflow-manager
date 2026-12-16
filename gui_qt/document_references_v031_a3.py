@@ -13,7 +13,7 @@ from noark5_workflow.reporting.qa_workflow_v022_a3 import build_review_snapshot_
 
 
 class ReferenceDialog(QDialog):
-    def __init__(self, parent, session, part, meta, db, *, counts=None, controls=None, issues=(), prepare=None, return_label='← Tilbake'):
+    def __init__(self, parent, session, part, meta, db, *, counts=None, controls=None, issues=(), prepare=None, return_label='← Tilbake', initial_category=''):
         super().__init__(parent, Qt.WindowType.Window)
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         self.setWindowFlag(Qt.WindowType.WindowMinimizeButtonHint, True)
@@ -86,14 +86,19 @@ class ReferenceDialog(QDialog):
         layout.addWidget(close)
         close.setAutoDefault(False);close.clicked.connect(self.accept)
         self.set_counts(counts)
+        if initial_category in REFERENCE_LABELS:
+            tabs.setCurrentWidget(panel)
+            self.category.setCurrentIndex(self.category.findData(initial_category))
 
     def set_counts(self,counts):
         from PySide6.QtCore import QSignalBlocker
+        prior=self.category.currentData()
         with QSignalBlocker(self.category):
             self.category.clear()
             self.category.addItem('Alle observasjoner' + (f' ({sum(counts.values())})' if counts is not None else ''),'')
             for key,title in REFERENCE_LABELS.items():
                 self.category.addItem(title+(f' ({counts.get(key,0)})' if counts is not None else ''),key)
+            if prior in REFERENCE_LABELS:self.category.setCurrentIndex(self.category.findData(prior))
         self.info.setText('A29-detaljer ikke tilgjengelige; klargjør ved behov.' if counts is None else
             ' · '.join(f'{REFERENCE_LABELS[k]}: {counts.get(k,0)}' for k in REFERENCE_LABELS)+
             '\nAntall lagrede objektobservasjoner, ikke antall unike filer. Ingen full kravdekning.')

@@ -7,6 +7,17 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a27
+
+- Felles Work-verifisering av A29 i nivå 0/8/9, referansedetaljer,
+  objektinnsyn og PUID. Eksakt A210, rapport, XML, run, SHA og omfang;
+  skiller manglende, eldre og uverifiserbare registre.
+- Direkte referansetellinger og kategorifilter, fysisk inventar og
+  Arkades dokumentkontroller som separate kilder uavhengig av KS.
+- A265 gjenbruker verifisert Work-register; ufullstendig XML-avstemming
+  publiseres ikke som valgt register. Historisk planstatus adskilt
+  fra aktuell registerverifisering.
+
 ## v0.3.1-a26
 
 - Komplett, kildebundet Arkade-funnregister i kanonisk KS via eksisterende

@@ -1,5 +1,10 @@
 # Faglig valideringsarbeidsflate
 
+## a27 – dokumentregister og referanser (QA-04)
+
+Nivå 0/8/9 viser verifisert A29-status, relevante referansetellinger, separat A210-inventar og lagrede Arkade N5.28/30/32/33/34. Arkade-resultater for hele uttrekket fordeles ikke på arkivdeler. Dobbeltklikk på A29-kategori åpner eksisterende detaljer med forhåndsfilter; samme kilde også ved manglende KS. Ingen ny test ved åpning. Reelt Work, native GUI og ytelse må fortsatt aksepteres.
+
+
 ## a26 – komplett kildebasert KS (QA-03)
 
 - Kanonisk A220 kan inneholde maks 250 viste avvik per test, og

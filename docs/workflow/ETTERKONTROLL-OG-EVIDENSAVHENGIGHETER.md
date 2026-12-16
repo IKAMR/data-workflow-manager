@@ -1,5 +1,10 @@
 # Etterkontroll og avhengig etterbehandling
 
+## a27 – A265/A29 verifikasjonskontrakt
+
+A265 er planlagt etterarbeid, ikke en kontroll. Faktisk registerstatus krever eksakt A210/Siegfried-manifest/statistikk, rå og inventar SHA, jobb/rapport, XML-kildehash, registermodell, dokumentomfang og indeks-SHA samt konsistente lagrede tellinger. Ny A29 registrerer A210-SHA; kompatible eldre A29 uten feltet verifiseres mot samme valgte run/kilder. A265-resultat inkluderer A210-, Siegfried-manifest- og XML-SHA, mens historiske kjøremarkører forblir historiske. Ved manglende/ufullstendig XML-avstemming publiseres ikke et nytt valgt register. Selektiv klargjøring forutsetter eksplisitt valg; ingen lesende åpning bygger register. Frakoblet Source tillates for verifiserbar Work-lesing. Ingen historisk plan/resultat overskrives. Praktisk akseptanse og eldre kvitteringsavstemming gjenstår.
+
+
 ## QA-03/04 – KS- og dokumentregisterkontrakt etter a23 (planlagt)
 
 Kodegrunnlag: a23 c4919ef8eb084d3f925ef41c10e7faddd619617a.

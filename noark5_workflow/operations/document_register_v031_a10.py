@@ -46,15 +46,25 @@ class PrepareDocumentRegisterOperation(BaseOperation):
             selection=_selection(ctx)
             snap,_,_,_=snapshot_for_job(selection,ctx.cancelled)
             inventory=a29.selected_inventory(snap,cancelled=ctx.cancelled)
-            existing=a29.find_verified_register(snap,inventory,cancelled=ctx.cancelled)
-            meta=a29.build_document_index(snap,inventory=inventory,cancelled=ctx.cancelled,
-                phase=phase,progress=lambda n:ctx.progress(0,f'A29: {n:,} filer behandlet'))
+            state,existing,reason=a29.register_status(snap,inventory,cancelled=ctx.cancelled)
+            if state in ('missing_input','blocked'):
+                raise ValueError(reason)
+            meta=existing
+            if meta is None:
+                meta=a29.build_document_index(snap,inventory=inventory,cancelled=ctx.cancelled,
+                    phase=phase,progress=lambda n:ctx.progress(0,f'A29: {n:,} filer behandlet'))
+                state,meta,reason=a29.register_status(snap,inventory,cancelled=ctx.cancelled)
+                if state != 'ready':
+                    raise ValueError(reason)
             if ctx.cancelled():raise InterruptedError('Avbrutt')
             if (meta.get('reconciliation') or {}).get('state')!='work_sha256_verified':
                 raise ValueError('A29-avstemming er ikke verifisert')
             reused=bool(existing and meta['index_relative_path']==existing['index_relative_path'])
             result=dict(state='ready',reused=reused,run_id=meta['run_id'],
                         report_sha256=meta['report_sha256'],index_sha256=meta['index_sha256'],
+                        canonical_sha256=inventory.get('canonical_sha'),
+                        siegfried_manifest_sha256=inventory.get('manifest_sha'),
+                        xml_sha256=meta['reconciliation'].get('xml_sha256'),
                         files_total=meta['files_total'],elapsed_seconds=round(monotonic()-started,3),
                         automatic_approval=False)
             msg='A29-register gjenbrukt og verifisert' if reused else 'A29-register klargjort og verifisert'

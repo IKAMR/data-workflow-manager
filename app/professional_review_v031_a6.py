@@ -243,7 +243,7 @@ def structure_summary(session, part, level):
 
 def specialist_actions(level):
     """A single, level-specific entrance to each existing specialist."""
-    return (1 <= level <= 8, level == 8, level == 9)
+    return (1 <= level <= 8, level in (0,8,9), level == 9)
 
 
 def group_preview(session, *, part, level, severity, group, cancelled=None):

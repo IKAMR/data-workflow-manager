@@ -474,7 +474,7 @@ def find_document_index(snapshot: Any, *, inventory=None, cancelled=None) -> dic
         canonical=work/'noark5_evidence/canonical-results.json'
         if inventory is not None or canonical.exists() or _linked(canonical):
             from app.document_index_v027_a29 import find_saved_register
-            return find_saved_register(snapshot,inventory,cancelled=cancelled)
+            return find_saved_register(snapshot,inventory,cancelled=cancelled,verify_raw=True)
         folder = work / INDEX_DIR
         if _linked(folder) or not folder.is_dir():
             return None

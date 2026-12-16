@@ -61,6 +61,20 @@ def index_display(op, completed, observation, current_policy=""):
     return 'Ikke undersøkt', 'Åpne Indeksstatus og klargjøring for kontroll.'
 
 
+def document_plan_status(details, job_status):
+    """Plan/cursor evidence only; readiness is independently checked in trinn 6."""
+    op=next((o for o in details.operations if o.operation_id==A265),None)
+    if op is None:return 'Ikke planlagt'
+    if op.completed:return 'Deljobb fullført (historisk)'
+    if getattr(op,'failure_message',''):return 'Feilet / sperret (historisk)'
+    next_op=next((o for o in details.operations if not o.completed),None)
+    if next_op is op:
+        if job_status=='Kjører':return 'Pågår'
+        if job_status=='Avbrutt':return 'Avbrutt (historisk)'
+        if job_status=='Feil':return 'Feilet / sperret (historisk)'
+    return 'Planlagt – ikke dokumentert fullført'
+
+
 def refresh(window):
     if not getattr(window,'_a55_index_installed',False): return
     from PySide6.QtCore import Qt
@@ -110,8 +124,8 @@ def refresh(window):
         label.setVisible(view is not None)
         if view:
             m,mt=text(view,A270); d,dt=text(view,A280)
-            a265='Deljobb fullført (historisk)' if A265 in saved(view) else 'Ikke dokumentert fullført'
-            if running.get(view.job_id)==A265:a265='Pågår'
+            try:a265=document_plan_status(window.api.job_details(view.job_id),view.status)
+            except (AttributeError,KeyError,RuntimeError,OSError,ValueError):a265='Planstatus ukjent'
             content='A265 dokumentregister: '+a265+' · Se trinn 6 | A270 '+m+' | A280 '+d
             if label.text()!=content: label.setText(content)
             label.setToolTip(mt+'\n'+dt)

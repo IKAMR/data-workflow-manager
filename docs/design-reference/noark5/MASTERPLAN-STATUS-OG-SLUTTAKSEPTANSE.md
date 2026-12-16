@@ -1,5 +1,17 @@
 # Masterplan – status etter v0.3.1-a21-r02
 
+## a27: dokumentregister og referanseavstemming (QA-04)
+
+a26 committet/pushet 95a22cc; full Windows-test 6 347 kjørt, 0 feil.
+A27 gjenbruker eksisterende A265/A29, separat A210-inventar og
+Arkade-kontroller i nivå 0/8/9, med direkte kategorifilter i eksisterende
+referansedialog. Syntetisk 10 000-test viser like totaler og samtidig
+10 000 absolutte referanser, også med Source frakoblet etter bygging.
+Historisk planstatus er ikke faktisk registerstatus. Native Windows,
+reelt eldre/stort Work, historisk kvitteringsavstemming og PUID-akseptanse
+gjenstår; QA-10 neste etter aktiv roadmap. QA-08/09 består som
+praktiske akseptansekrav. Ingen ny validator eller godkjenningsregel.
+
 ## a26: komplett KS (QA-03)
 
 a25 committet/pushet 9dd9768; 6 340 Windows-tester, 0 feil.

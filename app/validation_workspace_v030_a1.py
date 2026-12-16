@@ -425,17 +425,29 @@ def load_session(work, job_id, job_name, uid, *, cancelled=None, progress=None, 
     return session
 
 
+def document_register_status(session, *, cancelled=None, progress=None):
+    """One Work-only A210/A29 reader for all validation routes."""
+    from app.document_index_v027_a29 import register_status
+    check_revision(session, cancelled)
+    if progress: progress('Verifiserer A210, Siegfried-raw/inventar og A29-register')
+    state, meta, reason = register_status(session.snapshot, session.inventory, cancelled=cancelled)
+    if state == 'missing_input' and session.inventory_error:
+        reason += ': '+session.inventory_error
+    check_revision(session, cancelled)
+    return state, meta, reason
+
+
 def load_scope(session, part_id='', *, cancelled=None, progress=None, include_documents=True):
     from app import individual_analysis_v027_a46 as a46
     from app.metadata_distribution_v027_a47 import metric_label
     check_revision(session, cancelled)
     if part_id and part_id not in {i for i, _ in session.choices}:
         raise ValueError('Arkivdel er ikke entydig i valgt rapport')
-    document_meta = session.document_meta or None
-    if include_documents and not document_meta:
-        from app.noark5_document_workbench_v027_a6 import find_document_index
-        document_meta = find_document_index(session.snapshot)
-    model = a46.load_individual_analysis(session.snapshot, part_id=part_id, cancelled=cancelled, include_documents=include_documents,
+    document_meta = None
+    register_state, register_reason = '', ''
+    if include_documents:
+        register_state, document_meta, register_reason = document_register_status(session,cancelled=cancelled,progress=progress)
+    model = a46.load_individual_analysis(session.snapshot, part_id=part_id, cancelled=cancelled, include_documents=bool(document_meta),
         document_meta=document_meta,
         progress=(lambda i,n,t: progress(f'Individuelle analyser {i}/{n} - {t}')) if progress else None)
     if model.get('anchors', {}).get(session.report_rel) != session.report_sha or model.get('part_id') != part_id:
@@ -525,9 +537,9 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
                      'Verifisert lagret register' if accepted else 'Klargjør eller undersøk eksisterende grunnlag',
                      'info' if accepted else 'missing', str(accepted.get('source') or '') if accepted else '',
                      str(accepted.get('sha256') or '') if accepted else '',
-                     'Koblet til valgt rapport og omfang. Avledet register, ikke ny kontroll.' if accepted else
-                     'Ingen verifisert registermåling i valgt rapport/omfang. Eldre inventar kan fortsatt være tilgjengelig.',9)
-        rows[0].append(register);rows[9].append(register)
+                     register_reason if not accepted else 'Koblet til valgt rapport og omfang. Avledet register, ikke ny kontroll.',8,
+                     raw_preview={'state':register_state,'reason':register_reason})
+        for level in (0,8,9): rows[level].append(register)
     if document_meta and include_documents and not part_id:
         rec = document_meta.get('reconciliation') or {}
         if accepted and rec.get('state')=='work_sha256_verified':
@@ -539,7 +551,7 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
                 n=rec.get(key)
                 category='missing' if type(n) is not int else ('ok' if n==0 else 'review') if key in ('missing_references','objects_without_usable_reference','files_without_usable_reference') else 'info'
                 r=Row('Dokumentavstemming (A29)',title,text(n),'Lagret referanseavstemming',category,detail='A29-register: '+str(document_meta.get('run_id') or '')+'\nIndeks-SHA: '+str(document_meta.get('index_sha256') or ''),target=9)
-                rows[0].append(r);rows[9].append(r)
+                for level in (0,8,9): rows[level].append(r)
     if include_documents:
         from app.document_scope_v027_a29 import REFERENCE_LABELS, REFERENCE_MODEL
         from app.document_index_v027_a29 import reference_counts, reference_database
@@ -547,13 +559,14 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
         if accepted and document_meta.get('reference_model') == REFERENCE_MODEL and (
                 document_meta.get('reconciliation') or {}).get('state') == 'work_sha256_verified':
             try:
-                counts = reference_counts(reference_database(session.snapshot, document_meta), part_id)
-            except (OSError, ValueError, sqlite3.Error, KeyError):
+                counts = reference_counts(reference_database(session.snapshot, document_meta), part_id,cancelled=cancelled)
+            except (OSError, ValueError, sqlite3.Error, KeyError) as exc:
+                a46.check_cancel(cancelled)
+                register_reason = str(exc)
                 counts = None
         if counts is None:
             r = Row('Dokumentreferanser (A29)', 'Referansedetaljer', 'Ikke tilgjengelig',
-                    'Klargjør dokumentregister', 'missing', detail='Eldre register har ikke objektdetaljer. '
-                    'Ingen konklusjon om fravær av referanseavvik.', target=8)
+                    'Undersøk / klargjør dokumentregister', 'missing', detail=register_reason+'\nIngen konklusjon om fravær av referanseavvik.', target=8)
             for level in (0,8,9): rows[level].append(r)
         else:
             for code, title in REFERENCE_LABELS.items():
@@ -564,20 +577,29 @@ def load_scope(session, part_id='', *, cancelled=None, progress=None, include_do
                         str(accepted.get('source') or ''), str(accepted.get('sha256') or ''),
                         detail='Antall dokumentobjekter i valgt omfang. Kildeverifisert XML og lagret '
                         'Siegfried-inventar; ingen ny kontroll av filene. Åpne Dokumentobjekt → Dokumentreferanser for detaljer.',
-                        target=8)
+                        target=8, raw_preview={'reference_category':code})
                 for level in (0,8,9): rows[level].append(r)
+        from app.document_workflow_v031_a7 import reference_controls
+        controls, issues = reference_controls(session,part_id,cancelled=cancelled,progress=progress)
+        for control in controls:
+            r = Row('Arkade – dokumentkontroller',control['test_id']+' – '+control['name'],
+                    control['errors'],control['status'],'review' if control['status']=='Rapportert: feil' else 'info',
+                    detail=control['detail'],target=8,test_id=control['test_id'])
+            for level in (0,8,9): rows[level].append(r)
     if inventory and include_documents:
         # Always retain the separate A46 index rows, including unavailable
         # state. Do not silently merge historical and current index runs.
-        rows[9].append(Row('Siegfried – A210', 'Lagret filantall', text(inventory['files']),
+        r = Row('Siegfried – A210', 'Lagret filantall', text(inventory['files']),
                           'Dokumentomfang: '+inventory['scope'], 'info', inventory['source'], inventory['sha'],
-                          'Kjøring: '+inventory['run_id'], 9))
+                          'Kjøring: '+inventory['run_id'], 9)
+        for level in (0,8,9): rows[level].append(r)
         for group in inventory['groups']:
             rows[9].append(Row('Siegfried – PUID-fordeling', ' | '.join(str(group.get(k) or '') for k in ('puid','format','version')),
                               text(group['count']), 'Lagret formatidentifikasjon', 'info', inventory['source'], inventory['sha'],
                               presentation.readable(group), 9, raw_preview=group))
     elif include_documents and not part_id and session.inventory_error:
-        rows[9].append(Row('Siegfried – A210', 'Lagret statistikk', 'Utilgjengelig', 'Se detaljer', 'missing', detail=session.inventory_error))
+        for level in (0,8,9):
+            rows[level].append(Row('Siegfried – A210', 'Lagret statistikk', 'Utilgjengelig', 'Se detaljer', 'missing', detail=session.inventory_error))
     if not part_id:
         for item in model.get('reconciliation', ()):
             status = str(item.get('status') or 'unknown')

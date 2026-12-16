@@ -148,7 +148,7 @@ MP-01–13 og tidligere FR/EW-krav gjelder fortsatt.
 | QA-01 | Høy / a29 | Vinduspolicy trinn 1–7, Qt-geometri og justerbare kolonner; delvis eksisterende a23-layout. |
 | QA-02 | Middels / a30 | Tegnforklaring og Y-akse skal stå fast; bekreftet tegning inne i rullbar canvas. |
 | QA-03 | Kritisk / a26 | Implementert for depotbundet Arkade-import: komplett A8/A12; syntetisk testet, praktisk native akseptanse gjenstår. |
-| QA-04 | Høy / a27 | A265 planlegges siden a10; a23 Work-basert A29-gjenbruk. Presis status, verifisering og direkte referanseavstemming er delvis dekket. Klientårsak ukjent. |
+| QA-04 | Høy / a27 | Implementert i delta: felles lesing, direkte nivå 0/8/9, separat kontrollgrunnlag og kategorifilter; syntetisk testet. Praktisk akseptanse, historiske kjøringskvitteringer og større Work gjenstår. |
 | QA-05 | Høy / a31 | Arkade N5.59/60: rapporterte lese- og avstemmingsproblemer. DWM har egne journalmålinger; full praktisk diagnostikk ikke bekreftet. |
 | QA-06 | Middels / a32 | Systematisk gruppevurdering utover eksisterende maks 20 nye funn; kontrakt avklares. |
 | QA-07 | Releaseport / a33+ | Native Windows, representative store Work, full test.bat og ende-til-ende. |
@@ -191,6 +191,17 @@ navigasjon og store reelle Work i begge modi gjenstår.
   presis feil og brukbar inngang.
 
 **QA-04 – A29 (A29-01–05, GUI-01–04):**
+
+a27 gjenbruker A265/A29/A46 og eksisterende referansedialog. Work-lesing
+verifiserer register, valgt A210, rå/inventar-SHA, XML- og rapportbinding,
+registerets tellinger og modell; manglende KS blokkerer ikke målerader.
+Nye A29-manifester inneholder A210-SHA. Eksisterende kompatible
+manifester aksepteres på eksakt kildereferanse. Syntetisk 10 000-test
+bygger register, frakobler Source og projiserer like totaler med 10 000
+absolutte referanser. Ikke full sluttakseptanse: native Windows,
+reelt eldre/stort Work, PUID og registrert historisk kvitteringsavstemming
+må verifiseres; ingen ny normativ kontroll eller ny vurderingsmodell.
+
 
 - Relevant ny komplett godkjent plan inkluderer eksisterende A265.
   Ferdig A265 skal gi eksakt verifisert A29 direkte i nivå 0/8/9.

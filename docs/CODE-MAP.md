@@ -1,5 +1,10 @@
 # Code map og samspill mellom kilder
 
+## a27 – felles A29-lesing (QA-04)
+
+`app/document_index_v027_a29.py` (register_status/find_saved_register/_cached) → `app/validation_workspace_v030_a1.py` (document_register_status/load_scope) → eksisterende A46-målerader og `app/document_workflow_v031_a7.py` (reference_summary/reference_controls). Begge Qt-arbeidsflater bruker samme referansedialog (kategori og omfang). `app/review_overview_v031_a13.py` og `app/validation_presentation_v030_a2.py` velger målerader. A265 gjenbruker Work-verifisering; planmarkøren i index_projection_v027_a55 er separat. Regresjon: tests/test_v031_a27_reference_workflow.py.
+
+
 Testpublisering: `tests/run_tests.py` anonymiserer brukernavn i lokale
 hjemmestier ved skriving av Markdown-rapport, ikke i konsollen,
 testutfall eller Work. Se [Testing](TESTING.md) og AGENTS.md.

@@ -532,7 +532,7 @@ class GuidedReview(QDialog):
         session=self.session
         if refresh_status:self.content_cache.clear()
         self.status.setText('Leser lagret innhold og KS-grunnlag …')
-        doc_scope=self.mode.currentData()=='structure' and params['level'] in (7,8,9)
+        doc_scope=self.mode.currentData()=='structure' and params['level'] in (0,7,8,9)
         part=params['part'];needs_summary=doc_scope and part not in self.doc_summaries
         lev=params['level'];cache_key=(part,doc_scope)
         structure=self.mode.currentData()=='structure' and lev>=0
@@ -768,6 +768,8 @@ class GuidedReview(QDialog):
     def open_measurement(self,table):
         row=table.selected()
         if row is None:return
+        if row.group in ('Dokumentreferanser (A29)','Dokumentregister (A29)'):
+            self.open_references((row.raw_preview or {}).get('reference_category',''));return
         d=QDialog(self);d.setWindowTitle(row.label);d.resize(850,600)
         layout=QVBoxLayout(d);detail=QPlainTextEdit(d);detail.setReadOnly(True)
         detail.setPlainText("\n".join((presentation.display_value(row),row.status,row.detail,row.source,"SHA-256: "+row.sha if row.sha else "")))
@@ -1075,8 +1077,8 @@ class GuidedReview(QDialog):
         self.refresh(self.page,key=row.get('finding_key') or row.get('key',''),
                      index=self.position()%data.PAGE_SIZE,content_selection=content,refresh_status=True)
 
-    def open_references(self):
-        if not self.session or self.worker is not None or self.level.currentData()!=8 or not self.guard():return
+    def open_references(self, category=""):
+        if not self.session or self.worker is not None or self.level.currentData() not in (0,8,9) or not self.guard():return
         old_meta=self.session.document_meta
         session=self.session;part=self.part.currentData() or ''
         self.status.setText('Leser lagrede dokumentreferansekontroller …')
@@ -1084,6 +1086,9 @@ class GuidedReview(QDialog):
             controls,issues=documents.reference_controls(session,part,cancelled=c,progress=p)
             try:
                 result=documents.reference_summary(session,part,cancelled=c,progress=p)
+                if result is None:
+                    _,_,reason=validation.document_register_status(session,cancelled=c)
+                    issues=list(issues)+['A29: '+reason]
             except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
                 if c():raise InterruptedError('Avbrutt')
                 result=None;issues=list(issues)+['A29 utilgjengelig: '+str(exc)]
@@ -1125,7 +1130,7 @@ class GuidedReview(QDialog):
                 self.doc_summaries[part]={'counts':answer[0][2]};self.show_summary()
                 return answer[0]
             dialog=ReferenceDialog(self,session,part,meta,db,counts=counts,
-                                   controls=controls,issues=issues,prepare=prepare,
+                                   controls=controls,issues=issues,prepare=prepare, initial_category=category,
                                    return_label='← Tilbake til faglig gjennomgang')
             self.status.setText('Lagrede dokumentreferansekontroller lest – ingen ny kontroll.')
             dialog.exec()

@@ -191,7 +191,7 @@ class GuidedTests(unittest.TestCase):
             self.assertIn('manglende',d.summary.text())
             self.assertIn('Mangler',d.coverage_note.text())
             d.level.setCurrentIndex(d.level.findData(9));wait(d)
-            self.assertFalse(d.references.isVisible());self.assertFalse(d.objects.isVisible())
+            self.assertTrue(d.references.isVisible());self.assertFalse(d.objects.isVisible())
             self.assertTrue(d.puids.isVisible())
             # Pure navigation with the existing specialist must not reload or
             # shift the selected structural level. The specialist itself is

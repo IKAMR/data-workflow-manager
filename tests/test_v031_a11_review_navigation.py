@@ -13,12 +13,13 @@ from app import validation_workspace_v030_a1 as validation
 
 class ReviewNavigationTests(unittest.TestCase):
     def test_specialist_actions_are_level_specific(self):
-        for lev in (-1, 0):
+        for lev in (-1,):
             self.assertEqual(review.specialist_actions(lev),(False,False,False))
+        self.assertEqual(review.specialist_actions(0),(False,True,False))
         for lev in range(1,8):
             self.assertEqual(review.specialist_actions(lev),(True,False,False))
         self.assertEqual(review.specialist_actions(8),(True,True,False))
-        self.assertEqual(review.specialist_actions(9),(False,False,True))
+        self.assertEqual(review.specialist_actions(9),(False,True,True))
 
     def test_fresh_entry_ignores_saved_cursor_and_resume_restores_it(self):
         saved=dict(mode='findings',part='part-a',level=8,status='done',

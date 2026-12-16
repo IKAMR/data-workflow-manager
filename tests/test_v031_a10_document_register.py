@@ -37,13 +37,14 @@ class PlanningTests(unittest.TestCase):
         with patch('noark5_workflow.operations.insight_indices_v027_a54._selection',return_value='selection'), \
              patch('app.insight_preparation_v027_a52.snapshot_for_job',return_value=(SimpleNamespace(work=Path('.')),None,None,None)), \
              patch.object(a29,'selected_inventory',return_value={'selected':True}), \
-             patch.object(a29,'find_verified_register',return_value=meta), \
+             patch.object(a29,'register_status',return_value=('ready',meta,'')) as status, \
              patch.object(a29,'build_document_index',return_value=meta) as builder:
             r=PrepareDocumentRegisterOperation().run(ctx)
             self.assertTrue(r.ok)
             self.assertTrue(r.data['reused'])
             self.assertFalse(r.data['automatic_approval'])
-            self.assertEqual(builder.call_args.kwargs['inventory'],{'selected':True})
+            builder.assert_not_called()
+            status.return_value=('missing_or_stale',None,'Mangler')
             builder.side_effect=ValueError('grunnlag mangler')
             r=PrepareDocumentRegisterOperation().run(ctx)
             self.assertFalse(r.ok)
