@@ -159,7 +159,7 @@ MP-01–13 og tidligere FR/EW-krav gjelder fortsatt.
 | ID | Prioritet / inkrement | Omfang og status |
 | --- | --- | --- |
 | QA-01 | Høy / a29 | Vinduspolicy trinn 1–7, Qt-geometri og justerbare kolonner; delvis eksisterende a23-layout. |
-| QA-02 | Middels / a30 | Tegnforklaring og Y-akse skal stå fast; bekreftet tegning inne i rullbar canvas. |
+| QA-02 | Middels / a30 | Implementert: fast tegnforklaring/Y-akse, bare år/søyler ruller; native og praktisk akseptanse gjenstår. |
 | QA-03 | Kritisk / a26 | Implementert for depotbundet Arkade-import: komplett A8/A12; syntetisk testet, praktisk native akseptanse gjenstår. |
 | QA-04 | Høy / a27 | Implementert i delta: felles lesing, direkte nivå 0/8/9, separat kontrollgrunnlag og kategorifilter; syntetisk testet. Praktisk akseptanse, historiske kjøringskvitteringer og større Work gjenstår. |
 | QA-05 | Høy / a31 | Arkade N5.59/60: rapporterte lese- og avstemmingsproblemer. DWM har egne journalmålinger; full praktisk diagnostikk ikke bekreftet. |
@@ -174,6 +174,13 @@ av geometrimodell og tabelltilpasning med normal eierforankret
 hovedgeometri, splitter/sortering/kolonnebredder og signerte
 koordinater i Qt-diagnostikk. Native Windows og praktisk kontroll
 av alle innganger/monitorbytte er fortsatt påkrevd. QA-02 neste.
+
+**QA-02, a30 (implementert, ikke sluttakseptert):** felles
+YearBarChart med viewportfast tegnforklaring/Y-akse og separat
+rulleoffset for årsplot. Serieidentitet, kildeverktøytips,
+tabeller og lagrede verdier beholdes; automatisk linjebryting
+av eksisterende kontroller og forklaring. Native Qt/Windows
+og reell skjerm-/temakontroll gjenstår. QA-05 neste.
 
 **QA-01/02:** se [GUI-ToDo](GUI-TODO.md). Vindu, tabeller og diagram
 må fungere på laptop, ekstern ultrabred skjerm og blandet DPI.

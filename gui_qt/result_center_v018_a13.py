@@ -13,12 +13,12 @@ import json
 from pathlib import Path
 from typing import Any, Callable
 
-from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QColor, QDesktopServices, QFont, QPainter, QPen
+from PySide6.QtCore import Qt, QUrl, QRect, QSize, QEvent
+from PySide6.QtGui import QColor, QDesktopServices, QPainter, QPen
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
+    QAbstractItemView, QAbstractScrollArea, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
     QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
-    QPlainTextEdit, QPushButton, QScrollArea, QSplitter, QTabWidget, QTreeWidget,
+    QPlainTextEdit, QPushButton, QFrame, QSplitter, QTabWidget, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -28,6 +28,9 @@ from app.result_evidence_v018_a13 import (
     kdrs_annual_scopes, kdrs_annual_table, open_work_job,
     overview_rows, period_rows, pronom_rows, report_links, technical_rows,
 )
+
+from .annual_chart_layout_v031_a30 import YearPlot, format_count, scale_ticks, wrapped_rects
+from .annual_controls_v031_a30 import AnnualControlLayout
 
 DETAIL_ROLE = Qt.ItemDataRole.UserRole
 PATH_ROLE = Qt.ItemDataRole.UserRole + 1
@@ -41,8 +44,12 @@ def _json_text(data: Any) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2, default=str)
 
 
-class YearBarChart(QWidget):
-    """Standalone Qt painter: five independent metrics, no QtCharts dependency."""
+class YearBarChart(QAbstractScrollArea):
+    """Existing five-series painter, with a fixed legend/axis and virtual plot.
+
+    Only the year-group coordinates are offset. The viewport and the legend,
+    tick scale and plot grid are never scrolled or duplicated.
+    """
 
     COLORS = (QColor("#5aa7eb"), QColor("#79caa1"), QColor("#e9b25e"),
               QColor("#ab93e6"), QColor("#e78399"))
@@ -52,68 +59,171 @@ class YearBarChart(QWidget):
         self.data: AnnualTable | None = None
         self.visible_metrics = tuple(key for key, _ in METRICS)
         self.metric_titles = {}
-        self.setMinimumHeight(285)
-        self.setToolTip("Søyler per år. Eksakte tall og ukjente verdier vises i tabellen under.")
+        self._maximum = 1
+        self._group_width = 82
+        self._year_keys = ()
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.setMinimumWidth(200)
+        self.setMinimumHeight(180)
+        self.setToolTip("Søyler per år. Eksakte tall og ukjente verdier vises i tabellen.")
+        self.horizontalScrollBar().setAccessibleName("Rull år og søyler")
+        self._update_layout()
+
+    def sizeHint(self):
+        return QSize(650, max(285, self.minimumHeight()))
+
+    def _metrics(self):
+        return [(key, self.metric_titles.get(key, name), self.COLORS[i])
+                for i, (key, name) in enumerate(METRICS) if key in self.visible_metrics]
 
     def set_data(self, data: AnnualTable, metrics: tuple[str, ...]):
+        year_keys = tuple(str(row["year"]) for row in data.rows)
+        # Keep the same horizontal position when only series are toggled.
+        if year_keys != self._year_keys:
+            self.horizontalScrollBar().setValue(0)
+        self._year_keys = year_keys
         self.data = data
         self.visible_metrics = tuple(metrics)
-        self.setMinimumWidth(max(810, 160 + len(data.rows) * 82))
-        self.updateGeometry()
-        self.update()
+        keys = tuple(key for key, _, _ in self._metrics())
+        self._maximum = max(1, max((int(row[key]) for row in data.rows for key in keys
+                                    if row.get(key) is not None), default=0))
+        self._update_layout()
+
+    def _plot(self):
+        fm = self.viewport().fontMetrics()
+        left = max(56, max(fm.horizontalAdvance(format_count(v))
+                          for v in scale_ticks(self._maximum)) + 15)
+        width = self.viewport().width()
+        # Preserve a usable plot even at very narrow widths; the full tick
+        # labels determine the minimum width in _update_layout.
+        right = max(left, width - 12)
+        return YearPlot(left, right, self._group_width, len(self._year_keys))
+
+    def _legend(self):
+        fm = self.viewport().fontMetrics()
+        available = max(1, self.viewport().width() - 16)
+        sizes = []
+        flags = Qt.TextFlag.TextWrapAnywhere.value | Qt.AlignmentFlag.AlignLeft.value
+        for _, title, _ in self._metrics():
+            w = min(available, fm.horizontalAdvance(title) + 28)
+            h = fm.boundingRect(QRect(0, 0, max(1, w-20), 10000), flags, title).height()
+            sizes.append((w, max(fm.height(), h) + 4))
+        return wrapped_rects(sizes, available, 8)
+
+    def _update_layout(self):
+        if not hasattr(self, '_year_keys'):
+            return
+        fm = self.viewport().fontMetrics()
+        self._group_width = max(82, fm.horizontalAdvance("0000") + 24,
+                                max((fm.horizontalAdvance(y) + 14 for y in self._year_keys), default=0))
+        plot = self._plot()
+        required_width = max(200, plot.left + 65)
+        if required_width != self.minimumWidth():
+            self.setMinimumWidth(required_width)
+        metrics = self._metrics()
+        legend_height = self._legend()[1] if metrics and self._year_keys else 0
+        # Leave room for the fixed legend, axis, year labels and scrollbar.
+        height = max(180, legend_height + 110 + fm.height()*2
+                     + self.horizontalScrollBar().sizeHint().height())
+        if height != self.minimumHeight():
+            self.setMinimumHeight(height)
+        plot = self._plot()
+        bar = self.horizontalScrollBar()
+        bar.setSingleStep(self._group_width)
+        bar.setPageStep(max(1, plot.width))
+        bar.setRange(0, plot.maximum_offset if metrics else 0)
+        self.viewport().update()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._update_layout()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange, QEvent.Type.PaletteChange):
+            self._update_layout()
+
+    def viewportEvent(self, event):
+        result = super().viewportEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
+            self._update_layout()
+        return result
+
+    def scrollContentsBy(self, dx, dy):
+        # QAbstractScrollArea's default pixel scroll would move the fixed axis.
+        self.viewport().update()
 
     def paintEvent(self, event):
-        painter = QPainter(self)
+        view = self.viewport()
+        painter = QPainter(view)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        painter.fillRect(self.rect(), self.palette().base())
-        painter.setPen(self.palette().text().color())
-        if self.data is None or not self.data.rows:
-            painter.drawText(self.rect().adjusted(20, 15, -20, -20),
-                             Qt.AlignmentFlag.AlignCenter,
-                             "Ingen lagret årsfordeling for valgt uttrekk / arkivdel")
+        painter.fillRect(view.rect(), self.palette().base())
+        text = self.palette().text().color()
+        painter.setPen(text)
+        metrics = self._metrics()
+        if self.data is None or not self.data.rows or not metrics:
+            message = ("Ingen lagret årsfordeling for valgt uttrekk / arkivdel"
+                       if self.data is None or not self.data.rows else "Velg minst ett måltall")
+            painter.drawText(view.rect().adjusted(8, 8, -8, -8),
+                             Qt.AlignmentFlag.AlignCenter.value | Qt.TextFlag.TextWordWrap.value, message)
             painter.end()
             return
-        metrics = [(key, self.metric_titles.get(key,name), self.COLORS[i]) for i, (key, name) in enumerate(METRICS)
-                   if key in self.visible_metrics]
-        if not metrics:
-            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "Velg minst ett måltall")
+
+        fm = painter.fontMetrics()
+        legend_rects, legend_height = self._legend()
+        for (_, title, color), (x, y, w, h) in zip(metrics, legend_rects):
+            x += 8
+            y += 5
+            painter.fillRect(x, y+3, 12, 12, color)
+            painter.setPen(text)
+            painter.drawText(QRect(x+18, y, max(1, w-18), h),
+                             Qt.AlignmentFlag.AlignLeft.value | Qt.TextFlag.TextWrapAnywhere.value, title)
+
+        plot = self._plot()
+        top = legend_height + fm.height()//2 + 17
+        bottom = view.height() - fm.height() - 14
+        if bottom <= top or not plot.width:
             painter.end()
             return
-        left, top, bottom = 56, 58, self.height() - 43
-        graph_h = max(75, bottom - top)
-        maximum = max((int(row.get(key)) for row in self.data.rows for key, _, _ in metrics
-                       if row.get(key) is not None), default=0)
-        maximum = max(1, maximum)
+        graph_h = bottom - top
+        ticks = scale_ticks(self._maximum)
         muted = self.palette().mid().color()
-        painter.setPen(QPen(muted, 1))
-        for tick in range(5):
-            value = maximum * tick / 4
-            y = bottom - int(graph_h * tick / 4)
-            painter.drawLine(left, y, self.width() - 16, y)
-            painter.setPen(self.palette().text().color())
-            painter.drawText(3, y - 7, 46, 17, Qt.AlignmentFlag.AlignRight, f"{value:,.0f}".replace(",", " "))
+        for value in ticks:
+            y = bottom - round(graph_h * value / self._maximum)
             painter.setPen(QPen(muted, 1))
-        painter.setFont(QFont(self.font().family(), max(8, self.font().pointSize()-1)))
-        for i, (_key, title, color) in enumerate(metrics):
-            x = left + 8 + i * 135
-            painter.fillRect(x, 8, 12, 12, color)
-            painter.setPen(self.palette().text().color())
-            painter.drawText(x + 17, 4, 119, 19, Qt.AlignmentFlag.AlignLeft, title)
-        for index, row in enumerate(self.data.rows):
-            x0 = left + 13 + 82 * index
-            group_width = max(50, 66)
-            bar_width = max(5, (group_width - 5) // len(metrics) - 3)
+            painter.drawLine(plot.left, y, plot.right, y)
+            painter.setPen(text)
+            painter.drawText(QRect(3, y-fm.height()//2, plot.left-11, fm.height()),
+                             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+                             format_count(value))
+
+        offset = self.horizontalScrollBar().value()
+        # No scrolling pixels can overpaint the legend, axis or side margins.
+        painter.save()
+        painter.setClipRect(QRect(plot.left, top, plot.width, view.height()-top))
+        group_width = plot.group_width
+        bar_width = max(5, min(30, (group_width-18)//len(metrics)-3))
+        bars_width = len(metrics)*(bar_width+3)-3
+        for index in plot.visible_indices(offset):
+            row = self.data.rows[index]
+            x0 = plot.x(index, offset)
+            x_start = x0 + (group_width-bars_width)//2
             for m_index, (key, _name, color) in enumerate(metrics):
                 value = row.get(key)
                 if value is None:
                     continue
-                height = max(2 if value > 0 else 0, round(graph_h * float(value) / maximum))
+                height = max(2 if value > 0 else 0, round(graph_h * value / self._maximum))
                 if height:
-                    painter.fillRect(x0 + m_index * (bar_width + 3),
-                                     bottom - height, bar_width, height, color)
-            painter.setPen(self.palette().text().color())
-            painter.drawText(x0, bottom + 5, group_width, 25,
+                    painter.fillRect(x_start + m_index*(bar_width+3),
+                                     bottom-height, bar_width, height, color)
+            painter.setPen(text)
+            painter.drawText(QRect(x0, bottom+5, group_width, fm.height()),
                              Qt.AlignmentFlag.AlignCenter, str(row["year"]))
+        painter.restore()
+        painter.setPen(QPen(muted, 1))
+        painter.drawLine(plot.left, top, plot.left, bottom)
         painter.end()
 
 
@@ -480,11 +590,13 @@ class ResultCenterWindow(QDialog):
         controls = QHBoxLayout()
         controls.addWidget(QLabel("Årsserie / omfang:"))
         self.year_scope = QComboBox()
-        self.year_scope.setMinimumWidth(440)
+        self.year_scope.setMinimumWidth(140)
+        self.year_scope.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.year_scope.setMinimumContentsLength(14)
         self.year_scope.currentIndexChanged.connect(self._update_annual)
         controls.addWidget(self.year_scope, 1)
         body.addLayout(controls)
-        metrics_row = QHBoxLayout()
+        metrics_row = AnnualControlLayout()
         metrics_row.addWidget(QLabel("Vis:"))
         self.metric_checks: dict[str, QCheckBox] = {}
         for metric, text in METRICS:
@@ -493,16 +605,12 @@ class ResultCenterWindow(QDialog):
             control.toggled.connect(self._update_annual)
             self.metric_checks[metric] = control
             metrics_row.addWidget(control)
-        metrics_row.addStretch(1)
         body.addLayout(metrics_row)
         self.year_note = QLabel("Årsvolum fra lagret depotrapport. Manglende verdier er ukjent, ikke 0.")
         self.year_note.setWordWrap(True)
         body.addWidget(self.year_note)
         self.chart = YearBarChart(page)
-        self.chart_scroll = QScrollArea(page)
-        self.chart_scroll.setWidgetResizable(False)
-        self.chart_scroll.setWidget(self.chart)
-        self.chart_scroll.setMinimumHeight(250)
+        self.chart_scroll = self.chart
         body.addWidget(self.chart_scroll, 3)
         self.year_table = QTreeWidget(page)
         self.year_table.setRootIsDecorated(False)
@@ -682,7 +790,7 @@ class ResultCenterWindow(QDialog):
                                + ("  |  ".join(report.warnings[:2]) if report.warnings else
                                   "«–» betyr manglende lagret verdi, ikke 0. "
                                   "Journalposter og registreringer er separate måltall."))
-        self.chart_scroll.widget().adjustSize()
+        self.chart.viewport().update()
 
     def _show_detail(self, tab: str):
         item = self._trees[tab].currentItem()

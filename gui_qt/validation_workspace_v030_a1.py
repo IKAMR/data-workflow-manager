@@ -12,7 +12,7 @@ from time import monotonic
 
 from PySide6.QtCore import Qt, QThread, Signal, Slot, QSignalBlocker, QTimer
 from PySide6.QtGui import QAction, QColor, QBrush
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget, QScrollArea, QHeaderView,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget, QHeaderView,
     QMessageBox, QPlainTextEdit, QPushButton, QSplitter, QTabWidget, QVBoxLayout, QWidget, QProgressBar,
     QTreeWidget, QTreeWidgetItem, QDialogButtonBox)
 
@@ -206,7 +206,9 @@ class ValidationDialog(QDialog):
         self.year_table=Rows(('År','Mapper','Registreringer','Journalposter','Dok.beskr.','Dok.obj.'),years)
         year_split=QSplitter(Qt.Orientation.Vertical,years);year_split.setChildrenCollapsible(False)
         year_split.addWidget(self.year_table)
-        self.chart_scroll=QScrollArea(years);self.chart_scroll.setWidgetResizable(False)
+        # Keep the lazy import, but do not put the whole chart in a scroll area.
+        self.chart_scroll=QWidget(year_split);chart_layout=QVBoxLayout(self.chart_scroll)
+        chart_layout.setContentsMargins(0,0,0,0)
         self.chart_scroll.setMinimumHeight(150);year_split.addWidget(self.chart_scroll);year_split.setSizes([260,360]);yl.addWidget(year_split,1);self.chart=None
         self.tabs.addTab(years,'Årsfordelinger')
         # Additive navigation: the full metadata editor and assessment dialogs
@@ -502,9 +504,9 @@ class ValidationDialog(QDialog):
         rows=annual_chart_data(s.snapshot,idx)
         self.year_table.fill([((r['year'],*(data.text(r.get(k)) for k in ('folder','registration','journal','document_description','document_object'))),r) for r in rows])
         if self.chart is None:
-            self.chart=YearBarChart();self.chart_scroll.setWidget(self.chart)
+            self.chart=YearBarChart(self.chart_scroll);self.chart_scroll.layout().addWidget(self.chart)
         self.chart.set_data(SimpleNamespace(rows=rows),('folder','registration','journal','document_description','document_object'))
-        self.chart.adjustSize();self.chart.show()
+        self.chart.show()
         self.year_note.setText('Lagrede årsserier for valgt omfang (ikke fysisk filår). Alle fem årsserier beholdes; journalår er en egen datoegenskap.')
 
     def change_filter(self, *_):

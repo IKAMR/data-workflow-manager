@@ -2,10 +2,11 @@
 from types import SimpleNamespace
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QComboBox,QCheckBox,
-    QLabel,QScrollArea,QTreeWidget,QTreeWidgetItem,QHeaderView,QSplitter,QGridLayout)
+    QLabel,QTreeWidget,QTreeWidgetItem,QHeaderView,QSplitter)
 from app.combined_review_v031_a16 import annual_projection, METRICS
 from app.review_context_v031_a15 import SERIES
 from .result_center_v018_a13 import YearBarChart
+from .annual_controls_v031_a30 import AnnualControlLayout
 
 
 class AnnualCounts(QWidget):
@@ -16,11 +17,11 @@ class AnnualCounts(QWidget):
         self.mode=QComboBox(self)
         self.mode.addItems(('Diagram + tabell','Diagram','Tabell'));bar.addWidget(self.mode)
         bar.addStretch(1)
-        series_grid=QGridLayout();layout.addLayout(series_grid)
+        series_grid=AnnualControlLayout();layout.addLayout(series_grid)
         self.checks={}
         for i,(key,title) in enumerate(zip(METRICS,('Mapper','Registreringer','Journalposter','Dok.beskr.','Dok.obj.'))):
             check=QCheckBox(title,self);check.setChecked(True)
-            self.checks[key]=check;series_grid.addWidget(check,i//3,i%3)
+            self.checks[key]=check;series_grid.addWidget(check)
             check.toggled.connect(self.render)
         note=QLabel('Separate datofelt: opprettet, journaldato og dokumentobjektets forelderdato. '
                     '– = ikke dokumentert; 0 = lagret null. Sum gjelder registrerte år, ikke kontrollert total.',self)
@@ -28,8 +29,8 @@ class AnnualCounts(QWidget):
         self.sum_note=QLabel('',self);self.sum_note.setWordWrap(True)
         self.sum_note.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.sum_note)
         splitter=QSplitter(Qt.Orientation.Vertical,self);layout.addWidget(splitter,1)
-        self.area=QScrollArea(splitter);self.area.setWidgetResizable(True)
-        self.chart=YearBarChart();self.chart.metric_titles=dict(zip(METRICS,('Mapper (oppr.)','Reg. (oppr.)','Journal (dato)','Dok.beskr.','Dok.obj. (forelder)')));self.area.setWidget(self.chart)
+        self.chart=YearBarChart(splitter);self.area=self.chart
+        self.chart.metric_titles=dict(zip(METRICS,('Mapper (oppr.)','Reg. (oppr.)','Journal (dato)','Dok.beskr.','Dok.obj. (forelder)')))
         self.table=QTreeWidget(splitter);self.table.setRootIsDecorated(False)
         self.table.setAlternatingRowColors(True)
         self.table.setHeaderLabels(['År','Mapper','Registreringer','Journalposter','Dok.beskr.','Dok.obj.'])

@@ -29,7 +29,7 @@ trinn 5 bevarer splitter/sortering/valg ved oppfriskning og
 trinn 7 har justerbare kolonner. Signerte koordinater gjenkjennes
 i eksisterende geometriediagnostikk. Native Windows, blant annet
 blandet DPI, liten skjerm og gjentatt retur, er fremdeles åpen
-praktisk akseptanse. Årsdiagram (QA-02) er neste inkrement.
+praktisk akseptanse. a30 implementerer QA-02 nedenfor.
 
 ### Felles vinduspolicy i Enkel modus
 
@@ -59,6 +59,18 @@ praktisk akseptanse. Årsdiagram (QA-02) er neste inkrement.
   arkivdeler, smal/høy DPI. Samme prinsipp for relevante øvrige tabeller.
 
 ### Årsdiagram
+
+**a30 implementert i delta:** YearBarChart har egen horisontal
+scrollbar og tegner kun synlige årssøyler i avgrenset plotområde.
+Legende, skalerte aksetall og rutenett blir stående i viewport.
+Aksebredden måles fra tall og aktuell font; skala beregnes fra
+alle år for valgte serier, ikke bare synlige søyler. Tegnforklaring
+og eksisterende kontroller brytes til flere rader, uten ny
+diagrammotor. Alle fem serier, fargeidentiteter, null/ukjent,
+tabell, summer og kildeverktøytips bevares. Gjenbruk i Analyse,
+Resultatvisninger, faglig gjennomgang og kompatibel valideringsflate.
+Automatiserte geometritester og native Qt-regresjoner lagt til;
+praktisk kontroll med faktisk Windows, DPI og temaer gjenstår.
 
 - Fast tegnforklaring og Y-akse mens år/søyler rulles horisontalt.
   Akse/rutenett skal stemme; serieidentitet og farge bevares ved

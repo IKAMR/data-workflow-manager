@@ -1,5 +1,14 @@
 # Masterplan – status etter v0.3.1-a21-r02
 
+## a30: årsdiagram (QA-02)
+
+a29 committet/pushet 7a08b19; full Windows-test 6 365 kjørt,
+0 feil. a30 gjenbruker felles YearBarChart med fast tegnforklaring
+og Y-akse i Analyse, Resultatvisninger og faglig gjennomgang.
+Horisontal rulling gjelder bare år og søyler. Separate årsserier,
+talltabeller, periodematrise, kildegrunnlag og rapporter er uendret.
+Native Windows, DPI/tema og praktisk akseptanse gjenstår. QA-05 neste.
+
 ## a29: vinduspolicy og tabeller (QA-01)
 
 a28 committet/pushet 6a83b4e; full Windows-test 6 358 kjørt,

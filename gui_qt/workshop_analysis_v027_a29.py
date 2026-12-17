@@ -5,8 +5,8 @@ from html import escape
 from pathlib import Path
 from PySide6.QtCore import Qt, QSignalBlocker, Signal
 from PySide6.QtGui import QTextCursor
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QGridLayout, QLabel,
-                               QHBoxLayout, QPushButton, QSizePolicy, QTextBrowser, QVBoxLayout, QWidget, QMessageBox)
+from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QLabel,
+                               QHBoxLayout, QPushButton, QTextBrowser, QVBoxLayout, QWidget, QMessageBox)
 
 from app.document_scope_v027_a29 import inventory_summary, format_notes, professional_display, count_or_none
 from app.document_index_v027_a29 import build_document_index
@@ -398,29 +398,8 @@ class AnalysisWorkspaceDialogV29(AnalysisWorkspaceDialogV28):
         self.a29_inventory = _plain_label('', self.result_panel)
         self.a29_inventory.setStyleSheet('font-weight: 600;')
         self.result_panel.layout().insertWidget(self.result_panel.layout().indexOf(self.chart_controls), self.a29_inventory)
-        self._fixed_chart_controls()
         self._a29_ready = True
         self._refresh()
-
-    def _fixed_chart_controls(self):
-        # Preserve the existing checkboxes/signals. Only the diagram canvas
-        # scrolls horizontally; the controls wrap into a fixed grid outside it.
-        layout = self.chart_controls.layout()
-        widgets = []
-        while layout.count():
-            item = layout.takeAt(0)
-            if item.widget() is not None:
-                widgets.append(item.widget())
-        grid = QGridLayout()
-        grid.setContentsMargins(0, 0, 0, 0)
-        title = widgets[0] if widgets else QLabel('Stolpediagram:', self.chart_controls)
-        grid.addWidget(title, 0, 0)
-        grid.addWidget(self.chart_mode, 0, 1)
-        for n, (check, _metrics) in enumerate(self.family_checks):
-            grid.addWidget(check, 1 + n // 2, n % 2)
-        layout.addLayout(grid, 1)
-        self.chart_controls.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.chart_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
     def _rows(self, headers, data, payloads):
         # Never present historical whole-extraction counts as document counts.
