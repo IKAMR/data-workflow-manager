@@ -1,5 +1,38 @@
 # DWM – løpende GUI-ToDo
 
+## QA-12 – indeksstatus og Innsyn (planlagt v0.3.1-a33, 2026-12-17)
+
+[Endringsforslag](DWM-ENDRINGSFORSLAG-INDEKSSTATUS-A270-A280.md) ·
+[Målbilde 24](../design-reference/noark5/prinsippskisser/24-indeksstatus-og-klargjoring-mal.png).
+
+- [ ] P0: Passiv åpning, restart og radvalg gir historisk status fra
+  eksisterende observasjoner/kvitteringer eller forklarende ukjent.
+  Ikke start tunge kontroller automatisk, også ved én manglende status.
+- [ ] P0: Eksplisitt «Oppdater status alle» fullverifiserer; preflight
+  bare valgte og nødvendige avhengigheter. Radvalg er ikke kjørevalg.
+  Reell fremdrift, avbrudd, lukking, reservasjoner og kontrollpunkt.
+- [ ] P0: Innsyn med bare metadata/objekter utløser ikke dokumentplan
+  eller dokumentinventar. Ved fulltekstsøk behold faktisk nødvendig
+  verifisering. Samme historisk/nyverifisert status i alle flater.
+- [ ] P1: Én konsistent ferdigmelding; aktivt arbeid viser eksisterende
+  reell fase/tider/signal. Fargekodet jobbtabell inkl. historikk og ukjent.
+- [ ] P1: A270/A280 side ved side der bredden tillater det, ellers
+  stablet. Vis objekter/verdier, behandlet, med tekst, gjenstående,
+  separat verifisering og kjørefullføring. Proporsjonal dekningsstolpe
+  og antall/prosent per kategori; tomt/ukjent inventar ikke falsk prosent.
+- [ ] P1: Norsk terminologi, separat verifiserings-/kjøretidspunkt,
+  sammenfoldbare detaljer og historikk, behold alle handlinger,
+  forhåndskontroll/startmodus, kvitteringer, diagnostikk og Applogg.
+- [ ] P2: Direkte «Vis N ekstraksjonsfeil…» for riktig rad/feilfilter;
+  eksisterende nytt-forsøk-funksjon med eksplisitt valg, ikke automatikk.
+- [ ] Test native Windows/Qt med gamle/store Work, flere jobber, tom
+  og delvis historikk, annet Work, restart, lukk under arbeid, tema,
+  blandet DPI, laptop/widescreen og begge modi. Følg T01–T12.
+  P0 ferdig før kosmetisk redesign; QA-07 sluttakseptanse etter a33.
+
+Dette er ønsket layout og funksjonell plan, ikke implementert GUI.
+Eksisterende status-/vindus-/aktivitetskomponenter skal gjenbrukes.
+
 ## QA-08–10 – tverrmodus og rapportakseptanse (plan 2026-12-16)
 
 - Fra Avansert: registrer uttrekks-/arkivdelvurdering, relevant

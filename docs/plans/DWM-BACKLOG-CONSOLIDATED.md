@@ -1,5 +1,32 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## QA-12 – Indeksstatus, gjenbruk og Innsyn (2026-12-17, planlagt a33)
+
+Ny funksjonell indeksretting før release, samordnet fra to praktiske
+a32-observasjoner. Kodegrunnlag: dev-0.3.1-alpha,
+`60303fd4a4fff6ed468b6b6c841b55bfe597a22b`. Ingen ny kode i denne
+planrevisjonen. Tidligere indeksoppgaver og QA-01–11 består.
+[Endringsforslag, teknisk grunnlag og testmatrise](DWM-ENDRINGSFORSLAG-INDEKSSTATUS-A270-A280.md).
+[Målbilde 24](../design-reference/noark5/prinsippskisser/24-indeksstatus-og-klargjoring-mal.png).
+
+| Del | Prioritet | Akseptansemål |
+| --- | --- | --- |
+| QA-12.1 | P0 / a33 | Passiv statusdialog: avgrenset historisk status, aldri automatisk SHA-256/XML/dyp SQLite-kontroll/inventar/bygging. Ukjent ved manglende historikk. |
+| QA-12.2 | P0 / a33 | Eksakt UID/Work/rapport/revisjon/policy; gjenbruk eksisterende Store og kvitteringer. Autoritativ felles projeksjon i 4/5, Enkel/Avansert og Innsyn. |
+| QA-12.3 | P0 / a33 | Full verifisering ved eksplisitt oppdatering og nødvendige kontroller før bruk/start. Preflight bare valgte operasjoner og nødvendige avhengigheter. |
+| QA-12.4 | P0 / a33 | Innsyn: ikke dokumentplan/inventar ved rent metadatasøk. Dokumentgrunnlag ved behov, samme integritetskrav. |
+| QA-12.5 | P0 / a33 | Avbrudd/lukking, reell fremdrift og separat historikk; siste vellykkede kvittering beholdes. Native Qt og store Work. |
+| QA-12.6 | P1 / a33 | Målbilde 24: skille fullføring, verifisering og dekning. Norsk terminologi, to paneler, statusfarger, proporsjonal stolpe og tekniske detaljer. |
+| QA-12.7 | P2 / a33 ved trygg gjenbruk | Direkte filtrert dokumentdekning og eksisterende klargjøring for nytt forsøk; ingen automatisk omkjøring eller parallell motor. |
+
+Gjennomfør T01–T12 og grafiske akseptansekriterier i endringsforslaget,
+instrumenter fravær av tunge kall ved passiv åpning, test faktisk
+obligatorisk verifisering, avbrudd og native Windows. Særlig stor
+eksisterende indeks, tom/delvis cache, restart/annen klient, eldre
+Work og konflikt i binding. P0 før P1/P2; gå videre til QA-07 etter
+a33, eventuelle nye inkrementer ved blokkerende funn. Ikke gjør
+A270/A280-utførelsen til release- eller depotgodkjenningskrav.
+
 ## QA-08–11 – vurderingsintegrasjon og depotrapportering (2026-12-16)
 
 Enkel modus skal støtte veiledet faglig gjennomgang uten omfattende
@@ -164,7 +191,7 @@ MP-01–13 og tidligere FR/EW-krav gjelder fortsatt.
 | QA-04 | Høy / a27 | Implementert i delta: felles lesing, direkte nivå 0/8/9, separat kontrollgrunnlag og kategorifilter; syntetisk testet. Praktisk akseptanse, historiske kjøringskvitteringer og større Work gjenstår. |
 | QA-05 | Høy / a31 | Implementert: separate kildeutfall I01/C16/H01–07/I02 og N5.59/60, eksakte lagrede datoer i matrisen. Praktisk diagnostikk på reelle Work og native akseptanse gjenstår. |
 | QA-06 | Middels / a32 | Implementert innen eksisterende kontrakt: bekreftet avklaringspulje, A13-hendelser, ingen masseaksept. Native akseptanse og eieravgrensning for eventuell ny beslutningskontrakt gjenstår. |
-| QA-07 | Releaseport / a33+ | Native Windows, representative store Work, full test.bat og ende-til-ende. |
+| QA-07 | Releaseport / etter a33 (a34+ ved behov) | Native Windows, representative store Work, full test.bat og ende-til-ende; funksjonell QA-12 først. |
 
 ### Akseptansekriterier
 
@@ -310,7 +337,7 @@ ikke skrive samme Work parallelt. Full native test og praktisk
 ytelse på stort Work gjenstår. Eventuell gruppeaksept/varig
 gruppebeslutning er ikke implementert; eieravgrensning før release åpen.
 
-**QA-07 – sluttakseptanse:** QA-03/04/08/09 er releaseblokkerende. Rapport- og vurderingsløpet i QA-08/09 krever særskilt praktisk delakseptanse.
+**QA-07 – sluttakseptanse:** QA-03/04/08/09 og funksjonell QA-12 er releaseblokkerende. Rapport- og vurderingsløpet i QA-08/09 krever særskilt praktisk delakseptanse.
 Gjennomfør QA-01–06, MP-08/12/13 og tidligere åpne praktiske punkter
 eller dokumenter eksplisitt avgrensning godkjent av eier. Windows med
 minst to jobber, nye/eldre Work, store uttrekk, faktiske skjermstørrelser,

@@ -1,5 +1,19 @@
 # Masterplan – status etter v0.3.1-a21-r02
 
+## a33: indeksstatus og Innsyn (QA-12, planlagt)
+
+a32 committet/pushet 60303fd; full Windows-test 6 388 kjørt,
+6 265 bestått, 123 hoppet over, 0 feil. Praktisk klientobservasjon
+av automatisk tung verifisering ved passiv statusåpning og utydelig
+indeksstatus fører til a33 før release. Rett først historisk status,
+eksplisitt full verifisering, behovsstyrt fulltekstgrunnlag og
+avbrudd; deretter grafisk status, dokumentdekning og detaljvisning.
+Se [endringsforslag](../../plans/DWM-ENDRINGSFORSLAG-INDEKSSTATUS-A270-A280.md)
+og [målbilde 24](prinsippskisser/24-indeksstatus-og-klargjoring-mal.png).
+Funksjonell QA-12 er releaseport, ikke krav om utført valgfri
+A270/A280. QA-07 og tidligere praktiske/faglige akseptanser består.
+Ingen kode implementert i denne dokumentasjonsrevisjonen.
+
 ## a32: gruppeavklaring (QA-06)
 
 a31 committet/pushet d1db544; Windows-test 6 381 kjørt,
@@ -11,7 +25,7 @@ Delresultat og avbrudd er eksplisitt; ny pulje må bekreftes.
 Native Windows, stort Work og praktisk ende-til-ende-akseptanse
 gjenstår. Gruppeaksept/ny beslutningskontrakt krever eieravklaring
 før eventuell innføring; releaseavgrensning er ikke godkjent her.
-QA-07 neste.
+QA-12 (a33) neste; QA-07 etter indeksretting.
 
 ## a31: journal- og periodeavstemming (QA-05)
 

@@ -1,6 +1,6 @@
 # ToDo og videre plan
 
-## Gjeldende roadmap – 2026-12-16 (revidert etter depotgjennomgang)
+## Gjeldende roadmap – 2026-12-17 (revidert med indeksretting før release)
 
 Denne tabellen er autoritativ for videre prioritering i v0.3.1-serien.
 Eldre milepælsplaner nedenfor beholdes som historikk, ikke som konkurrerende
@@ -35,10 +35,20 @@ for tekniske kontrakter, eksisterende kode og akseptanse.
 | v0.3.1-a29 | Felles vinduspolicy og tabeller | Committet/pushet 7a08b19; full Windows-test 6 365 kjørt, 6 245 bestått, 120 hoppet over, 0 feil (QA-01): trinn 5–7 forankres ved aktuell eier, normal standardramme 1600 logiske px / 90 % skjermhøyde, skjermtilpasset retur, justerbare kolonner, splitter og presis Qt-geometridiagnostikk. Native Windows, blandet DPI, skjermbytte, manuell maksimering og praktisk tabellakseptanse gjenstår; QA-02 neste. |
 | v0.3.1-a30 | Årsdiagrammer | Committet/pushet 29a304d; full Windows-test 6 372 kjørt, 6 249 bestått, 123 hoppet over, 0 feil (QA-02): felles YearBarChart med fast tegnforklaring, Y-akse og rutenett; bare år/søyler ruller, valgt skalering over alle år, stabile seriefarger og bryting av kontroller. Bevarer talltabeller/kilder. Native Windows, zoom/DPI, tema og praktisk akseptanse gjenstår; QA-05 neste. |
 | v0.3.1-a31 | Journal- og periodeavstemming | Committet/pushet d1db544; full Windows-test 6 381 kjørt, 6 258 bestått, 123 hoppet over, 0 feil (QA-05): eksakt lagret A130/A210/A250, I01/C16/H01–07/I02 og N5.59/60 separat, kildeutfall og antall, datospenn i periodematrise. Native Windows og reelle Work med journalfeil og eldre evidens gjenstår. QA-06 neste, ny beslutningskontrakt må avklares med eier. |
-| v0.3.1-a32 | Gruppevurdering av gjentatte avvik | Implementert (QA-06 innen eksisterende kontrakt): avklar neste inntil 100 uvurderte direkte arkivdelbundne funn; eksakt forhåndsvisning, låst preflight, samme A13-ledger, stopp/delresultat og ny bekreftelse. Ingen masseaksept. Native akseptanse og eksplisitt eieravgrensning før release av eventuell ny beslutningskontrakt gjenstår; QA-07 neste. |
-| v0.3.1-a33+ | Praktisk sluttakseptanse og releaseport | Planlagt (QA-07): native Windows, nye/eldre Work, store funnsett, A29, journal, PUID, skjermbytte og komplett rapport. |
-| v0.3.1 (release) | Sammenhengende produksjonslinje og arbeidsbenk | Først etter QA-03/04/08/09 og øvrig avtalt sluttakseptanse, full test.bat på siste alpha og release. Ingen dato-garanti. |
+| v0.3.1-a32 | Gruppevurdering av gjentatte avvik | Committet/pushet 60303fd; full Windows-test 6 388 kjørt, 6 265 bestått, 123 hoppet over, 0 feil (QA-06 innen eksisterende kontrakt): avklar neste inntil 100 uvurderte direkte arkivdelbundne funn; eksakt forhåndsvisning, låst preflight, samme A13-ledger, stopp/delresultat og ny bekreftelse. Ingen masseaksept. Native akseptanse og eksplisitt eieravgrensning før release av eventuell ny beslutningskontrakt gjenstår; QA-12 (a33) neste. |
+| v0.3.1-a33 | Indeksstatus og Innsyn (QA-12) | Planlagt, ikke implementert. P0: lett historisk status ved åpning/omstart, eksplisitt full kontroll, behovsstyrt A280 i Innsyn, eksakt Work-binding og avbrudd. P1: målbilde 24 med statusfarger, A270/A280-paneler, dekningsstolpe og tekniske detaljer. P2: enklere vei til feil og eksisterende nytt forsøk. Se [endringsforslag](plans/DWM-ENDRINGSFORSLAG-INDEKSSTATUS-A270-A280.md). |
+| Etter a33 / a34+ ved behov | Praktisk sluttakseptanse og releaseport | Planlagt (QA-07): QA-12 funksjonell indeksakseptanse, native Windows, nye/eldre Work, store funnsett, A29, journal, PUID, skjermbytte og komplett rapport. Ny alpha bare ved behov; ikke release automatisk. |
+| v0.3.1 (release) | Sammenhengende produksjonslinje og arbeidsbenk | Først etter QA-03/04/08/09/12 (funksjonell indeksakseptanse) og øvrig avtalt sluttakseptanse, full test.bat på siste alpha og release. Ingen dato-garanti. |
 | Senere / ved naturlig PUID-arbeid | Supplerende filfunksjoner og rapportmaler | QA-11: stikkprøver og valgfri Unknown-filendelseinndeling, ikke releaseblokkerende; DWM Unknown-analysator og konfigurerbare rapportmoduler som videre produktutvikling. |
+
+**Prioriteringsrevisjon a33 (2026-12-17):** Praktisk observasjon av
+automatisk kostbar SHA-256 ved passiv åpning av indeksstatus, samt
+kodefunn om dokumentinventering ved Innsyn, fører til QA-12 før QA-07.
+Rett først oppstart og gjenbruk, deretter layout/målbilde 24.
+Obligatorisk verifisering ved faktisk bruk/kjøring beholdes; det er
+ikke et krav å bygge A270/A280 for å godkjenne et uttrekk.
+Eksisterende faglig vurderings- og rapportakseptanse består.
+Denne dokumentasjonsrevisjonen alene endrer ikke programversjonen.
 
 **Praktisk delakseptanse:** Målet er kunne vurdere, registrere, gjenfinne
 og rapportere fra samme Work, deretter eksplisitt ta stilling til

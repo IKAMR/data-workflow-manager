@@ -1,5 +1,28 @@
 # Code map og samspill mellom kilder
 
+## a33 – indeksstatus og Innsyn (QA-12, planlagt)
+
+Kartlagt i a32 `60303fd4a4fff6ed468b6b6c841b55bfe597a22b`, ikke
+endret: `gui_qt/insight_preparation_v027_a52.py` åpner
+`IndexBatchDialog` med started=dialog.initial_status.
+`gui_qt/index_batch_v027_a54.py` har initial_status som ved
+ufullstendige observasjoner kaller refresh_all; refresh_all
+starter eksisterende fullverifisering via `app/index_status_v027_a55.py`.
+Skill passiv historikk fra eksplisitt oppdatering; behold integritetskontroll.
+`app/index_observation_v030_a19.Store` og
+`gui_qt/index_projection_v027_a55.py` har eksisterende historisk
+observasjonslagring/projeksjon. Gjenbruk eksakt identitet og
+avgrenset Work-kvitteringsleser, ikke parallell statusdatabase.
+`gui_qt/insight_search_v027_a54.py` load/run_search bruker
+`app/insight_search_v027_a54.load_basis`; live-grenen kaller
+docs.make_plan og docs.status uavhengig av søkekilde. Utsett
+dokumentplan til behov, behold faktisk nødvendig verifisering.
+Gjenbruk app/gui `document_coverage_v030_a20.py`,
+`gui_qt/document_index_v027_a53.py` og eksisterende ActivityPanel,
+preflight, kontrollpunkt og vinduskomponenter.
+Se [plan og testmatrise](plans/DWM-ENDRINGSFORSLAG-INDEKSSTATUS-A270-A280.md);
+ingen ny installasjonskjede i denne dokumentasjonsleveransen.
+
 ## a32 – gruppeavklaring i puljer (QA-06)
 
 `app/professional_review_v031_a6.preview_group_batch` leser
