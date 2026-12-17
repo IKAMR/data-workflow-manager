@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
+from noark5_workflow.core import atomic_publish_v030_a26 as atomic
 from noark5_workflow.core.job import Job
 from noark5_workflow.reporting.depot_metadata import (
     acknowledge_metadata,
@@ -12,6 +14,7 @@ from noark5_workflow.reporting.depot_metadata import (
     job_display_name,
     load_depot_metadata,
     metadata_review_state,
+    metadata_store_path,
     scan_and_import_info_xml,
     scan_and_import_info_xml_for_jobs,
     suggest_label,
@@ -152,6 +155,58 @@ class V017A1DepotMetadataTests(unittest.TestCase):
 
             self.assertEqual(result["candidate_count"], 1)
             self.assertEqual(load_depot_metadata(job)["current"]["label"], "Molde ePhorte")
+
+    def test_scan_state_retries_temporary_windows_metadata_lock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            job = _job(Path(tmp))
+            candidate = Path(job.source_root) / "mail" / "renamed_info.xml"
+            candidate.parent.mkdir()
+            candidate.write_text(_info_xml("Synthetic metadata"), encoding="utf-8")
+            original = candidate.read_bytes()
+            target = metadata_store_path(job)
+            real_replace = Path.replace
+            locked_attempts = []
+
+            def transient(source, destination):
+                # Reproduce the second metadata publication in the scan:
+                # the imported JSON already exists when scan state is saved.
+                if destination == target and target.exists() and len(locked_attempts) < 2:
+                    locked_attempts.append(source)
+                    error = PermissionError("Simulated Windows lock")
+                    error.winerror = 5 if len(locked_attempts) == 1 else 32
+                    raise error
+                return real_replace(source, destination)
+
+            with patch.object(Path, "replace", transient), patch.object(
+                    atomic, "sleep", wraps=atomic.sleep) as wait:
+                result = scan_and_import_info_xml(job)
+            self.assertEqual(len(locked_attempts), 2)
+            self.assertGreaterEqual(wait.call_count, 2)
+            self.assertEqual(result["candidate_count"], 1)
+            self.assertEqual(result["imported_new"], 1)
+            payload = load_depot_metadata(job)
+            self.assertEqual(payload["current"]["label"], "Synthetic metadata")
+            self.assertEqual(len(payload["source_imports"]), 1)
+            self.assertFalse(metadata_review_state(job)["required"])
+            self.assertEqual(candidate.read_bytes(), original)
+            self.assertFalse(locked_attempts[0].exists())
+
+    def test_permanent_metadata_lock_preserves_existing_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            job = _job(Path(tmp))
+            update_current_metadata(job, {"label": "Original"})
+            target = metadata_store_path(job)
+            original = target.read_bytes()
+            error = PermissionError("Simulated permanent Windows lock")
+            error.winerror = 5
+            with patch.object(Path, "replace", side_effect=error) as replace, patch.object(
+                    atomic, "sleep") as wait:
+                with self.assertRaises(PermissionError):
+                    update_current_metadata(job, {"label": "New"})
+            self.assertEqual(wait.call_count, len(atomic._RETRY_DELAYS))
+            self.assertEqual(replace.call_count, len(atomic._RETRY_DELAYS) + 1)
+            self.assertEqual(target.read_bytes(), original)
+            self.assertEqual(list(target.parent.glob(target.name + ".*.tmp")), [])
 
     def test_semantic_info_detection_accepts_uuid_filename(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -96,6 +96,19 @@ eventuelle dekningshull i QA-03/04 er åpne.
 
 ### QA-10 – arbeidsveier og sjekkliste
 
+**a28 (implementert i delta; native sluttakseptanse gjenstår):**
+Trinn 5 viser omfang eksplisitt og viderefører valgt arkivdel til
+avvik, periode og PUID. Avviksveien i trinn 6 har rapportbundne
+hovedtall, arkivdeloversikt, årsgrafer og periodevurdering uten
+obligatorisk gjennomgang av nivåene. Dokumentreferanser og PUID
+åpnes i eksisterende spesialister; direkte inngang til låst omfang
+uten sikker arkivdel bruker eksisterende KS-indeks. Trinn 6 og 7
+åpner samme sjekkliste/METS med entydig jobb/rapport/omfang.
+Rapportforutsetningene og mottakervalg er uendret. QA-01 neste.
+Praktisk akseptanse: veksle mellom begge arbeidsveier, lagre
+vurderinger, sjekk returkontekst og eksporter fra samme Work.
+
+
 - Behold strukturvei 0–9, Neste/Forrige/Fortsett, Analyse og ekspertens
   direkte innsyn i JSON/HTML/XML, kontroller, logger og Work. Begge
   moduser og begge arbeidsveier skal dele vurderinger og kontekst.

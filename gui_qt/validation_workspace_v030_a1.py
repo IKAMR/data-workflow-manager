@@ -1057,11 +1057,18 @@ def install(window):
                                 QMessageBox.warning(self,'Periodevurdering',str(exc));return
                             super()._save()
                     return GuardedPeriod(job,session.snapshot.report,native_id=part,parent=parent).exec()==QDialog.DialogCode.Accepted
+                def open_unassigned(session):
+                    if not guard():return
+                    data.check_revision(session)
+                    guided_review('findings',expected=binding,
+                        model={'report_rel':session.report_rel,'report_sha':session.report_sha},
+                        initial_level=0,unassigned=True,bound_session=session,
+                        expected_index=tuple(session.qa_index.get(k) for k in ('index_sha256','fingerprint')))
                 from .professional_review_v031_a6 import GuidedReview
                 dialog=GuidedReview(target,chosen_format_source(window.api.settings),window,
                                     guard=guard,mode=mode,part=part_id,settings=window.api.settings,
                                     initial_level=initial_level,open_analysis=open_review_analysis,open_period=open_period,
-                                    initial_theme=initial_theme,unassigned=unassigned,expected_index=expected_index,bound_session=bound_session,open_combined=None if from_combined else lambda session,part:open_combined(session=session,part=part,binding=binding,
+                                    initial_theme=initial_theme,unassigned=unassigned,open_unassigned=open_unassigned,expected_index=expected_index,bound_session=bound_session,open_combined=None if from_combined else lambda session,part:open_combined(session=session,part=part,binding=binding,
                                         return_label='← Tilbake til faglig gjennomgang'),
                                     expected_report_sha=model.get('report_sha','') if (part_id or initial_level is not None) and model else '')
                 if from_combined:dialog.close_btn.setText('← Tilbake til samlet faglig vurdering')
@@ -1129,7 +1136,7 @@ def install(window):
                     key='formats'
                 if key=='validation':return launch()
                 if key=='legacy_findings':return window._a3_open_qa()
-                if key in ('quality','findings'):return guided_review('findings',expected=binding)
+                if key in ('quality','findings'):return guided_review('findings',part_id,expected=binding,model=model,initial_level=0)
                 if key=='structure':return guided_review('structure',part_id,expected=binding,model=model)
                 if key=='period':return guided_review('structure',part_id,expected=binding,model=model,initial_level=0,initial_theme='period',from_home_period=True)
                 if key=='analysis':
@@ -1162,7 +1169,9 @@ def install(window):
                                                 initial_message='Verifiserer lagret A210/Siegfried …')
                     if nav.busy(window) or nav.selected(window)!=target.job_id or not data.same_validation_target(window.api,binding):
                         return nav.info(window,'Jobb eller Work er endret.')
-                    dialog=individual.Noark5ControlWorkspaceV46(snap,window.api.settings,window)
+                    if part_id and part_id not in dict(data.part_choices(snap.report)[0]):
+                        return nav.info(window,'Valgt arkivdel er ikke entydig.')
+                    dialog=individual.Noark5ControlWorkspaceV46(snap,window.api.settings,window,initial_part=part_id)
                     dialog.configure_guided_entry()
                     dialog.attach_saved_inventory(saved,error)
                     dialog.close_button.setText('← Tilbake til uttrekksoversikt')

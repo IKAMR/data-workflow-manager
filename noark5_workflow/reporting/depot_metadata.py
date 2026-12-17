@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable
 
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 from noark5_workflow.core.job import Job
 from noark5_workflow.core.work_paths import resolve_dwm_work_root, resolve_work_operations_base
 from noark5_workflow.analysis.period_assessment import suggest_reviewed_period
@@ -88,13 +89,13 @@ def _metadata_evidence_id(item: dict[str, Any]) -> str:
 
 def _write_json_atomic(path: Path, value: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(path.name + ".tmp")
+    temp = path.with_name(f"{path.name}.{uuid4().hex}.tmp")
     try:
         temp.write_text(
             json.dumps(value, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
-        temp.replace(path)
+        publish_atomic(temp, path)
     finally:
         if temp.exists():
             try:

@@ -97,7 +97,7 @@ class ReviewCombo(QComboBox):
 
 
 class GuidedReview(QDialog):
-    def __init__(self, target, format_source, parent, *, guard, mode=None, part='', settings=None, expected_report_sha='', initial_level=None, open_analysis=None, open_combined=None, initial_theme=None, unassigned=False, expected_index=None, bound_session=None, open_period=None):
+    def __init__(self, target, format_source, parent, *, guard, mode=None, part='', settings=None, expected_report_sha='', initial_level=None, open_analysis=None, open_combined=None, initial_theme=None, unassigned=False, expected_index=None, bound_session=None, open_period=None, open_unassigned=None):
         super().__init__(parent, Qt.WindowType.Window)
         self.setWindowTitle('DWM – 6. Faglig gjennomgang')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
@@ -115,6 +115,7 @@ class GuidedReview(QDialog):
         self.expected_index=expected_index
         self.bound_session=bound_session
         self.period_route=open_period
+        self.unassigned_route=None if unassigned else open_unassigned
         if unassigned:
             if part or mode!='findings' or bound_session is None:raise ValueError('Ugyldig inngang til uavklarte funn')
             self.analysis_route=None;self.combined_route=None;self.period_route=None
@@ -148,6 +149,7 @@ class GuidedReview(QDialog):
         self.doc_actions=QWidget(self);dr=QHBoxLayout(self.doc_actions);dr.setContentsMargins(0,0,0,0)
         self.references=button('Dokumentreferanser …',dr,self.doc_actions,self.open_references)
         self.puids=button('PUID / formatprofil …',dr,self.doc_actions,self.open_formats)
+        self.unassigned_action=button('Uten sikker arkivdel …',dr,self.doc_actions,self.open_unassigned)
         root.addWidget(self.doc_actions)
         self.coverage_note=label('',self);root.addWidget(self.coverage_note)
         self.review_summary=label('',self);root.addWidget(self.review_summary)
@@ -268,6 +270,7 @@ class GuidedReview(QDialog):
         self.views.currentChanged.connect(self.view_changed)
         footer=QHBoxLayout();root.addLayout(footer)
         self.analysis_btn=button('Analyse …',footer,self,self.open_analysis)
+        self.checklist_btn=button('Sjekkliste / METS …',footer,self,self.open_checklist)
         self.reload=button('Oppdater grunnlag',footer,self,self.load)
         self.coverage=button('Krav og dekning …',footer,self,self.show_matrix)
         self.control_summary=button('Kjørt kontrolloversikt …',footer,self,self.show_coverage)
@@ -317,7 +320,9 @@ class GuidedReview(QDialog):
         self.prev_level.setText('← '+validation.LEVELS[lev-1] if lev>0 else '← Forrige område')
         self.next_level.setText(validation.LEVELS[lev+1]+' →' if 0<=lev<9 else '7. Samlet faglig vurdering →')
         self.analysis_btn.setEnabled(ready and callable(self.analysis_route))
-        self.period_review_btn.setEnabled(ready and structure and callable(self.period_route))
+        self.period_review_btn.setEnabled(ready and not self.unassigned and callable(self.period_route))
+        self.checklist_btn.setVisible(not self.unassigned)
+        self.checklist_btn.setEnabled(ready and not self.unassigned)
         self.combined_btn.setEnabled(ready and callable(self.combined_route))
         # In the structure route step 7 is a shortcut; the ordered
         # next-level button owns the accent, including the final 9 → 7.
@@ -332,12 +337,20 @@ class GuidedReview(QDialog):
         objects, references, puids = data.specialist_actions(lev)
         self.objects.setVisible(objects)
         self.objects.setEnabled(ready and structure and objects)
-        self.views.tabBar().setVisible(structure)
+        self.views.tabBar().setVisible(not self.unassigned)
+        self.views.setTabText(0,'Innhold og metadata' if structure else 'Arkiv og perioder')
+        self.content_tabs.setTabVisible(3,structure)
+        self.content_tabs.setTabText(1,'Måleverdier (alle)' if structure else 'Rapportopplysninger')
+        for b in (self.level_review,self.level_review_next,self.row_review,self.row_review_next):b.setVisible(structure)
+        self.unassigned_action.setVisible(not structure and not self.unassigned and callable(self.unassigned_route))
+        self.unassigned_action.setEnabled(available and callable(self.unassigned_route))
         self.views.setEnabled(idle)
         finding_view=self.views.currentIndex()==1
         for combo in (self.status_filter,self.severity,self.order):
             combo.setVisible(finding_view)
             combo._field_label.setVisible(finding_view)
+        references=references or not structure
+        puids=puids or not structure
         self.doc_actions.setVisible(not self.unassigned and (references or puids))
         self.references.setVisible(references);self.references.setEnabled(ready and references)
         self.puids.setVisible(puids);self.puids.setEnabled(ready and puids)
@@ -536,18 +549,23 @@ class GuidedReview(QDialog):
         part=params['part'];needs_summary=doc_scope and part not in self.doc_summaries
         lev=params['level'];cache_key=(part,doc_scope)
         structure=self.mode.currentData()=='structure' and lev>=0
+        contextual=structure or (self.mode.currentData()=='findings' and not self.unassigned)
         cached=self.content_cache.get(cache_key) if structure else None
         if structure:
             from app.structure_review_v031_a8 import content_from_report
             self.set_content(content_from_report(session,part,lev),
                              'Leser lagrede måleverdier …' if cached is None else 'Lagrede måleverdier fra denne økten.')
+        elif contextual:
+            from app.structure_review_v031_a8 import findings_context_rows
+            rows=findings_context_rows(session,part)
+            self.set_content(rows,'Lagrede rapportopplysninger. Fullstendige måleverdier og strukturvurderinger finnes i strukturveien.')
         else:self.set_content([], '')
         context_anchors={}
         if content_selection is not None:
             for name,(table,_,_,_) in self.context_tables.items():
                 selected=table.selected()
                 if selected:context_anchors[name]=(selected.group,selected.label,selected.test_id)
-        self.set_context([], [], 'Leser lagret grunnlag …' if structure else '')
+        self.set_context([], [], 'Leser lagret grunnlag …' if contextual else '')
         def operation(c,p):
             result=None;finding_error=''
             try:
@@ -591,11 +609,11 @@ class GuidedReview(QDialog):
                 except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
                     summary={'counts':None,'error':str(exc)}
             period=[]; thematic=[]
-            if structure:
+            if contextual:
                 try:
                     validation.check_revision(session,c)
                     period=context.period_rows(session,part)
-                    thematic=context.context_rows(content,part,error=content_error)
+                    thematic=context.context_rows(content,part,error=content_error) if structure else []
                     validation.check_revision(session,c)
                 except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
                     if c():raise InterruptedError('Avbrutt')
@@ -611,8 +629,9 @@ class GuidedReview(QDialog):
         def completed(value):
             result,summary,content,content_error,finding_error,period,thematic,histories,history_error,saved_status=value
             session.assessment_status=saved_status
-            if structure:
+            if contextual:
                 self.set_context(period,thematic,self.part.currentText())
+                if not structure:self.structure_summary.setText('Lagret rapport · '+self.part.currentText())
                 for name,anchor in context_anchors.items():
                     table=self.context_tables[name][0]
                     for i,r in enumerate(table._values):
@@ -641,7 +660,7 @@ class GuidedReview(QDialog):
                     self.update_structure_status()
                 else:
                     self.structure_summary.setText('Strukturvurderinger utilgjengelige: '+history_error)
-            if content_selection is not None and structure:
+            if content_selection is not None and contextual:
                 theme,selected,overview_selected=content_selection
                 self.themes.setCurrentIndex(max(0,self.themes.findData(theme)))
                 for i in range(self.content_table.topLevelItemCount()):
@@ -801,6 +820,28 @@ class GuidedReview(QDialog):
             self.part.setCurrentIndex(index)
             self.period_views.setCurrentIndex(0)
 
+    def open_unassigned(self):
+        if self.unassigned or not self.session or not self.session.qa_index or self.worker is not None or not callable(self.unassigned_route) or not self.guard():return
+        try:
+            validation.check_revision(self.session)
+            self.unassigned_route(self.session)
+            self._refresh_after_specialist()
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+            QMessageBox.warning(self,'Funn uten sikker arkivdel',str(exc))
+
+    def open_checklist(self):
+        if self.unassigned or not self.session or self.worker is not None or not self.guard():return
+        from .checklist_v021_a15 import open_bound_checklist
+        part=self.part.currentData() or ''
+        def verify():
+            if not self.guard() or self.part.currentData()!=part:raise ValueError('Jobb eller omfang endret.')
+            validation.check_revision(self.session)
+        try:
+            open_bound_checklist(self,self.session,part,verify)
+            self._refresh_after_specialist()
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+            QMessageBox.warning(self,'Depotets sjekkliste',str(exc))
+
     def open_period_review(self):
         if self.worker is not None or not self.session or not self.guard() or not callable(self.period_route):return
         part=self.part.currentData() or ''
@@ -931,10 +972,14 @@ class GuidedReview(QDialog):
             for theme in dict.fromkeys(r.group for r in rows):
                 self.themes.addItem(theme,theme)
         self.content_hint.setText(message)
-        lev=self.level.currentData()
+        lev=0 if self.mode.currentData()=='findings' else self.level.currentData()
         self.overview_title.setText(f'{lev}. {validation.LEVELS[lev]}' if 0<=lev<len(validation.LEVELS) else '')
-        self.overview_hint.setText(message+' · Utvalgte hovedopplysninger. Se Måleverdier (alle) for hele grunnlaget.' if message else '')
-        self.overview_table.fill([(self.structure_cells(r),r) for r in presentation.summary_rows(rows,lev)])
+        hint='Se Rapportopplysninger for øvrige rapportfakta.' if self.mode.currentData()=='findings' else 'Se Måleverdier (alle) for hele grunnlaget.'
+        self.overview_hint.setText(message+' · Utvalgte hovedopplysninger. '+hint if message else '')
+        overview=presentation.summary_rows(rows,lev)
+        if self.mode.currentData()=='findings':
+            overview += [r for r in rows if r.group in ('Arkivdeler','Arkivdel')]
+        self.overview_table.fill([(self.structure_cells(r),r) for r in overview])
         self.overview_selection()
         self.fill_content()
 
@@ -1078,7 +1123,7 @@ class GuidedReview(QDialog):
                      index=self.position()%data.PAGE_SIZE,content_selection=content,refresh_status=True)
 
     def open_references(self, category=""):
-        if not self.session or self.worker is not None or self.level.currentData() not in (0,8,9) or not self.guard():return
+        if self.unassigned or not self.session or self.worker is not None or (self.mode.currentData()=='structure' and self.level.currentData() not in (0,8,9)) or not self.guard():return
         old_meta=self.session.document_meta
         session=self.session;part=self.part.currentData() or ''
         self.status.setText('Leser lagrede dokumentreferansekontroller …')
@@ -1139,7 +1184,7 @@ class GuidedReview(QDialog):
         self.start(operation,completed)
 
     def open_formats(self):
-        if not self.session or self.worker is not None or self.level.currentData()!=9 or not self.guard():return
+        if self.unassigned or not self.session or self.worker is not None or (self.mode.currentData()=='structure' and self.level.currentData()!=9) or not self.guard():return
         part=self.part.currentData() or ''
         session=self.session
         previous_status=self.status.text()

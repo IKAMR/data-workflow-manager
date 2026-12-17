@@ -1,5 +1,22 @@
 # Faglig valideringsarbeidsflate
 
+## a28 – avvik som arbeidsvei (QA-10)
+
+- Trinn 5: velg arkivdel eller «Hele uttrekket»; Kvalitet og avvik,
+  Funnvurdering, Periode og årsfordeling og Dokumenter og formater
+  bruker samme eksplisitte omfang. Uentydig del skal ikke bli heluttrekk.
+- Trinn 6: avviksveien bevarer funngrupper, filtre og vurderinger.
+  Fanen «Arkiv og perioder» bruker eksisterende rapportfakta og
+  årsgrafer. Full måle-/strukturarbeidsflate finnes fortsatt i
+  strukturveien. Åpne dokumentreferanser/PUID ved behov.
+- «Uten sikker arkivdel» bruker eksakt registrert KS-omfang, ikke
+  tilordnet arkivdel eller hele uttrekkets vurderingsmål.
+- Sjekkliste/METS i trinn 6 og 7 er eksisterende tverrgående
+  depotarbeid. Noark 5-validering er selvstendig, og sjekklisten
+  gir ikke automatisk depotbeslutning eller krav om 100 %.
+- Trinn 7 og A32/A23 beholder rapportkrav og mottakervalg.
+  Native ende-til-ende-akseptanse med virkelig Work gjenstår.
+
 ## a27 – dokumentregister og referanser (QA-04)
 
 Nivå 0/8/9 viser verifisert A29-status, relevante referansetellinger, separat A210-inventar og lagrede Arkade N5.28/30/32/33/34. Arkade-resultater for hele uttrekket fordeles ikke på arkivdeler. Dobbeltklikk på A29-kategori åpner eksisterende detaljer med forhåndsfilter; samme kilde også ved manglende KS. Ingen ny test ved åpning. Reelt Work, native GUI og ytelse må fortsatt aksepteres.

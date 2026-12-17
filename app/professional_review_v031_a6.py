@@ -101,7 +101,7 @@ def entry_cursor(raw, parts, *, mode=None, part='', level=None):
     if mode=='structure' and type(level) is int and 0 <= level <= 9:cursor['level']=level
     if part and part in parts:
         cursor['part']=part
-        if mode=='structure':cursor['level']=2
+        if mode=='structure' and level is None:cursor['level']=2
     return cursor
 
 

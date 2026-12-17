@@ -7,6 +7,17 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a28
+
+- r02: Robust atomisk lagring av depotmetadata ved midlertidig Windows-fillås.
+
+- Avviksorientert gjennomgang fra uttrekksoversikt med valgt arkivdel
+  eller hele uttrekket, rapportbundne hovedtall og års-/periodevisning.
+- Direkte dokumentreferanser, PUID og funn uten sikker arkivdel;
+  retur til samme gruppe og omfang. Strukturveien og ekspertinngangene beholdes.
+- Sjekkliste/METS fra trinn 6 og 7, samme vurderingshistorikk og
+  mottakervalg, ingen automatisk godkjenning eller krav om 100 % sjekkliste.
+
 ## v0.3.1-a27
 
 - Felles Work-verifisering av A29 i nivå 0/8/9, referansedetaljer,

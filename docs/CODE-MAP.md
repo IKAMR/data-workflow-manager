@@ -1,5 +1,24 @@
 # Code map og samspill mellom kilder
 
+## a28 – avviksorientert arbeidsvei (QA-10)
+
+**r02:** `reporting/depot_metadata._write_json_atomic` gjenbruker
+`core/atomic_publish_v030_a26.publish_atomic` med unik lokal midlertidig
+fil og avgrenset retry ved WinError 5/32/33. Permanent feil propageres
+ut; tidligere JSON beholdes. Regresjon i `tests/test_v017_a1_depot_metadata.py`.
+
+`app/extraction_home_v031_a5.action_scope` bruker entydig system-ID fra
+valgt modellrad. `gui_qt/validation_workspace_v030_a1.home_route` binder
+rapport og omfang videre til eksisterende GuidedReview/V46.
+`app/structure_review_v031_a8.findings_context_rows` gjenbruker lagrede
+rapportmålinger; periodevisning bruker eksisterende review_context og
+AnnualCounts/PeriodMatrix. GuidedReview beholder gruppe/filter ved
+spesialistretur, og gjenbruker låst KS-omfang uten sikker arkivdel.
+`gui_qt/checklist_v021_a15.open_bound_checklist` åpner eksisterende
+sjekkliste/METS fra trinn 6 og 7 med jobb-, rapport- og omfangsvakt.
+Ingen ny vurderingsledger eller rapportmotor. Regresjon:
+`tests/test_v031_a28_findings_route.py`.
+
 ## a27 – felles A29-lesing (QA-04)
 
 `app/document_index_v027_a29.py` (register_status/find_saved_register/_cached) → `app/validation_workspace_v030_a1.py` (document_register_status/load_scope) → eksisterende A46-målerader og `app/document_workflow_v031_a7.py` (reference_summary/reference_controls). Begge Qt-arbeidsflater bruker samme referansedialog (kategori og omfang). `app/review_overview_v031_a13.py` og `app/validation_presentation_v030_a2.py` velger målerader. A265 gjenbruker Work-verifisering; planmarkøren i index_projection_v027_a55 er separat. Regresjon: tests/test_v031_a27_reference_workflow.py.

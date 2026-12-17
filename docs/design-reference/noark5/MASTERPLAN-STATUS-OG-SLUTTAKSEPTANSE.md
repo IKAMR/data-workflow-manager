@@ -1,5 +1,16 @@
 # Masterplan – status etter v0.3.1-a21-r02
 
+## a28: avviksorientert arbeidsvei (QA-10)
+
+a27 committet/pushet 5eb4a56; full Windows-test 6 351 kjørt,
+0 feil. a28 kobler eksplisitt omfang i trinn 5 til avviksveien,
+rapportbundne hovedtall, perioder, eksisterende referanse-/PUID-
+spesialister, uavklarte arkivdelkoblinger og trinn 7. Sjekkliste/METS
+gjenbrukes fra trinn 6–7 uten å erstatte Noark 5-validering.
+Strukturvei, ekspertinnsyn, rapport- og godkjenningskrav er beholdt.
+Native arbeidsflytakseptanse gjenstår. QA-01 neste, etter behov
+prioritere reelle hindringer for faglig vurdering/rapport.
+
 ## a27: dokumentregister og referanseavstemming (QA-04)
 
 a26 committet/pushet 95a22cc; full Windows-test 6 347 kjørt, 0 feil.

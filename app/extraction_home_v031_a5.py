@@ -91,6 +91,22 @@ def structure_route(label):
     return next((f'level:{level}' for _, name, level in COUNT_FIELDS if name == label), None)
 
 
+def action_scope(key, parts, selected_index=None, explicit_part=''):
+    """Use stable model indices, never visual row positions or implicit fallback."""
+    if key == 'structure':
+        if explicit_part and sum(p['id']==explicit_part for p in parts)!=1:
+            raise ValueError('Arkivdelen er ikke entydig.')
+        return explicit_part
+    if key not in ('quality','findings','period','formats') or selected_index is None:
+        return ''
+    if type(selected_index) is not int or not 0 <= selected_index < len(parts):
+        raise ValueError('Valgt arkivdel er ikke tilgjengelig.')
+    uid=parts[selected_index]['id']
+    if not uid or sum(p['id']==uid for p in parts)!=1:
+        raise ValueError('Valgt arkivdel mangler entydig system-ID; ingen overgang til hele uttrekket.')
+    return uid
+
+
 def layout_mode(width, em=10):
     """Responsive workspace in logical pixels, adjusted for effective text size."""
     units=max(0,width)*10/max(8,em)

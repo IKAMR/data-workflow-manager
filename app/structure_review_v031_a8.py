@@ -149,6 +149,14 @@ def content_from_report(session, part, level):
     return rows
 
 
+def findings_context_rows(session, part):
+    """Compact existing report facts for the findings route, without loading A46."""
+    if part and part not in dict(session.choices):
+        raise ValueError('Arkivdel er ikke entydig.')
+    return content_from_report(session,part,0) + [
+        r for r in content_from_report(session,part,2) if r.group in ('Arkivdeler','Arkivdel')]
+
+
 def content_view_rows(rows_by_level, level):
     """Keep content separate from technical coverage and KS finding counts."""
     from app.validation_findings_v031_a4 import GROUP

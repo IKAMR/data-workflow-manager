@@ -68,7 +68,8 @@ class CombinedReview(ProfessionalStatusDialog):
         self.open_btn=QPushButton('Åpne valgt restpunkt',self);self.open_btn.clicked.connect(lambda:self.open_point(self.rest.currentRow()))
         self.decision=QPushButton('Registrer depotvurdering …',self);self.decision.clicked.connect(self.open_decision)
         self.report_btn=QPushButton('KS-/depotrapport – hele uttrekket …',self);self.report_btn.clicked.connect(self.open_report)
-        for b in (self.open_btn,self.decision,self.report_btn):bar.addWidget(b)
+        self.checklist_btn=QPushButton('Sjekkliste / METS …',self);self.checklist_btn.clicked.connect(self.open_checklist)
+        for b in (self.open_btn,self.checklist_btn,self.decision,self.report_btn):bar.addWidget(b)
         from .action_priority_v031_a20 import emphasize
         for b,role in ((self.previous,'navigation'),(self.next,'navigation'),
                        (self.open_btn,'navigation'),(self.report_btn,'primary')):
@@ -127,7 +128,7 @@ class CombinedReview(ProfessionalStatusDialog):
         self.content.clear()
         self.rest_title.setText('Velg omfang eksplisitt. Ingen verifisert status for valgt rad.')
         self.metrics.clear()
-        for b in (self.open_btn,self.decision,self.report_btn,self.whole_btn,self.unassigned_btn):b.setEnabled(False)
+        for b in (self.open_btn,self.decision,self.report_btn,self.whole_btn,self.unassigned_btn,self.checklist_btn):b.setEnabled(False)
 
     def _start(self,*args):
         if self.worker is not None or self._close_result is not None:return
@@ -207,7 +208,7 @@ class CombinedReview(ProfessionalStatusDialog):
                 ' sperrede vurderingsmål (ikke dekningsgrad)')
         ready=self.worker is None and self._close_result is None
         self.report_btn.setEnabled(ready and part=='' and self.model.get('complete'))
-        self.decision.setEnabled(ready and part is not None);self._point_changed()
+        self.decision.setEnabled(ready and part is not None);self.checklist_btn.setEnabled(ready and part is not None);self._point_changed()
         if part is None:
             self.content.setPlainText('Omfang uten entydig identitet. Ingen automatisk overgang til hele uttrekket. '
                 + ('Åpne KS-restpunkter for å vurdere entydige kildebundne enkeltfunn. '
@@ -338,6 +339,15 @@ class CombinedReview(ProfessionalStatusDialog):
             self._start()
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             QMessageBox.warning(self,'Samlet faglig vurdering',str(exc))
+
+    def open_checklist(self):
+        try:
+            part=self.checked_part()
+            from .checklist_v021_a15 import open_bound_checklist
+            open_bound_checklist(self,self.session,part,lambda:self.checked_part(expected=part))
+            self._start()
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+            QMessageBox.warning(self,'Depotets sjekkliste',str(exc))
 
     def open_decision(self):
         try:

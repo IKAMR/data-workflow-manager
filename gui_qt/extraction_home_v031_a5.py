@@ -59,6 +59,11 @@ class ExtractionHomePanel(QWidget):
         l.addWidget(self.parts)
         self.part_info=plain('Velg arkivdel for detaljer; dobbeltklikk for å utforske.',right);l.addWidget(self.part_info)
         self.parts.itemSelectionChanged.connect(self.part_detail)
+        self.whole_scope=QPushButton('Hele uttrekket',right)
+        self.whole_scope.clicked.connect(self.parts.clearSelection)
+        l.addWidget(self.whole_scope)
+        self.action_scope_label=plain('Avvik, perioder og formater: hele uttrekket',right)
+        l.addWidget(self.action_scope_label)
         self.parts.cellDoubleClicked.connect(self.open_part)
         for view,activate in ((self.structure,lambda:self.open_structure(self.structure.currentRow(),0)),
                               (self.parts,self.open_part)):
@@ -76,7 +81,7 @@ class ExtractionHomePanel(QWidget):
             action_row.addWidget(b,0,len(self.buttons));self.buttons[key]=b
         foot=QGridLayout();self.footer_grid=foot;root.addLayout(foot)
         self.buttons['period'].setToolTip('Hele uttrekket, eller valgt arkivdel i høyre tabell. Viser stolpediagram og start/slutt-avstemming.')
-        self.buttons['quality'].setToolTip('Faglig validering mot valgt formatprofil; historisk evidens beholdes.')
+        self.buttons['quality'].setToolTip('Åpne eksisterende KS-funn i valgt arkivdel eller hele uttrekket.')
         self.more=QToolButton(self);self.more.setText('Spesialistvisninger …');self.more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         menu=QMenu(self.more)
         for key,title in (('classic','Resultatvisninger'),
@@ -246,8 +251,9 @@ class ExtractionHomePanel(QWidget):
     def part_detail(self):
         i=selected(self.parts)
         if self.model is None or type(i) is not int:
-            self.part_info.setText('Velg arkivdel for detaljer; dobbeltklikk for å utforske.');return
+            self.part_info.setText('Velg arkivdel for detaljer; dobbeltklikk for å utforske.');self.action_scope_label.setText('Avvik, perioder og formater: hele uttrekket');return
         p=self.model['parts'][i]
+        self.action_scope_label.setText('Avvik, perioder og formater: '+str(p['title']) if p['id'] else 'Avgrensede handlinger sperret – mangler entydig system-ID')
         self.part_info.setText(f"{p['title']} · Mapper: {show_value(p['folders'])} · Dokumentbeskrivelser: {show_value(p['descriptions'])}\n"
                                f"Observert journalperiode: {period(p['observed_start'],p['observed_end'])}\n"
                                f"System-ID: {show_value(p['id'])} · Arkivdelstatus: {show_value(p['status'])}")
@@ -274,14 +280,11 @@ class ExtractionHomePanel(QWidget):
 
     def choose(self,key):
         if self.active and self.worker is None and self.model is not None:
-            part=self.part_id if key=='structure' else ''
-            if key=='period':
-                index=selected(self.parts)
-                if type(index) is int:
-                    part=self.model['parts'][index]['id']
-                    if not part:
-                        self.part_info.setText('Valgt arkivdel mangler entydig system-ID; ingen overgang til hele uttrekket.')
-                        return
+            try:
+                part=data.action_scope(key,self.model['parts'],selected(self.parts),self.part_id)
+            except ValueError as exc:
+                self.part_info.setText(str(exc))
+                return
             self.routeRequested.emit(key,part)
         self.part_id=''
 
