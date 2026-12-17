@@ -18,6 +18,7 @@ from app import structure_assessment_v031_a19 as assessment
 from app.validation_presentation_v030_a2 import finding_detail
 from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES
 from .validation_workspace_v030_a1 import LoadTask, Rows, label, button
+from .window_layout_v030_a17 import exec_guided
 
 
 def review_values(parent,row,group_rows=None):
@@ -1178,7 +1179,7 @@ class GuidedReview(QDialog):
                                    controls=controls,issues=issues,prepare=prepare, initial_category=category,
                                    return_label='← Tilbake til faglig gjennomgang')
             self.status.setText('Lagrede dokumentreferansekontroller lest – ingen ny kontroll.')
-            dialog.exec()
+            exec_guided(dialog,'references',owner=self)
             if dialog.saved or session.document_meta!=old_meta:
                 self._refresh_after_specialist(register_changed=session.document_meta!=old_meta)
         self.start(operation,completed)
@@ -1229,8 +1230,7 @@ class GuidedReview(QDialog):
             if chosen>=0:d.authority.setCurrentIndex(chosen)
             d.attach_guided_ks(*value,editor=edit)
             d.attach_saved_inventory(session.inventory,session.inventory_error)
-            d.setWindowState(d.windowState() | Qt.WindowState.WindowMaximized)
-            d.exec()
+            exec_guided(d,'formats',owner=self)
             meta=d.meta
             register_changed=bool(meta and meta!=session.document_meta)
             if register_changed:session.document_meta=meta
@@ -1277,7 +1277,7 @@ class GuidedReview(QDialog):
                 from .structure_review_v031_a8 import ObjectBrowserA8
                 d=ObjectBrowserA8(self.session,self,guard=self.guard,initial_kind=validation.CODES[lev-1],archive_part=part)
             else:return
-            d.setWindowState(d.windowState() | Qt.WindowState.WindowMaximized);d.exec()
+            exec_guided(d,'objects',owner=self)
             self._refresh_after_specialist()
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             QMessageBox.warning(self,'Utforsk objekter',str(exc))

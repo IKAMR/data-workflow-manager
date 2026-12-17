@@ -1,5 +1,21 @@
 # Code map og samspill mellom kilder
 
+## a29 – vinduspolicy og tabeller (QA-01)
+
+`gui_qt/window_layout_v030_a17` gjenbruker ModeGeometry/fit_normal
+for eier-/skjermforankret normal åpning (guided_rect,
+open_guided_geometry, exec_guided). Størrelsespreferanser avgrenses
+til aktuell skjermsignatur, ikke eldre Qt-maksimering. ExtractionWindowMemory
+i extraction_navigation_v031_a5 bevarer normaltilstand før trinn 5;
+ModeController lagrer ikke midlertidig trinn 5 som hovedgeometri.
+Arbeidsflate, referanser, PUID, struktur, sjekkliste og trinn 7 bruker
+samme dialogpolicy for veiledede innganger. fit_table gjenbrukes i
+extraction_home_v031_a5 og combined_review_v031_a16; splitter og
+tabellbredder har lokale QSettings-nøkler. console_alert_v0114_a1
+gjenkjenner signerte skjermkoordinater uten å endre klassifiseringsgrenser.
+Regresjon: tests/test_v031_a29_guided_geometry.py og eksisterende
+navigasjons-/tabelltester. Ingen endring av Work eller rapportmotor.
+
 ## a28 – avviksorientert arbeidsvei (QA-10)
 
 **r02:** `reporting/depot_metadata._write_json_atomic` gjenbruker

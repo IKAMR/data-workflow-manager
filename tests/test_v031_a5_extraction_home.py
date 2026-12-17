@@ -89,6 +89,7 @@ class HomeTests(unittest.TestCase):
         def fake(*args):
             return SimpleNamespace(choice='classic',exec=lambda:None,setStyleSheet=lambda _:None,setFont=lambda _:None)
         with patch('gui_qt.extraction_home_v031_a5.ExtractionHome',side_effect=fake) as home, \
+            patch('gui_qt.validation_workspace_v030_a1.exec_guided',side_effect=lambda d,*_,**kw:d.exec()), \
             patch('gui_qt.appearance_v0110_a3.stylesheet_for',return_value=''), \
             patch.object(nav,'open_workspace') as opened, patch.object(nav,'info') as info:
             self.assertTrue(gui.install(w))

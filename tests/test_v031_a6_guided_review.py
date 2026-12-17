@@ -204,6 +204,7 @@ class GuidedTests(unittest.TestCase):
             specialist.windowState.return_value=Qt.WindowState.WindowNoState
             prior=(d.level.currentData(),d.part.currentData(),d.views.currentIndex(),d.status.text())
             with patch('gui_qt.individual_analysis_v027_a46.Noark5ControlWorkspaceV46',return_value=specialist), \
+                 patch('gui_qt.professional_review_v031_a6.exec_guided',side_effect=lambda d,*_,**kw:d.exec()), \
                  patch('app.document_workflow_v031_a7.format_table',return_value=[]), \
                  patch.object(d,'refresh',wraps=d.refresh) as refreshed:
                 d.puids.click();wait(d)

@@ -11,51 +11,40 @@ def neighbor(step, direction):
 
 
 class ExtractionWindowMemory:
-    """Keep ordinary main geometry and extraction geometry independent.
-
-    Qt's save/restoreGeometry includes maximized state and screen placement.
-    Only the extraction preference is persisted here; the existing main-window
-    position controller retains ownership of ordinary geometry.
-    """
-    key = 'qt/v031_a5_extraction_geometry'
+    """Step 5 is anchored to the current ordinary main geometry, not Qt history."""
+    key = 'extraction'
 
     def __init__(self, window):
         self.window = window
         self.ordinary = None
-        config = getattr(window, 'config', None)
-        self.extraction = config.value(self.key) if config is not None else None
+
+    def capture(self):
+        from .window_layout_v030_a17 import capture_guided_geometry
+        return capture_guided_geometry(self.window)
 
     def enter(self, ordinary=None):
-        if self.ordinary is not None:
-            return
-        w = self.window
-        controller = getattr(w, '_a14_window_positions', None)
-        if controller is not None and ordinary is None:
-            controller._save_main()
-        self.ordinary = ordinary if ordinary is not None else w.saveGeometry()
-        w._a5_extraction_geometry_active = True
-        try:
-            restored = self.extraction is not None and w.restoreGeometry(self.extraction)
-        except TypeError:  # Malformed/legacy local settings.
-            restored = False
-        if not restored:
-            w.showMaximized()
+        if self.ordinary is not None:return
+        w=self.window
+        controller=getattr(w,'_a14_window_positions',None)
+        if controller is not None and ordinary is None:controller._save_main()
+        self.ordinary=ordinary if ordinary is not None else self.capture()
+        if self.ordinary is None:return
+        w._a5_extraction_geometry_active=True
+        from .window_layout_v030_a17 import open_guided_geometry
+        open_guided_geometry(w,w,self.key,anchor=self.ordinary,wanted=(1600,900),
+                             prefs=getattr(w,'config',None))
 
     def leave(self, extraction=None):
-        if self.ordinary is None:
-            return
-        w = self.window
-        if not w.isMinimized():
-            self.extraction = extraction if extraction is not None else w.saveGeometry()
-            config = getattr(w, 'config', None)
-            if config is not None:
-                config.setValue(self.key, self.extraction)
-        # Keep the main persistence guard set through the restoration.
+        if self.ordinary is None:return
+        w=self.window
+        from .window_layout_v030_a17 import remember_guided_size,restore_guided_geometry
         try:
-            w.restoreGeometry(self.ordinary)
+            if not w.isMinimized():
+                remember_guided_size(w,self.key,getattr(w,'config',None),state=extraction)
+            restore_guided_geometry(w,self.ordinary)
         finally:
-            self.ordinary = None
-            w._a5_extraction_geometry_active = False
+            self.ordinary=None
+            w._a5_extraction_geometry_active=False
 
 
 def install_basic_home(window, overview, entry, open_home, launch, *, context=None, route=None, review=None, combined=None):
@@ -191,13 +180,16 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
             changing=(current!=key and 'extraction' in (current,key))
             ordinary=extraction=None
             if changing:
+                if key=='extraction' and memory.ordinary is None:
+                    mode_controller=getattr(window,'_a57_mode_geometry',None)
+                    if mode_controller is not None:mode_controller.save()
                 window._a5_extraction_geometry_transition=True
                 if key=='extraction' and memory.ordinary is None and window.isVisible():
                     controller=getattr(window,'_a14_window_positions',None)
                     if controller is not None:controller._save_main()
-                    ordinary=window.saveGeometry()
+                    ordinary=memory.capture()
                 elif memory.ordinary is not None and not window.isMinimized():
-                    extraction=window.saveGeometry()
+                    extraction=memory.capture()
             try:
                 result=old_set(key)
                 ensure_panel(ordinary,extraction)

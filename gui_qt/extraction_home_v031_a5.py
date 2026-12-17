@@ -1,6 +1,6 @@
 """First-screen prototype for Basic; established workspaces remain unchanged."""
 from PySide6.QtGui import QShortcut, QKeySequence
-from PySide6.QtCore import Qt, Slot, Signal, QEvent
+from PySide6.QtCore import Qt, Slot, Signal, QEvent, QSettings
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QGridLayout,
     QPushButton,QGroupBox,QSplitter,QHeaderView,QMenu,QToolButton,QTableWidgetItem, QWidget, QSizePolicy)
 from .analysis_overview_v030_a22 import table,fill,selected,plain
@@ -47,15 +47,22 @@ class ExtractionHomePanel(QWidget):
         self.scope=plain('',self);root.addWidget(self.scope)
         split=QSplitter(Qt.Orientation.Horizontal,self);self.split=split;split.setChildrenCollapsible(False);root.addWidget(split,1)
         left=QGroupBox('Arkivstruktur',split);l=QVBoxLayout(left)
-        self.structure=table(('Objekttype','Antall'),left);self.structure.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch)
+        self.structure=table(('Objekttype','Antall'),left)
         l.addWidget(self.structure)
         self.structure.setToolTip('Dobbeltklikk en objekttype for å åpne nivået; dokumentfiler åpner filformatoversikten.')
         self.structure.cellDoubleClicked.connect(self.open_structure)
         right=QGroupBox('Arkivdeler',split);l=QVBoxLayout(right)
         self.parts=table(('Arkivdel','Medium','Deklarert periode','Registreringer','Dok.objekter'),right)
-        self.parts.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch)
-        for column in range(1,5):self.parts.horizontalHeader().setSectionResizeMode(column,QHeaderView.ResizeMode.ResizeToContents)
-        self.structure.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.ResizeToContents)
+        from .window_layout_v030_a17 import fit_table
+        fit_table(self.structure,'extraction_structure',numeric=(1,),exact_numeric=True)
+        fit_table(self.parts,'extraction_parts',numeric=(3,4),exact_numeric=True,compact=(1,2))
+        self.parts.horizontalHeader().setSortIndicator(0,Qt.SortOrder.AscendingOrder)
+        self._split_prefs=QSettings('IKAMR','DWM-Qt')
+        split.splitterMoved.connect(self._remember_split)
+        handle=split.handle(1)
+        handle.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        handle.customContextMenuRequested.connect(self._split_menu)
+        self._refresh_part=''
         l.addWidget(self.parts)
         self.part_info=plain('Velg arkivdel for detaljer; dobbeltklikk for å utforske.',right);l.addWidget(self.part_info)
         self.parts.itemSelectionChanged.connect(self.part_detail)
@@ -148,6 +155,7 @@ class ExtractionHomePanel(QWidget):
     def set_context(self,binding,profile='',error=''):
         if binding != self.binding or profile != self.profile:
             self._generation+=1
+            self._refresh_part=''
             self.binding=binding;self.target=binding[1] if binding else None;self.profile=profile
             if self.worker is not None:self.worker.requestInterruption()
             self._reset()
@@ -179,6 +187,8 @@ class ExtractionHomePanel(QWidget):
     def start(self,*_):
         if not self.active or self.target is None or self.worker is not None:return
         self._generation+=1
+        index=selected(self.parts)
+        self._refresh_part=(self.model['parts'][index]['id'] if self.model is not None and type(index) is int else '')
         self.needs_load=True;self._reset();self._maybe_start()
 
     def _maybe_start(self):
@@ -236,8 +246,15 @@ class ExtractionHomePanel(QWidget):
             item.setTextAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter)
             self.structure.setItem(i,1,item)
         self.structure.clearSelection()
+        header=self.parts.horizontalHeader();sort_col=header.sortIndicatorSection();sort_order=header.sortIndicatorOrder()
         fill(self.parts,[(i,(p['title'],p['medium'],period(p['period_start'],p['period_end']),p['registrations'],p['objects'])) for i,p in enumerate(model['parts'])])
-        self.parts.sortItems(0,Qt.SortOrder.AscendingOrder)
+        self.parts.sortItems(sort_col if 0<=sort_col<self.parts.columnCount() else 0,sort_order)
+        if self._refresh_part:
+            for row in range(self.parts.rowCount()):
+                index=self.parts.item(row,0).data(Qt.ItemDataRole.UserRole)
+                if model['parts'][index]['id']==self._refresh_part:
+                    self.parts.selectRow(row);break
+        self._refresh_part=''
         self.status.setText('Lagret teknisk status: '+show_value(model['technical'])+' · Ingen ny kontroll. Teknisk status er ikke depotgodkjenning.')
         if model['inventory_error']:self.status.setText(self.status.text()+' · Filinventar/størrelse delvis utilgjengelig.')
         self._technical_status=self.status.text()
@@ -293,6 +310,25 @@ class ExtractionHomePanel(QWidget):
         self.set_active(False)
         if self.worker is not None:self.worker.wait()
 
+    def _split_key(self):
+        return 'qt/v031_a29_guided/extraction_split/'+('vertical' if self.split.orientation()==Qt.Orientation.Vertical else 'horizontal')
+
+    def _remember_split(self,*_):
+        sizes=self.split.sizes()
+        if len(sizes)==2 and min(sizes)>0:self._split_prefs.setValue(self._split_key(),sizes)
+
+    def _restore_split(self):
+        from .working_surface_layout_v030_a3 import positive_sizes
+        saved=positive_sizes(self._split_prefs.value(self._split_key(),[]))
+        if saved:self.split.setSizes(saved)
+        else:self.split.setSizes([1,3])
+
+    def _split_menu(self,pos):
+        menu=QMenu(self)
+        reset=menu.addAction('Tilbakestill panelbredde / høyde')
+        if menu.exec(self.split.handle(1).mapToGlobal(pos)) is reset:
+            self._split_prefs.remove(self._split_key());self._restore_split()
+
     def _reflow(self):
         # Use logical Qt units and the effective font, so high DPI and user
         # text zoom do not squeeze labels into a fixed pixel arrangement.
@@ -324,10 +360,14 @@ class ExtractionHomePanel(QWidget):
             self.footer_grid.addWidget(self.reload,2,0)
             self.footer_grid.addWidget(self.close_button,2,1)
         vertical=mode=='small'
-        self.split.setOrientation(Qt.Orientation.Vertical if vertical else Qt.Orientation.Horizontal)
+        orientation=Qt.Orientation.Vertical if vertical else Qt.Orientation.Horizontal
+        changed=self.split.orientation()!=orientation
+        if changed:self.split.setOrientation(orientation)
         self.structure.setMinimumHeight(160 if vertical else 140)
         self.parts.setMinimumHeight(220 if vertical else 140)
-        self.split.setStretchFactor(0,1);self.split.setStretchFactor(1,3)
+        if changed or not getattr(self,'_split_restored',False):
+            self.split.setStretchFactor(0,1);self.split.setStretchFactor(1,3)
+            self._restore_split();self._split_restored=True
         self.updateGeometry()
 
     def resizeEvent(self,event):

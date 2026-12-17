@@ -116,6 +116,8 @@ class ModeController:
 
     def save(self):
         w = self.window
+        if (getattr(w,'_a5_extraction_geometry_active',False) or
+                getattr(w,'_a5_extraction_geometry_transition',False)):return
         if self.switching or not getattr(self.legacy, '_ready', False) or not w.isVisible() or w.isMinimized() or w.isFullScreen():
             return
         rect = _rect(w.normalGeometry() if w.isMaximized() else w.geometry())

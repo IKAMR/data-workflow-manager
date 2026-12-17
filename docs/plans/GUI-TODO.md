@@ -18,6 +18,19 @@
 
 ## QA-01–02 – vindu, tabeller og årsdiagram (planlagt a29/a30)
 
+**a29 implementert i delta:** felles geometriberegning for
+veiledet åpning i trinn 5–7 og sentrale underdialoger, separat lokal
+normalstørrelse per skjermsignatur. Hovedgeometri fra trinn 1–4
+gjenopprettes innen aktuell arbeidsflate; dialoger med høyere
+innholdsminimum får rulleflate ved behov. Manuell maksimering
+er fortsatt mulig, ikke standard for neste dialog. Eksisterende
+tabellmekanisme beregner også bredde for alle numeriske rader;
+trinn 5 bevarer splitter/sortering/valg ved oppfriskning og
+trinn 7 har justerbare kolonner. Signerte koordinater gjenkjennes
+i eksisterende geometriediagnostikk. Native Windows, blant annet
+blandet DPI, liten skjerm og gjentatt retur, er fremdeles åpen
+praktisk akseptanse. Årsdiagram (QA-02) er neste inkrement.
+
 ### Felles vinduspolicy i Enkel modus
 
 - Trinn 1–4 er geometrisk anker; trinn 5–7 åpnes på samme skjerm

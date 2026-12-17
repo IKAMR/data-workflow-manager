@@ -1,5 +1,14 @@
 # Masterplan – status etter v0.3.1-a21-r02
 
+## a29: vinduspolicy og tabeller (QA-01)
+
+a28 committet/pushet 6a83b4e; full Windows-test 6 358 kjørt,
+0 feil. a29 gjenbruker eksisterende vindus- og tabellmekanismer
+for eierforankret normal åpning i trinn 5–7, skjermtilpasset
+retur og brukertilpassede tabeller. Faglige arbeidsveier,
+vurderingsgrunnlag og rapporter er uendret. Native Windows,
+skjermbytte, DPI og praktisk akseptanse gjenstår. QA-02 neste.
+
 ## a28: avviksorientert arbeidsvei (QA-10)
 
 a27 committet/pushet 5eb4a56; full Windows-test 6 351 kjørt,

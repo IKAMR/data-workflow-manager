@@ -7,6 +7,17 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a29
+
+- Trinn 5–7 i Enkel modus bruker aktuell eier/skjerm og normal
+  standardgeometri, med 1600 logiske px / 90 % som standardramme.
+  Manuell maksimering beholdes som mulighet; retur til trinn 1–4
+  gjenoppretter foregående geometri og tilstand.
+- Innholdstilpassede og justerbare tabeller i trinn 5 og 7,
+  med synlige tall, sortering og lokal geometrilagring.
+- Avgrenset geometriediagnostikk også ved negative skjermkoordinater.
+  Ingen endring av faglig grunnlag, rapporter eller vurderingsregler.
+
 ## v0.3.1-a28
 
 - r02: Robust atomisk lagring av depotmetadata ved midlertidig Windows-fillås.

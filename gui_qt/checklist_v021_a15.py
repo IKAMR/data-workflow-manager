@@ -424,7 +424,8 @@ def open_bound_checklist(parent, session, part, verify):
     dialog = DepotChecklistDialog(Identity(), matches[0], parent,
                  verify=verify, expected_binding=(snap.job_uid, session.report_sha, session.report_rel))
     try:
-        dialog.exec()
+        from .window_layout_v030_a17 import exec_guided
+        exec_guided(dialog,"checklist",owner=parent)
     finally:
         dialog.deleteLater()
 

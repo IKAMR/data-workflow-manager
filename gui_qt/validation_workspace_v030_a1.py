@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .action_priority_v031_a20 import navigation as emphasize_navigation
+from .window_layout_v030_a17 import exec_guided
 from pathlib import Path
 from dataclasses import asdict, replace
 from types import SimpleNamespace
@@ -1002,8 +1003,7 @@ def install(window):
                 guided_review('findings',selected,expected=binding,model=model,initial_level=0)
             ks.clicked.connect(open_ks)
             dialog.layout().addWidget(ks)
-            dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
-            try:dialog.exec()
+            try:exec_guided(dialog,'analysis')
             finally:dialog.deleteLater()
             return go_to_ks[0]
 
@@ -1056,7 +1056,7 @@ def install(window):
                             except (OSError,ValueError,RuntimeError) as exc:
                                 QMessageBox.warning(self,'Periodevurdering',str(exc));return
                             super()._save()
-                    return GuardedPeriod(job,session.snapshot.report,native_id=part,parent=parent).exec()==QDialog.DialogCode.Accepted
+                    return exec_guided(GuardedPeriod(job,session.snapshot.report,native_id=part,parent=parent),'period',owner=parent)==QDialog.DialogCode.Accepted
                 def open_unassigned(session):
                     if not guard():return
                     data.check_revision(session)
@@ -1074,8 +1074,7 @@ def install(window):
                 if from_combined:dialog.close_btn.setText('← Tilbake til samlet faglig vurdering')
                 elif from_home_period:dialog.close_btn.setText('← Tilbake til uttrekksoversikt')
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
-                dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
-                try:dialog.exec()
+                try:exec_guided(dialog,'review')
                 finally:dialog.deleteLater()
             except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
                 QMessageBox.warning(window,'Faglig gjennomgang',str(exc))
@@ -1115,8 +1114,7 @@ def install(window):
                 from .combined_review_v031_a16 import CombinedReview
                 dialog=CombinedReview(window,session,part=part,guard=guard,route=route,return_label=return_label)
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
-                dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
-                try:dialog.exec()
+                try:exec_guided(dialog,'combined')
                 finally:dialog.deleteLater()
             except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
                 QMessageBox.warning(window,'Samlet faglig vurdering',str(exc))
@@ -1176,8 +1174,7 @@ def install(window):
                     dialog.attach_saved_inventory(saved,error)
                     dialog.close_button.setText('← Tilbake til uttrekksoversikt')
                     dialog.setStyleSheet(stylesheet_for(window.api.settings))
-                    dialog.setWindowState(dialog.windowState()|Qt.WindowState.WindowMaximized)
-                    try:dialog.exec()
+                    try:exec_guided(dialog,'formats')
                     finally:dialog.deleteLater()
                     return
                 return nav.open_workspace(window,{'reports':'ks','classic':'classic'}[key])
@@ -1192,7 +1189,7 @@ def install(window):
                 binding,profile=home_context()
                 home=ExtractionHome(binding[1],profile,window)
                 home.setStyleSheet(stylesheet_for(window.api.settings))
-                home.setFont(window.font());home.exec()
+                home.setFont(window.font());exec_guided(home,'extraction',owner=window)
                 if home.choice:
                     home_route(binding,home.choice,getattr(home,'part_id',''),getattr(home,'model',None))
             except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:

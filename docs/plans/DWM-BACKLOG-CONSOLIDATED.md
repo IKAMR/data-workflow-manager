@@ -168,6 +168,13 @@ MP-01–13 og tidligere FR/EW-krav gjelder fortsatt.
 
 ### Akseptansekriterier
 
+**QA-01, a29 (implementert, ikke sluttakseptert):** gjenbruk
+av geometrimodell og tabelltilpasning med normal eierforankret
+åpning i trinn 5–7, skjermavgrenset størrelse, retur til foregående
+hovedgeometri, splitter/sortering/kolonnebredder og signerte
+koordinater i Qt-diagnostikk. Native Windows og praktisk kontroll
+av alle innganger/monitorbytte er fortsatt påkrevd. QA-02 neste.
+
 **QA-01/02:** se [GUI-ToDo](GUI-TODO.md). Vindu, tabeller og diagram
 må fungere på laptop, ekstern ultrabred skjerm og blandet DPI.
 Behold brukerstyrt maksimering og returposisjon.

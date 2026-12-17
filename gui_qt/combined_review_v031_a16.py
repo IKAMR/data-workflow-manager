@@ -7,6 +7,7 @@ from app.combined_review_v031_a16 import restpoints, scope_part, preservation_co
 from app.validation_workspace_v030_a1 import check_revision, count_rows
 from app.review_context_v031_a15 import period_rows
 from .professional_status_v027_a33 import ProfessionalStatusDialog, _label, _table
+from .window_layout_v030_a17 import exec_guided,fit_table
 
 
 class CombinedReview(ProfessionalStatusDialog):
@@ -33,6 +34,7 @@ class CombinedReview(ProfessionalStatusDialog):
             self.structure_filter.addItem(label,key)
         self.structure_filter.currentIndexChanged.connect(self._reset_records)
         self.record_controls.insertWidget(2,self.structure_filter)
+        fit_table(self.summary,'combined_summary',numeric=(2,3,4,5,6,7,8,9,10,11),exact_numeric=True,compact=(2,3,4,5,6,7,8,9,10,11,12))
         self._set_columns(False)
         scope_buttons=QHBoxLayout()
         self.whole_btn=QPushButton('Hele uttrekket',self)
@@ -59,6 +61,8 @@ class CombinedReview(ProfessionalStatusDialog):
         self.rest=_table(page,('Restpunkt / grunnlag','Verdi','Betydning'))
         self.rest.horizontalHeader().setStretchLastSection(True)
         self.rest.setColumnWidth(0,300);self.rest.setColumnWidth(1,150)
+        fit_table(self.rest,'combined_rest',flexible=2,compact=(1,))
+        fit_table(self.records,'combined_records',flexible=1,compact=(0,4,6))
         self.rest.cellDoubleClicked.connect(lambda row,col:self.open_point(row))
         self.rest.itemSelectionChanged.connect(self._point_changed)
         layout.addWidget(self.rest,2)
@@ -99,9 +103,16 @@ class CombinedReview(ProfessionalStatusDialog):
 
     def _set_columns(self, full):
         # Keep A33's complete data, with a narrower default presentation.
-        for col in range(self.summary.columnCount()):
-            self.summary.setColumnHidden(col,not full and col not in (0,1,2,6,7,12,14))
-        self.summary.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.Interactive)
+        header=self.summary.horizontalHeader()
+        with QSignalBlocker(header):
+            for col in range(self.summary.columnCount()):
+                self.summary.setColumnHidden(col,not full and col not in (0,1,2,6,7,12,14))
+            header.setSectionResizeMode(0,QHeaderView.ResizeMode.Interactive)
+            fit=getattr(self.summary,'_a17_fit',None)
+            if fit is not None and fit.manual:
+                for col,width in enumerate(fit.widths):
+                    if not self.summary.isColumnHidden(col):self.summary.setColumnWidth(col,width)
+        if fit is not None:fit.queue()
 
     def _summary_selection(self, desired):
         return exact_scope_row(
@@ -377,7 +388,7 @@ class CombinedReview(ProfessionalStatusDialog):
                     except (OSError,ValueError,RuntimeError) as exc:
                         QMessageBox.warning(self,'Depotvurdering',str(exc));return
                     super()._save()
-            if GuardedDecision(matches[0],user,self).exec()==QDialog.DialogCode.Accepted:self._start()
+            if exec_guided(GuardedDecision(matches[0],user,self),'decision',owner=self)==QDialog.DialogCode.Accepted:self._start()
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             QMessageBox.warning(self,'Depotvurdering',str(exc))
 
@@ -389,14 +400,14 @@ class CombinedReview(ProfessionalStatusDialog):
             from .report_process_v030_a23 import FrozenReportDialog
             work=self.session.snapshot.work;qa=self.session.qa_snapshot;index=self.session.qa_index
             choose=ReportSelectionDialog(work,qa,index,None,self)
-            if choose.exec()!=QDialog.DialogCode.Accepted:return
+            if exec_guided(choose,'report_selection',owner=self)!=QDialog.DialogCode.Accepted:return
             self.checked_part(expected='')
             # Report generation already validates catalogue/review revisions.
             # This entry does not set a new recommendation or formal decision.
             QMessageBox.information(self,'Rapportinnstilling',
                 'Dette er et rapportutkast uten ny KS-innstilling. Lagrede observasjoner og beslutninger følger det eksisterende rapportgrunnlaget. Bruk KS-arbeidsflaten for å registrere en ny innstilling.')
-            FrozenReportDialog(self,work,qa,index,choose.selection,dict(recommendation='pending'),
-                               initial_scope='depot').exec()
+            exec_guided(FrozenReportDialog(self,work,qa,index,choose.selection,dict(recommendation='pending'),
+                               initial_scope='depot'),'report_preview',owner=self)
             self._start()
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             QMessageBox.warning(self,'Rapportprosess',str(exc))

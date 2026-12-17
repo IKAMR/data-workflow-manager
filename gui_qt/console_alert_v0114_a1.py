@@ -17,9 +17,9 @@ _MAIN_WINDOW_GEOMETRY = re.compile(r'on QWidgetWindow/"DwmMainWindowWindow"')
 
 _GEOMETRY_WARNING = re.compile(
     r'QWindowsWindow::setGeometry: Unable to set geometry '
-    r'(\d+)x(\d+)\+(-?\d+)\+(-?\d+) '
+    r'(\d+)x(\d+)(\+?-\d+|\+\d+)(\+?-\d+|\+\d+) '
     r'\(frame: .*?\) .*?Resulting geometry: '
-    r'(\d+)x(\d+)\+(-?\d+)\+(-?\d+)',
+    r'(\d+)x(\d+)(\+?-\d+|\+\d+)(\+?-\d+|\+\d+)',
     re.DOTALL,
 )
 
@@ -37,8 +37,8 @@ def is_minor_windows_geometry_adjustment(message: str, *, tolerance: int = 24) -
     match = _GEOMETRY_WARNING.search(content)
     if not match:
         return False
-    original = [int(n) for n in match.groups()[:4]]
-    resulting = [int(n) for n in match.groups()[4:]]
+    original = [int(n.removeprefix("+")) for n in match.groups()[:4]]
+    resulting = [int(n.removeprefix("+")) for n in match.groups()[4:]]
     if _MAIN_WINDOW_GEOMETRY.search(content) and min(original[:2]) >= 600:
         size_limits = [max(tolerance, min(48, (length * 3 + 99) // 100))
                        for length in original[:2]]

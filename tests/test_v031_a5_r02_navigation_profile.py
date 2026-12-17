@@ -23,56 +23,41 @@ class ProfileNavigationTests(unittest.TestCase):
 
     def test_separate_geometry_memory(self):
         from types import SimpleNamespace
-        from unittest.mock import Mock
-        saved = {}
-        config = SimpleNamespace(value=saved.get, setValue=saved.__setitem__)
-
-        class Window:
-            def __init__(self, geometry):
-                self.geometry=geometry
-                self.config=config
-                self._a14_window_positions=SimpleNamespace(_save_main=Mock())
-                self.minimized=False
-            def saveGeometry(self):return self.geometry
-            def restoreGeometry(self,value):self.geometry=value;return True
-            def showMaximized(self):self.geometry='maximized'
-            def isMinimized(self):return self.minimized
-
-        w=Window('ordinary-normal')
-        memory=ExtractionWindowMemory(w)
-        memory.enter()
-        self.assertEqual(w.geometry,'maximized')
-        self.assertTrue(w._a5_extraction_geometry_active)
-        w.geometry='user-extraction-medium'
-        memory.enter()  # Repeated refresh must not take a new snapshot.
-        memory.leave()
-        self.assertEqual(w.geometry,'ordinary-normal')
-        self.assertFalse(w._a5_extraction_geometry_active)
-        self.assertEqual(saved[memory.key],'user-extraction-medium')
-        # New session with independently maximized ordinary window.
-        w=Window('ordinary-maximized')
-        memory=ExtractionWindowMemory(w)
-        memory.enter()
-        self.assertEqual(w.geometry,'user-extraction-medium')
-        w.geometry='user-extraction-small'
-        w.minimized=True
-        memory.leave()
-        self.assertEqual(w.geometry,'ordinary-maximized')
-        self.assertEqual(saved[memory.key],'user-extraction-medium')
+        from unittest.mock import Mock,patch
+        from gui_qt import window_layout_v030_a17 as geometry
+        w=SimpleNamespace(config=None,isMinimized=lambda:False,
+                          _a14_window_positions=SimpleNamespace(_save_main=Mock()))
+        with patch.object(geometry,'capture_guided_geometry',return_value='ordinary') as capture, \
+             patch.object(geometry,'open_guided_geometry') as opening, \
+             patch.object(geometry,'remember_guided_size') as save, \
+             patch.object(geometry,'restore_guided_geometry') as restore:
+            memory=ExtractionWindowMemory(w)
+            memory.enter()
+            self.assertTrue(w._a5_extraction_geometry_active)
+            opening.assert_called_once_with(w,w,'extraction',anchor='ordinary',wanted=(1600,900),prefs=None)
+            memory.enter()
+            capture.assert_called_once_with(w)
+            memory.leave('chosen')
+            self.assertFalse(w._a5_extraction_geometry_active)
+            save.assert_called_once_with(w,'extraction',None,state='chosen')
+            restore.assert_called_once_with(w,'ordinary')
 
     def test_geometry_snapshot_precedes_page_layout_change(self):
-        from unittest.mock import Mock
-        w=Mock()
-        w.config=None
-        w._a14_window_positions=None
-        w.isMinimized.return_value=False
-        w.restoreGeometry.return_value=True
-        memory=ExtractionWindowMemory(w)
-        memory.enter(b'ordinary-before-change')
-        memory.leave(b'extraction-before-change')
-        w.restoreGeometry.assert_called_once_with(b'ordinary-before-change')
-        self.assertEqual(memory.extraction,b'extraction-before-change')
-        w.saveGeometry.assert_not_called()
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from gui_qt import window_layout_v030_a17 as geometry
+        w=SimpleNamespace(config=None,isMinimized=lambda:True,_a14_window_positions=None)
+        with patch.object(geometry,'capture_guided_geometry') as capture, \
+             patch.object(geometry,'open_guided_geometry') as opening, \
+             patch.object(geometry,'remember_guided_size') as save, \
+             patch.object(geometry,'restore_guided_geometry') as restore:
+            memory=ExtractionWindowMemory(w)
+            memory.enter('ordinary-before-change')
+            memory.leave('extraction-before-change')
+            opening.assert_called_once_with(w,w,'extraction',anchor='ordinary-before-change',wanted=(1600,900),prefs=None)
+            restore.assert_called_once_with(w,'ordinary-before-change')
+            capture.assert_not_called()
+            save.assert_not_called()
 
     def test_profile_replaces_not_reinterprets_history(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -134,10 +119,11 @@ class ProfileNavigationTests(unittest.TestCase):
         from types import SimpleNamespace
         from unittest.mock import Mock
         from PySide6.QtWidgets import QApplication,QWidget,QVBoxLayout,QHBoxLayout,QPushButton,QMainWindow,QStackedWidget
-        from PySide6.QtCore import QTimer
+        from PySide6.QtCore import QTimer,QSettings
         from gui_qt.extraction_navigation_v031_a5 import install_basic_home
         app=QApplication.instance() or QApplication([])
-        win=QMainWindow();stack=QStackedWidget(win);win.setCentralWidget(stack)
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
+        win=QMainWindow();win.config=QSettings(str(Path(tmp.name)/"local.ini"),QSettings.Format.IniFormat);stack=QStackedWidget(win);win.setCentralWidget(stack)
         control=QWidget();start=QWidget();stack.addWidget(control);stack.addWidget(start)
         outer=QVBoxLayout(control)
         win.resize(700,650)
@@ -181,7 +167,7 @@ class ProfileNavigationTests(unittest.TestCase):
             ordinary=win.normalGeometry()
             win._a3_move_step(1)
             app.processEvents()
-            self.assertTrue(win.isMaximized())
+            self.assertFalse(win.isMaximized())
             panel=win._a5_extraction_panel
             for _ in range(100):
                 if panel.worker is None:break

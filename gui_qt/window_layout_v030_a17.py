@@ -52,7 +52,7 @@ def fit_window(dialog, key, *, width=1250, height=680):
     dialog.finished.connect(lambda *_: prefs.setValue(key, dialog.saveGeometry()) if qt_valid(dialog) else None)
 
 
-def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None):
+def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None, exact_numeric=False):
     from PySide6.QtCore import QEvent, QObject, QSettings, QSignalBlocker, QTimer, Qt
     from PySide6.QtWidgets import QHeaderView, QMenu
 
@@ -78,6 +78,7 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
         def __init__(self):
             super().__init__(table)
             self.manual = bool(previous)
+            self.widths = list(previous) if previous else [max(28,table.columnWidth(i)) for i in range(len(names))]
             self.adjusting = False
             self.queued = False
             self.dead = False
@@ -114,7 +115,7 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
                 self.timer.stop()
 
         def eventFilter(self, obj,event):
-            if event.type() in (QEvent.Type.Show, QEvent.Type.Resize):
+            if event.type() in (QEvent.Type.Show, QEvent.Type.Resize, QEvent.Type.FontChange):
                 self.queue()
             return False
 
@@ -123,11 +124,14 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
                 self.queued = True
                 self.timer.start(0)
 
-        def changed(self,*_):
-            if not self.alive() or self.adjusting or not table.isVisible():
+        def changed(self,index,old,new):
+            if not self.alive() or self.adjusting or not table.isVisible() or header.isSectionHidden(index) or new<28:
                 return
             self.manual = True
-            settings.setValue(key,[table.columnWidth(i) for i in range(len(names))])
+            for i in range(len(names)):
+                if not header.isSectionHidden(i) and table.columnWidth(i)>=28:
+                    self.widths[i]=table.columnWidth(i)
+            settings.setValue(key,self.widths)
 
         def apply(self):
             self.queued = False
@@ -146,18 +150,21 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
                     minimum = max(38, header.fontMetrics().horizontalAdvance(name) + 25)
                     lo,hi=limits.get(c,(minimum, 220 if c in compact else 650))
                     size=minimum
-                    for r in range(min(table.rowCount(), 200)):
+                    for r in range(table.rowCount() if exact_numeric and c in numeric else min(table.rowCount(), 200)):
                         item=table.item(r,c)
                         if item is not None:
                             size=max(size,fm.horizontalAdvance(item.text())+24)
                             if item.text() and not item.toolTip(): item.setToolTip(item.text())
                             if c in numeric:
                                 item.setTextAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter)
-                    widths.append(max(minimum,lo,min(hi,size)))
+                    widths.append(max(minimum,lo,size if exact_numeric and c in numeric else min(hi,size)))
                 if not self.manual:
-                    widths=distribute(widths,table.viewport().width()-2,flexible)
+                    visible=[i for i in range(len(names)) if not header.isSectionHidden(i)]
+                    if flexible in visible:
+                        widths[flexible]+=max(0,table.viewport().width()-2-sum(widths[i] for i in visible))
+                    self.widths=widths
                     with QSignalBlocker(header):
-                        for i,w in enumerate(widths):table.setColumnWidth(i,w)
+                        for i in visible:table.setColumnWidth(i,widths[i])
             finally:
                 del signal_blocker
                 self.adjusting=False
@@ -177,3 +184,182 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
     fit = Fit()
     table._a17_fit = fit
     return fit
+
+
+# Guided Basic workspaces reuse ModeGeometry and the existing local settings.
+# They never restore an opaque Qt window-state blob from another monitor.
+GUIDED_PREFIX = 'qt/v031_a29_guided/'
+GUIDED_MARGINS = (12, 36, 12, 12)
+
+
+def guided_rect(anchor, area, wanted, *, minimum=(100, 100),
+                margins=GUIDED_MARGINS, remembered=None):
+    """Client rectangle, in Qt logical pixels; preserve the owner's near edge.
+
+    Default caps do not limit user resizing or a same-screen remembered size.
+    Return None if even the actual layout minimum cannot fit the work area.
+    """
+    from .mode_geometry_v027_a57 import ModeGeometry, fit_normal
+    ax, ay, aw, ah = area
+    x, y, w, h = anchor
+    left, top, right, bottom = margins
+    if remembered is None:
+        width = min(1600-left-right, max(w, wanted[0]))
+        height = min(int(ah*.9)-top-bottom, max(h, wanted[1]))
+        # A real minimum has priority over a preference, if it fits the screen.
+        width = max(minimum[0], width)
+        height = max(minimum[1], height)
+    else:
+        width, height = remembered
+        width=max(minimum[0],width);height=max(minimum[1],height)
+    width=min(width,aw-left-right);height=min(height,ah-top-bottom)
+    if x+w/2 >= ax+aw/2:
+        x=x+w-width
+    state=ModeGeometry((x,y,width,height),'owner',(x-ax,y-ay))
+    fitted=fit_normal(state,[('owner',area)],minimum=minimum,margins=margins)
+    return fitted[1] if fitted else None
+
+
+def _guided_settings():
+    from PySide6.QtCore import QSettings
+    return QSettings('IKAMR','DWM-Qt')
+
+
+def _screen_key(screen, role):
+    from .mode_geometry_v027_a57 import _rect
+    # Resolution/DPI changes invalidate the remembered opening size; no
+    # former laptop maximization or stale external-monitor rect is restored.
+    signature=(screen.name(),_rect(screen.availableGeometry())[2:],
+               round(screen.logicalDotsPerInch(),1),round(screen.devicePixelRatio(),2))
+    return GUIDED_PREFIX+role+'/'+hashlib.sha256(repr(signature).encode()).hexdigest()[:24]
+
+
+def _remembered_size(prefs, screen, role):
+    from .working_surface_layout_v030_a3 import positive_sizes
+    size=positive_sizes(prefs.value(_screen_key(screen,role),[]))
+    return tuple(size) if size and min(size)>=100 else None
+
+
+def capture_guided_geometry(window):
+    from .mode_geometry_v027_a57 import ModeGeometry,_rect
+    from PySide6.QtWidgets import QApplication
+    screen=window.screen() or QApplication.primaryScreen()
+    if screen is None:return None
+    rect=_rect(window.normalGeometry() if window.isMaximized() or window.isMinimized() else window.geometry())
+    if min(rect[2:])<100:rect=_rect(window.geometry())
+    area=_rect(screen.availableGeometry())
+    return ModeGeometry(rect,screen.name(),(rect[0]-area[0],rect[1]-area[1]),window.isMaximized())
+
+
+def _guided_minimum(window):
+    if window.layout() is not None:window.layout().activate()
+    hint=window.minimumSizeHint()
+    return max(100,window.minimumWidth(),hint.width()),max(100,window.minimumHeight(),hint.height())
+
+
+def _guided_margins(window):
+    from .mode_geometry_v027_a57 import _rect
+    if not window.isVisible() or window.isMaximized() or window.isMinimized():
+        return GUIDED_MARGINS
+    x,y,w,h=_rect(window.geometry());fx,fy,fw,fh=_rect(window.frameGeometry())
+    measured=tuple(max(0,n) for n in (x-fx,y-fy,fx+fw-x-w,fy+fh-y-h))
+    return measured if any(measured) else GUIDED_MARGINS
+
+
+def _apply_guided(window, target, *, maximized=False):
+    from PySide6.QtCore import Qt
+    from .mode_geometry_v027_a57 import _rect
+    if target is None:return False
+    state=window.windowState()
+    normal=state & ~(Qt.WindowState.WindowMaximized|Qt.WindowState.WindowMinimized|Qt.WindowState.WindowFullScreen)
+    if state!=normal:window.setWindowState(normal)
+    if _rect(window.geometry())!=target:window.setGeometry(*target)
+    if maximized:window.setWindowState(window.windowState()|Qt.WindowState.WindowMaximized)
+    return True
+
+
+def restore_guided_geometry(window, state):
+    """Return to the actual pre-navigation normal rect/state, bounded anew."""
+    from PySide6.QtWidgets import QApplication
+    from .mode_geometry_v027_a57 import _rect,fit_normal
+    if state is None:return False
+    screen=window.screen()
+    fitted=fit_normal(state,[(s.name(),_rect(s.availableGeometry())) for s in QApplication.screens()],
+                      minimum=_guided_minimum(window),margins=_guided_margins(window),
+                      preferred=screen.name() if screen else '')
+    return _apply_guided(window,fitted[1] if fitted else None,maximized=state.maximized)
+
+
+def remember_guided_size(window, role, prefs=None, *, state=None):
+    from PySide6.QtWidgets import QApplication
+    if window.isMinimized() or window.isFullScreen():return
+    prefs=prefs if prefs is not None else _guided_settings()
+    state=state or capture_guided_geometry(window)
+    if state is None:return
+    matches=[s for s in QApplication.screens() if s.name()==state.screen]
+    screen=matches[0] if len(matches)==1 else window.screen()
+    if screen is not None and min(state.rect[2:])>=100:
+        key=_screen_key(screen,role)
+        opening=getattr(window,'_a29_opening_sizes',{}).get(role)
+        if opening!=(key,state.rect[2:]):
+            prefs.setValue(key,list(state.rect[2:]))
+
+
+def open_guided_geometry(window, owner, role, *, anchor=None, wanted=None,
+                         prefs=None, scroll=False):
+    """Fit on the *current* owner's screen; only a local opening size is reused."""
+    from PySide6.QtWidgets import QApplication,QScrollArea,QVBoxLayout,QWidget,QFrame
+    from .mode_geometry_v027_a57 import _rect,fit_normal
+    prefs=prefs if prefs is not None else _guided_settings()
+    screen=owner.screen() or QApplication.primaryScreen()
+    if anchor is not None:
+        matches=[s for s in QApplication.screens() if s.name()==anchor.screen]
+        if len(matches)==1:screen=matches[0]
+    if screen is None:return False
+    area=_rect(screen.availableGeometry())
+    margins=_guided_margins(window)
+    if anchor is None:
+        anchor_rect=_rect(owner.geometry())
+    else:
+        fit=fit_normal(anchor,[(screen.name(),area)],margins=margins)
+        anchor_rect=fit[1] if fit else anchor.rect
+    if wanted is None:wanted=(window.width(),window.height())
+    remembered=_remembered_size(prefs,screen,role)
+    # Determine the intended bounded area before checking the layout minimum.
+    target=guided_rect(anchor_rect,area,wanted,margins=margins,remembered=remembered)
+    minimum=_guided_minimum(window)
+    if scroll and window.layout() is not None and target is not None and (
+            minimum[0]>target[2] or minimum[1]>target[3]):
+        # Preserve the original widgets/signals; a scroll reserve makes the
+        # existing controls reachable even on a small display or large font.
+        content=QWidget(window)
+        content.setLayout(window.layout())
+        area_widget=QScrollArea(window);area_widget.setWidgetResizable(True)
+        area_widget.setFrameShape(QFrame.Shape.NoFrame);area_widget.setWidget(content)
+        outer=QVBoxLayout(window);outer.setContentsMargins(0,0,0,0);outer.addWidget(area_widget)
+        window.setMinimumSize(min(650,target[2]),min(460,target[3]))
+        minimum=_guided_minimum(window)
+    target=guided_rect(anchor_rect,area,wanted,minimum=minimum,
+                       margins=margins,remembered=remembered)
+    if target is None:return False
+    applied=_apply_guided(window,target)
+    opening=getattr(window,'_a29_opening_sizes',{})
+    opening[role]=(_screen_key(screen,role),target[2:])
+    window._a29_opening_sizes=opening
+    return applied
+
+
+def exec_guided(dialog, role, *, owner=None, scroll=True):
+    """Run the existing modal without moving or resizing its actual parent."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+    modal=QApplication.activeModalWidget()
+    owner=owner or (modal if modal is not dialog and modal is not None and modal.isVisible()
+                    else dialog.parentWidget())
+    if owner is None:owner=dialog
+    dialog.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
+    open_guided_geometry(dialog,owner,role,scroll=scroll)
+    # Save while normalGeometry still describes the previous manually chosen
+    # size; never persist native maximized state as a future opening default.
+    dialog.finished.connect(lambda *_:remember_guided_size(dialog,role) if qt_valid(dialog) else None)
+    return dialog.exec()
