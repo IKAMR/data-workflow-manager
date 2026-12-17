@@ -16,6 +16,21 @@
   tilgjengelig uten tvungen full gjennomføring. Test native Windows.
   QA-01/02 nedenfor består; kritisk funksjonell vindusfeil fremskyndes.
 
+## QA-05 – journal og periode (a31)
+
+Implementert i trinn 6–7. Praktisk akseptanse gjenstår:
+- [ ] Åpne Journaler og sammenheng i struktur- og avviksvei; kontroller
+  lesbar status, tall, råmelding, kilde og SHA, også ved manglende kilde.
+- [ ] Sammenhold like år med ulike eksakte datoer, ulike populasjoner,
+  I02s lagrede utfall og Arkades egne N5.59/N5.60-meldinger. Ikke
+  likestill resultatene som normative kontrollutfall.
+- [ ] Bytt arkivdel, særlig to med lik tittel. Kontroller at hele
+  uttrekkets journaler ikke vises som arkivdelstall.
+- [ ] Kontroller eksakte datoer i periodematrisen mot årsserier og
+  separat DIAS/arkivuttrekk. Dokumentobjektets forelderdato beholdes
+  eksplisitt. Åpning av eldre Work skal ikke starte ny test.
+- [ ] Kontroller store importfiler, avbrudd og retur i native Windows.
+
 ## QA-01–02 – vindu, tabeller og årsdiagram (planlagt a29/a30)
 
 **a29 implementert i delta:** felles geometriberegning for

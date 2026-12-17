@@ -118,10 +118,13 @@ def period_rows(session, part_id=''):
     return rows
 
 
-def context_rows(rows_by_level, part_id='', *, error=''):
+def context_rows(rows_by_level, part_id='', *, error='', diagnostics=None, include_other=True):
     """Reuse original Row identities, source digests and raw previews once."""
-    result=[]
+    from app.journal_period_v031_a31 import rows as journal_rows
+    result=journal_rows(diagnostics,part_id)
+    if not include_other:return result
     for title,ids in TOPICS:
+        if diagnostics and title.startswith('Løpende'):continue
         selected=[]
         seen=set()
         outside=bool(part_id and (title.startswith('Løpende') or title=='Endringslogg'))
@@ -150,7 +153,7 @@ def context_rows(rows_by_level, part_id='', *, error=''):
 
 
 def period_comparison(session, part_id=''):
-    """One exact scope: declared dates vs positive observed years, never day precision.
+    """One exact scope: declared dates vs observed years, plus separately labelled exact dates.
 
     The five structural series overlap; their extrema may be combined but
     their counts must not be added. Missing series remain unknown.
@@ -205,6 +208,8 @@ def period_comparison(session, part_id=''):
     else:
         available=len(buckets)==1
         assessment=buckets[0].get('period_assessment') if available else None
+    from app.journal_period_v031_a31 import date_items
+    items.extend(date_items(getattr(session,'journal_diagnostics',{}),part_id,start,end))
     return dict(scope=scope,title=title,start=start,end=end,first=min(observed) if observed else None,
                 last=max(observed) if observed else None,outside=outside,status=status,items=items,
                 missing=missing,assessment=assessment,assessment_available=available)

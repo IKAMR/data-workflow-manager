@@ -344,6 +344,49 @@ A2 bygger på pushet v0.3.0-a1 (`21df0c5bd129138df4c1b1964acf72173da647df`). Pra
 - a30: Årsdiagrammet har fast tegnforklaring, Y-akse og rutenett; horisontal rulling flytter kun år og søyler. Akseverdier og legendebryting tilpasses font og tilgjengelig bredde. Serieidentitet, lagrede tall, periodematrise og kildeverktøytips er uendret. Native Windows-akseptanse gjenstår.
 - Metadata og Vurderinger får egne underfaner. Metadata åpner fortsatt den etablerte A47/A50-dialogen med eksakt nivå og arkivdel. Vurderinger er samlet eksisterende status for valgt omfang, ikke et nytt nivåspesifikt register. Full innebygd metadata- og vurderingsredigering er senere arbeid. Forrige/Neste og alle eksisterende innganger beholdes.
 
+### a31 – journal og eksakte perioder (QA-05)
+
+I eksisterende trinn 6–7 skilles I01 (journalposter), C16
+(journaldato i arkivstrukturen), H01–H07 (de to journalfilene),
+I02 (lagret krysskontroll) og Arkade N5.59/N5.60. I02 bruker
+opprettelsesdato for journalposter i arkivstrukturen, men
+journaldato i journalfilene. Samme år er ikke nødvendigvis
+samme dato, og like tellinger er ikke bevis for lik populasjon.
+I02s lagrede status er ikke et nytt kontrollutfall.
+DWM-råtestenes status beholdes også ved kilde-/kjørefeil;
+manglende, ikke verifisert og gyldig tomt grunnlag skilles.
+Arkade-meldinger vises fra verifisert normalisert import, maks.
+25 per test med feil/advarsler først; full evidens beholdes.
+
+Periodematrisen viser faktisk lagrede datofelt i C01/C02/C08/C14/C25
+separat fra årsseriene. C01 viser datodelen av lagret ISO-dato/tid;
+råverdien beholdes i detalj. Arkivdelens rader bruker bare entydig
+system-ID og materialiserte mål. Dokumentobjektenes årsserie med
+overordnet dato gir ikke egen eksakt objektperiode. DIAS og
+arkivuttrekkets deklarerte perioder, faglig periodevurdering og
+tekniske måleresultater forblir separate. Ingen endring i
+A130, A210, A250, XPath, XSD, rapportgenerering eller vurderingsregister.
+
+Kildegrunnlag for denne presentasjonsrevisjonen:
+- DWM: `config/noark5/tests/xpath_catalog_2026_05_26.json`, i basis
+  `29a304d5ac8eea8f9761a1be704a7cc06ef4ebda`, samt
+  `noark5_workflow/analysis/xpath_test_engine.py`.
+- Historisk KDRS Query: `IKAMR/KDRS_Query` commit
+  `a68d809ee04c8aceb75976c668bf9746e26d67cb`, filene
+  `doc/xml-queries_noark5_2026-05-26*.txt`, spesielt H/I i Standard.
+  I02 i DWM er utvidet ut over historisk I02.
+- Intern Noark-kildesamling: `IKAMR/digital-archive-workflow` commit
+  `8d28e312e1e38af8cb93bfe05cecef11e09af34f`,
+  `docs/kilder/noark/README.md` og versjonsvise
+  `docs/kilder/noark/noark5/v3.1/`, `v4.0/`, `v5.0/` README
+  og schemas/arkivstruktur.xsd, schemas/loependeJournal.xsd,
+  schemas/offentligJournal.xsd. Versjonene holdes adskilt;
+  dette er kildeorientering, ikke ny normativ XSD-/regelrevisjon.
+
+Praktisk kontroll av faktisk lesefeil må gjøres i lokale logger/Work;
+syntetiske regresjoner fastslår presentasjons- og evidenskontrakten,
+ikke hva som forårsaket et avvik i et reelt uttrekk.
+
 ### Kontrollgrunnlag og dokumentinventar
 
 `app/validation_presentation_v030_a2.py` supplerer den eksisterende a1-lesemodellen. Kanonisk A210-evidens, valgt A250-rapport og master er revisjonsbundet av A46. A2 forsøker å hente Arkade Noark-kontrollposter direkte fra A210s eksakte `arkade_noark`-referanse, med verifisert manifest, normalisert kilde og bevart originalhash; deretter brukes eksisterende A18-avstemming. Dersom A250 oppgir importreferanser eller KS velger en konkret import, kreves samsvar. Ikke bytt til en tilfeldig nyere import, og ikke bruk PRONOM som Noark-kontroll. Ved manglende evidens beholdes a1s alternative lagrede Work-leser og separat verifisert DWM-grunnlag der det er mulig.

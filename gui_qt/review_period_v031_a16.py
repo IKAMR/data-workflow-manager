@@ -78,7 +78,7 @@ class PeriodMatrix(QTreeWidget):
     def __init__(self,parent=None):
         super().__init__(parent)
         self.setHeaderLabels(('Omfang / datofelt','Oppgitt fra','Oppgitt til',
-                              'Observert fra (år)','Observert til (år)','År utenfor','Avstemming','Periodevurdering'))
+                              'Observert fra','Observert til','År utenfor','Avstemming','Periodevurdering'))
         self.setAlternatingRowColors(True)
         self.setRootIsDecorated(True)
         self.setToolTip('Dobbeltklikk et entydig omfang for å åpne dets årsdiagrammer. Vurdering gjelder valgt omfang øverst.')
@@ -91,7 +91,7 @@ class PeriodMatrix(QTreeWidget):
         from app.review_context_v031_a15 import period_assessment_label
         self.clear()
         def fmt(value):return str(value) if value not in (None,'') else '–'
-        def years(row):return ', '.join(row['outside']) or ('–' if not row['first'] else 'Ingen' if row['status'].startswith(('Innenfor','Samme')) else '–')
+        def years(row):return '–' if row.get('exact') else ', '.join(row['outside']) or ('–' if not row['first'] else 'Ingen' if row['status'].startswith(('Innenfor','Samme')) else '–')
         for n,row in enumerate(comparisons):
             root=QTreeWidgetItem([row['title'],fmt(row['start']),fmt(row['end']),fmt(row['first']),fmt(row['last']),
                                   years(row),row['status'],period_assessment_label(row)])
@@ -105,6 +105,7 @@ class PeriodMatrix(QTreeWidget):
                 child.setData(0,Qt.ItemDataRole.UserRole,row['scope'])
                 source=series.get('source')
                 for i in range(child.columnCount()):child.setToolTip(i,child.text(i))
-                if source:child.setToolTip(0,series['label']+'\n'+source.detail+'\nSHA-256: '+source.sha)
+                if source:child.setToolTip(0,'\n'.join(x for x in (series['label'],source.detail,source.source,
+                    'SHA-256: '+source.sha if source.sha else '') if x))
                 root.addChild(child)
             root.setExpanded(n==0)

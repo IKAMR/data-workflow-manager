@@ -7,6 +7,19 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a31
+
+- Journaler og sammenheng i begge faglige arbeidsveier: I01/C16,
+  H01–H07 og I02 med separate kildeutfall, antall, årsserier,
+  eksakte datospenn og kildehash. Sammenligning er beskrivende,
+  ikke normativ ekvivalens. Manglende/feilet kilde er ikke null.
+- Arkades N5.59/N5.60 beholdes separat med rapporterte feiltall,
+  status og avgrenset visning av originale resultatmeldinger.
+- Periodematrisen utvides med faktisk lagrede datofelt på
+  arkiv-, arkivdel-, mappe-, registrerings- og dokumentbeskrivelsesnivå.
+  Årsgrunnlag og deklarerte perioder beholdes separat. Ingen
+  omberegning, ny kontroll eller endring av lagret vurdering.
+
 ## v0.3.1-a30
 
 - Årsdiagrammene i Analyse, Resultatvisninger og faglig gjennomgang

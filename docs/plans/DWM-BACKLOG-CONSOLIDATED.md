@@ -162,7 +162,7 @@ MP-01–13 og tidligere FR/EW-krav gjelder fortsatt.
 | QA-02 | Middels / a30 | Implementert: fast tegnforklaring/Y-akse, bare år/søyler ruller; native og praktisk akseptanse gjenstår. |
 | QA-03 | Kritisk / a26 | Implementert for depotbundet Arkade-import: komplett A8/A12; syntetisk testet, praktisk native akseptanse gjenstår. |
 | QA-04 | Høy / a27 | Implementert i delta: felles lesing, direkte nivå 0/8/9, separat kontrollgrunnlag og kategorifilter; syntetisk testet. Praktisk akseptanse, historiske kjøringskvitteringer og større Work gjenstår. |
-| QA-05 | Høy / a31 | Arkade N5.59/60: rapporterte lese- og avstemmingsproblemer. DWM har egne journalmålinger; full praktisk diagnostikk ikke bekreftet. |
+| QA-05 | Høy / a31 | Implementert: separate kildeutfall I01/C16/H01–07/I02 og N5.59/60, eksakte lagrede datoer i matrisen. Praktisk diagnostikk på reelle Work og native akseptanse gjenstår. |
 | QA-06 | Middels / a32 | Systematisk gruppevurdering utover eksisterende maks 20 nye funn; kontrakt avklares. |
 | QA-07 | Releaseport / a33+ | Native Windows, representative store Work, full test.bat og ende-til-ende. |
 
@@ -267,6 +267,17 @@ må verifiseres; ingen ny normativ kontroll eller ny vurderingsmodell.
 - Behold Arkades periodeskille-semantikk og rapporterte meldinger,
   ikke anta normativ ekvivalens. Faktisk lesefeil undersøkes i
   lokale logger/evidens uten kildeendring.
+
+**a31 implementert, ikke sluttakseptert:** Eksakt A46-bundet masterstatus
+og SHA; A210-verifisert Arkade-import med maks. 25 meldinger per test,
+prioritert feil/advarsel. Like/ulike årsserier og antall vises
+beskrivende; I02s lagrede krysskontroll gjengis. C01, C02, C08,
+C14 og C25 gir eksakte lagrede datofelt der de finnes. Dokumentobjektets
+årsserie med overordnet dato er ikke objektets egen eksakte dato.
+Heluttrekkstall fordeles ikke. Manglende eldre binding vises som
+utilgjengelig; ingen automatisk rekjøring. Syntetiske resultatfiler
+dekker manglende, feilede, tomme og endrede grunnlag; lokal faktisk
+XML-lesefeil må fortsatt undersøkes i Work. Native akseptanse åpen.
 
 **QA-06 – gruppevurdering (GROUP-01–03):**
 

@@ -1,5 +1,15 @@
 # Masterplan – status etter v0.3.1-a21-r02
 
+## a31: journal- og periodeavstemming (QA-05)
+
+a30 committet/pushet 29a304d; full Windows-test 6 372 kjørt,
+6 249 bestått, 123 hoppet over, 0 feil. a31 viser rapportbundet
+journalgrunnlag per kilde, Arkades egne status/meldinger, og
+ekstra datofelt i periodematrisen. Ulike populasjoner og
+års-/dagnivå holdes adskilt. Syntetiske regresjoner; faktisk
+lesefeil og native Windows akseptanse gjenstår. Neste QA-06:
+avklar eiergodkjent kontrakt før ny gruppebeslutningssemantikk.
+
 ## a30: årsdiagram (QA-02)
 
 a29 committet/pushet 7a08b19; full Windows-test 6 365 kjørt,

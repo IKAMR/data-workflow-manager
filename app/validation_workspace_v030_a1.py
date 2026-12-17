@@ -288,6 +288,7 @@ class Session:
     canonical_sha: str = ''
     qa_snapshot: dict = field(default_factory=dict)
     assessment_status: dict = field(default_factory=dict)
+    journal_diagnostics: dict = field(default_factory=dict)
 
     def refresh_assessments(self, cancelled=None):
         from noark5_workflow.reporting.assessment_status_v031_a24 import read_status
@@ -421,6 +422,14 @@ def load_session(work, job_id, job_name, uid, *, cancelled=None, progress=None, 
     except (OSError, ValueError, RuntimeError, TypeError, KeyError, sqlite3.Error) as exc:
         a46.check_cancel(cancelled)
         session.inventory_error = str(exc)
+    try:
+        if progress: progress('Leser journal- og periodeutfall fra lagret kontrollgrunnlag')
+        from app.journal_period_v031_a31 import load
+        session.journal_diagnostics = load(ctx, cancelled=cancelled,
+            selected_arkade=(qa.get('arkade') or {}).get('source') if qa else None)
+    except (OSError, ValueError, RuntimeError, TypeError, KeyError) as exc:
+        a46.check_cancel(cancelled)
+        session.journal_diagnostics = {'error': str(exc)}
     check_revision(session, cancelled)
     return session
 

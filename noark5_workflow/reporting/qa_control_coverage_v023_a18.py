@@ -76,7 +76,7 @@ def _complete_counts(counter: Counter[str]) -> dict[str, int]:
 
 
 def _read_arkade(path: Path, *, expected_sha256: str,
-                 expected_original_sha256: str) -> dict:
+                 expected_original_sha256: str, journal_details=False, cancelled=None) -> dict:
     """Count all tests, not just tests that have findings or are in a preview.
 
     No findings or large result arrays are materialized; the entire source JSON
@@ -103,10 +103,16 @@ def _read_arkade(path: Path, *, expected_sha256: str,
     test: dict | None = None
     seen_test_fields: set[str] = set()
     reported_summary = None
+    journal = {}
+    messages, prioritized = [], []
+    message_count = 0
+    issue = None
     try:
         with path.open('rb') as raw:
             reader = _HashingReader(raw)
             for prefix, event, value in ijson.parse(reader):
+                if cancelled and cancelled():
+                    raise InterruptedError('Avbrutt')
                 if event == 'string' and len(value.encode('utf-8')) > MAX_TOKEN_BYTES:
                     raise ControlCoverageError('For stort enkeltfelt i Arkade-kilden')
                 if prefix == '' and event == 'start_map':
@@ -148,6 +154,7 @@ def _read_arkade(path: Path, *, expected_sha256: str,
                         raise ControlCoverageError('Ugyldig Arkade-teststruktur')
                     test = {}
                     seen_test_fields = set()
+                    messages, prioritized, message_count, issue = [], [], 0, None
                 elif prefix == 'tests.item' and event == 'end_map':
                     if test is None:
                         raise ControlCoverageError('Arkade-test mangler start')
@@ -165,10 +172,31 @@ def _read_arkade(path: Path, *, expected_sha256: str,
                         errors = int(errors)
                     if (type(errors) is int and errors > 0 and state in ('executed_ok', 'not_relevant', 'skipped')):
                         contradictions.append(ident + ': oppgitt ' + raw_state + ', men number_of_errors=' + str(errors))
+                    if journal_details and ident.upper() in ('N5.59', 'N5.60'):
+                        key = ident.upper()
+                        record = journal.setdefault(key, {'occurrences': 0})
+                        record['occurrences'] += 1
+                        if record['occurrences'] == 1:
+                            record.update(source_status=raw_state, number_of_errors=errors,
+                                          messages=(prioritized+messages)[:25], message_count=message_count)
                     test = None
                     total += 1
                 elif test is not None and prefix.startswith('tests.item.'):
                     field = prefix[len('tests.item.'):]
+                    if journal_details and field == 'results.item' and event == 'start_map':
+                        issue = {}
+                    elif journal_details and field == 'results.item' and event == 'end_map':
+                        if issue is not None and ('message' in issue or 'result_type' in issue):
+                            message_count += 1
+                            bucket = prioritized if str(issue.get('result_type','')).casefold() in ('error','warning') else messages
+                            if len(bucket) < 25:
+                                bucket.append(issue)
+                        issue = None
+                    elif journal_details and issue is not None and field in (
+                            'results.item.message', 'results.item.result_type', 'results.item.location.file_name') and event in ('string','null'):
+                        name = field.rsplit('.', 1)[-1]
+                        if value is not None:
+                            issue[name] = value[:4096] + (' … [avkortet]' if len(value)>4096 else '')
                     if field in ('test_id', 'source_status', 'number_of_errors'):
                         if event in ('start_map', 'start_array'):
                             raise ControlCoverageError('Uventet struktur i Arkade-testfelt: ' + field)
@@ -208,6 +236,7 @@ def _read_arkade(path: Path, *, expected_sha256: str,
         'source_contradictions': contradictions,
         'reported_test_denominator': declared,
         'reported_raw_summary': reported_summary,
+        **({'journal_tests': journal} if journal_details else {}),
     }
 
 

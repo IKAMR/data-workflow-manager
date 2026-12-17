@@ -243,6 +243,9 @@ class CombinedReview(ProfessionalStatusDialog):
                      for label,n in preservation_counts(self.session.snapshot.report,part))
         if theme in (2,6):lines.extend(r.label+': '+r.value for r in period_rows(self.session,part) if r.group=='Deklarert / oppgitt')
         if theme==2:
+            from app.journal_period_v031_a31 import rows as journal_rows
+            lines.extend(r.group+' · '+r.label+': '+r.value+' · '+r.status
+                         for r in journal_rows(getattr(self.session,'journal_diagnostics',{}),part))
             from app.review_context_v031_a15 import period_comparisons,period_assessment_label
             for comparison in period_comparisons(self.session,part):
                 lines.append(comparison['title']+' · '+str(comparison['first'] or '–')+' – '+str(comparison['last'] or '–')+

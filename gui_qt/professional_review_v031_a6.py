@@ -340,7 +340,7 @@ class GuidedReview(QDialog):
         self.objects.setEnabled(ready and structure and objects)
         self.views.tabBar().setVisible(not self.unassigned)
         self.views.setTabText(0,'Innhold og metadata' if structure else 'Arkiv og perioder')
-        self.content_tabs.setTabVisible(3,structure)
+        self.content_tabs.setTabVisible(3,not self.unassigned)
         self.content_tabs.setTabText(1,'Måleverdier (alle)' if structure else 'Rapportopplysninger')
         for b in (self.level_review,self.level_review_next,self.row_review,self.row_review_next):b.setVisible(structure)
         self.unassigned_action.setVisible(not structure and not self.unassigned and callable(self.unassigned_route))
@@ -614,7 +614,8 @@ class GuidedReview(QDialog):
                 try:
                     validation.check_revision(session,c)
                     period=context.period_rows(session,part)
-                    thematic=context.context_rows(content,part,error=content_error) if structure else []
+                    thematic=context.context_rows(content,part,error=content_error,
+                        diagnostics=getattr(session,'journal_diagnostics',{}),include_other=structure)
                     validation.check_revision(session,c)
                 except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
                     if c():raise InterruptedError('Avbrutt')
