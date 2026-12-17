@@ -2,6 +2,7 @@
 from __future__ import annotations
 import json
 import sqlite3
+from threading import Event
 
 from PySide6.QtCore import Qt, QSignalBlocker, QTimer, Slot
 from PySide6.QtGui import QShortcut, QKeySequence, QColor, QBrush
@@ -21,16 +22,16 @@ from .validation_workspace_v030_a1 import LoadTask, Rows, label, button
 from .window_layout_v030_a17 import exec_guided
 
 
-def review_values(parent,row,group_rows=None):
+def review_values(parent,row,group_rows=None,group_summary=""):
     """One existing KS editor shared by guided review and PUID."""
     from app.ks_workshop_v022_a12 import actor_from_profile
     from app.user_profile import load_user_profile
     d=QDialog(parent);d.setWindowTitle('Faglig vurdering av eksisterende KS-funn');d.resize(720,440)
     l=QVBoxLayout(d);info=QPlainTextEdit(d);info.setReadOnly(True)
     info.setPlainText(finding_detail(row,STATUSES) if group_rows is None else
-        f'{len(group_rows)} ikke vurderte funn i én arkivdel. Samme begrunnelse lagres per funn. '
+        group_summary+'\n\n'+f'{len(group_rows)} ikke vurderte funn i én arkivdel. Samme begrunnelse lagres per funn. '
         'Bare behov for avklaring; ikke godkjenning.\n\n'+
-        '\n\n'.join(finding_detail(r,STATUSES)+'\nFunn-ID: '+r['finding_key'] for r in group_rows))
+        '\n\n'.join(finding_detail(r,STATUSES)[:4096]+'\nFunn-ID: '+r['finding_key'] for r in group_rows))
     l.addWidget(info,1)
     status=QComboBox(d);status.addItem('Velg faglig vurdering','')
     for code,title in STATUSES.items():
@@ -106,7 +107,7 @@ class GuidedReview(QDialog):
         self.setMinimumSize(650,460)
         self.target=target;self.format_source=format_source;self.guard=guard
         self.settings=settings;self.prefs=getattr(parent,'config',None)
-        self.session=None;self.worker=None;self.callback=None;self.saving=False;self.closing=False
+        self.session=None;self.worker=None;self.callback=None;self.saving=False;self.closing=False;self.batch_stop=None
         self.initial_mode=mode;self.initial_part=part;self.expected_report_sha=expected_report_sha
         self.initial_level=initial_level
         self.analysis_route=open_analysis
@@ -266,7 +267,7 @@ class GuidedReview(QDialog):
         self.save_btn=self.nav_button(nav,1,1,'Vurder / lagre …',lambda:self.review(self.auto_advance.isChecked()))
         self.save_next=self.nav_button(nav,1,2,'Vurder / lagre og neste …',lambda:self.review(True))
         self.priority_btn=self.nav_button(nav,2,0,'Prioriter funngruppe',self.toggle_priority)
-        self.batch_btn=self.nav_button(nav,2,1,'Avklar gruppe …',self.review_group)
+        self.batch_btn=self.nav_button(nav,2,1,'Avklar neste pulje …',self.review_group)
         self.views.addTab(findings,'Funn og vurderinger')
         self.views.currentChanged.connect(self.view_changed)
         footer=QHBoxLayout();root.addLayout(footer)
@@ -367,8 +368,8 @@ class GuidedReview(QDialog):
         self.priority_btn.setText('Fjern egen prioritet' if row and row.get('key') in self.priorities else 'Prioriter funngruppe')
         self.batch_btn.setVisible(grouped)
         self.batch_btn.setEnabled(bool(row) and grouped and bool(self.part.currentData()) and
-            self.status_filter.currentData()=='new' and 1<=row.get('count',0)<=data.GROUP_LIMIT)
-        self.batch_btn.setToolTip('Velg én arkivdel, Ikke vurdert og 1–20 funn; direkte arkivdelkobling kreves.')
+            self.status_filter.currentData()=='new' and row.get('count',0)>0)
+        self.batch_btn.setToolTip('Velg én arkivdel og Ikke vurdert. Forhåndsvis neste pulje (maks. 100 funn); direkte arkivdelkobling kreves.')
         self.save_btn.setVisible(not grouped);self.save_next.setVisible(not grouped)
         self.save_btn.setEnabled(bool(row) and not grouped);self.save_next.setEnabled(bool(row) and not grouped)
         pos=self.position()
@@ -377,19 +378,24 @@ class GuidedReview(QDialog):
         self.close_btn.setEnabled(not self.saving)
         self.structure_actions()
 
-    def start(self,operation,callback,*,saving=False):
+    def start(self,operation,callback,*,saving=False,batch_stop=None):
         if self.worker is not None:return
-        self.callback=callback;self.saving=saving
+        self.callback=callback;self.saving=saving;self.batch_stop=batch_stop
         self.worker=LoadTask(operation,self)
         self.worker.progress.connect(self.status.setText,Qt.ConnectionType.QueuedConnection)
         self.worker.progress.connect(self.activity.update_message,Qt.ConnectionType.QueuedConnection)
         self.activity.begin('insight')
-        self.cancel_task.setVisible(not saving);self.cancel_task.setEnabled(not saving)
+        self.cancel_task.setText('Stopp etter pågående lagring' if batch_stop is not None else 'Avbryt pågående lesing')
+        self.cancel_task.setVisible(not saving or batch_stop is not None);self.cancel_task.setEnabled(not saving or batch_stop is not None)
         self.worker.finished.connect(self.finished_task,Qt.ConnectionType.QueuedConnection)
         self._actions();self.worker.start()
 
     def cancel_current(self):
-        if self.worker is not None and not self.saving:
+        if self.worker is not None and self.batch_stop is not None:
+            self.batch_stop.set()
+            self.status.setText('Avventer stopp etter pågående lagring …')
+            self.cancel_task.setEnabled(False)
+        elif self.worker is not None and not self.saving:
             self.worker.requestInterruption()
             self.activity.cancel();self.cancel_task.setEnabled(False)
 
@@ -398,7 +404,7 @@ class GuidedReview(QDialog):
         w=self.worker
         if w is None or self.sender() is not w:return
         w.wait();self.worker=None
-        cb=self.callback;self.callback=None;was_save=self.saving;self.saving=False
+        cb=self.callback;self.callback=None;was_save=self.saving;self.saving=False;self.batch_stop=None
         value,error,cancelled=w.result,w.error,w.cancelled
         w.deleteLater()
         self.activity.finish('cancelled' if cancelled else 'failed' if error or value is None else 'finished')
@@ -933,8 +939,20 @@ class GuidedReview(QDialog):
         params=dict(part=self.part.currentData(),level=self.level.currentData(),
                     severity=self.severity.currentData(),group=row['key'])
         try:
-            rows=review_operation(self,lambda c,p:data.group_preview(session,**params,cancelled=c))
-            values=review_values(self,rows[0],group_rows=rows)
+            plan=review_operation(self,lambda c,p:data.preview_group_batch(session,**params,cancelled=c))
+            rows=plan['rows']
+            binding=plan['binding']
+            summary=(f"Arkivdel: {self.part.currentText()} · system-ID: {params['part']}\n"
+                     f"Kilde / test / kategori: {' | '.join(row['group'])}\n"
+                     f"Valgt pulje: {len(rows)} av {plan['total']} uvurderte i gruppen. "
+                     f"{plan['total']-len(rows)} er ikke valgt.\n"
+                     f"Område: {self.level.currentText()} · {self.severity.currentText()}\n"
+                     f"Rapport: {session.report_rel}\nSHA-256: {binding['report_sha']}\n"
+                     f"KS-indeks SHA-256: {binding['index_sha']}\n"
+                     f"KS-revisjon: {binding['fingerprint']}\n"
+                     f"Arkade SHA-256: {binding['arkade_sha'] or 'Ikke dokumentert / ikke relevant'}\n"
+                     "Viser alle valgte funn-ID-er. Lange detaljtekster kan være avkortet; åpne enkeltfunn ved behov.")
+            values=review_values(self,rows[0],group_rows=rows,group_summary=summary)
             if values is None or not self.guard():return
         except (ValueError,OSError,RuntimeError,sqlite3.Error) as exc:
             QMessageBox.warning(self,'Gruppebehandling',str(exc));return
@@ -943,10 +961,13 @@ class GuidedReview(QDialog):
             self.content_cache.clear()
             message=f"{result['saved']} av {result['total']} lagringer bekreftet."
             if result['error']:QMessageBox.warning(self,'Gruppebehandling',message+' '+result['error']+' Oppdater og kontroller før nytt forsøk.')
-            else:QMessageBox.information(self,'Gruppebehandling',message)
+            else:QMessageBox.information(self,'Gruppebehandling',message+' Eventuelle resterende uvurderte funn krever ny forhåndsvisning.')
             page,index=divmod(pos,data.PAGE_SIZE)
             self.refresh(page,key=row['key'],index=index,refresh_status=True)
-        self.start(lambda c,p:data.save_group(session,[r['finding_key'] for r in rows],**params,values=values),done,saving=True)
+        stop=Event()
+        expected={k:plan[k] for k in ('keys','total','binding')}
+        self.start(lambda c,p:data.save_group(session,expected['keys'],**params,values=values,
+                     expected_plan=expected,cancelled=stop.is_set,progress=p),done,saving=True,batch_stop=stop)
 
     def review(self,advance):
         row=self.table.selected()

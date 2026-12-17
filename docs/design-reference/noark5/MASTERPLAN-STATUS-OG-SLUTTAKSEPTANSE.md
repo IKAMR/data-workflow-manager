@@ -1,5 +1,18 @@
 # Masterplan – status etter v0.3.1-a21-r02
 
+## a32: gruppeavklaring (QA-06)
+
+a31 committet/pushet d1db544; Windows-test 6 381 kjørt,
+6 258 bestått, 123 hoppet over, 0 feil. a32 utvider eksisterende
+gruppeavklaring til bekreftede puljer på inntil 100 nye funn
+uten å endre beslutningssemantikk. Individuell A13-historikk,
+omfang og kilde beholdes, og A32/A33/rapporter gjenbrukes.
+Delresultat og avbrudd er eksplisitt; ny pulje må bekreftes.
+Native Windows, stort Work og praktisk ende-til-ende-akseptanse
+gjenstår. Gruppeaksept/ny beslutningskontrakt krever eieravklaring
+før eventuell innføring; releaseavgrensning er ikke godkjent her.
+QA-07 neste.
+
 ## a31: journal- og periodeavstemming (QA-05)
 
 a30 committet/pushet 29a304d; full Windows-test 6 372 kjørt,

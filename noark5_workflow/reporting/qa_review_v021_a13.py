@@ -8,6 +8,8 @@ modifies Source, technical test results, or formal decision state.
 from __future__ import annotations
 
 from copy import deepcopy
+from contextlib import contextmanager
+import tempfile
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -165,7 +167,50 @@ def latest_reviews(work: str | Path, snapshot: dict) -> dict[str, Any]:
     return {"current": state, "older_or_changed": older, "other_job": unrelated}
 
 
+@contextmanager
+def review_writer(work):
+    """Serialize current DWM A13 writers, including group actions.
+
+    Same OS-released lock pattern as A53; outside the immutable event
+    directory, so a stale lock file is neither an event nor a stuck lock.
+    """
+    root=Path(work).resolve(strict=True)
+    path=_rel(root,"noark5_evidence/.qa_review_writer.lock")
+    if not path.parent.is_dir() or (path.exists() and not path.is_file()):
+        raise ReviewError("Mangler sikker vurderingskatalog")
+    with path.open("a+b") as fp:
+        if fp.tell()==0:
+            fp.write(b"\0");fp.flush()
+        fp.seek(0)
+        try:
+            if os.name=="nt":
+                import msvcrt
+                msvcrt.locking(fp.fileno(),msvcrt.LK_NBLCK,1)
+            else:
+                import fcntl
+                fcntl.flock(fp.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except OSError as exc:
+            raise ReviewError("En annen vurderingslagring pågår i dette Work") from exc
+        try:
+            yield
+        finally:
+            fp.seek(0)
+            if os.name=="nt":
+                msvcrt.locking(fp.fileno(),msvcrt.LK_UNLCK,1)
+            else:
+                fcntl.flock(fp.fileno(),fcntl.LOCK_UN)
+
+
 def record_review(work: str | Path, snapshot: dict, finding: dict, *,
+                  status: str, comment: str, user: Any,
+                  include_in_ks: bool = True, include_in_depot: bool = True,
+                  recorded_at: str | None = None) -> dict:
+    with review_writer(work):
+        return _record_review_locked(work,snapshot,finding,status=status,comment=comment,user=user,
+                    include_in_ks=include_in_ks,include_in_depot=include_in_depot,recorded_at=recorded_at)
+
+
+def _record_review_locked(work: str | Path, snapshot: dict, finding: dict, *,
                   status: str, comment: str, user: Any,
                   include_in_ks: bool = True, include_in_depot: bool = True,
                   recorded_at: str | None = None) -> dict:
@@ -220,11 +265,19 @@ def record_review(work: str | Path, snapshot: dict, finding: dict, *,
         raise ReviewError("Vurderingshendelse overstiger størrelsesgrensen")
     directory = _events_directory(root, create=True)
     path = directory / (event_id + ".json")
-    # O_EXCL ensures existing events and symlinks are never overwritten.
-    with path.open("x", encoding="utf-8") as handle:
-        handle.write(raw)
-        handle.flush()
-        os.fsync(handle.fileno())
+    # Stage outside the ledger: readers see complete old or complete new
+    # events, never a half-written JSON record on disk-full/interrupt.
+    from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+    fd, tempname = tempfile.mkstemp(prefix=".qa-review-",suffix=".tmp",dir=directory.parent)
+    temp=Path(tempname)
+    try:
+        with os.fdopen(fd,"w",encoding="utf-8") as handle:
+            handle.write(raw)
+            handle.flush()
+            os.fsync(handle.fileno())
+        publish_atomic(temp,path,replace_existing=False)
+    finally:
+        if temp.exists():temp.unlink()
     return event
 
 

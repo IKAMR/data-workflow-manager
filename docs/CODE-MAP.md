@@ -1,5 +1,24 @@
 # Code map og samspill mellom kilder
 
+## a32 – gruppeavklaring i puljer (QA-06)
+
+`app/professional_review_v031_a6.preview_group_batch` leser
+neste inntil 100 uvurderte forekomster i eksakt gruppenøkkel,
+arkivdel, nivå og kildestatus; `save_group` kontrollerer
+funnnøkler, uvurdert total og A12-revisjon på nytt under
+`qa_review_v021_a13.review_writer`. A12s `_checked_review_context`
+og `_checked_review_row` deles av individuell og puljevis
+lagring; `_save_clarification_batch_locked` verifiserer
+kilde/indeks/ledger, bruker A13s eksisterende hendelsesmodell og
+kontrollerer revisjonen underveis. Skrivelås utenfor ledgeren
+og atomisk publisering med eksisterende atomic_publish-hjelper.
+Ingen egen gruppetabell eller beslutningsstatus.
+`gui_qt/professional_review_v031_a6` bruker eksisterende
+vurderingsdialog og arbeider; stoppflagget avbryter mellom hendelser,
+ikke QThreadens resultatsignal. A32/A33, komplette KS-rapporter
+og frosset mottakerpakke leser samme A13-hendelser som før.
+Regresjon: tests/test_v031_a32_group_batches.py og a14.
+
 ## a31 – journal og periode (QA-05)
 
 `app/journal_period_v031_a31` projiserer lagret A130 fra eksakt
@@ -153,7 +172,7 @@ Identifiser aktiv installasjonskjede før endring; dette er plan, ikke ny kode.
 | QA-03 KS | app/validation_workspace_v030_a1.py (load_session) → noark5_workflow/reporting/qa_workflow_v022_a3.py (build_review_snapshot_v022_a3) → qa_decision_v021_a12.py (build_snapshot/_external) når A210 finnes; a26 bruker verifisert komplett A8 i stedet for MAX_ISSUES ved depotbundet import. Gjenbruk qa_work_snapshot_v022_a3.py, qa_paged_v023_a8.py, qa_paged_review_v023_a12.py, qa_a260_v023_a6.py der kontrakten holder. Sjekk A13/A32/A33 og funnnøkler. |
 | QA-04 A29 | noark5_workflow/operations/document_register_v031_a10.py, app/workflow_dependencies_v022_a7.py, run_profiles_v022_a8.py/a9; app/document_index_v027_a29.py (register_status/find_saved_register), document_scope_v027_a29.py, document_workflow_v031_a7.py (reference_summary), validation_workspace_v030_a1.py; gui_qt/document_references_v031_a3.py, professional_review_v031_a6.py, workshop_analysis_v027_a29.py. |
 | QA-05 journal | app/journal_period_v031_a31.py (A46/A18, avgrenset kildevis diagnostikk), noark5_workflow/analysis/period_reconciliation.py, app/review_context_v031_a15.py (period_rows/period_comparisons), gui_qt/review_period_v031_a16.py, config/noark5/tests/xpath_catalog_2026_05_26.json og config/noark5/external/arkade5_test_catalog.json / dwm_arkade5_mapping.json (N5.59/60 delvis relasjon). |
-| QA-06 gruppe | app/validation_findings_v031_a4.py, app/professional_review_v031_a6.py (query/group_preview/save_group og GROUP_LIMIT), gui_qt/professional_review_v031_a6.py, A12/A13 ledger, A32/A33 og frosset rapport. |
+| QA-06 gruppe | app/validation_findings_v031_a4.py, app/professional_review_v031_a6.py (query/preview_group_batch/save_group og GROUP_BATCH_SIZE), gui_qt/professional_review_v031_a6.py, A12/A13 ledger, A32/A33 og frosset rapport. |
 
 Utvid eksisterende regresjoner: test_a10_window_geometry_setup,
 test_v0114_a1_window_positions, test_window_placement_a17,

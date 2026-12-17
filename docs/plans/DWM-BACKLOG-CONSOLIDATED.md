@@ -163,7 +163,7 @@ MP-01–13 og tidligere FR/EW-krav gjelder fortsatt.
 | QA-03 | Kritisk / a26 | Implementert for depotbundet Arkade-import: komplett A8/A12; syntetisk testet, praktisk native akseptanse gjenstår. |
 | QA-04 | Høy / a27 | Implementert i delta: felles lesing, direkte nivå 0/8/9, separat kontrollgrunnlag og kategorifilter; syntetisk testet. Praktisk akseptanse, historiske kjøringskvitteringer og større Work gjenstår. |
 | QA-05 | Høy / a31 | Implementert: separate kildeutfall I01/C16/H01–07/I02 og N5.59/60, eksakte lagrede datoer i matrisen. Praktisk diagnostikk på reelle Work og native akseptanse gjenstår. |
-| QA-06 | Middels / a32 | Systematisk gruppevurdering utover eksisterende maks 20 nye funn; kontrakt avklares. |
+| QA-06 | Middels / a32 | Implementert innen eksisterende kontrakt: bekreftet avklaringspulje, A13-hendelser, ingen masseaksept. Native akseptanse og eieravgrensning for eventuell ny beslutningskontrakt gjenstår. |
 | QA-07 | Releaseport / a33+ | Native Windows, representative store Work, full test.bat og ende-til-ende. |
 
 ### Akseptansekriterier
@@ -293,6 +293,23 @@ XML-lesefeil må fortsatt undersøkes i Work. Native akseptanse åpen.
   Ved utsettelse av ny kontrakt må eier eksplisitt avgrense release
   og dokumentere eksisterende arbeidsmåte og begrensning.
 
+**a32 implementert innen eksisterende beslutningskontrakt:** Maks. 100
+hittil uvurderte forekomster per eksplisitt bekreftet pulje, ikke
+begrensning på hele gruppens størrelse. Neste pulje velges i stabil
+kildesortering. Forhåndsvisning viser omfang, revisjon, antall valgte
+og gjenstående, alle funn-ID-er; lange detaljtekster kan avkortes.
+Sperre ved uavklart arkivdelkobling i valgt pulje eller endret medlemskap,
+total/revisjon. Bevarer kun `requires_clarification` som gruppehandling,
+med individuelle A13-hendelser og uendrede rapportvalg. Work-skrivelås
+for nyere A13-skrivere; atomisk hendelsespublisering. Stopp før eller
+mellom hendelser; allerede publiserte hendelser beholdes, ingen automatisk
+videreføring. Syntetisk 10 000-funnspopulasjon, blandede statuser,
+rapportprojeksjon, endring, delvis feil, lås og fortsettelse testet.
+Eldre samtidige DWM-versjoner respekterer ikke den nye låsen og må
+ikke skrive samme Work parallelt. Full native test og praktisk
+ytelse på stort Work gjenstår. Eventuell gruppeaksept/varig
+gruppebeslutning er ikke implementert; eieravgrensning før release åpen.
+
 **QA-07 – sluttakseptanse:** QA-03/04/08/09 er releaseblokkerende. Rapport- og vurderingsløpet i QA-08/09 krever særskilt praktisk delakseptanse.
 Gjennomfør QA-01–06, MP-08/12/13 og tidligere åpne praktiske punkter
 eller dokumenter eksplisitt avgrensning godkjent av eier. Windows med
@@ -321,7 +338,7 @@ Prioritering i [roadmap](../TODO-ROADMAP.md). FR/EW og historiske krav beholdes.
 | MP-01 | a12: målbildet, dobbeltklikk nivå i trinn 5 | Nivå 1–8 åpner riktig område, 9 åpner PUID, arkivdel dobbeltklikk beholdes; ingen ny kontroll, feil jobb/rapport avvises. Syntetiske mål og roadmap finnes i repo. Committet/pushet c93482f55e; native akseptanse gjenstår. |
 | MP-02 | a13: fast strukturmeny 0–9, nivåtilpasset helhetsoversikt | Implementert: fast meny, nivåspesifikk utvelgelse av eksisterende målerader, Forrige/Neste 0–9; full måleverdiliste og objektleser beholdes. Akseptanse: alle nivåer, scope, splitter/DPI og null funn ≠ godkjent. |
 | MP-03 | a13: tematisk Analyse som fri arbeidsbenk | Implementert: aktiv Analyse-klasse med eksisterende seks temaer, diagram, PUID MIN/MAX, DAKM, søk/filter/detaljer; direkte inngang, revisjonskontroll og entydig arkivdel fra trinn 6. Enter i trinn 5. Akseptanse: åpne/lukk begge veier, test spesialistfunksjoner og videre tastaturnavigasjon. |
-| MP-04 | a14: prioriterte funngrupper i Avviksveien | Implementert i a14: kildegrad og statusantall, treff/total, egen prioritet, valgfri videre etter bekreftet lagring. Gruppeavklaring 1–20 nye direkte arkivdelbundne funn, forhåndsvisning og individuell journalføring. Akseptanse: filtrering, prioritering, delvis feil, ingen automatisk aksept, store grupper og sidegrenser. |
+| MP-04 | a14: prioriterte funngrupper i Avviksveien | Implementert i a14: kildegrad og statusantall, treff/total, egen prioritet, valgfri videre etter bekreftet lagring. Gruppeavklaring 1–20 nye direkte arkivdelbundne funn (historisk a14; a32 utvider til puljer på 100), forhåndsvisning og individuell journalføring. Akseptanse: filtrering, prioritering, delvis feil, ingen automatisk aksept, store grupper og sidegrenser. |
 | MP-05 | a14: felles vurderinger og fremdrift | Implementert i a14: samme KS-register fra begge veier og direkte KS-inngang fra Analyse (tematiske merknader beholdes separat). Fortsett viser rapportbundet bokmerkekandidat, verifiserer ved åpning. Ferdig vurdert, avklaring, ny og kravdekning skilles. Akseptanse: omfang/revisjon, gjenstart og delt status på Windows. |
 | MP-06 | a15: periode, journal og sammenheng | Implementert i a15: perioder og separate årsserier fra lagret rapport; journaltyper, løpende/offentlig journal, avskrivning, skjerming/gradering og endringslogg fra A46. Kilder og hull synlig; kontrollmatrise alle nivåer og direkte Analyse. Akseptanse: manglende år ≠ 0, avvikende perioder, arkivdelbinding, kilde/retur og Windows. |
 | MP-07 | a16: samlet vurdering | Implementert i a16-delta: A33-status, restpunkter og hovedtall, navigasjon til KS/perioder/registreringer, eksakt rapportbinding, eksisterende frosset forhåndsvisning/eksport og depoteditor. Tillegg: Periode og antall med diagram/tabell/sum per serie. Akseptanse: samtlige omfang, beslutning/rapport på samme revisjon, ukjent grunnlag, retur, visuell tilpasning og Windows. |

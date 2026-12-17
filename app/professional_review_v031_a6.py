@@ -10,7 +10,9 @@ from app import validation_presentation_v030_a2 as presentation
 from app.validation_findings_v031_a4 import levels, context
 
 PAGE_SIZE = 50
-GROUP_LIMIT = 20
+GROUP_BATCH_SIZE = 100
+# Compatibility name: maximum confirmed batch, not maximum group size.
+GROUP_LIMIT = GROUP_BATCH_SIZE
 PRIORITY_LIMIT = 100
 REVIEW_FILTERS = (
     ('Ikke ferdig vurdert', 'open'), ('Alle', 'all'),
@@ -112,7 +114,7 @@ def is_a33_unassigned(row, known):
 
 
 def query(db, *, parts, mapping, version, reviews, part='', level=0, status='open',
-          severity='all', order='severity', group='', grouped=True, page=0, anchor='', priorities=(), cancelled=None, unassigned=False):
+          severity='all', order='severity', group='', grouped=True, page=0, anchor='', priorities=(), cancelled=None, unassigned=False, page_size=PAGE_SIZE):
     """Read-only full-scope counts and bounded pages, not a list of all objects.
 
     Groups are source-specific, and group counts count original KS rows, not
@@ -124,6 +126,7 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
     if status not in dict((v,k) for k,v in REVIEW_FILTERS): raise ValueError('Ugyldig statusfilter')
     if severity not in dict((v,k) for k,v in SEVERITIES): raise ValueError('Ugyldig kildestatus')
     if order not in dict((v,k) for k,v in ORDERS): raise ValueError('Ugyldig rekkefølge')
+    if type(page_size) is not int or not 1<=page_size<=GROUP_BATCH_SIZE: raise ValueError('Ugyldig sidestørrelse')
     if type(page) is not int or page < 0: raise ValueError('Ugyldig side')
     ranks={key:i for i,key in enumerate(priority_keys(priorities))}
     known=set(parts)
@@ -183,15 +186,15 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
                 candidates=conn.execute('SELECT group_json(payload) AS g FROM findings'+where+
                                         ' GROUP BY g ORDER BY '+group_order,args)
                 for pos,(g,) in enumerate(candidates):
-                    if group_id(json.loads(g))==anchor:page=pos//PAGE_SIZE;break
+                    if group_id(json.loads(g))==anchor:page=pos//page_size;break
             else:
                 candidates=conn.execute('SELECT finding_key FROM findings'+where+' ORDER BY '+order_sql,args)
                 for pos,(k,) in enumerate(candidates):
-                    if k==anchor:page=pos//PAGE_SIZE;break
-        page=min(page,max(0,(total-1)//PAGE_SIZE))
+                    if k==anchor:page=pos//page_size;break
+        page=min(page,max(0,(total-1)//page_size))
         if grouped:
             rows=conn.execute('SELECT group_json(payload) AS g,count(*) FROM findings'+where+
-                              ' GROUP BY g ORDER BY '+group_order+' LIMIT ? OFFSET ?',(*args,PAGE_SIZE,page*PAGE_SIZE)).fetchall()
+                              ' GROUP BY g ORDER BY '+group_order+' LIMIT ? OFFSET ?',(*args,page_size,page*page_size)).fetchall()
             output=[dict(group=json.loads(g),key=group_id(json.loads(g)),count=n,
                          scope_total=0,unreviewed=0,clarification=0,done=0,severity=json.loads(g)[4]) for g,n in rows]
             if rows:
@@ -205,7 +208,7 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
                     r['unreviewed' if not state else 'clarification' if state=='requires_clarification' else 'done']+=n
         else:
             rows=conn.execute('SELECT finding_key,payload FROM findings'+where+' ORDER BY '+order_sql+
-                              ' LIMIT ? OFFSET ?',(*args,PAGE_SIZE,page*PAGE_SIZE)).fetchall()
+                              ' LIMIT ? OFFSET ?',(*args,page_size,page*page_size)).fetchall()
             from noark5_workflow.reporting.qa_paged_review_v023_a12 import finding_key
             output=[]
             for key,raw in rows:
@@ -246,39 +249,62 @@ def specialist_actions(level):
     return (1 <= level <= 8, level in (0,8,9), level == 9)
 
 
-def group_preview(session, *, part, level, severity, group, cancelled=None):
-    """Explicit, bounded new findings in a single directly bound archive part."""
+def preview_group_batch(session, *, part, level, severity, group, cancelled=None):
+    """Select the next bounded batch, never an implicit entire large group."""
     if not part or not group:
         raise ValueError('Velg én entydig arkivdel og én funngruppe.')
     result=page(session,part=part,level=level,severity=severity,group=group,
-                grouped=False,status='new',cancelled=cancelled)
+                grouped=False,status='new',page_size=GROUP_BATCH_SIZE,cancelled=cancelled)
     rows=result['rows']
-    if not 1 <= result['total'] <= GROUP_LIMIT or len(rows)!=result['total']:
-        raise ValueError(f'Gruppebehandling krever 1–{GROUP_LIMIT} ikke vurderte funn.')
+    total=result['total']
+    if not total or len(rows)!=min(total,GROUP_BATCH_SIZE):
+        raise ValueError('Ingen komplett forhåndsvisning av uvurderte funn.')
     if any(r['_validation_part_id']!=part or r['_validation_scope_kind']!='direct' for r in rows):
-        raise ValueError('Alle funn må ha direkte dokumentert arkivdelkobling. Vurder enkeltvis.')
-    return rows
+        raise ValueError('Alle valgte funn må ha direkte dokumentert arkivdelkobling. Vurder enkeltvis.')
+    if any(group_id(presentation.finding_group(r))!=group or r.get('review_status') for r in rows):
+        raise ValueError('Uentydig funngruppe eller endret vurderingsstatus.')
+    keys=[r['finding_key'] for r in rows]
+    if len(set(keys))!=len(keys):
+        raise ValueError('Duplisert funnidentitet i valgt pulje.')
+    meta=session.qa_index
+    binding=dict(job_uid=meta['job_uid'],report_sha=session.report_sha,
+                 index_sha=meta['index_sha256'],fingerprint=meta['snapshot_fingerprint'],arkade_sha=meta.get('arkade_source_sha256'),
+                 part=part,level=level,severity=severity,group=group)
+    return dict(rows=rows,keys=keys,total=total,binding=binding)
 
 
-def save_group(session, expected_keys, *, part, level, severity, group, values):
-    """Reverify membership before append-only saves; partial success is explicit.
-    Only clarification is supported; never mark a group as accepted.
-    """
-    from app.validation_findings_v031_a4 import save_existing
-    from noark5_workflow.reporting.qa_paged_review_v023_a12 import load_review_events
+def group_preview(session, *, part, level, severity, group, cancelled=None):
+    """Compatibility accessor for the explicitly chosen batch rows."""
+    return preview_group_batch(session,part=part,level=level,severity=severity,group=group,
+                               cancelled=cancelled)['rows']
+
+
+def save_group(session, expected_keys, *, part, level, severity, group, values,
+               expected_plan=None, cancelled=None, progress=None):
+    """Same A13 individual clarification; no new decision or group ledger."""
+    from noark5_workflow.reporting.qa_review_v021_a13 import review_writer
+    from noark5_workflow.reporting.qa_paged_review_v023_a12 import _save_clarification_batch_locked
     if values.get('status')!='requires_clarification':
         raise ValueError('Gruppebehandling kan bare markere behov for avklaring.')
-    rows=group_preview(session,part=part,level=level,severity=severity,group=group)
-    if [r['finding_key'] for r in rows]!=list(expected_keys):
-        raise ValueError('Funngruppen er endret siden forhåndsvisning. Ingen lagring.')
-    saved=0
-    try:
-        for row in rows:
-            events=load_review_events(session.snapshot.work,session.qa_index)
-            if row['finding_key'] in events:
-                raise ValueError('Funn har fått en vurdering etter forhåndsvisning.')
-            save_existing(session,row,**values)
-            saved+=1
-    except (OSError,ValueError,RuntimeError,sqlite3.Error,KeyError,TypeError) as exc:
-        return dict(saved=saved,total=len(rows),error=str(exc))
-    return dict(saved=saved,total=len(rows),error='')
+    expected_keys=list(expected_keys)
+    def stopped():
+        return dict(saved=0,total=len(expected_keys),error='Avbrutt før lagring.')
+    if cancelled and cancelled():return stopped()
+    params=dict(part=part,level=level,severity=severity,group=group)
+    with review_writer(session.snapshot.work):
+        if progress:progress('Verifiserer valgt pulje og vurderingshistorikk …')
+        try:
+            plan=preview_group_batch(session,**params,cancelled=cancelled)
+        except (ValueError,sqlite3.Error,InterruptedError):
+            if cancelled and cancelled():return stopped()
+            raise
+        if plan['keys']!=expected_keys or (expected_plan is not None and
+                any(plan[k]!=expected_plan[k] for k in ('total','binding','keys'))):
+            raise ValueError('Funngruppen eller kilderevisjonen er endret siden forhåndsvisning. Ingen lagring.')
+        meta=session.qa_index
+        snapshot={'model_id':'ikamr.dwm.noark5.qa-decision.a12.v1',
+                  'work_identity':{'job_uid':meta['job_uid']},
+                  'evidence_manifest':[{'kind':'dwm_depot','path':session.report_rel,'sha256':session.report_sha}]}
+        return _save_clarification_batch_locked(session.snapshot.work,snapshot,meta,plan['rows'],
+                    values=values,cancelled=cancelled,progress=progress,
+                    verify_revision=lambda:validation.check_revision(session))

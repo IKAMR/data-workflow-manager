@@ -7,6 +7,18 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a32
+
+- Større KS-funngrupper kan avklares i bekreftede puljer på inntil
+  100 hittil uvurderte, direkte arkivdelbundne funn. Viser valgt omfang,
+  kilde/revisjon, funn-ID-er og gjenstående antall før lagring.
+- Felles begrunnelse registreres fortsatt som individuelle A13-hendelser
+  med egne mottakervalg. Ingen masseaksept eller automatisk endring
+  av tidligere vurderinger.
+- Felles Work-skrivelås, atomisk hendelsespublisering og kontrollert
+  stopp mellom lagringer. Bekreftet delresultat og ny forhåndsvisning
+  ved fortsettelse; uendret rapport- og beslutningsmodell.
+
 ## v0.3.1-a31
 
 - Journaler og sammenheng i begge faglige arbeidsveier: I01/C16,

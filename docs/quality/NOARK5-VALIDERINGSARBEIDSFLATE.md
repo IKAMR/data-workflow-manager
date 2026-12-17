@@ -344,6 +344,44 @@ A2 bygger på pushet v0.3.0-a1 (`21df0c5bd129138df4c1b1964acf72173da647df`). Pra
 - a30: Årsdiagrammet har fast tegnforklaring, Y-akse og rutenett; horisontal rulling flytter kun år og søyler. Akseverdier og legendebryting tilpasses font og tilgjengelig bredde. Serieidentitet, lagrede tall, periodematrise og kildeverktøytips er uendret. Native Windows-akseptanse gjenstår.
 - Metadata og Vurderinger får egne underfaner. Metadata åpner fortsatt den etablerte A47/A50-dialogen med eksakt nivå og arkivdel. Vurderinger er samlet eksisterende status for valgt omfang, ikke et nytt nivåspesifikt register. Full innebygd metadata- og vurderingsredigering er senere arbeid. Forrige/Neste og alle eksisterende innganger beholdes.
 
+### a32 – avklaringspuljer (QA-06)
+
+Fra Funn og vurderinger i trinn 6: velg én arkivdel og
+«Ikke vurdert», deretter «Avklar neste pulje». Gruppens størrelse
+kan være større enn 100; hver eksplisitt bekreftede pulje
+omfatter maks. 100 uvurderte forekomster. Neste valg følger
+eksisterende stabil KS-rekkefølge. Før lagring vises arkivdel,
+område, kilde/test/kategori, rapport-/indeksrevisjon, antall valgte
+og uvurdert total, samt identitet på hvert valgt funn. Lange tekster
+kan avkortes i forhåndsvisningen; originalen beholdes i KS.
+Ingen automatisk behandling av de neste funnene, ingen arv uten
+direkte arkivdelkobling og ingen blanding av test-/kildegrupper.
+
+Status er **Krever avklaring**, som i a14. Hver forekomst får
+et eksisterende append-only A13-event med begrunnelse, bruker,
+tidspunkt, kilde-/rapportbinding og individuelle KS-/depotvalg.
+Ingen tidligere aktuelle vurderinger erstattes av puljen.
+A12 verifiserer alle valgte originalrader og full ledger før
+lagring; valgt total/nøkler/revisjon kontrolleres på nytt under
+Work-skrivelås. Full A12/evidens-SHA ved start og slutt, kildefil-
+statuser og valgt rapport-/kanonisk revisjon før hver hendelse.
+Feil/avbrudd rapporterer bekreftet antall; ved endret kilde er
+tidligere hendelser fortsatt historikk knyttet til opprinnelig
+revisjon, ikke automatisk aktuell vurdering. Ingen automatisk
+rollback av publiserte hendelser. Neste pulje forhåndsvises på nytt.
+
+A13-skrivere i oppdatert DWM deler OS-frigitt Work-lås utenfor
+eventkatalogen. Publisering av komplett fsync-et JSON skjer
+atomisk, uten å erstatte tidligere event, med eksisterende
+Windows-retry. Staging utenfor eventkatalogen. Dette er koordinering
+av DWM-skrivere, ikke vern mot eksterne filendringer eller eldre
+DWM-klienter som ikke bruker låsen; ikke skriv samme Work med
+blandede DWM-versjoner. A32/A33 og rapporter leser samme ledger;
+frosne rapportpakker endres ikke. Ingen ny vurderingsstatus,
+aksept/godkjenning, test-/XSD-/XPath-endring eller sjekklistekrav.
+Ny gruppebeslutningskontrakt krever separat eieravklaring.
+Native Windows og faktisk ytelse på store Work gjenstår.
+
 ### a31 – journal og eksakte perioder (QA-05)
 
 I eksisterende trinn 6–7 skilles I01 (journalposter), C16

@@ -95,11 +95,11 @@ class GroupTests(unittest.TestCase):
     def test_bound_scope_and_partial_failure(self):
         with self.assertRaises(ValueError):review.group_preview(self.session,**{**self.params,'part':''})
         rows=self.preview()
-        from app.validation_findings_v031_a4 import save_existing
+        from noark5_workflow.reporting.qa_review_v021_a13 import _record_review_locked
         def fail_after_first(*args,**kwargs):
             if load_review_events(self.work,self.index):raise ValueError('synthetic failure')
-            return save_existing(*args,**kwargs)
-        with patch('app.validation_findings_v031_a4.save_existing',side_effect=fail_after_first):
+            return _record_review_locked(*args,**kwargs)
+        with patch('noark5_workflow.reporting.qa_review_v021_a13._record_review_locked',side_effect=fail_after_first):
             result=review.save_group(self.session,[r['finding_key'] for r in rows],**self.params,values=self.values)
         self.assertEqual(result['saved'],1)
         self.assertIn('synthetic failure',result['error'])

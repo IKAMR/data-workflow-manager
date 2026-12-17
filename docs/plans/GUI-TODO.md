@@ -16,6 +16,22 @@
   tilgjengelig uten tvungen full gjennomføring. Test native Windows.
   QA-01/02 nedenfor består; kritisk funksjonell vindusfeil fremskyndes.
 
+## QA-06 – gruppeavklaring (a32)
+
+- [ ] I trinn 6, velg entydig arkivdel, Ikke vurdert og funngruppe
+  med mer enn 100 forekomster. «Avklar neste pulje» viser 100 av
+  totalt uvurderte, funn-ID-er, kilde-/test-/kategorigrunnlag,
+  rapport/KS-revisjon og omfang. Ingen masseaksept.
+- [ ] Avklar 100, gå tilbake eller åpne på nytt. Neste bekreftelse
+  må kun omfatte hittil uvurderte. Kontroller tidligere individuelt
+  vurderte funn, annen arkivdel og usikker kobling.
+- [ ] Stopp etter pågående lagring; bekreftet delresultat, korrekt
+  ny status og resterende funn. Prøv endret evidens/konkurrerende
+  skriving og kontrollert feil. Ingen korrupte hendelsesfiler.
+- [ ] Kontroller mottakerutvalg og A32/A33/rapport, stort Work,
+  normal avslutning og native Windows. Ingen skjult masseaksept
+  eller automatisk godkjenning av uttrekk.
+
 ## QA-05 – journal og periode (a31)
 
 Implementert i trinn 6–7. Praktisk akseptanse gjenstår:

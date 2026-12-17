@@ -578,17 +578,7 @@ def review_page(work: str | Path, metadata: dict, *, page: int = 0,
             'rows': result, 'complete': True}
 
 
-def save_review_for_page(work: str | Path, snapshot: dict, metadata: dict,
-                         finding: dict, *, status: str, comment: str, user,
-                         include_in_ks: bool = True,
-                         include_in_depot: bool = True) -> dict:
-    """Exact index membership + original a13 append-only save (no new ledger).
-
-    The narrowed snapshot is a validation context, not a replacement snapshot
-    or export. This lets a13 check an off-preview row without accepting an
-    arbitrary row supplied by a caller.
-    """
-    root, db = _open_index(work, metadata, digest=True)
+def _checked_review_context(root, snapshot, metadata):
     uid, depot_rel, digest, _report = _identity(root, snapshot)
     if (uid != metadata['job_uid'] or depot_rel != metadata['depot_report_relative']
             or digest != metadata['depot_sha256']):
@@ -597,18 +587,17 @@ def save_review_for_page(work: str | Path, snapshot: dict, metadata: dict,
     if arkade and (arkade.get('index_sha256') != metadata.get('arkade_index_sha256')
                    or arkade.get('source_sha256') != metadata.get('arkade_source_sha256')):
         raise PagedReviewError('Siden er knyttet til feil Arkade-revisjon')
+
+
+def _checked_review_row(conn, snapshot, metadata, finding):
     key = finding_key(finding)
-    with closing(sqlite3.connect(db.as_uri() + '?mode=ro', uri=True)) as conn:
-        found = conn.execute('SELECT payload FROM findings WHERE finding_key=?', (key,)).fetchone()
+    found = conn.execute('SELECT payload FROM findings WHERE finding_key=?', (key,)).fetchone()
     if not found:
         raise PagedReviewError('Valgt funn tilhører ikke denne komplette KS-indeksen')
     original = json.loads(found[0])
-    # Compare entire unreviewed evidence row; UI-specific presentation fields
-    # must be ignored, everything else must match source-bound raw evidence.
     for field, value in original.items():
         if finding.get(field) != value:
             raise PagedReviewError('Valgt KS-funn er endret etter sidevis lesing')
-    from .qa_review_v021_a13 import record_review
     narrow = dict(snapshot)
     narrow['findings'] = [original]
     if original['source'] == 'Arkade 5' and metadata.get('arkade_source_sha256'):
@@ -616,6 +605,62 @@ def save_review_for_page(work: str | Path, snapshot: dict, metadata: dict,
             'source_relative_path': original['source_ref'],
             'source_sha256': metadata['arkade_source_sha256'],
         }
-    return record_review(root, narrow, original, status=status, comment=comment,
-                         user=user, include_in_ks=include_in_ks,
-                         include_in_depot=include_in_depot)
+    return narrow, original
+
+
+def save_review_for_page(work: str | Path, snapshot: dict, metadata: dict,
+                         finding: dict, *, status: str, comment: str, user,
+                         include_in_ks: bool = True,
+                         include_in_depot: bool = True) -> dict:
+    """Exact index membership + original a13 append-only save (no new ledger)."""
+    from .qa_review_v021_a13 import record_review
+    root, db = _open_index(work, metadata, digest=True)
+    _checked_review_context(root,snapshot,metadata)
+    with closing(sqlite3.connect(db.as_uri() + '?mode=ro', uri=True)) as conn:
+        narrow,original=_checked_review_row(conn,snapshot,metadata,finding)
+    return record_review(root,narrow,original,status=status,comment=comment,
+                    user=user,include_in_ks=include_in_ks,include_in_depot=include_in_depot)
+
+
+def _save_clarification_batch_locked(work, snapshot, metadata, rows, *, values,
+                                      cancelled=None, progress=None, verify_revision=None):
+    """Caller holds A13 Work writer lock. Only exact, novel A13 events.
+
+    Verify complete source/index/ledger and all selected payloads before
+    writing. Each event checks the report and source file stats again.
+    Reverify full evidence after the batch. A failure is explicitly partial;
+    completed events are never rolled back or repeated.
+    """
+    from .qa_review_v021_a13 import _record_review_locked
+    if values.get('status')!='requires_clarification' or not 1<=len(rows)<=MAX_PAGE:
+        raise PagedReviewError('Ugyldig avklaringspulje')
+    root,db=_open_index(work,metadata,digest=True)
+    _checked_review_context(root,snapshot,metadata)
+    reviews=load_review_events(root,metadata)
+    verified=[]
+    keys=set()
+    with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True)) as conn:
+        for finding in rows:
+            narrow,original=_checked_review_row(conn,snapshot,metadata,finding)
+            key=finding_key(original)
+            if key in keys or key in reviews:
+                raise PagedReviewError('Funnet er allerede vurdert eller duplisert. Ingen lagring.')
+            keys.add(key)
+            verified.append((narrow,original))
+    saved=0
+    stopped=False
+    try:
+        for narrow,original in verified:
+            if cancelled and cancelled():
+                stopped=True
+                break
+            if verify_revision:verify_revision()
+            _open_index(root,metadata)
+            _record_review_locked(root,narrow,original,**values)
+            saved+=1
+            if progress:progress(f'{saved} av {len(rows)} vurderinger lagret')
+        if verify_revision:verify_revision()
+        _open_index(root,metadata,digest=True)
+    except (OSError,ValueError,RuntimeError,sqlite3.Error,KeyError,TypeError) as exc:
+        return dict(saved=saved,total=len(rows),error=str(exc))
+    return dict(saved=saved,total=len(rows),error='Avbrutt mellom lagringer.' if stopped else '')
