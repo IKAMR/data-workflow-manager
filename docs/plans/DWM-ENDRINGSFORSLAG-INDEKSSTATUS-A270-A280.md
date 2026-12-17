@@ -1,10 +1,29 @@
 # DWM – endringsforslag for indeksstatus og klargjøring (A270/A280)
 
 **Dato:** 2026-12-17  
-**Revisjon:** 3 – samordnet indeksstatus, Innsyn og målbilde for v0.3.1-a33  
+**Revisjon:** 4 – implementering og akseptanse for v0.3.1-a33  
 **Utgangspunkt:** v0.3.1-a32, dev-0.3.1-alpha, commit `60303fd4a4fff6ed468b6b6c841b55bfe597a22b`  
-**Status:** Planlagt a33 (QA-12), ikke implementert. Funksjonell indeksretting før GUI-forbedring; release utsettes til sluttakseptanse (QA-07).  
+**Status:** Implementert i a33-delta (QA-12); praktisk sluttakseptanse gjenstår. Funksjonell indeksretting før GUI-forbedring; release utsettes til sluttakseptanse (QA-07).  
 **Foreslått plassering:** `docs/plans/DWM-ENDRINGSFORSLAG-INDEKSSTATUS-A270-A280.md`
+
+## Implementeringsstatus a33
+
+- Ved passiv åpning vises lokal historisk observasjon eller historisk
+  kjøremarkør/ukjent. Ingen automatisk fullverifisering av indeksene.
+  Ved fulltekstsøk og eksplisitt oppdatering med dokumentinnhold valgt
+  utføres eksisterende nødvendige kontroller.
+- Store utvides med strukturerte aggregater, knyttet til eksakt
+  observasjon. Eldre cache er lesbar; manglende aggregater gir ukjent
+  dekning frem til eksplisitt oppdatering. Ny klient uten lokal cache
+  får ikke automatisk Work-kvitteringsimport; eksplisitt
+  kvitteringsfunksjon beholdes.
+- A270/A280-paneler tilpasses bredden, statusroller skiller historisk
+  fra kontrollert, og dekning vises med avstemte tall og proporsjonal
+  stolpe. Separate tekniske detaljer kan åpnes. Direkte feilfilter
+  gjenbruker eksisterende dokumentdekning i lesemodus.
+- Ingen endring i Source, depotbeslutning eller rapportkontrakt.
+  Testmatrisen nedenfor beholdes som akseptansekrav; native Windows,
+  store Work, annen klient, skjermbredder og avbrudd må verifiseres.
 
 ## 1. Bakgrunn og mål
 

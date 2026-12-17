@@ -1,6 +1,6 @@
 # DWM – løpende GUI-ToDo
 
-## QA-12 – indeksstatus og Innsyn (planlagt v0.3.1-a33, 2026-12-17)
+## QA-12 – indeksstatus og Innsyn (v0.3.1-a33, 2026-12-17)
 
 [Endringsforslag](DWM-ENDRINGSFORSLAG-INDEKSSTATUS-A270-A280.md) ·
 [Målbilde 24](../design-reference/noark5/prinsippskisser/24-indeksstatus-og-klargjoring-mal.png).
@@ -30,8 +30,13 @@
   blandet DPI, laptop/widescreen og begge modi. Følg T01–T12.
   P0 ferdig før kosmetisk redesign; QA-07 sluttakseptanse etter a33.
 
-Dette er ønsket layout og funksjonell plan, ikke implementert GUI.
-Eksisterende status-/vindus-/aktivitetskomponenter skal gjenbrukes.
+a33-delta implementerer historisk åpning, behovsstyrt A280,
+statusfarger, to responsive paneler, dekningsstolpe, skjulte detaljer
+og direkte feilfilter. Eksisterende status-, vindus- og
+aktivitetskomponenter gjenbrukes. Punktene ovenfor beholdes som
+praktiske akseptansepunkter (ikke påstand om manglende implementering).
+Annen klient uten lokal observasjon får ukjent/historisk kjøremarkør;
+eksplisitt kvitteringsvisning beholdes.
 
 ## QA-08–10 – tverrmodus og rapportakseptanse (plan 2026-12-16)
 

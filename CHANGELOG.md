@@ -7,6 +7,19 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a33
+
+- Indeksstatus åpner med lagret, historisk status eller eksplisitt
+  ukjent status. Automatisk full indeksverifisering ved åpning er
+  fjernet; eksplisitt oppdatering og nødvendige brukskontroller beholdes.
+- Innsyn klargjør dokumentgrunnlag først ved fulltekstsøk eller
+  eksplisitt oppdatering med dokumentinnhold valgt.
+- A270/A280-paneler med statusfarger, behandling, tekstdekning,
+  gjenstående, proporsjonal dekningsstolpe og sammenfoldbare detaljer.
+  Fullført indeks med ekstraksjonsfeil skilles fra ufullført kjøring.
+- Direkte filtrert visning av dokumentekstraksjonsfeil med eksisterende
+  dokumentdekning og videre klargjøring. Ingen automatisk omkjøring.
+
 ## v0.3.1-a32
 
 - Større KS-funngrupper kan avklares i bekreftede puljer på inntil

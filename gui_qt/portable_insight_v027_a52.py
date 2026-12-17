@@ -424,7 +424,7 @@ class AccessDialog(QDialog):
 
     def _initial(self, ident):
         if self.tabs.currentWidget() is self.common and not ident:
-            self.common.load(); return
+            self.common.show_historical(); return
         if ident:
             try:
                 spec = access.locate(self.ctx, ident)

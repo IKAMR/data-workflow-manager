@@ -106,8 +106,10 @@ def run_logged_batch(approved, *, settings=None, cancelled=None, progress=None, 
                     data=data or {}
                     revision=(data.get('relative') or (getattr(p,'document_status',None) or {}).get('relative')
                               if operation==A280 else (data.get('metadata_metrics') or {}).get('relative') or getattr(p,'metadata_revision',''))
+                    from app.index_summary_v031_a33 import document_summary
+                    observed_summary=document_summary(data) if operation==A280 else None
                     on_status(jid,operation,Observation(label,detail,now(),getattr(p.selection,'report_sha256',''),
-                        str(revision or ''),policy_key(getattr(p,'limits',None)),'execution'))
+                        str(revision or ''),policy_key(getattr(p,'limits',None)),'execution',summary=observed_summary))
             notify('Pågår')
             try:
                 result=run_afterwork(p,operation,settings=settings,cancelled=cancelled,

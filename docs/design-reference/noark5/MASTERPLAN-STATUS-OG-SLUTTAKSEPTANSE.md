@@ -1,6 +1,6 @@
 # Masterplan – status etter v0.3.1-a21-r02
 
-## a33: indeksstatus og Innsyn (QA-12, planlagt)
+## a33: indeksstatus og Innsyn (QA-12, implementert i delta)
 
 a32 committet/pushet 60303fd; full Windows-test 6 388 kjørt,
 6 265 bestått, 123 hoppet over, 0 feil. Praktisk klientobservasjon
@@ -12,7 +12,10 @@ Se [endringsforslag](../../plans/DWM-ENDRINGSFORSLAG-INDEKSSTATUS-A270-A280.md)
 og [målbilde 24](prinsippskisser/24-indeksstatus-og-klargjoring-mal.png).
 Funksjonell QA-12 er releaseport, ikke krav om utført valgfri
 A270/A280. QA-07 og tidligere praktiske/faglige akseptanser består.
-Ingen kode implementert i denne dokumentasjonsrevisjonen.
+a33-delta implementerer passiv historikk, eksplisitt verifisering,
+behovsstyrt A280, statuspaneler og feilfilter. Native akseptanse av
+målbilde, ytelse og tverrklient/Work-binding gjenstår. Ingen
+releasebeslutning; full test.bat og QA-07 kreves.
 
 ## a32: gruppeavklaring (QA-06)
 

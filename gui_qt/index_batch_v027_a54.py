@@ -1,7 +1,7 @@
 """Shared index status and preparation dialog for both working modes."""
 from PySide6.QtCore import Qt,QThread,Signal,QByteArray,Slot,QItemSelectionModel,QTimer
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QTableWidget,QTableWidgetItem,
-    QAbstractItemView,QPlainTextEdit,QSplitter,QMessageBox,QWidget,QComboBox)
+    QAbstractItemView,QPlainTextEdit,QSplitter,QMessageBox,QWidget,QComboBox,QPushButton)
 from app import index_batch_v027_a54 as batch
 from app import index_preflight_v027_a54 as preflight
 from app.index_policy_v027_a54 import current
@@ -86,7 +86,7 @@ class IndexBatchDialog(QDialog):
         super().__init__(parent or window); self.window=window; self.jobs=tuple(window.api.workspace().jobs); self.approved=(); self.worker=None; self._cancel_requested=False; self._start_error=''; self.basis=scope(window.api); self._status_read=False; self._close_pending=False; self._preflight_read=False; self._preflight_failed=False
         self.setWindowTitle('Indeksstatus og klargjøring – valgfritt etterarbeid'); self.setSizeGripEnabled(True)
         from .window_layout_v030_a17 import fit_window, fit_table
-        fit_window(self,'index_batch',width=1320,height=680)
+        fit_window(self,'index_batch',width=1450,height=850)
         layout=QVBoxLayout(self); layout.addWidget(plain('Radvalg viser detaljer. Kryss bare av for ønsket etterarbeid. Historisk status er ikke nyverifisert; oppdater status for full kontroll.',self))
         self.activity=ActivityPanel(self); layout.addWidget(self.activity)
         self.table=QTableWidget(len(self.jobs),5,self); self.table.setHorizontalHeaderLabels(('Uttrekk','Velg A270','Velg A280','A270 Metadatasøk','A280 Dokumentfulltekst'))
@@ -102,7 +102,16 @@ class IndexBatchDialog(QDialog):
         self.table.verticalHeader().hide()
         fit_table(self.table,'index_batch',flexible=0,compact=(1,2),limits={3:(220,450),4:(220,450)})
         self.split=QSplitter(Qt.Orientation.Vertical,self); self.split.setChildrenCollapsible(False); self.split.addWidget(self.table)
-        self.details=QPlainTextEdit(self); self.details.setReadOnly(True); self.split.addWidget(self.details); self.split.setSizes([300,320]); layout.addWidget(self.split,1)
+        from .index_summary_v031_a33 import SummaryPanel
+        detail_page=QWidget(self); detail_layout=QVBoxLayout(detail_page)
+        detail_layout.setContentsMargins(0,0,0,0)
+        self.summary_panel=SummaryPanel(detail_page,self.coverage_errors); detail_layout.addWidget(self.summary_panel,2)
+        self.details_toggle=QPushButton('Tekniske detaljer og kjørehistorikk',detail_page)
+        self.details_toggle.setCheckable(True); self.details_toggle.setAutoDefault(False)
+        detail_layout.addWidget(self.details_toggle)
+        self.details=QPlainTextEdit(detail_page); self.details.setReadOnly(True); self.details.hide()
+        self.details_toggle.toggled.connect(self.details.setVisible); detail_layout.addWidget(self.details,2)
+        self.split.addWidget(detail_page); self.split.setSizes([180,480]); layout.addWidget(self.split,1)
         state=settings().value('insight/a54/batch_split')
         if isinstance(state,QByteArray): self.split.restoreState(state)
         self.split.splitterMoved.connect(lambda *_:settings().setValue('insight/a54/batch_split',self.split.saveState()))
@@ -243,10 +252,22 @@ class IndexBatchDialog(QDialog):
 
     def initial_status(self):
         # Never promote a persisted or in-memory observation to current proof.
-        if self.jobs and len(self.observations)==2*len(self.jobs):
-            self.status.setText('Viser sist registrerte status (historisk). Oppdater status alle for full verifisering og historikk.')
-        else:
-            self.refresh_all()
+        states={t.job_id:index_states(t) for t in self.basis.targets}
+        for i,v in enumerate(self.jobs):
+            offline=v.job_id in getattr(self.window.api,'_unavailable_work_ids',()) or str(getattr(v,'status','')).startswith('Frakoblet')
+            for op,col in ((A270,3),(A280,4)):
+                item=self.table.item(i,col)
+                if offline:
+                    self.observations.pop((v.job_id,op),None)
+                    from PySide6.QtGui import QBrush
+                    item.setForeground(QBrush(self.table.palette().text().color()))
+                    item.setText('Work frakoblet – ikke verifisert'); item.setToolTip('Work frakoblet; verifisering ikke utført.')
+                elif (v.job_id,op) not in self.observations:
+                    state=states.get(v.job_id,{}).get(op,'Ukjent')
+                    item.setText('Ikke undersøkt · '+state)
+                    item.setToolTip('Ingen lagret verifisert observasjon for denne jobb-/Work-identiteten. Kjøremarkør er historisk.')
+        self.detail_for_row()
+        self.status.setText('Viser lagret historisk status. Oppdater status alle for full verifisering.')
 
     def inspect(self):
         if self.worker: return
@@ -296,6 +317,7 @@ class IndexBatchDialog(QDialog):
             else:
                 self.approved=worker.value or ()
                 self.saved_details.update(worker.details)
+                self.details_toggle.setChecked(True)
                 self._preflight_failed=not self.approved or any(p.blocked for _,p in self.approved)
                 self.activity.finish('blocked' if self._preflight_failed else 'finished')
                 if self.approved and len(self.table.selectionModel().selectedRows(0))!=1:
@@ -364,6 +386,25 @@ class IndexBatchDialog(QDialog):
                 errors.append((v.job_id,None,None,str(exc)))
         from .document_coverage_v030_a20 import show_batch
         show_batch(self,jobs,errors,limits=self.basis.limits)
+
+    def coverage_errors(self):
+        if self.worker or not self.valid_basis(): return
+        selected=self.table.selectionModel().selectedRows(0)
+        if len(selected)!=1: return
+        from .insight_preparation_v027_a52 import _idle
+        if not _idle(self.window,self): return
+        try: selection=self._selection_snapshot(self.jobs[selected[0].row()])
+        except (OSError,ValueError,RuntimeError,AttributeError) as exc:
+            QMessageBox.warning(self,'Dokumentdekning',str(exc)); return
+        from app.document_coverage_v030_a20 import inspect_jobs
+        rows=_run(self,'Undersøk dokumentdekning',lambda c,p:inspect_jobs((selection,),limits=self.basis.limits,cancelled=c,progress=p))
+        if not rows: return
+        _,plan,stat,error=rows[0]
+        if plan is None or error:
+            QMessageBox.warning(self,'Dokumentdekning',error or 'Ingen verifisert dokumentindeks'); return
+        from .document_index_v027_a53 import CoverageDialog
+        from .index_windows_v030_a17 import open_dialog
+        open_dialog(CoverageDialog(plan,self,read_only=True,initial_filter='error'))
 
     def open_app_log(self):
         from .context_log_v030_a18 import open_app_log
@@ -570,8 +611,8 @@ class IndexBatchDialog(QDialog):
                     self.window._a32_index_histories[status_data.identity(self.jobs[self.by_id[jid]])]=history
                 for op,observation in observations.items(): self.update_row(jid,op,observation)
             self.detail_for_row()
-            self.activity.finish('finished')
-            self.status.setText('Indeksstatus lest nå. Kryss av bare hvis du ønsker etterarbeid.')
+            self.activity.finish('finished'); self.activity.hide()
+            self.status.setText('Statuskontroll ferdig – '+format_run_timestamp(status_data.now())+'. Ingen ny indeks bygget.')
         finally:
             worker.deleteLater()
 
@@ -593,8 +634,13 @@ class IndexBatchDialog(QDialog):
             if jid in self.saved_details: sections.append('Godkjenningsgrunnlag (siste forhåndskontroll)\n'+self.saved_details[jid])
             if jid in self.histories: sections.append('Siste registrerte indekskjøringer\n'+self.histories[jid])
             self.details.setPlainText('\n\n'.join(sections))
+            if hasattr(self,'summary_panel'):
+                from .index_projection_v027_a55 import current_key
+                self.summary_panel.update_rows(jid,self.observations.get((jid,A270)),self.observations.get((jid,A280)),current_key(self.window),
+                    (self.table.item(i,3).text(),self.table.item(i,4).text()),bool(self.worker))
         else:
             self.details.clear()
+            if hasattr(self,'summary_panel'):self.summary_panel.update_rows('',None,None)
 
     def update_row(self,jid,operation,observation,save=True):
         i=self.by_id.get(jid)
@@ -613,6 +659,10 @@ class IndexBatchDialog(QDialog):
             from app.index_observation_v030_a19 import display
             from .index_projection_v027_a55 import current_key
             item.setText(display(observation,current_key(self.window))); item.setToolTip('Sist kontrollert (lokal tid): '+format_run_timestamp(observation.checked_at)+'\nLagret: '+observation.checked_at+'\n'+observation.detail)
+            from .index_summary_v031_a33 import ink
+            from app.index_summary_v031_a33 import status_role
+            from PySide6.QtGui import QBrush
+            item.setForeground(QBrush(ink(self.table,status_role(observation,current_key(self.window)))))
             from .index_projection_v027_a55 import remember
             if save:remember(self.window,self.jobs[i],operation,observation)
             selected=self.table.selectionModel().selectedRows(0)
@@ -702,6 +752,8 @@ class IndexBatchDialog(QDialog):
         self.inspect_btn.setEnabled(not running)
         self.mode.setEnabled(not running)
         self.coverage_btn.setEnabled(not running)
+        if running:self.summary_panel.errors.setEnabled(False)
+        else:self.detail_for_row()
         # The button remains clickable for explicit busy feedback only.
         # diagnostics() never launches a reader while a worker is owned.
         self.diagnostic_btn.setEnabled(True)

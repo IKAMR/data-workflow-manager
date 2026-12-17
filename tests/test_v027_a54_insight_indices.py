@@ -48,7 +48,7 @@ class InsightIndexTests(unittest.TestCase):
 
     def test_combined_search_preserves_units_and_unavailable(self):
         prep.prepare_metadata(self.ctx); plan=docs.make_plan(self.ctx); docs.run(plan,extract=self.fake)
-        before=inventory(self.f.root); basis=search.load_basis(self.ctx,live=True)
+        before=inventory(self.f.root); basis=search.load_basis(self.ctx,live=True,documents=True)
         groups=search.search_all(basis,search.SOURCES,'Eksempelterm')
         self.assertEqual(groups['loependejournal.xml']['total'],1)
         self.assertEqual(groups['loependejournal.xml']['unit'],'XML-felt')
@@ -60,7 +60,7 @@ class InsightIndexTests(unittest.TestCase):
 
     def test_context_from_exact_multiple_references(self):
         plan=docs.make_plan(self.ctx); docs.run(plan,extract=self.fake)
-        basis=search.load_basis(self.ctx,live=True)
+        basis=search.load_basis(self.ctx,live=True,documents=True)
         row=next(r for r in search.search_source(basis,search.DOCUMENTS,'Eksempelterm')['rows'] if r['relative'].endswith('/test.pdf'))
         self.assertGreaterEqual(len(row['contexts']),2)
         self.assertEqual(row['link_status'],'Flere referanser')
@@ -70,7 +70,7 @@ class InsightIndexTests(unittest.TestCase):
         ids={r['id'] for r in docs.linked_objects(plan,row['id'])}; self.assertIn(self.f.good,ids)
 
     def test_missing_and_preserved_do_not_create_index(self):
-        before=inventory(self.f.root); basis=search.load_basis(self.ctx,live=True)
+        before=inventory(self.f.root); basis=search.load_basis(self.ctx,live=True,documents=True)
         self.assertEqual(basis.coverage[search.DOCUMENTS]['state'],'missing')
         self.assertIsNone(search.search_source(basis,search.DOCUMENTS,'Eksempelterm')['total'])
         self.assertIsNone(search.load_basis(self.ctx).plan); self.assertEqual(before,inventory(self.f.root))

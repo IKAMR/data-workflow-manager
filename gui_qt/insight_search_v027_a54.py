@@ -24,7 +24,7 @@ class SearchPanel(QWidget):
             label=plain('Ikke undersøkt',self); self.labels[key]=label; grid.addWidget(label,i//3*2+1,i%3)
             box.toggled.connect(self.invalidate_results)
         layout.addLayout(grid)
-        row=QHBoxLayout(); self.refresh=_button(self,row,'Oppdater indeksstatus',self.load)
+        row=QHBoxLayout(); self.refresh=_button(self,row,'Oppdater indeksstatus',lambda:self.load(documents=self.checks[search.DOCUMENTS].isChecked()))
         self.revision=_button(self,row,'Velg XML-revisjon…',self.choose_revision); self.revision.setEnabled(False)
         if host.live_selection is not None:
             _button(self,row,'Klargjør metadata…',self.metadata)
@@ -80,7 +80,31 @@ class SearchPanel(QWidget):
         self.basis=None; self.revision.setEnabled(False); self.invalidate_results()
         for label in self.labels.values(): label.setText('Må oppdateres')
 
-    def load(self,*_,relative=''):
+    def show_historical(self):
+        # AccessDialog already verified its object context; no source or index
+        # probing here. Historical projection must match this exact Work/report.
+        from .index_windows_v030_a17 import root
+        from app.index_execution_v027_a55 import A270,A280
+        from app.index_observation_v030_a19 import display
+        from .index_projection_v027_a55 import current_key
+        from app.subjob_history_v018_a9 import format_run_timestamp
+        owner=root(self); selection=self.host.live_selection
+        self.labels[search.OBJECTS].setText('Objektgrunnlag tilgjengelig')
+        if selection is None:
+            self.labels[search.DOCUMENTS].setText('Dokumentfulltekst krever ordinær Work')
+            return
+        cache=getattr(owner,'_a55_index_cache',{})
+        key=(str(selection.job_uid),str(selection.work))
+        policy=current_key(owner)
+        for op,keys in ((A270,prep.ROOTS),(A280,(search.DOCUMENTS,))):
+            obs=cache.get((key,op))
+            text='Ikke undersøkt – historikk mangler for valgt Work/rapport'
+            if obs and obs.report_sha256==self.host.ctx.report.digest:
+                from dataclasses import replace
+                text=display(replace(obs,historical=True),policy)+' · '+format_run_timestamp(obs.checked_at)
+            for source in keys:self.labels[source].setText(text)
+
+    def load(self,*_,relative='',documents=False):
         from .portable_insight_v027_a52 import _run
         self.invalidate_results(); ctx=self.host.ctx
         def task(c,p):
@@ -88,7 +112,7 @@ class SearchPanel(QWidget):
             if self.host.live_selection is not None and ctx.source is not None:
                 registered,notice=prep.bind_registered_source(ctx,cancelled=c,progress=p)
                 live=not notice and registered.source_root==ctx.source_root and registered.source==ctx.source
-            return search.load_basis(ctx,live=live,metadata_relative=relative,limits=current() if live else None,cancelled=c,progress=p)
+            return search.load_basis(ctx,live=live,metadata_relative=relative,limits=current() if live else None,cancelled=c,progress=p,documents=documents)
         self.basis=_run(self,'Les indeksstatus',task)
         if self.basis is None:
             for label in self.labels.values(): label.setText('Utilgjengelig / avbrutt')
@@ -118,7 +142,10 @@ class SearchPanel(QWidget):
         part=int(self.part.currentData() or 0); kind=str(self.level.currentData() or '')
         if not query or not sources:
             self.summary.setText('Skriv søketekst og velg minst én kilde.'); return
-        if self.basis is None and not self.load(): return
+        need_documents=search.DOCUMENTS in sources
+        if self.basis is None or (need_documents and self.basis.coverage[search.DOCUMENTS]['state']=='deferred'):
+            relative=self.basis.metadata.manifest.relative if self.basis and self.basis.metadata else ''
+            if not self.load(relative=relative,documents=need_documents): return
         self.invalidate_results()
         result=_run(self,'Søk i valgte indekser',lambda c,p:search.search_all(self.basis,sources,query,exact=exact,part=part,kind=kind,cancelled=c,progress=p))
         if result is None: self.summary.setText('Søk avbrutt / utilgjengelig.'); return

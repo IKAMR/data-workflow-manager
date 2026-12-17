@@ -1,11 +1,10 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
-## QA-12 – Indeksstatus, gjenbruk og Innsyn (2026-12-17, planlagt a33)
+## QA-12 – Indeksstatus, gjenbruk og Innsyn (2026-12-17, implementert i a33-delta)
 
 Ny funksjonell indeksretting før release, samordnet fra to praktiske
 a32-observasjoner. Kodegrunnlag: dev-0.3.1-alpha,
-`60303fd4a4fff6ed468b6b6c841b55bfe597a22b`. Ingen ny kode i denne
-planrevisjonen. Tidligere indeksoppgaver og QA-01–11 består.
+`60303fd4a4fff6ed468b6b6c841b55bfe597a22b`. Implementert på dokumentasjonscommit 200a099. Native akseptanse gjenstår. Tidligere indeksoppgaver og QA-01–11 består.
 [Endringsforslag, teknisk grunnlag og testmatrise](DWM-ENDRINGSFORSLAG-INDEKSSTATUS-A270-A280.md).
 [Målbilde 24](../design-reference/noark5/prinsippskisser/24-indeksstatus-og-klargjoring-mal.png).
 
@@ -18,6 +17,14 @@ planrevisjonen. Tidligere indeksoppgaver og QA-01–11 består.
 | QA-12.5 | P0 / a33 | Avbrudd/lukking, reell fremdrift og separat historikk; siste vellykkede kvittering beholdes. Native Qt og store Work. |
 | QA-12.6 | P1 / a33 | Målbilde 24: skille fullføring, verifisering og dekning. Norsk terminologi, to paneler, statusfarger, proporsjonal stolpe og tekniske detaljer. |
 | QA-12.7 | P2 / a33 ved trygg gjenbruk | Direkte filtrert dokumentdekning og eksisterende klargjøring for nytt forsøk; ingen automatisk omkjøring eller parallell motor. |
+
+Implementert QA-12.1/3/4: passiv åpning uten fullkontroll,
+eksplisitt fullkontroll og behovsstyrt dokumentgrunnlag. QA-12.2
+gjenbruker eksisterende lokale Store med eksakt observasjonsbinding;
+annen klient uten cache viser historisk kjøremarkør/ukjent, ikke
+automatisk gjeninnlesing av Work-kvitteringer. QA-12.6/7: to paneler,
+farger, dekning og direkte feilfilter, med eksisterende detaljer og
+nytt forsøk. QA-12.5 og visuell praktisk akseptanse står åpne.
 
 Gjennomfør T01–T12 og grafiske akseptansekriterier i endringsforslaget,
 instrumenter fravær av tunge kall ved passiv åpning, test faktisk

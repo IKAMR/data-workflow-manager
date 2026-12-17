@@ -26,6 +26,7 @@ class Observation:
     policy_key: str = ""
     kind: str = "observed"
     historical: bool = False
+    summary: dict | None = None  # allowlisted aggregate values only
 
 
 def now():
@@ -167,13 +168,16 @@ def _metadata_status(context, work, workflow, *, cancelled, progress):
                        'Åpne Innsyn for metadataoppslag uten ny hovedkontroll.' if sources is not None else
                        'Source er ikke tilgjengelig/verifisert nå. Indeksen er lesbar mot lagret grunnlag, ikke bekreftet mot dagens Source.'])
         return Observation('Tilgjengelig – verifisert' if sources is not None else 'Lesbar – historisk grunnlag',
-                           '\n'.join(detail),now(),report,index.manifest.relative,historical=sources is None)
+                           '\n'.join(detail),now(),report,index.manifest.relative,historical=sources is None,
+                           summary={'objects':context.row_count,'values':index.metrics['rows'],
+                                    'sources':{src['key']:src['rows'] if src['state']=='observed' else None for src in index.sources}})
     return Observation('Skadet / ikke verifisert',prefix+'Ingen kompatibel indeks bestod kontroll: '+errors[0],now(),report)
 
 
 def _document_status(context, work, workflow, limits, *, cancelled, progress):
     from app import document_index_v027_a53 as docs
     from app.index_observation_v030_a19 import policy_key
+    from app.index_summary_v031_a33 import CATEGORY_LABELS, document_summary
     prefix = 'Hovedjobbens kjøremarkør: '+workflow+'\n'
     names = _artifact_names(work,docs.INDEX_DIR,'.sqlite',cancelled)
     if not names:
@@ -189,8 +193,8 @@ def _document_status(context, work, workflow, limits, *, cancelled, progress):
         label = 'Utdatert – annen binding / policy'
     elif state == 'finished':
         label = 'Tilgjengelig – verifisert'
-        if data['counts'].get('error',0):
-            label = 'Gjennomgått – med feil'
+        if data['counts'].get('error',0) or data['counts'].get('timeout',0):
+            label = 'Fullført med ekstraksjonsfeil'
         elif data['indexed'] != data['total'] or data['counts'].get('limited',0):
             label += ' (begrenset dekning)'
     else:
@@ -211,7 +215,7 @@ def _document_status(context, work, workflow, limits, *, cancelled, progress):
                            ('index_bytes','Indeksbytes'),('read_bytes','Leste kildebytes'),('chars','Tegn')):
             value=data.get(key)
             detail.append(title+': '+(str(value) if value is not None else 'ukjent'))
-        detail.extend(f'{k}: {v}' for k,v in sorted(data.get('counts',{}).items()))
+        detail.extend(f'{CATEGORY_LABELS.get(k,k)}: {v}' for k,v in sorted(data.get('counts',{}).items()))
         if data.get('counts',{}).get('error',0):
             detail.append('Fil-/ekstraksjonsfeil: '+str(data['counts']['error'])+
                           ' – se Dokumentdekning og klargjør nytt forsøk.')
@@ -219,7 +223,8 @@ def _document_status(context, work, workflow, limits, *, cancelled, progress):
             detail.append('Stoppårsak: '+data['message'])
     detail.append('Ingen ny dokumenttekst ble lest eller indeks skrevet av statuskontrollen.')
     return Observation(label,'\n'.join(detail),now(),context.report.digest,
-                       '' if state=='not_started' else data.get('relative',''),policy_key(limits))
+                       '' if state=='not_started' else data.get('relative',''),policy_key(limits),
+                       summary=document_summary(data))
 
 
 def inspect_all(selections,*,limits=None,workflow=None,cancelled=None,progress=None):

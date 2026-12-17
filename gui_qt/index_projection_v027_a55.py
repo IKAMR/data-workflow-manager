@@ -43,7 +43,7 @@ def completed_index_operations(window, view):
 
 
 def index_display(op, completed, observation, current_policy=""):
-    observed_label=observation.label if observation else ''
+    observed_label=observation.label.replace('Gjennomgått – med feil','Fullført med ekstraksjonsfeil') if observation else ''
     if observation and getattr(observation,'kind','')=='execution' and observed_label!='Pågår':
         observed_label='Kjøring: '+observed_label
     if observation and getattr(observation,'historical',False):

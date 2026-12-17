@@ -316,13 +316,14 @@ class DocumentIndexDialog(QDialog):
 
 
 class CoverageDialog(QDialog):
-    def __init__(self,plan,parent=None,*,read_only=False):
+    def __init__(self,plan,parent=None,*,read_only=False,initial_filter=''):
         super().__init__(parent); self.plan=plan; self.page=0; self.pages=0; self.rows=[]; self.read_only=read_only
         self.setWindowTitle('Dokumentindeks – dekning og utelatelser'); self.resize(1020,590)
         layout=QVBoxLayout(self); layout.addWidget(plain('Fysiske dokumentoppføringer. Behandlet betyr ikke at teksten er indeksert; '
             'blokkerte mapper telles som egne utelatelser, ikke som antall ukjente dokumenter.',self))
         self.filter=QComboBox(self); self.filter.addItem('Alle oppføringer','')
         for key,label in LABELS.items(): self.filter.addItem(label,key)
+        self.filter.setCurrentIndex(max(0,self.filter.findData(initial_filter)))
         layout.addWidget(self.filter)
         self.table=QTableWidget(0,5,self); self.table.setHorizontalHeaderLabels(('Fil','Status','Størrelse','Teksttegn','Årsak'))
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers); self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -344,7 +345,7 @@ class CoverageDialog(QDialog):
         self.table.cellDoubleClicked.connect(lambda *_: self._open())
         self.filter.currentIndexChanged.connect(self._reset)
         self._selection()
-        QTimer.singleShot(0,lambda: self._load() if active(self) is self else None)
+        QTimer.singleShot(0,self,lambda: self._load() if active(self) is self else None)
     def _reset(self,*_): self.page=0; self._load()
     def _step(self,n):
         if 0<=self.page+n<self.pages: self.page+=n; self._load()
