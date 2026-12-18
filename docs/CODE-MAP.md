@@ -1,5 +1,41 @@
 # Code map og samspill mellom kilder
 
+## a34 – uttrekksoversikt og oppstart
+
+- r06: `PART_COUNT_COLUMNS` / `part_count_values` fra eksisterende
+  A250-projeksjon; Mapper, Registreringer, Dok.beskr. og Dok.objekter
+  i arkivdeltabellen, med numerisk sortering og null/ukjent adskilt.
+
+- r05: `extraction_navigation_v031_a5.CompactControlTop` flytter eksisterende
+  v022-velger til v020-verktøylinjen; ved retur restore av samme widgets,
+  stretch og signalruter. `compact_control_top` avgjør kontekst. Ingen
+  duplisert jobbregister eller endret lagringssemantikk.
+
+- r04: `panel_layout` / `proportional_sizes` styrer topologi og piksler;
+  `ExtractionHomePanel.layout_buttons` er en eksklusiv ikonknappgruppe.
+  Native ResizeToContents i opt-in fit_table, der eksplisitt kolonnedrag
+  bytter til interaktiv modus. Nye lokale layout- og kolonneidentiteter.
+
+- r03: ExtractionHomePanel gjenbruker panelene ved layoutbytte; lokal QSettings
+  lagrer preset og splitterstørrelser. Extraction_navigation styrer kompakt
+  topp kun på trinn 5. YearBarChart har horisontal visning med vertikal årsrulling.
+  Fit policy beholder Qt-geometrisignaler under automatisk breddejustering.
+
+- r02: opt-in brukerdrag i `window_layout_v030_a17.fit_table`; ny lokal
+  kolonneidentitet for feilaktig lagrede bredder. Kompakt chart-modus og
+  rulleområde rundt evidens, separat handlingsrad.
+
+- `gui_qt/run_planning_v027_a58.before_start`: valgfrie indeksoperasjoner
+  avgjør om automatisk ressursdialog vises. Snapshot-binding og ordinær
+  preflight er uendret; manuell planlegger er tilgjengelig.
+- `app/extraction_home_v031_a5.annual_overview`: aggregerer eksisterende
+  A250 årsserier, markerer delgrunnlag og beregner rest mot lagrede totaler.
+- `gui_qt/extraction_home_v031_a5.ExtractionHomePanel`: grafiske kort,
+  eksisterende kolonnepolicy med nye initialbredder, årsomfang fra stabilt
+  radvalg. Gjenbruker `YearBarChart` med valgfri stablet tegning; øvrige
+  brukere av samme graf beholder gruppert standard.
+- Regresjon: `test_v031_a34_extraction_overview.py`, tidligere a7, a29/a30.
+
 ## a33 – indeksstatus og Innsyn (QA-12)
 
 - `gui_qt/index_batch_v027_a54.py`: initial_status er passiv,

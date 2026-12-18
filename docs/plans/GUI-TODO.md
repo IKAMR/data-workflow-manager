@@ -1,5 +1,45 @@
 # DWM – løpende GUI-ToDo
 
+## a34 – praktisk a33-test (2026-12-17)
+
+r06: Bruker bekrefter r05 kompakt topp; Mapper og Dok.beskr.
+manglet i arkivdeltabellen. Supplert med begge, alle fire i detaljtekst.
+Sjekk mot lagrede tall i 1525_004–006 og øvrige uttrekk.
+
+r05: Bruker bekrefter r04-layoutene. Kompakt topp: én fast rad,
+uttrekksvelger + Setup/Avansert, normalt ingen Legg til/Lagre.
+Native verifisering: MAX/MIN, trinn 4–5, retur til 1–3, jobbbytte,
+Startside/Avansert, ulagret/feilet lagring og 6–7-dialogretur.
+
+r04: Praktisk r03 viste avkortede kolonner, ubrukelig smal graf i
+Mange arkivdeler og lik Balansert/Årsfordeling. Fire ikonknapper,
+pikselproporsjoner, minimumsbredder og native Qt kolonnefit implementert.
+Native akseptanse på nytt; sjekk aktive ikoner, stor graf øverst,
+lesbare navn/datoer og justering med musepekeren.
+
+r03: Balansert, Mange arkivdeler, Årsfordeling og Tabellvisning,
+valgfritt enkeltpanelfokus og kompakt topp. Test med mange arkivdeler,
+lagret layout, nullstilling, størrelse/DPI og valgt arkivdel på Windows.
+Sektordiagram/arealdiagram er ikke prioritert i denne rettingen.
+
+Praktisk a34: grafen fungerte, men standardkolonner var avkortet og
+handlingsraden lå under skjermkanten. r02 skiller brukerdrag fra automatiske
+Qt-signaler og avgrenser rulling til sentralt evidensområde. Native akseptanse
+inkluderer første åpning, jobbbytte, stor arkivdelliste og manuell bredde.
+
+- [ ] BUG-01: verifiser ingen automatisk indeksdialog ved enkelt-/batchstart
+  uten A270/A280, og riktig dialog ved minst ett valgt indekssteg.
+- [ ] GUI-01/04: trinn 5 med lesbare kolonner, reset fra header, manuelle
+  bredder og splitter, rulling ved mange arkivdeler; MIN/MAX og skriftzoom.
+- [ ] GUI-02/03: grafiske nøkkeltall og handlingsikoner, fire stablede eller
+  grupperte årsserier, valgbare nivåer, årstooltip og omfang ved radvalg.
+  Kompakt layout benytter eksisterende periodeinngang. Målbildeparitet i
+  andre trinn er fortsatt åpen.
+- [ ] Kontrollutfall og kjøringsfullføring skal ikke forveksles; sjekk
+  faktisk rapportfunn og DIAS-periodens forhold til arkivdelperioder.
+- [ ] Fortsett faglige linjer, samlet vurdering, depotvurdering og rapport
+  med alle tre testuttrekk. Ingen automatisk godkjenning.
+
 ## QA-12 – indeksstatus og Innsyn (v0.3.1-a33, 2026-12-17)
 
 [Endringsforslag](DWM-ENDRINGSFORSLAG-INDEKSSTATUS-A270-A280.md) ·

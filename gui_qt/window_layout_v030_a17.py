@@ -52,9 +52,9 @@ def fit_window(dialog, key, *, width=1250, height=680):
     dialog.finished.connect(lambda *_: prefs.setValue(key, dialog.saveGeometry()) if qt_valid(dialog) else None)
 
 
-def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None, exact_numeric=False):
+def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None, exact_numeric=False, user_drag_only=False):
     from PySide6.QtCore import QEvent, QObject, QSettings, QSignalBlocker, QTimer, Qt
-    from PySide6.QtWidgets import QHeaderView, QMenu
+    from PySide6.QtWidgets import QApplication, QHeaderView, QMenu
 
     old = getattr(table, "_a17_fit", None)
     if qt_valid(old):
@@ -82,17 +82,29 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
             self.adjusting = False
             self.queued = False
             self.dead = False
+            self.dragging = False
             self.timer = QTimer(self)
             self.timer.setSingleShot(True)
             self.timer.timeout.connect(self.apply)
             for obj in (table, header, viewport):
                 obj.destroyed.connect(self.dispose)
-            with QSignalBlocker(header):
+            if user_drag_only:
+                # Native Qt auto sizing remains active until a deliberate
+                # divider drag; no dependence on an early viewport geometry.
                 header.setStretchLastSection(False)
-                header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
                 header.setMinimumSectionSize(28)
+                header.setResizeContentsPrecision(200)
+                header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive if previous else QHeaderView.ResizeMode.ResizeToContents)
                 if previous:
-                    for i,w in enumerate(previous): table.setColumnWidth(i,w)
+                    for i,w in enumerate(previous):header.resizeSection(i,w)
+                header.viewport().installEventFilter(self)
+            else:
+                with QSignalBlocker(header):
+                    header.setStretchLastSection(False)
+                    header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+                    header.setMinimumSectionSize(28)
+                    if previous:
+                        for i,w in enumerate(previous): table.setColumnWidth(i,w)
             header.sectionResized.connect(self.changed)
             viewport.installEventFilter(self)
             table.installEventFilter(self)
@@ -115,6 +127,23 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
                 self.timer.stop()
 
         def eventFilter(self, obj,event):
+            if user_drag_only and self.alive() and obj is header.viewport():
+                if event.type() in (QEvent.Type.MouseButtonPress,QEvent.Type.MouseButtonDblClick) and event.button()==Qt.MouseButton.LeftButton:
+                    x=round(event.position().x())
+                    near=any(abs(x-(header.sectionViewportPosition(i)+header.sectionSize(i)))<=6
+                             for i in range(header.count()) if not header.isSectionHidden(i))
+                    if near:
+                        self.dragging=True
+                        self.adjusting=True
+                        try:
+                            widths=[header.sectionSize(i) for i in range(header.count())]
+                            header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+                            for i,w in enumerate(widths):
+                                if not header.isSectionHidden(i):header.resizeSection(i,w)
+                        finally:self.adjusting=False
+                elif event.type()==QEvent.Type.MouseButtonRelease and self.dragging:
+                    self.dragging=False
+                    if not self.manual:self.queue()
             if event.type() in (QEvent.Type.Show, QEvent.Type.Resize, QEvent.Type.FontChange):
                 self.queue()
             return False
@@ -127,6 +156,11 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
         def changed(self,index,old,new):
             if not self.alive() or self.adjusting or not table.isVisible() or header.isSectionHidden(index) or new<28:
                 return
+            # Opt-in for embedded guided tables: Qt also emits sectionResized
+            # during initial show/layout. Only actual pointer resizing is manual.
+            if user_drag_only and not self.dragging:
+                self.queue()
+                return
             self.manual = True
             for i in range(len(names)):
                 if not header.isSectionHidden(i) and table.columnWidth(i)>=28:
@@ -135,7 +169,7 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
 
         def apply(self):
             self.queued = False
-            if not self.alive() or self.adjusting: return
+            if not self.alive() or self.adjusting or self.dragging: return
             self.adjusting = True
             # QTableWidget.itemChanged can be a plan-edit handler; sizing
             # and tooltip updates must never trigger it.
@@ -163,8 +197,20 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
                     if flexible in visible:
                         widths[flexible]+=max(0,table.viewport().width()-2-sum(widths[i] for i in visible))
                     self.widths=widths
-                    with QSignalBlocker(header):
-                        for i in visible:table.setColumnWidth(i,widths[i])
+                    if user_drag_only:
+                        # Native Qt content-fit stays active through show,
+                        # model updates and theme/geometry recalculation.
+                        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+                        header.resizeSections(QHeaderView.ResizeMode.ResizeToContents)
+                        # Numeric values use the measured exact width.
+                        for i in visible:
+                            if i in numeric:
+                                header.setSectionResizeMode(i,QHeaderView.ResizeMode.Fixed)
+                                header.resizeSection(i,widths[i])
+                        viewport.update()
+                    else:
+                        with QSignalBlocker(header):
+                            for i in visible:table.setColumnWidth(i,widths[i])
             finally:
                 del signal_blocker
                 self.adjusting=False

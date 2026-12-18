@@ -54,12 +54,15 @@ class YearBarChart(QAbstractScrollArea):
     COLORS = (QColor("#5aa7eb"), QColor("#79caa1"), QColor("#e9b25e"),
               QColor("#ab93e6"), QColor("#e78399"))
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, compact=False):
         super().__init__(parent)
+        self.compact = bool(compact)
         self.data: AnnualTable | None = None
         self.visible_metrics = tuple(key for key, _ in METRICS)
         self.metric_titles = {}
         self._maximum = 1
+        self.stacked = False
+        self.horizontal = False
         self._group_width = 82
         self._year_keys = ()
         self.setFrameShape(QFrame.Shape.NoFrame)
@@ -72,23 +75,28 @@ class YearBarChart(QAbstractScrollArea):
         self._update_layout()
 
     def sizeHint(self):
-        return QSize(650, max(285, self.minimumHeight()))
+        return QSize(650, max(155 if self.compact else 285, self.minimumHeight()))
 
     def _metrics(self):
         return [(key, self.metric_titles.get(key, name), self.COLORS[i])
                 for i, (key, name) in enumerate(METRICS) if key in self.visible_metrics]
 
-    def set_data(self, data: AnnualTable, metrics: tuple[str, ...]):
+    def set_data(self, data: AnnualTable, metrics: tuple[str, ...], *, stacked=False, horizontal=False):
+        self.stacked = bool(stacked or horizontal)
+        self.horizontal = bool(horizontal)
         year_keys = tuple(str(row["year"]) for row in data.rows)
         # Keep the same horizontal position when only series are toggled.
         if year_keys != self._year_keys:
             self.horizontalScrollBar().setValue(0)
+            self.verticalScrollBar().setValue(0)
         self._year_keys = year_keys
         self.data = data
         self.visible_metrics = tuple(metrics)
         keys = tuple(key for key, _, _ in self._metrics())
-        self._maximum = max(1, max((int(row[key]) for row in data.rows for key in keys
-                                    if row.get(key) is not None), default=0))
+        values = (sum(int(row[k]) for k in keys if row.get(k) is not None)
+                  for row in data.rows) if self.stacked else (
+                  int(row[k]) for row in data.rows for k in keys if row.get(k) is not None)
+        self._maximum = max(1, max(values, default=0))
         self._update_layout()
 
     def _plot(self):
@@ -116,8 +124,27 @@ class YearBarChart(QAbstractScrollArea):
         if not hasattr(self, '_year_keys'):
             return
         fm = self.viewport().fontMetrics()
-        self._group_width = max(82, fm.horizontalAdvance("0000") + 24,
+        if self.horizontal:
+            self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+            self.horizontalScrollBar().setRange(0,0)
+            self.setMinimumHeight(max(130,self._legend()[1]+fm.height()*4+28))
+            self.setMinimumWidth(200)
+            plot=self._horizontal_plot()
+            bar=self.verticalScrollBar()
+            bar.setSingleStep(plot.group_width);bar.setPageStep(max(1,plot.width))
+            bar.setRange(0,plot.maximum_offset if self._metrics() else 0)
+            self.viewport().update()
+            return
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.verticalScrollBar().setRange(0,0)
+        self._group_width = max(46 if self.stacked else 82, fm.horizontalAdvance("0000") + 14,
                                 max((fm.horizontalAdvance(y) + 14 for y in self._year_keys), default=0))
+        if self.compact and self._year_keys:
+            # Use available width for short year spans; long series still scroll.
+            available=self._plot().width
+            self._group_width=max(self._group_width,min(88,available//len(self._year_keys)))
         plot = self._plot()
         required_width = max(200, plot.left + 65)
         if required_width != self.minimumWidth():
@@ -125,7 +152,7 @@ class YearBarChart(QAbstractScrollArea):
         metrics = self._metrics()
         legend_height = self._legend()[1] if metrics and self._year_keys else 0
         # Leave room for the fixed legend, axis, year labels and scrollbar.
-        height = max(180, legend_height + 110 + fm.height()*2
+        height = max(130 if self.compact else 180, legend_height + (55 if self.compact else 110) + fm.height()*2
                      + self.horizontalScrollBar().sizeHint().height())
         if height != self.minimumHeight():
             self.setMinimumHeight(height)
@@ -146,6 +173,19 @@ class YearBarChart(QAbstractScrollArea):
             self._update_layout()
 
     def viewportEvent(self, event):
+        if event.type() == QEvent.Type.ToolTip and getattr(self,'data',None) is not None:
+            from PySide6.QtWidgets import QToolTip
+            index = (self._horizontal_plot().index_at(event.pos().y(),self.verticalScrollBar().value())
+                     if self.horizontal else self._plot().index_at(event.pos().x(),self.horizontalScrollBar().value()))
+            if index is not None:
+                row=self.data.rows[index]
+                lines=[str(row["year"])]
+                for key,title,_ in self._metrics():
+                    value=row.get(key)
+                    lines.append(title+': '+('Ukjent' if value is None else format_count(value))
+                                 +(' (delgrunnlag)' if key in row.get('partial',()) and value is not None else ''))
+                QToolTip.showText(event.globalPos(),'\n'.join(lines),self.viewport())
+                return True
         result = super().viewportEvent(event)
         if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
             self._update_layout()
@@ -181,6 +221,11 @@ class YearBarChart(QAbstractScrollArea):
             painter.drawText(QRect(x+18, y, max(1, w-18), h),
                              Qt.AlignmentFlag.AlignLeft.value | Qt.TextFlag.TextWrapAnywhere.value, title)
 
+        if self.horizontal:
+            self._paint_horizontal(painter,metrics,text)
+            painter.end()
+            return
+
         plot = self._plot()
         top = legend_height + fm.height()//2 + 17
         bottom = view.height() - fm.height() - 14
@@ -210,9 +255,18 @@ class YearBarChart(QAbstractScrollArea):
             row = self.data.rows[index]
             x0 = plot.x(index, offset)
             x_start = x0 + (group_width-bars_width)//2
+            cumulative = 0
             for m_index, (key, _name, color) in enumerate(metrics):
                 value = row.get(key)
                 if value is None:
+                    continue
+                if self.stacked:
+                    y1 = bottom-round(graph_h*cumulative/self._maximum)
+                    cumulative += value
+                    y2 = bottom-round(graph_h*cumulative/self._maximum)
+                    if y1 > y2:
+                        width = min(38,group_width-10)
+                        painter.fillRect(x0+(group_width-width)//2,y2,width,y1-y2,color)
                     continue
                 height = max(2 if value > 0 else 0, round(graph_h * value / self._maximum))
                 if height:
@@ -225,6 +279,43 @@ class YearBarChart(QAbstractScrollArea):
         painter.setPen(QPen(muted, 1))
         painter.drawLine(plot.left, top, plot.left, bottom)
         painter.end()
+
+    def _horizontal_plot(self):
+        fm=self.viewport().fontMetrics()
+        top=self._legend()[1]+fm.height()//2+17
+        bottom=max(top,self.viewport().height()-fm.height()-14)
+        return YearPlot(top,bottom,max(19,fm.height()+6),len(self._year_keys))
+
+    def _paint_horizontal(self,painter,metrics,text):
+        view=self.viewport();fm=painter.fontMetrics()
+        plot=self._horizontal_plot()
+        left=max(50,fm.horizontalAdvance('0000')+15);right=view.width()-16
+        width=max(0,right-left)
+        if not plot.width or not width:return
+        muted=self.palette().mid().color()
+        for tick in scale_ticks(self._maximum):
+            x=left+round(width*tick/self._maximum)
+            painter.setPen(QPen(muted,1));painter.drawLine(x,plot.left,x,plot.right)
+            painter.setPen(text)
+            # End labels stay inside the viewport.
+            label=format_count(tick);w=fm.horizontalAdvance(label)+4
+            painter.drawText(QRect(max(0,min(view.width()-w,x-w//2)),plot.right+4,w,fm.height()),
+                             Qt.AlignmentFlag.AlignCenter,label)
+        offset=self.verticalScrollBar().value()
+        painter.save();painter.setClipRect(QRect(0,plot.left,view.width(),plot.width))
+        for index in plot.visible_indices(offset):
+            row=self.data.rows[index];y=plot.x(index,offset)
+            painter.setPen(text)
+            painter.drawText(QRect(3,y,left-9,plot.group_width),Qt.AlignmentFlag.AlignVCenter|Qt.AlignmentFlag.AlignRight,str(row['year']))
+            total=0
+            for key,_title,color in metrics:
+                value=row.get(key)
+                if value is None:continue
+                x1=left+round(width*total/self._maximum);total+=value
+                x2=left+round(width*total/self._maximum)
+                if x2>x1:painter.fillRect(x1,y+3,x2-x1,plot.group_width-6,color)
+        painter.restore()
+
 
 
 class ChooseJobsDialog(QDialog):

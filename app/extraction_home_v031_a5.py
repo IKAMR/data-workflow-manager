@@ -44,7 +44,7 @@ def project(snapshot, version, inventory=None, size=None, profile='', inventory_
             status=ident.get('status'),folders=count(p.get('folder_count')),
             registrations=count(p.get('registration_count')),
             descriptions=count(p.get('document_description_count')),
-            objects=count(p.get('document_object_count'))))
+            objects=count(p.get('document_object_count')),years=years))
     inv=inventory or {}
     return dict(job=snapshot.job_id,name=snapshot.job_name,version=version,
         owner=meta.get('owner_org'),producer=meta.get('producer_org'),
@@ -53,7 +53,8 @@ def project(snapshot, version, inventory=None, size=None, profile='', inventory_
         counts=[(label,count(summary.get(key))) for key,label,_ in COUNT_FIELDS],
         parts=members,files=count(inv.get('files')),size=count(size),
         scope=inv.get('scope'),profile=profile,inventory_error=inventory_error,
-        technical=(report.get('technical_validation') or {}).get('status'))
+        technical=(report.get('technical_validation') or {}).get('status'),
+        technical_summary=(report.get('technical_validation') or {}).get('summary') or {})
 
 def load(work,job_id,name,uid,profile,*,cancelled=None,progress=None):
     from app.analysis_workspace_v027_a2 import load_analysis
@@ -111,3 +112,79 @@ def layout_mode(width, em=10):
     """Responsive workspace in logical pixels, adjusted for effective text size."""
     units=max(0,width)*10/max(8,em)
     return 'small' if units<900 else 'medium' if units<1350 else 'large'
+
+
+def panel_layout(preset, small=False):
+    """Shared topology and proportional defaults (inner, outer)."""
+    if preset=='parts' and not small:
+        return ('side','vertical',('structure','years'),'parts',(35,65),(46,54))
+    if preset=='years':
+        return ('stack','vertical' if small else 'horizontal',
+                ('structure','parts'),'years',(30,70),(64,36))
+    if preset=='tables':
+        return ('stack','vertical' if small else 'horizontal',
+                ('structure','parts'),'years',(28,72),(100,0))
+    return ('stack','vertical' if small else 'horizontal',
+            ('structure','parts'),'years',(30,70),(48,52))
+
+
+def proportional_sizes(weights, extent):
+    """QSplitter.setSizes takes pixels, not stretch weights."""
+    total=sum(weights)
+    if total<=0:return [0]*len(weights)
+    extent=max(1,int(extent))
+    return [round(extent*w/total) for w in weights]
+
+
+# Four independent saved series; journalposts are a subset, not a fifth layer.
+HOME_METRICS = (('folder','Mapper','folders'), ('registration','Registreringer','registrations'),
+                ('document_description','Dokumentbeskrivelser','descriptions'),
+                ('document_object','Dokumentobjekter','objects'))
+
+
+# Same four levels as the annual chart, in hierarchy order. Values are
+# independent saved A250 totals, not reconstructed from the year series.
+PART_COUNT_COLUMNS=(('Mapper','folders'),('Registreringer','registrations'),
+                    ('Dok.beskr.','descriptions'),('Dok.objekter','objects'))
+
+def part_count_values(part):
+    return tuple(part.get(key) for _,key in PART_COUNT_COLUMNS)
+
+
+def annual_overview(parts):
+    """Aggregate known observations only. Missing evidence is never a zero.
+
+    A complete reconciled series can imply zero in unlisted years. Otherwise
+    the known subtotal is marked incomplete and undated/unrepresented counts
+    remain a separate quantity (not inferred to be invalid dates).
+    """
+    parts=tuple(parts)
+    series={key:[] for key,_,_ in HOME_METRICS}
+    observed=set()
+    for part in parts:
+        by_key={row['key']:row['counts'] for row in part.get('years',())}
+        for key,_,total_key in HOME_METRICS:
+            values=by_key.get(key)
+            total=count(part.get(total_key))
+            if values is not None:
+                values={int(y):n for y,n in values.items()}
+                observed.update(values)
+            complete=bool(values) and total is not None and sum(values.values())==total
+            series[key].append((values,total,complete))
+    rows=[]
+    for year in sorted(observed):
+        row={'year':year,'partial':[]}
+        for key,_,_ in HOME_METRICS:
+            values=series[key]
+            known=[v[year] if year in v else 0 for v,_,complete in values
+                   if v is not None and (year in v or complete)]
+            row[key]=sum(known) if known else None
+            if len(known)!=len(parts):row['partial'].append(key)
+        rows.append(row)
+    remainder={}
+    for key,_,_ in HOME_METRICS:
+        entries=series[key]
+        remainder[key]=(sum(total-sum(v.values()) for v,total,_ in entries)
+                        if entries and all(v is not None and total is not None and
+                           sum(v.values())<=total for v,total,_ in entries) else None)
+    return rows,remainder

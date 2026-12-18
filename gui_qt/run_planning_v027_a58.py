@@ -824,6 +824,11 @@ def before_start(window, jobs):
         if any(jid not in lookup for jid,_,_ in jobs):raise ValueError('Valgte jobber finnes ikke lenger.')
         targets=tuple(lookup[jid] for jid,_,_ in jobs if lookup[jid].profile=='noark5')
         if not targets:return True
+        # No optional indexing requested: keep the exact approved snapshot,
+        # but skip the optional resource planner, not ordinary preflight.
+        if not any(set(t.operations).intersection((plan.A270, plan.A280)) for t in targets):
+            window._a58_approved=(path,snapshot.targets,snapshot.limits,snapshot.policy)
+            return True
         dialog=_dialog(window,path,targets,selected_ids=tuple(t.job_id for t in targets),run_targets=jobs,snapshot=snapshot)
         from PySide6.QtCore import QTimer
         # Non-modal window; retain synchronous caller contract without QDialog.exec.

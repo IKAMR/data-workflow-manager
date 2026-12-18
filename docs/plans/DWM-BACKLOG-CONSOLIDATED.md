@@ -1,5 +1,37 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## a34 – praktisk oppfølging av a33
+
+r06: Praktisk r05-topplayout bekreftet; arkivdeltabell supplert
+med Mapper og Dok.beskr., uten ny analyse. Native akseptanse åpen.
+
+r05: Kompakt fast topp for arbeidsfasene. Behold samme velger/signal,
+vis Lagre ved nødvendig lagring; opprinnelig presentasjon gjenopprettes.
+Praktisk Windows-akseptanse av r05 gjenstår. r04-layoutene bekreftet av bruker.
+
+r04: Korrigerer observerte r03-layoutavvik: direkte ikonvalg, ulike
+paneltopologier og pikselproporsjoner, minimumsbredde og native kolonnefit.
+Windows-akseptanse åpen.
+
+r03: Fleksibel plassering, kompakt arbeidsflate, årsstolper horisontalt,
+arkivdelsøk og fokus på ett panel. Native akseptanse og tilsvarende
+arbeidsflate for øvrige trinn gjenstår.
+
+r02: Observerte layoutavvik etter a34; eksplisitt kolonnefit etter lasting,
+brukerdrag som eneste manuell bredde i trinn 5, kompakt felles årsdiagram
+og rulling av sentral flate. Native test gjenstår.
+
+Praktisk observert: batchregistrering og 54/54 tekniske deljobber fullført
+uten valgfri indeksering. BUG-01: automatisk ressursdialog uansett indeksvalg.
+Implementert retting med uendret snapshot-/preflight-kontrakt.
+GUI-01–04: bedre førstevisning av kolonner og grafiske kort i trinn 5,
+årsdiagram fra lagrede A250-serier (fire uavhengige objektnivåer) og
+omfangsstyring. Ukjent er ikke null. Bekreftet A250-status error betyr
+kontrollutfall (feil eller avstemmingsavvik), ikke mislykket kjøring.
+DIAS-perioden vises med kildemerking, ikke endret eller erstattet.
+Gjenstående: praktisk verifisering av målbildet og øvrige faglige ruter,
+samt kontroll av faktisk periodemetadata. Se GUI-ToDo.
+
 ## QA-12 – Indeksstatus, gjenbruk og Innsyn (2026-12-17, implementert i a33-delta)
 
 Ny funksjonell indeksretting før release, samordnet fra to praktiske

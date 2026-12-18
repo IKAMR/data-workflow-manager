@@ -10,6 +10,91 @@ def neighbor(step, direction):
     return steps[i] if 0 <= i < len(steps) else None
 
 
+def compact_control_top(step, *, basic, visible, maximized, requested=False, busy=False, has_jobs=True):
+    """Review surfaces use one top row; registration/run never do."""
+    return bool(basic and visible and has_jobs and not busy and
+                ((step=='overview' and maximized) or
+                 (step in ('extraction','review','combined') and requested)))
+
+
+class CompactControlTop:
+    """Temporarily move the real job controls into the existing fixed toolbar.
+
+    No mirror model, signal reconnection or change of save semantics.
+    """
+    def __init__(self, window):
+        self.window=window
+        self.saved=None
+        self.group=getattr(window,'v022_selector_group',None)
+        self.home=getattr(window,'v020_home_button',None)
+        self.caption=getattr(window,'v022_selector_caption',None)
+        self.combo=getattr(window,'v022_job_selector',None)
+        self.save=getattr(window,'v022_save_job_button',None)
+        group_layout=self.group.layout() if self.group is not None else None
+        item=group_layout.itemAt(0) if group_layout is not None else None
+        self.row=item.layout() if item is not None else None
+        self.toolbar_row=self.home.parentWidget().layout() if self.home is not None else None
+        self.available=bool(self.row is not None and self.toolbar_row is not None and
+                            all(w is not None and self.row.indexOf(w)>=0 for w in (self.caption,self.combo,self.save)))
+        self.original_refresh=getattr(window,'_v022_refresh_selector',None)
+        if self.available and callable(self.original_refresh):
+            def refresh(*args,**kwargs):
+                result=self.original_refresh(*args,**kwargs)
+                if self.saved is not None:self.refresh()
+                return result
+            window._v022_refresh_selector=refresh
+
+    def set_active(self,active):
+        if not self.available:return
+        if active and self.saved is None:
+            hidden=[getattr(self.window,name,None) for name in
+                    ('v020_home_button','a52_insight_button','v020_profile_label','v020_section_label')]
+            hidden=[(w,w.isHidden()) for w in hidden if w is not None]
+            moved=[(self.row.indexOf(w),self.row.stretch(self.row.indexOf(w)),w,w.isHidden())
+                   for w in (self.caption,self.combo,self.save)]
+            self.saved=(moved,hidden,self.caption.text(),self.combo.maximumWidth(),
+                        self.combo.toolTip(),self.save.text(),self.group.isHidden())
+            for i,(_,_,w,_) in enumerate(moved):
+                self.row.removeWidget(w)
+                self.toolbar_row.insertWidget(i,w,1 if w is self.combo else 0)
+            self.caption.setText('Uttrekk i denne kontrollen:')
+            self.combo.setMaximumWidth(900)
+            for w,_ in hidden:w.hide()
+        elif not active and self.saved is not None:
+            moved,hidden,caption,maximum,tip,save_text,group_hidden=self.saved
+            self.saved=None
+            for _,_,w,_ in moved:self.toolbar_row.removeWidget(w)
+            for i,stretch,w,was_hidden in sorted(moved):
+                self.row.insertWidget(i,w,stretch)
+                w.setVisible(not was_hidden)
+            self.caption.setText(caption);self.combo.setMaximumWidth(maximum)
+            self.combo.setToolTip(tip);self.save.setText(save_text)
+            self.group.setVisible(not group_hidden)
+            for w,was_hidden in hidden:w.setVisible(not was_hidden)
+            if callable(self.original_refresh):self.original_refresh(force=True)
+        if self.saved is not None:self.refresh()
+
+    def refresh(self):
+        if self.saved is None:return
+        # The normal selector refresh still owns item data, current selection,
+        # registration and save status. Only presentation is changed.
+        self.group.hide()
+        self.caption.show();self.combo.show()
+        for w,_ in self.saved[1]:w.hide()
+        try:
+            unsaved=not bool(self.window.api.workspace().job_list_path)
+        except (AttributeError,RuntimeError):unsaved=True
+        failed=bool(getattr(self.window,'_v022_save_failed',False))
+        self.save.setText('Lagre på nytt' if failed else self.saved[5])
+        self.save.setVisible(unsaved or failed)
+        status=getattr(self.window,'v022_registration_status',None)
+        storage=getattr(self.window,'v022_joblist_status',None)
+        self.combo.setToolTip('\n'.join(x for x in (self.combo.currentText(),
+            status.text() if status is not None else '',
+            storage.text() if storage is not None else '') if x))
+
+
+
 class ExtractionWindowMemory:
     """Step 5 is anchored to the current ordinary main geometry, not Qt history."""
     key = 'extraction'
@@ -121,6 +206,60 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
                 parent.setMaximumWidth(maximum)
                 for i,s in enumerate(stretches):outer.setStretch(i,s)
                 for i,s in enumerate(inner):layout.setStretch(i,s)
+        compact_saved={}
+        top=CompactControlTop(window)
+        window._a34_compact_top=top
+        def compact_header(active):
+            if active and not compact_saved:
+                def descend(item):
+                    if item is None:return
+                    if item.widget() is not None:yield item.widget()
+                    elif item.layout() is not None:
+                        child=item.layout()
+                        for i in range(child.count()):yield from descend(child.itemAt(i))
+                first=layout.itemAt(0)
+                header_widgets=list(descend(first)) if first and first.layout() is not None and first.layout() is not navigation else []
+                widgets={}
+                for widget in header_widgets:
+                    if widget is panel or widget in widgets:continue
+                    widgets[widget]=widget.isHidden()
+                    widget.hide()
+                nav_sizes={}
+                for i in range(navigation.count()):
+                    widget=navigation.itemAt(i).widget()
+                    if widget is None:continue
+                    nav_sizes[widget]=widget.minimumHeight()
+                    widget.setMinimumHeight(max(24,widget.fontMetrics().height()+8))
+                compact_saved.update(widgets=widgets,nav=nav_sizes,spacing=layout.spacing())
+                layout.setSpacing(4)
+            elif not active and compact_saved:
+                for widget,hidden in compact_saved['widgets'].items():widget.setVisible(not hidden)
+                for widget,minimum in compact_saved['nav'].items():widget.setMinimumHeight(minimum)
+                layout.setSpacing(compact_saved['spacing']);compact_saved.clear()
+            if active:
+                for widget in compact_saved['widgets']:widget.hide()
+            top.set_active(active)
+        seen=[False,False]  # active step 5, maximized
+        def refresh_header():
+            key=getattr(window,'_a2_current_step','')
+            basic=bool(getattr(window,'_basic_active',False))
+            page=getattr(window,'_basic_page',None)
+            visible=bool(window.isVisible() and page is not None and page.isVisibleTo(window))
+            maximized=window.isMaximized()
+            step5=basic and visible and key=='extraction' and panel.isVisibleTo(window)
+            # Entering maximized, or maximizing while in step 5, selects MAX.
+            # Explicit MIN remains available for the rest of the visit.
+            auto_max=step5 and maximized and (not seen[0] or not seen[1])
+            seen[:]=[step5,maximized]
+            if auto_max and not panel.compact_button.isChecked():
+                panel.compact_button.setChecked(True)
+            try:has_jobs=bool(window.api.workspace().jobs) and not getattr(window,'_v022_draft',False)
+            except (AttributeError,RuntimeError):has_jobs=False
+            active=compact_control_top(key,basic=basic,visible=visible,maximized=maximized,
+                requested=panel.compact_button.isChecked(),busy=nav.busy(window) or getattr(window,'_basic_starting',False),
+                has_jobs=has_jobs)
+            compact_header(active)
+        panel.compactRequested.connect(lambda *_:refresh_header())
         def ensure_panel(ordinary=None, extraction=None):
             active=(not closing[0] and getattr(window,'_basic_active',False)
                     and getattr(window,'_a2_current_step','')=='extraction'
@@ -145,6 +284,7 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
                     QTimer.singleShot(0,lambda:setattr(window,'_a5_extraction_geometry_transition',False))
             else:
                 wide(active)
+            refresh_header()
             if not active:
                 if panel.active:panel.set_active(False)
                 return
@@ -221,6 +361,9 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
                     # normal save confirmation is cancelled, remain in step 4.
                     if memory.ordinary is not None:
                         window._a2_set_step('overview')
+                    compact_header(False)
+                elif event.type() in (QEvent.Type.WindowStateChange,QEvent.Type.Show):
+                    QTimer.singleShot(0,refresh_header)
                 return False
         lifecycle=Lifecycle(window);window.installEventFilter(lifecycle)
         window._a5_extraction_lifecycle=lifecycle

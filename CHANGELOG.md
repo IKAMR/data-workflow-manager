@@ -7,6 +7,34 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a34
+
+- r06: Mapper og dokumentbeskrivelser i arkivdeltabellen; alle fire
+  objektnivåer i valgt arkivdels detaljtekst. Lagrede A250-tall gjenbrukes.
+
+- r05: Kompakt topp i maksimert trinn 4 og MAX på trinn 5;
+  eksisterende uttrekksvelger flyttes midlertidig til fast verktøylinje
+  med Setup og Avansert modus. Lagre synlig ved ulagret/feilet lagring.
+
+- r04: Fire direkte layoutikonknapper, tydelig valgt preset, årsdiagram
+  øverst i egen layout, lesbar minimumsbredde i arkivdelprioritert layout,
+  proporsjonale pikselstørrelser og Qt-innholdstilpasning av tabellkolonner.
+
+- r03: Fire panelpresets, fokusvisning, kompakt topp, justerbare skillelinjer
+  med lagrede proporsjoner, arkivdelfilter og horisontalt stablet årsdiagram.
+  Korrigert Qt-kolonnefit med aktive geometrisignaler.
+
+- r02: Innholdsbasert førstevisning av kolonner, kompakt årsdiagram under
+  begge tabeller og avgrenset rulleområde; navigasjonsrad utenfor.
+
+- Ordinær kjøring uten A270/A280 åpner ikke automatisk indeksressursvindu;
+  eksakt kjøresnapshot og obligatorisk førkontroll beholdes.
+- Trinn 5: grafiske nøkkeltall, lesbare kolonner, integrert stablet eller
+  gruppert årsdiagram med fire valgbare objektnivåer og arkivdelomfang.
+  Delgrunnlag og rest utenfor lagret årsserie er eksplisitt.
+- Skiller lagret A250-kontrollutfall fra teknisk kjøringsfullføring;
+  deklarert periode merkes med metadatakilde, ikke endret.
+
 ## v0.3.1-a33
 
 - Indeksstatus åpner med lagret, historisk status eller eksplisitt
