@@ -1082,7 +1082,7 @@ def install(window):
                 QMessageBox.warning(window,'Faglig gjennomgang',str(exc))
 
         def open_combined(*,session=None,part='',binding=None,model=None,
-                          return_label='← Tilbake til uttrekksoversikt'):
+                          return_label='← Tilbake til uttrekksoversikt',initial_records=False):
             try:
                 current=data.validation_target(window.api,nav.selected(window))
                 if binding is not None and current!=binding:
@@ -1114,9 +1114,11 @@ def install(window):
                         expected_index=tuple(session.qa_index.get(k) for k in ('index_sha256','fingerprint')) if unassigned else None,
                         bound_session=session if unassigned else None)
                 from .combined_review_v031_a16 import CombinedReview
-                dialog=CombinedReview(window,session,part=part,guard=guard,route=route,return_label=return_label)
+                dialog=CombinedReview(window,session,part=part,guard=guard,route=route,return_label=return_label,initial_records=initial_records)
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
-                try:exec_guided(dialog,'combined')
+                try:
+                    exec_guided(dialog,'combined')
+                    if initial_records and guard():return dialog.model
                 finally:dialog.deleteLater()
             except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
                 QMessageBox.warning(window,'Samlet faglig vurdering',str(exc))
@@ -1134,6 +1136,28 @@ def install(window):
                         return guided_review('structure',expected=binding,model=model,initial_level=level)
                     # File inventory uses exactly the established format workspace.
                     key='formats'
+                if key in ('review_note','review_decision','review_records','review_history'):
+                    from app.analysis_workspace_v027_a2 import load_analysis
+                    from app import individual_analysis_v027_a46 as a46
+                    def guard():
+                        if nav.busy(window) or nav.selected(window)!=target.job_id or not data.same_validation_target(window.api,binding):
+                            raise ValueError('Jobb eller Work er endret.')
+                        snap=load_analysis(target.work,target.job_id,target.name,target.uid)
+                        if (not model or not model.get('report_rel') or not model.get('report_sha') or
+                                snap.report_path.resolve()!=a46.work_file(Path(target.work).resolve(),model['report_rel']).resolve() or
+                                a46._digest(snap.report_path)!=model['report_sha']):
+                            raise ValueError('Rapportgrunnlaget er endret. Oppdater uttrekksoversikten.')
+                        if part_id and part_id not in dict(data.part_choices(snap.report)[0]):
+                            raise ValueError('Valgt arkivdel er ikke entydig.')
+                        return snap
+                    snap=guard()
+                    if key=='review_records':return open_combined(part=part_id,binding=binding,model=model,initial_records=True)
+                    if key=='review_decision':
+                        from .combined_review_v031_a16 import open_scope_decision
+                        return open_scope_decision(window,snap,model['report_sha'],part_id,guard)
+                    from .extraction_review_v031_a36 import open_note,open_history
+                    if key=='review_note':return open_note(window,snap,model['report_sha'],part_id,guard)
+                    return open_history(window,snap,part_id)
                 if key=='validation':return launch()
                 if key=='legacy_findings':return window._a3_open_qa()
                 if key in ('quality','findings'):return guided_review('findings',part_id,expected=binding,model=model,initial_level=0)

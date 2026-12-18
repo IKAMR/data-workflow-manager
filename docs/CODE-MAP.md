@@ -1,5 +1,26 @@
 # Code map og samspill mellom kilder
 
+## a36 – kompakte søyler og merknader/depot
+
+- r02: `compact_widths` fordeler hele viewporten, `column_width` skalerer
+  med kategoriavstand og skrifthøyde. `panel_mode_key` isolerer depotstatus
+  fra global grafikkpreferanse; `assessment_chart_rows`/
+  `verified_ks_scope` hindrer diagram av uverifisert KS.
+
+- `app/extraction_review_v031_a36.py`: breddedisponering og
+  etikettforkortelser, A32-projeksjon av eksisterende merknader med
+  SHA/omfang, A24-vurderingsfordeling og eksplisitt A33-øyeblikksbilde.
+- `gui_qt/extraction_charts_v031_a35.py`: AdaptiveBarChart bruker
+  kompakt kategori-pitch, vertikal etikett ved tilstrekkelig høyde og
+  nøyaktige hoverdata.
+- `gui_qt/extraction_review_v031_a36.py`: eksplisitt merknad til
+  eksisterende Analyse-mål via depot_annotations.json; historikk fra
+  samme ledger. Ingen separat lagring eller vedtak.
+- `gui_qt/combined_review_v031_a16.py`: felles scope-bundet
+  depotvurderingseditor for trinn 5 og 7; direkte inngang til
+  registreringstabellen. `validation_workspace_v030_a1` kontrollerer
+  gjeldende jobb/Work/rapport/omfang ved åpning og lagring.
+
 ## a35 – valgbart innhold i trinn 5
 
 ### a35-r03 – adaptiv diagramgeometri

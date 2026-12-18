@@ -57,7 +57,7 @@ def project(snapshot, version, inventory=None, size=None, profile='', inventory_
         technical=(report.get('technical_validation') or {}).get('status'),
         technical_summary=(report.get('technical_validation') or {}).get('summary') or {})
 
-def load(work,job_id,name,uid,profile,*,cancelled=None,progress=None):
+def load(work,job_id,name,uid,profile,*,cancelled=None,progress=None,include_review=False):
     from app.analysis_workspace_v027_a2 import load_analysis
     from app import individual_analysis_v027_a46 as a46
     from app.validation_presentation_v030_a2 import saved_inventory
@@ -79,6 +79,7 @@ def load(work,job_id,name,uid,profile,*,cancelled=None,progress=None):
     model['dashboard_metrics']=read_metrics(ctx,model['parts'],cancelled=cancelled,progress=progress)
     model['format_rows']=inventory_rows(inventory)
     model['puid_segments']=puid_segments(inventory)
+    model["job_uid"]=uid
     model["report_sha"]=ctx.anchors[ctx.report_rel]
     model["report_rel"]=ctx.report_rel
     from noark5_workflow.reporting.assessment_status_v031_a24 import read_status
@@ -87,6 +88,11 @@ def load(work,job_id,name,uid,profile,*,cancelled=None,progress=None):
     except (OSError,ValueError,RuntimeError,TypeError,KeyError):
         a46.check_cancel(cancelled)
         model['assessment_status']={}
+    if include_review:
+        from app.extraction_review_v031_a36 import read_panel
+        try:model['review_panel']=read_panel(ctx.work,ctx.report_rel,model['report_sha'],job_id,uid,cancelled=cancelled)
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+            a46.check_cancel(cancelled);model['review_panel']={'error':str(exc)}
     return model
 
 
@@ -103,7 +109,7 @@ def action_scope(key, parts, selected_index=None, explicit_part=''):
         if explicit_part and sum(p['id']==explicit_part for p in parts)!=1:
             raise ValueError('Arkivdelen er ikke entydig.')
         return explicit_part
-    if key not in ('quality','findings','period','formats') or selected_index is None:
+    if key not in ('quality','findings','period','formats','review_note','review_decision','review_records','review_history') or selected_index is None:
         return ''
     if type(selected_index) is not int or not 0 <= selected_index < len(parts):
         raise ValueError('Valgt arkivdel er ikke tilgjengelig.')

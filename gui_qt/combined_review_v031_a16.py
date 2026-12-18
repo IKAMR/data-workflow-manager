@@ -10,8 +10,36 @@ from .professional_status_v027_a33 import ProfessionalStatusDialog, _label, _tab
 from .window_layout_v030_a17 import exec_guided,fit_table
 
 
+def open_scope_decision(parent,snap,report_sha,part,guard):
+    from app.identity_provider import LocalUserProfileIdentityProvider
+    from app.result_center_v018_a12 import ResultOverview
+    from app.result_evidence_v018_a13 import WorkJob,WorkSnapshot
+    from app.depot_review_v019_a2 import build_depot_review_rows
+    from .depot_review_v019_a2 import DepotDecisionDialog, ReviewUserProfileDialog
+    shot=WorkSnapshot(WorkJob(snap.job_id,snap.job_name,Path(snap.work),snap.job_uid),
+                      ResultOverview(Path(snap.work),(),snap.report,snap.report_path,()))
+    matches=[r for r in build_depot_review_rows((shot,)) if r.native_id==part and
+             r.editable and r.job_uid==snap.job_uid and
+             r.details.get('rapport_sha256')==report_sha]
+    if len(matches)!=1:raise ValueError('Depotvurdering er ikke entydig bundet til rapporten.')
+    provider=LocalUserProfileIdentityProvider()
+    user=provider.current_identity()
+    if user is None:
+        if ReviewUserProfileDialog(parent).exec()!=QDialog.DialogCode.Accepted:return
+        user=provider.current_identity()
+    if user is None:return
+    class GuardedDecision(DepotDecisionDialog):
+        def _save(self):
+            try:guard()
+            except (OSError,ValueError,RuntimeError) as exc:
+                QMessageBox.warning(self,'Depotvurdering',str(exc));return
+            super()._save()
+    if exec_guided(GuardedDecision(matches[0],user,parent),'decision',owner=parent)==QDialog.DialogCode.Accepted:return True
+    return False
+
+
 class CombinedReview(ProfessionalStatusDialog):
-    def __init__(self, parent, session, *, part='', guard, route, return_label='← Tilbake til uttrekksoversikt'):
+    def __init__(self, parent, session, *, part='', guard, route, return_label='← Tilbake til uttrekksoversikt',initial_records=False):
         self.session=session;self.guard=guard;self.route=route;self._close_result=None;self._rest_anchor=None
         super().__init__(parent,work=session.snapshot.work,snapshot=session.qa_snapshot,
                          index=session.qa_index,initial_scope='part:'+part if part else 'extract',
@@ -67,7 +95,7 @@ class CombinedReview(ProfessionalStatusDialog):
         self.rest.itemSelectionChanged.connect(self._point_changed)
         layout.addWidget(self.rest,2)
         self.content=QPlainTextEdit(page);self.content.setReadOnly(True);layout.addWidget(self.content,1)
-        tabs.insertTab(0,page,'Restpunkter og hovedtall');tabs.setCurrentWidget(page)
+        tabs.insertTab(0,page,'Restpunkter og hovedtall');tabs.setCurrentIndex(2 if initial_records else 0)
         bar=QHBoxLayout();self.layout().insertLayout(self.layout().count()-1,bar)
         self.open_btn=QPushButton('Åpne valgt restpunkt',self);self.open_btn.clicked.connect(lambda:self.open_point(self.rest.currentRow()))
         self.decision=QPushButton('Registrer depotvurdering …',self);self.decision.clicked.connect(self.open_decision)
@@ -366,32 +394,7 @@ class CombinedReview(ProfessionalStatusDialog):
     def open_decision(self):
         try:
             part=self.checked_part()
-            from app.identity_provider import LocalUserProfileIdentityProvider
-            from app.result_center_v018_a12 import ResultOverview
-            from app.result_evidence_v018_a13 import WorkJob,WorkSnapshot
-            from app.depot_review_v019_a2 import build_depot_review_rows
-            from .depot_review_v019_a2 import DepotDecisionDialog, ReviewUserProfileDialog
-            snap=self.session.snapshot
-            shot=WorkSnapshot(WorkJob(snap.job_id,snap.job_name,Path(snap.work),snap.job_uid),
-                              ResultOverview(Path(snap.work),(),snap.report,snap.report_path,()))
-            matches=[r for r in build_depot_review_rows((shot,)) if r.native_id==part and
-                     r.editable and r.job_uid==snap.job_uid and
-                     r.details.get('rapport_sha256')==self.session.report_sha]
-            if len(matches)!=1:raise ValueError('Depotvurdering er ikke entydig bundet til rapporten.')
-            provider=LocalUserProfileIdentityProvider()
-            user=provider.current_identity()
-            if user is None:
-                if ReviewUserProfileDialog(self).exec()!=QDialog.DialogCode.Accepted:return
-                user=provider.current_identity()
-            if user is None:return
-            parent=self
-            class GuardedDecision(DepotDecisionDialog):
-                def _save(self):
-                    try:parent.checked_part(expected=part)
-                    except (OSError,ValueError,RuntimeError) as exc:
-                        QMessageBox.warning(self,'Depotvurdering',str(exc));return
-                    super()._save()
-            if exec_guided(GuardedDecision(matches[0],user,self),'decision',owner=self)==QDialog.DialogCode.Accepted:self._start()
+            if open_scope_decision(self,self.session.snapshot,self.session.report_sha,part,lambda:self.checked_part(expected=part)):self._start()
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             QMessageBox.warning(self,'Depotvurdering',str(exc))
 

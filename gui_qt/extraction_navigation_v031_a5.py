@@ -176,7 +176,13 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
         if route is not None:
             def dispatch(key,part):
                 if panel.active and panel.binding is not None and not closing[0]:
-                    try:route(panel.binding,key,part,panel.model)
+                    if panel.model is not None:panel.model.pop('review_ks_snapshot',None)
+                    try:
+                        result=route(panel.binding,key,part,panel.model)
+                        if key=='review_records' and panel.model is not None:
+                            from app.extraction_review_v031_a36 import ks_summary
+                            snapshot=ks_summary(panel.model,result)
+                            if snapshot is not None:panel.model['review_ks_snapshot']=snapshot
                     finally:
                         panel.update_resume();panel.refresh_assessments()
             panel.routeRequested.connect(dispatch)

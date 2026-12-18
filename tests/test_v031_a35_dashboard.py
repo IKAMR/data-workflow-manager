@@ -15,8 +15,8 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(d.visible_panels(chosen,'tables'),('structure','journal'))
         self.assertEqual(d.visible_panels(chosen,'tables','years'),('years',))
         self.assertEqual(d.normalize_panels([]),d.DEFAULT)
-        self.assertEqual(d.extra_rows(d.EXTRAS), (('formats','journal'),('cases','screening'),('disposal','quality'),('writeoff','values')))
-        self.assertEqual(len(d.extra_rows(d.EXTRAS,True)),8)
+        self.assertEqual(d.extra_rows(d.EXTRAS), (('formats','journal'),('cases','screening'),('disposal','quality'),('writeoff','values'),('assessments',)))
+        self.assertEqual(len(d.extra_rows(d.EXTRAS,True)),9)
 
     def test_missing_not_zero_and_bounded_distribution(self):
         self.assertEqual(d.distribution_rows('X',None),[('X','Ikke dokumentert',None)])
@@ -124,11 +124,27 @@ class DashboardTests(unittest.TestCase):
         app=QApplication.instance() or QApplication([])
         with tempfile.TemporaryDirectory() as tmp:
             prefs=QSettings(tmp+'/local.ini',QSettings.Format.IniFormat)
+            prefs.setValue('qt/extraction_layout/a35r02/mode/assessments','chart')
             with patch('gui_qt.extraction_home_v031_a5.QSettings',return_value=prefs):
                 panel=ExtractionHomePanel()
                 panel.resize(1800,900);panel.show()
                 m=project(snapshot(),'5.0')
                 panel._show_model(m);app.processEvents()
+                panel.content_buttons['assessments'].click()
+                self.assertEqual(panel._panel_modes['assessments'],'table')
+                self.assertFalse(panel.extra_tables['assessments'].isHidden())
+                panel.global_modes['chart'].click()
+                self.assertEqual(panel._panel_modes['assessments'],'table')
+                picker=panel.metric_choices['assessments']
+                picker.setCurrentIndex(picker.findData('KS-funn'))
+                panel._view_buttons['assessments']['chart'].click()
+                self.assertTrue(panel._charts['assessments'].isHidden())
+                self.assertTrue(panel.extra_tables['assessments'].isHidden())
+                self.assertFalse(panel._panel_notes['assessments'].isHidden())
+                self.assertIn('KS-status ikke verifisert',panel._panel_notes['assessments'].text())
+                panel._view_buttons['assessments']['table'].click()
+                self.assertFalse(panel.extra_tables['assessments'].isHidden())
+                panel.content_buttons['assessments'].click()
                 panel.content_buttons['journal'].click()
                 self.assertFalse(panel.extra_boxes['journal'].isHidden())
                 panel.global_modes['table'].click()

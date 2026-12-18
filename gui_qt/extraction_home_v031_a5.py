@@ -3,11 +3,12 @@ from html import escape
 from PySide6.QtGui import QShortcut, QKeySequence, QPainter, QPixmap, QIcon, QPen, QColor
 from PySide6.QtCore import Qt, Slot, Signal, QEvent, QSettings, QSignalBlocker, QSize, QTimer, QRect
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QGridLayout,
-    QPushButton,QGroupBox,QSplitter,QHeaderView,QMenu,QToolButton,QTableWidgetItem, QWidget, QSizePolicy, QLabel, QStyle, QCheckBox, QComboBox, QScrollArea, QFrame, QLineEdit, QButtonGroup)
+    QPushButton,QGroupBox,QSplitter,QHeaderView,QMenu,QToolButton,QTableWidgetItem,QMessageBox, QWidget, QSizePolicy, QLabel, QStyle, QCheckBox, QComboBox, QScrollArea, QFrame, QLineEdit, QButtonGroup)
 from .analysis_overview_v030_a22 import table,fill,selected,plain
 from .validation_workspace_v030_a1 import LoadTask
 from app import extraction_home_v031_a5 as data
 from app import extraction_dashboard_v031_a35 as dashboard
+from app.extraction_review_v031_a36 import panel_mode_key, assessment_chart_rows, ks_status_text
 from .extraction_charts_v031_a35 import BAR_ROLE, BarDelegate, PuidStrip, mode_buttons, mode_icon, AdaptiveBarChart, ResponsiveYearChart, orientation_button, set_orientation_icon
 
 def show_value(value):
@@ -73,8 +74,9 @@ class ExtractionHomePanel(QWidget):
         self._preset='balanced';self._focus='all'
         self._chosen=dashboard.normalize_panels(self._split_prefs.value('qt/extraction_layout/a35/panels',list(dashboard.DEFAULT)))
         self._global_mode=dashboard.normalize_mode(self._split_prefs.value('qt/extraction_layout/a35r02/global','combined'))
-        self._panel_modes={k:dashboard.normalize_mode(self._split_prefs.value('qt/extraction_layout/a35r02/mode/'+k,
-            'chart' if k in ('years',*dashboard.EXTRAS) else self._global_mode),self._global_mode) for k,_ in dashboard.PANELS}
+        self._panel_modes={k:dashboard.normalize_mode(self._split_prefs.value(panel_mode_key(k),
+            'table' if k=='assessments' else 'chart' if k in ('years',*dashboard.EXTRAS) else self._global_mode),
+            'table' if k=='assessments' else self._global_mode) for k,_ in dashboard.PANELS}
         self._view_buttons={};self._bar_delegates={}
         self._charts={};self._orientation_buttons={}
         self._orientations={k:self._split_prefs.value('qt/extraction_layout/a35r03/orientation/'+k,'auto') for k,_ in dashboard.PANELS}
@@ -94,6 +96,8 @@ class ExtractionHomePanel(QWidget):
         self.focus_choice=QComboBox(self)
         for key,title in (('all','Valgte paneler'),)+tuple((k,'Bare '+t.lower()) for k,t in dashboard.PANELS):
             self.focus_choice.addItem(title,key)
+        self.focus_choice.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.focus_choice.setMinimumContentsLength(15)
         top.addWidget(self.focus_choice)
         self.reset_layout=QPushButton('Tilbakestill',self)
         top.addWidget(self.reset_layout)
@@ -101,10 +105,10 @@ class ExtractionHomePanel(QWidget):
         self.compact_button.setCheckable(True);top.addWidget(self.compact_button)
         from .annual_controls_v031_a30 import AnnualControlLayout
         content_controls=AnnualControlLayout();root.addLayout(content_controls)
-        self.global_modes=mode_buttons(self,content_controls,self._set_global_mode,'Alle paneler')
+        self.global_modes=mode_buttons(self,content_controls,self._set_global_mode,'Målepaneler (Merknader/depot har eget valg)')
         self.content_buttons={}
         for key,label in dashboard.PANELS:
-            b=QToolButton(self);b.setText(label);b.setCheckable(True);b.setChecked(key in self._chosen)
+            b=QToolButton(self);b.setText("Merknader / depot" if key=="assessments" else label);b.setCheckable(True);b.setChecked(key in self._chosen)
             b.setStyleSheet("QToolButton:checked {border: 1px solid #79caa1; font-weight: bold;}")
             b.setAccessibleName('Vis '+label);b.setToolTip('Vis/skjul '+label+' i arbeidsflaten')
             b.clicked.connect(lambda checked,k=key:self._toggle_content(k,checked))
@@ -149,7 +153,7 @@ class ExtractionHomePanel(QWidget):
         for i in range(len(dashboard.EXTRAS)):
             row=QSplitter(Qt.Orientation.Horizontal,self.extra_split);row.setChildrenCollapsible(False)
             self.extra_split.addWidget(row);self.extra_rows.append(row)
-        self.extra_boxes={};self.extra_tables={};self.metric_choices={};self._panel_notes={}
+        self.extra_boxes={};self.extra_tables={};self.metric_choices={};self._panel_notes={};self.review_actions=[]
         for key,label in dashboard.PANELS:
             if key not in dashboard.EXTRAS:continue
             box=QGroupBox(label,self.extra_rows[0]);layout=QVBoxLayout(box);layout.setContentsMargins(5,5,5,5)
@@ -176,8 +180,15 @@ class ExtractionHomePanel(QWidget):
                 self.puid_strip=PuidStrip(box);layout.addWidget(self.puid_strip)
                 self.puid_legend=plain('',box);self.puid_legend.setTextFormat(Qt.TextFormat.RichText);layout.addWidget(self.puid_legend)
                 self.puid_strip.hide();self.puid_legend.hide()
+            if key=='assessments':
+                actions=QGridLayout();actions.setContentsMargins(0,0,0,0)
+                for i,(route,label) in enumerate((('review_note','+ Merknad …'),('review_decision','Depotvurdering …'),
+                                                ('review_records','Faglige registreringer …'),('review_history','Merknadshistorikk …'))):
+                    b=QPushButton(label,box);b.clicked.connect(lambda _,k=route:self.choose(k))
+                    self.review_actions.append(b);actions.addWidget(b,i//2,i%2)
+                layout.addLayout(actions)
             note=plain('',box);note.setWordWrap(True);note.hide();layout.addWidget(note);self._panel_notes[key]=note
-            view=table(('Måling','Verdi / kategori','Antall'),box)
+            view=table(('Område','Status / kategori','Antall') if key=='assessments' else ('Måling','Verdi / kategori','Antall'),box)
             view.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.ResizeToContents)
             view.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
             view.horizontalHeader().setSectionResizeMode(2,QHeaderView.ResizeMode.ResizeToContents)
@@ -339,6 +350,7 @@ class ExtractionHomePanel(QWidget):
         self.more.setEnabled(ready and self.model is not None)
         self.findings.setEnabled(ready and self.model is not None)
         self.resume_review.setEnabled(ready and self.model is not None)
+        for b in self.review_actions:b.setEnabled(ready and self.model is not None)
         self.update_resume()
 
     def update_resume(self):
@@ -386,6 +398,7 @@ class ExtractionHomePanel(QWidget):
     def set_active(self,active):
         was_active=self.active
         self.active=bool(active)
+        if not self.active and self.model is not None:self.model.pop('review_ks_snapshot',None)
         if was_active and not self.active and self.worker is not None:
             self._generation+=1
             self.worker.requestInterruption();self.needs_load=self.target is not None
@@ -395,11 +408,12 @@ class ExtractionHomePanel(QWidget):
     def refresh_assessments(self):
         """Return from specialists without rereading inventory or rebuilding controls."""
         if not self.active or self.target is None or self.worker is not None or self.model is None:return
-        from noark5_workflow.reporting.assessment_status_v031_a24 import read_status
+        from app.extraction_review_v031_a36 import read_bundle
         t=self.target;m=self.model
+        include='assessments' in dashboard.visible_panels(self._chosen,self._preset,self._focus)
         if not m.get('report_rel') or not m.get('report_sha'):return
         self._assessment_only=True;self._worker_generation=self._generation
-        self.worker=LoadTask(lambda c,p:read_status(t.work,m['report_rel'],m['report_sha'],t.job_id,t.uid,cancelled=c),self)
+        self.worker=LoadTask(lambda c,p:read_bundle(t.work,m['report_rel'],m['report_sha'],t.job_id,t.uid,include=include,cancelled=c),self)
         self.worker.finished.connect(self._loaded,Qt.ConnectionType.QueuedConnection)
         self._set_actions();self.worker.start()
 
@@ -415,7 +429,8 @@ class ExtractionHomePanel(QWidget):
         self.needs_load=False;self._assessment_only=False;self._worker_generation=self._generation
         self.status.setText('Leser lagret grunnlag …')
         t=self.target;profile=self.profile
-        self.worker=LoadTask(lambda c,p:data.load(t.work,t.job_id,t.name,t.uid,profile,cancelled=c,progress=p),self)
+        include='assessments' in dashboard.visible_panels(self._chosen,self._preset,self._focus)
+        self.worker=LoadTask(lambda c,p:data.load(t.work,t.job_id,t.name,t.uid,profile,cancelled=c,progress=p,include_review=include),self)
         self.worker.progress.connect(self._progress,Qt.ConnectionType.QueuedConnection)
         self.worker.finished.connect(self._loaded,Qt.ConnectionType.QueuedConnection)
         self._set_actions();self.worker.start()
@@ -435,13 +450,16 @@ class ExtractionHomePanel(QWidget):
         w.deleteLater()
         assessment_only=self._assessment_only;self._assessment_only=False
         if current and assessment_only and self.model is not None:
-            self.model['assessment_status']=model or {}
+            self.model.pop('review_panel',None)
+            if model is None:self.model.pop('review_ks_snapshot',None)
+            self.model.update(model or {'assessment_status':{},'review_panel':{'error':error or 'Ikke tilgjengelig'}})
             self.show_assessment_status()
             self.part_detail()
         elif current:
             if model is None:self.status.setText('Lagret oversikt ikke tilgjengelig: '+(error or 'avbrutt'))
             else:self._show_model(model)
         self._maybe_start();self._set_actions()
+        self._ensure_review_panel()
         if self.worker is None:self.idle.emit()
 
     def _show_model(self,model):
@@ -561,6 +579,7 @@ class ExtractionHomePanel(QWidget):
                 part=data.action_scope(key,self.model['parts'],selected(self.parts),self.part_id)
             except ValueError as exc:
                 self.part_info.setText(str(exc))
+                if key.startswith('review_'):QMessageBox.warning(self,'Merknader og depotvurderinger',str(exc))
                 return
             self.routeRequested.emit(key,part)
         self.part_id=''
@@ -637,18 +656,19 @@ class ExtractionHomePanel(QWidget):
         self._global_mode=mode
         self._split_prefs.setValue('qt/extraction_layout/a35r02/global',mode)
         for key in self._panel_modes:
+            if key=='assessments':continue
             self._panel_modes[key]=mode
-            self._split_prefs.setValue('qt/extraction_layout/a35r02/mode/'+key,mode)
+            self._split_prefs.setValue(panel_mode_key(key),mode)
         self._apply_modes();self._render_extras()
 
     def _set_panel_mode(self,key,mode):
         self._panel_modes[key]=mode
-        self._split_prefs.setValue('qt/extraction_layout/a35r02/mode/'+key,mode)
+        self._split_prefs.setValue(panel_mode_key(key),mode)
         self._apply_modes();self._render_extras()
 
     def _apply_modes(self):
         for mode,b in self.global_modes.items():
-            b.setChecked(mode==self._global_mode and all(m==mode for m in self._panel_modes.values()))
+            b.setChecked(mode==self._global_mode and all(m==mode for k,m in self._panel_modes.items() if k!='assessments'))
         for key,buttons in self._view_buttons.items():
             mode=self._panel_modes[key]
             for k,b in buttons.items():b.setChecked(k==mode)
@@ -733,7 +753,11 @@ class ExtractionHomePanel(QWidget):
             if compact:
                 self.puid_legend.setText(' &nbsp; '.join(f'<span style="color:{dashboard.PALETTE[i%len(dashboard.PALETTE)]}">■</span> {escape(k)}: {show_value(n)}' for i,(k,n) in enumerate(segments)))
                 rows=[r for r in rows if r[0]!='Siegfried PRONOM']
-        self._charts[key].set_groups(dashboard.chart_groups(rows,self.model.get('version') if self.model else ''))
+        chartrows=assessment_chart_rows(rows) if key=='assessments' else rows
+        self._charts[key].set_groups(dashboard.chart_groups(chartrows,self.model.get('version') if self.model else ''))
+        if key=='assessments':
+            self._charts[key].setVisible(mode=='chart' and bool(chartrows))
+            view.setVisible(mode!='chart' and bool(rows))
         if key=='formats':
             self._charts[key].setVisible(mode=='chart' and (bool(rows) or not compact))
             view.setVisible(mode!='chart' and (bool(rows) or not compact))
@@ -755,6 +779,8 @@ class ExtractionHomePanel(QWidget):
             view.item(r,1).setToolTip(label)
             color=dashboard.VALUE_COLORS.get(state,dashboard.PALETTE[groups.index(g)%len(dashboard.PALETTE)])
             if type(n) is int:view.item(r,2).setData(BAR_ROLE,(n,maximum,color))
+            elif key=='assessments':
+                view.item(r,2).setText('–');view.item(r,2).setToolTip('Ingen dokumentert tallverdi; se status.')
             if state:
                 labels={'standard':'Oppført i referanseverdiliste','semantic':'Historisk/semantisk dokumentert','additional':'Annen observert verdi – vurdering','unknown':'Ikke dokumentert/avklart'}
                 view.item(r,1).setForeground(QColor(color));view.item(r,1).setToolTip(label+' · '+labels[state])
@@ -767,12 +793,46 @@ class ExtractionHomePanel(QWidget):
         header.setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(2,QHeaderView.ResizeMode.ResizeToContents if mode=='table' else QHeaderView.ResizeMode.Stretch)
         note=self._panel_notes[key]
-        note.setVisible(key=='values' and bool(rows))
+        note.setVisible((key=='values' and bool(rows)) or (key=='assessments' and self.model is not None))
+        if key=='assessments':
+            from app.extraction_review_v031_a36 import scope_records
+            part_id=self.model['parts'][index]['id'] if self.model and type(index) is int and 0<=index<len(self.model['parts']) else ''
+            if part_id and sum(p.get('id')==part_id for p in self.model['parts'])!=1:part_id=''
+            records=scope_records(self.model,part_id) if self.model and (index is None or part_id) else None
+            from noark5_workflow.reporting.assessment_status_v031_a24 import scope_text
+            lines=[scope_text(self.model.get('assessment_status',{}),part_id)] if self.model and (index is None or part_id) else ['Omfang ikke entydig'] if self.model else []
+            note.setTextFormat(Qt.TextFormat.PlainText)
+            if self.model and (index is None or part_id):
+                bucket=self.model.get('assessment_status',{}).get('part:'+part_id if part_id else 'extract',{})
+                for field,title in (('depot_assessment','Depot'),('period_assessment','Periode')):
+                    record=bucket.get(field) or {}
+                    if record.get('text') and not record.get('blocked'):
+                        body=' '.join(record['text'].split())
+                        lines.append(title+': '+body[:90]+('…' if len(body)>90 else ''))
+            if records is not None:
+                lines.append(f'{len(records)} gjeldende merknadsregistreringer (inkl. arkivdeler)' if not part_id else f'{len(records)} direkte eller eksplisitt koblede merknadsregistreringer')
+                for record in sorted(records,key=lambda r:r.get('recorded_at',''),reverse=True)[:2]:
+                    body=' '.join(record.get('text','').split())
+                    lines.append(record.get('status','')+': '+body[:90]+('…' if len(body)>90 else ''))
+            elif self.model and (index is None or part_id):
+                lines.append(self.model.get('review_panel',{}).get('error','Leser lagrede merknader …'))
+            if self.model and (index is None or part_id):
+                lines.append(ks_status_text(self.model,part_id))
+            if mode=='chart' and not chartrows and self.model:
+                lines.append('Ingen dokumenterte tall å tegne for valgt måling. Se status over.')
+            note.setText('\n'.join(lines))
+            note.setToolTip('\n'.join(lines)+'\nFull tekst og historikk via knappene.')
+
         if key=='values':note.setText('Grønn: referanseliste · Blå: historisk/semantisk · Gul: annen verdi · Grå: ikke dokumentert. Ikke godkjenning.')
         title=dict(dashboard.PANELS)[key]
         if self.model is not None and type(index) is int and 0<=index<len(self.model['parts']):
             title+=' – '+self.model['parts'][index]['title']
         self.extra_boxes[key].setTitle(title)
+
+    def _ensure_review_panel(self):
+        if (self.model is not None and 'review_panel' not in self.model and
+                'assessments' in dashboard.visible_panels(self._chosen,self._preset,self._focus)):
+            self.refresh_assessments()
 
     def _toggle_content(self,key,checked):
         chosen=set(self._chosen)
@@ -827,6 +887,7 @@ class ExtractionHomePanel(QWidget):
         self.extra_split.setVisible(bool(plan))
         self.outer_split.setVisible(any(k in visible for k in dashboard.DEFAULT))
         self._render_extras()
+        self._ensure_review_panel()
 
     def _split_key(self,name):
         return 'qt/extraction_layout/r04/'+self._preset+'/'+('narrow' if self._layout_mode and self._layout_mode[0]=='small' else 'wide')+'/'+name

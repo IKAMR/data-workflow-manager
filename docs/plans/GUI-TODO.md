@@ -1,5 +1,21 @@
 # DWM – løpende GUI-ToDo
 
+## a36 – kompakt diagram og merknadsarbeidsflate
+
+Praktisk a36: søylene samlet seg til venstre, merknadspanelet arvet
+globalt diagramvalg og ukjent KS ble tegnet som kategori. r02 retter
+alle tre. Retest samme uttrekk med maksimert og smal flate, lokal
+diagramoverstyring, KS før/etter eksplisitt verifisering.
+
+Implementert. Native akseptanse: tre 1525-uttrekk, bred/lav og smal/høy,
+mange kategorier, liten tekst/DPI, full hovertekst og eksakte tall.
+Åpne merknader/depot, velg hele uttrekket og hver arkivdel; registrer
+merknad, avvik og oppfølging, verifiser historikk, depotbeslutning og
+retur/oppfriskning. Åpne faglige registreringer (trinn 7), kontroller
+datert KS-øyeblikksbilde og publiser rapport med samme registrering.
+Ingen ny indeks ved passiv visning; full KS-verifisering er eksplisitt.
+Native Windows og full test.bat åpen.
+
 ## a35 – dynamisk uttrekksoversikt
 
 ### a35-r03

@@ -37,6 +37,7 @@ PANELS = (
     ('cases', 'Saker og dokumenter'), ('screening', 'Skjerming'),
     ('disposal', 'Bevaring og kassasjon'), ('quality', 'Kvalitet og avvik'),
     ('writeoff','Avskrivning'),('values','Noark-verdilister'),
+    ('assessments','Merknader og depotvurderinger'),
 )
 DEFAULT = ('structure', 'parts', 'years')
 EXTRAS = tuple(k for k, _ in PANELS if k not in DEFAULT)
@@ -158,6 +159,9 @@ def panel_rows(model, key, index=None):
     sid='' if whole else part.get('id')
     if not whole and (not sid or sum(p.get('id')==sid for p in parts)!=1):
         return [('Omfang','Arkivdel mangler entydig system-ID',None)]
+    if key=='assessments':
+        from app.extraction_review_v031_a36 import panel_rows
+        return panel_rows(model,sid)
     values=model.get('dashboard_metrics',{}).get(sid,{})
     rows=[]
     totals=dict(model.get('counts',[]))

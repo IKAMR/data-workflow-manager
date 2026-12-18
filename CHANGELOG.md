@@ -7,6 +7,25 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a36
+
+- r02: Fordel kategoriene over hele tilgjengelig diagramflate; adaptive
+  søylebredder (smale ved tett innhold, bredere ved god plass). Merknader/depot
+  åpner som status/tabell og har uavhengig visningsvalg. KS uten verifiserte
+  tall vises som forklarende tekst, aldri som en «Ukjent»-søyle.
+
+- Trinn 5: smalere vertikale søyler og kategoriavstand etter panelbredde;
+  full etikett når mulig, etablerte forkortelser, vertikale etiketter når
+  høyden tillater det, ellers avkorting. Kompakte tall og presise hoverdata.
+  Uavhengige skalaer, orientering, tabell og kombinasjon beholdt.
+- Nytt valgbart panel Merknader og depotvurderinger. Gjeldende A32-merknader
+  og A24-depot-/periodestatus per eksakt omfang, også fordelingen av
+  arkivdelvedtak. Direkte merknad, felles depotvurderingsdialog,
+  opprinnelig merknadshistorikk og inngang til trinn 7. KS-tall vises som
+  et datert A33-øyeblikksbilde etter eksplisitt åpning, ikke ved passiv
+  indeksbygging. Samme rapportbundne registre og rapportprosess.
+- Native Windows-akseptanse og full test.bat gjenstår.
+
 ## v0.3.1-a35
 
 - r03: Selvstendige søyle-/stolpediagrammer i trinn 5, automatisk

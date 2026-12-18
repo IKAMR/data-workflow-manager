@@ -1,5 +1,19 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## a36 – hovedtall og vurdering i trinn 5
+
+r02: praktisk observerte layout-/statusfeil korrigert: full bredde,
+adaptive søyler, status som standard og KS uten tall som tekst.
+Ingen endring i evidens eller lagring; native akseptanse åpen.
+
+Implementert: dynamisk søylebredde, forkortelse og rotert etikett,
+full hover, per-panel overstyring beholdt. Valgbart merknadspanel
+gjenbruker rapportbundet A32/A24, direkte noter og eksisterende
+depotbeslutning. Historikk fra samme ledger; A33-øyeblikksbilde
+etter eksplisitt trinn 7, aldri ukjent som null. Ingen nye registre,
+Source-endring eller automatisk indeksering. Full faglig linje →
+depotvurdering → mottakerrapport og native test.bat fortsatt åpen.
+
 ## a35 – innhold og layout, trinn 5
 
 ### a35-r03

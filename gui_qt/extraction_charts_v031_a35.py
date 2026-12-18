@@ -93,6 +93,7 @@ class PuidStrip(QWidget):
 from PySide6.QtCore import QEvent, Signal
 from PySide6.QtWidgets import QAbstractScrollArea, QFrame, QToolTip
 from app.extraction_dashboard_v031_a35 import chart_orientation, ORIENTATIONS
+from app.extraction_review_v031_a36 import compact_widths, column_width, short_label, short_number
 
 
 def orientation_button(parent, layout, callback, scope):
@@ -126,7 +127,7 @@ class AdaptiveBarChart(QAbstractScrollArea):
     def __init__(self,parent=None):
         super().__init__(parent)
         self.groups=[];self.preference='auto';self.orientation='vertical';self.selection=None
-        self._hits=[];self._blocks=[]
+        self._hits=[];self._blocks=[];self._header_hits=[]
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setMinimumSize(260,175)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -152,13 +153,9 @@ class AdaptiveBarChart(QAbstractScrollArea):
         fm=self.fontMetrics();rh=max(24,fm.height()+9);head=fm.height()*2+12
         self._blocks=[]
         if direction=='vertical':
-            widths=[max(150,len(bars)*max(76,fm.horizontalAdvance('000 000')+12,
-                         min(140,max((fm.horizontalAdvance(label)+8 for label,_,_ in bars),default=0)))+20)
-                    for _,bars in self.groups]
-            total=sum(widths)
+            widths=compact_widths([len(bars) for _,bars in self.groups],w,fm.height())
             x=0
             for width,(title,bars) in zip(widths,self.groups):
-                width+=int(max(0,w-total)*width/max(1,total))
                 self._blocks.append((QRect(x,0,width,h),title,bars));x+=width
             self.verticalScrollBar().setRange(0,0)
             self.horizontalScrollBar().setPageStep(w)
@@ -183,7 +180,7 @@ class AdaptiveBarChart(QAbstractScrollArea):
     def paintEvent(self,event):
         p=QPainter(self.viewport());p.fillRect(self.viewport().rect(),self.palette().base());p.setPen(self.palette().text().color())
         fm=p.fontMetrics();lh=fm.height();head=lh*2+12
-        self._hits=[]
+        self._hits=[];self._header_hits=[]
         if not self.groups:
             p.drawText(self.viewport().rect(),Qt.AlignmentFlag.AlignCenter,'Ingen lagrede målinger');p.end();return
         dx=self.horizontalScrollBar().value();dy=self.verticalScrollBar().value()
@@ -193,26 +190,46 @@ class AdaptiveBarChart(QAbstractScrollArea):
             if not r.intersects(self.viewport().rect()):continue
             maximum=max((sum(n for _,n,_ in seg if type(n) is int and n>=0) for _,seg,_ in bars),default=0)
             p.setPen(fg)
-            p.drawText(r.adjusted(6,3,-6,0),Qt.AlignmentFlag.AlignTop|Qt.AlignmentFlag.AlignLeft,fm.elidedText(title,Qt.TextElideMode.ElideRight,max(1,r.width()-12)))
-            p.setPen(fg);p.drawText(r.x()+6,r.y()+lh*2+2,('Maks: '+f'{maximum:,}'.replace(',',' ')) if any(type(n) is int for _,seg,_ in bars for _,n,_ in seg) else 'Ingen tallverdi')
+            has_numbers=any(type(n) is int for _,seg,_ in bars for _,n,_ in seg)
+            scale=('Maks: '+f'{maximum:,}'.replace(',',' ')) if has_numbers else 'Ingen tallverdi'
+            p.drawText(QRect(r.x()+4,r.y()+2,max(1,r.width()-8),lh),Qt.AlignmentFlag.AlignLeft,
+                       fm.elidedText(title,Qt.TextElideMode.ElideRight,max(1,r.width()-8)))
+            p.drawText(QRect(r.x()+4,r.y()+lh+3,max(1,r.width()-8),lh),Qt.AlignmentFlag.AlignLeft,
+                       fm.elidedText(scale,Qt.TextElideMode.ElideRight,max(1,r.width()-8)))
+            self._header_hits.append((QRect(r.x(),r.y(),r.width(),lh*2+5),title+'\n'+scale))
             if self.orientation=='vertical':
-                top=r.y()+head+lh;bottom=max(top+1,r.bottom()-lh*2-6)
                 bw=(r.width()-12)/max(1,len(bars))
+                top=r.y()+lh*3+8
+                # Prefer a horizontal abbreviation, rotate only when there is room
+                # for both usable labels and a meaningful plot.
+                rotated=any(fm.horizontalAdvance(short_label(label))>bw-4 for label,_,_ in bars) and r.height()>=lh*12
+                label_space=min(86,max(lh*3,r.height()//3)) if rotated else lh*2+5
+                bottom=max(top+1,r.bottom()-label_space)
                 p.setPen(muted);p.drawLine(r.x()+6,bottom,r.right()-6,bottom)
                 for i,(label,segments,key) in enumerate(bars):
                     x=r.x()+6+int(i*bw);cell=QRect(x,top-lh,int(bw),max(1,r.bottom()-top+lh))
                     if not cell.intersects(self.viewport().rect()):continue
-                    barw=max(3,min(64,int(bw*.65)));bx=x+(int(bw)-barw)//2
+                    barw=column_width(bw,lh);bx=x+(int(bw)-barw)//2
                     total=0;prev=bottom
                     for _,n,color in segments:
                         if type(n) is not int or n<0:continue
                         total+=n;end=bottom-round((bottom-top)*total/max(1,maximum))
                         if prev>end:p.fillRect(bx,end,barw,prev-end,QColor(color))
                         prev=end
-                    p.setPen(fg);p.drawText(QRect(x,max(top-lh,prev-lh-2),int(bw),lh),
-                         Qt.AlignmentFlag.AlignCenter,fm.elidedText(number_text(segments),Qt.TextElideMode.ElideRight,max(1,int(bw)-2)))
-                    p.drawText(QRect(x,bottom+3,int(bw),lh),Qt.AlignmentFlag.AlignCenter,
-                        fm.elidedText(label,Qt.TextElideMode.ElideRight,max(1,int(bw)-4)))
+                    p.setPen(fg)
+                    exact=number_text(segments);available=max(1,int(bw)-2)
+                    display=exact if fm.horizontalAdvance(exact)<=available else short_number(exact)
+                    p.drawText(QRect(x,max(top-lh,prev-lh-2),int(bw),lh),
+                         Qt.AlignmentFlag.AlignCenter,fm.elidedText(display,Qt.TextElideMode.ElideRight,available))
+                    caption=label if fm.horizontalAdvance(label)<=bw-4 else short_label(label)
+                    if rotated and fm.horizontalAdvance(caption)>bw-4:
+                        p.save();p.translate(x+int(bw)//2,bottom+3);p.rotate(90)
+                        p.drawText(QRect(0,-lh//2,label_space-5,lh),Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter,
+                                   fm.elidedText(caption,Qt.TextElideMode.ElideRight,label_space-7))
+                        p.restore()
+                    else:
+                        p.drawText(QRect(x,bottom+3,int(bw),lh),Qt.AlignmentFlag.AlignCenter,
+                            fm.elidedText(caption,Qt.TextElideMode.ElideRight,max(1,int(bw)-4)))
                     self._hit(p,cell,label,segments,key,title)
             else:
                 rh=max(24,lh+9);labelw=max(55,min(r.width()//2,220));numw=max(58,fm.horizontalAdvance('≥ 000 000 000')+8)
@@ -249,6 +266,9 @@ class AdaptiveBarChart(QAbstractScrollArea):
                 QToolTip.showText(event.globalPos(),title+'\n'+label+'\n'+'\n'.join(
                     f'{name}: {number_text(((name,n,color),))}' for name,n,color in segments),self.viewport())
                 return True
+            for rect,label in self._header_hits:
+                if rect.contains(event.pos()):
+                    QToolTip.showText(event.globalPos(),label,self.viewport());return True
         return super().viewportEvent(event)
 
     def mousePressEvent(self,event):
