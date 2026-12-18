@@ -7,6 +7,33 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1-a35
+
+- r03: Selvstendige søyle-/stolpediagrammer i trinn 5, automatisk
+  retning etter disponibel panelgeometri og lokalt lagret ikonvalg
+  Auto/Vertikal/Horisontal. Arkivdeler med fire stablede objektnivåer,
+  samme farger som årsdiagrammet. Tabell og kombinert beholdt.
+
+- r02: Tre globale og tre lokale visningsikon (tabell, diagram,
+  kombinert), horisontale stolper med separate målingsskalaer, målefilter
+  og kompakt stablet PUID-alternativ for avstemt helhetsinventar.
+  Ny Avskrivning og Noark-verdilister; alle 17 historiske metadata-ID-er
+  vises, 15 har eksisterende A130-fordelingsfelter. Presedensstatus og
+  elektronisk signatur verifisert markeres uten lagret fordeling.
+  M500/M502 med dersom lagret. Farge viser referanse/semantikk, ikke
+  godkjenning. Ingen ny analyse. Native akseptanse gjenstår.
+
+
+- Trinn 5: ni direkte innholdsvalg uavhengig av de fire layoutikonene.
+  Seks ekstra fagpaneler, lokal lagring av innholdsvalg og skillelinjer,
+  felles omfangsvelger også når arkivdeltabellen er skjult.
+- Gjenbruker eksakt A250, autoritative SHA-bundne A130-målinger og lagret
+  Siegfried-statistikk. Manglende eller tvetydige arkivdelverdier vises
+  som ukjent; ingen ny analyse, indeksbygging eller faglig godkjenning.
+- Tabellvisning skjuler diagrammet; valg av årsfordeling fra denne
+  visningen går til Balansert. PUID per arkivdel fortsatt i eksisterende
+  dokument-/formatvisning. Native Windows-akseptanse gjenstår.
+
 ## v0.3.1-a34
 
 - r06: Mapper og dokumentbeskrivelser i arkivdeltabellen; alle fire
