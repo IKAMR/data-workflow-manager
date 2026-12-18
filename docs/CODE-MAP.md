@@ -1,5 +1,44 @@
 # Code map og samspill mellom kilder
 
+## a35 – valgbart innhold i trinn 5
+
+### a35-r03 – adaptiv diagramgeometri
+
+- `extraction_dashboard_v031_a35`: chart_orientation, chart_groups,
+  archive_part_groups; bevarer separate skalaer, ukjent og stabile scope-ID-er.
+- `extraction_charts_v031_a35`: AdaptiveBarChart (selvstendig rullbar
+  tegneflate), ResponsiveYearChart (gjenbruk av YearBarChart),
+  orientation_button med lokalt QSettings-valg via ExtractionHomePanel.
+  BarDelegate benyttes bare i kombinert modus.
+
+### a35-r02 – grafiske verdifordelinger
+
+- `app/extraction_dashboard_v031_a35.py`: `STANDARD_FIELDS`, eksisterende
+  A130-felt for 15 av 17 historiske metadata-ID-er, M500/M502, Avskrivning,
+  `value_state` fra eksisterende versjonerte standard-/semantikkregistre,
+  `chart_rows` med separat målingsskala, `puid_segments` med avstemming
+  mot samlet inventar og første valgte PUID per fil.
+- `gui_qt/extraction_charts_v031_a35.py`: native ikonknapper,
+  `BarDelegate` (samme tall og sortering), `PuidStrip`.
+  `ExtractionHomePanel` benytter globalt/individuelt QSettings-valg,
+  målefilter og eksisterende årsgraf med alternativ årstabell.
+- `test_v031_a35_dashboard.py`: scope, verdilistedekning, fargeregler,
+  PUID-avstemming, separate skalaer og native visningsbytter.
+
+
+- `app/extraction_dashboard_v031_a35.py`: panelidentiteter, tematiske
+  måledefinisjoner fra `report_content_a201`, eksakt A130-lesing via
+  `individual_analysis_v027_a46.read_bound_test`, entydig arkivdel,
+  begrenset kategorivisning og A250-/Siegfried-projeksjon.
+- `app/extraction_home_v031_a5.py`: samme eide leserarbeider fyller
+  modellen. Ingen nye Source-/Work-skrivinger eller registerbygging.
+- `gui_qt/extraction_home_v031_a5.py`: eksisterende fire layoutvalg
+  og basispaneler; separate innholdsknapper, felles omfangsvelger,
+  dynamisk ekstra splitterflate og lokale QSettings per panelkombinasjon.
+  Eksisterende navigasjonsmål og vurderingsstatus beholdes.
+- `tests/test_v031_a35_dashboard.py`: omfang, ukjent/null, autoritativ
+  evidens, avgrenset kategoriliste, PUID-omfang og Qt-panelbytte.
+
 ## a34 – uttrekksoversikt og oppstart
 
 - r06: `PART_COUNT_COLUMNS` / `part_count_values` fra eksisterende

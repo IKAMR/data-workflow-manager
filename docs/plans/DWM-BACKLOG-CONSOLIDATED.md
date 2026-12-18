@@ -1,5 +1,36 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## a35 – innhold og layout, trinn 5
+
+### a35-r03
+
+Implementert adaptiv selvstendig diagramflate med tre retninger per
+panel (Auto, vertikal, horisontal). Arkivdelstabler summerer nivåer, ikke
+unike dokumenter; delgrunnlag markeres, målingsskalaer holdes adskilt.
+Eksisterende data, filter, omfang og rapportkjede beholdes. Native
+akseptanse og test.bat gjenstår.
+
+### a35-r02
+
+Trinn 5: grafisk fremstilling med separate målingsskalaer og kombinerte
+tabeller; globalt/lokalt visningsvalg. 17 referansemetadata i eget
+verdilistepanel, 15 med eksisterende A130-fordelingsfelt; M056 og M508
+uten kategorifordeling, ingen ny XPath. M506 v5.0-spesifikk, uten fallback
+til andre versjoner eller helhet; M500/M502 supplert. Referanseverdier og
+historisk semantisk kobling skilt fra normativ vurdering. PUID-stabel bare
+ved eksakt antallsavstemt helhetsinventar, første valgte PUID per fil.
+Native akseptanse, full test.bat og faglig linje → depot → rapport gjenstår.
+
+
+Implementert: valgbare fagpaneler med A250-/A130-/Siegfried-grunnlag.
+Fagdata leses fra rapportens verifiserte evidens; ikke fra siste tilfeldige
+kjøring. Eksakt arkivdel eller ukjent verdi, ingen fallback til helhet.
+Siegfried per arkivdel krever eksisterende dokument-/formatvisning.
+Kategorioversikter avgrenses til 30 og øvrige kategorier markeres.
+Ingen nye kontroller eller endringer i faglige registre. Praktisk test
+av respons og omfang med store/flere arkivdeler, samt videre faglig
+gjennomgang → depotvurdering → rapport, gjenstår.
+
 ## a34 – praktisk oppfølging av a33
 
 r06: Praktisk r05-topplayout bekreftet; arkivdeltabell supplert

@@ -1,5 +1,37 @@
 # DWM – løpende GUI-ToDo
 
+## a35 – dynamisk uttrekksoversikt
+
+### a35-r03
+
+Implementert: diagram uten tabellrader, automatisk vertikal i bred/lav
+flate, horisontal i smal/høy, overstyring med eget ikon per panel.
+Native sjekk: dra skillelinjer, bytt preset, velg mange kategorier og
+arkivdeler, bekreft rulling, full etikett ved hover, stablet/gruppert år,
+null/ukjent, omfang, kombinasjonsvisning og lagrede preferanser.
+Ikke verifisert med PySide6 her.
+
+### a35-r02
+
+Implementert: separate visningsikoner globalt og per panel, kompakte
+stolper, tabell/diagram/kombinert, målefilter og PUID-stabel med legend.
+Avskrivning og Noark-verdilister, fargekoding fra eksisterende registre.
+Native Windows: sjekk ikonvalg, lagring, null/ukjent, lesbare kolonner,
+store uttrekk, skjermbredde, PUID uten/med avstemt inventar, omfang og
+valg av ulike målinger, ingen ny analyse. Årsgrafens tabellpreset kan
+fortsatt skjule årspanelet. Kontrollutfall er ikke faglig godkjenning.
+
+
+Implementert: ni innholdsknapper (tre eksisterende, seks nye), separate
+layoutikonvalg, fokus og felles omfangsvelger. Ekstrapaneler i rader med
+justerbare skillelinjer, lokal lagring per kombinasjon. På smale flater
+én kolonne. Standard er uendret a34-innhold. Tabellvisning skjuler
+årsdiagram; innholdsvalg av diagram går til Balansert. Test praktisk
+med 1525_004–006 og større uttrekk: alle panelkombinasjoner, MAX/MIN,
+smal skjerm, omfang med skjult arkivdeltabell, filter, sortering, bytte
+mellom jobber, omstart, tilbakestilling og faglig navigasjon. Se også
+eksisterende releaseport; ingen automatisk depotgodkjenning.
+
 ## a34 – praktisk a33-test (2026-12-17)
 
 r06: Bruker bekrefter r05 kompakt topp; Mapper og Dok.beskr.

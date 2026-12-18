@@ -182,10 +182,12 @@ class NativeOverviewTests(unittest.TestCase):
                 panel.parts.selectRow(0)
                 scope=selected(panel.parts)
                 self.assertEqual(len(panel.layout_buttons),4)
+                from app.extraction_dashboard_v031_a35 import chart_orientation
                 panel.layout_buttons['parts'].click()
                 app.processEvents()
                 self.assertEqual(selected(panel.parts),scope)
-                self.assertTrue(panel.annual_chart.horizontal)
+                self.assertEqual(panel.annual_chart.horizontal,
+                    chart_orientation(panel.annual_chart.width(),panel.annual_chart.height())=="horizontal")
                 if panel._layout_mode[0]!='small':
                     self.assertIs(panel.parts_box.parentWidget(),panel.outer_split)
                     self.assertIs(panel.annual_box.parentWidget(),panel.split)
@@ -197,7 +199,8 @@ class NativeOverviewTests(unittest.TestCase):
                 app.processEvents()
                 self.assertIs(panel.outer_split.widget(0),panel.annual_box)
                 self.assertTrue(panel.layout_buttons['years'].isChecked())
-                self.assertFalse(panel.annual_chart.horizontal)
+                self.assertEqual(panel.annual_chart.horizontal,
+                    chart_orientation(panel.annual_chart.width(),panel.annual_chart.height())=="horizontal")
                 self.assertEqual(selected(panel.parts),scope)
                 panel.part_search.setText('no match')
                 self.assertEqual(sum(not panel.parts.isRowHidden(i) for i in range(panel.parts.rowCount())),1)

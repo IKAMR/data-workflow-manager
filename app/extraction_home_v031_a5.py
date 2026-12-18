@@ -44,14 +44,15 @@ def project(snapshot, version, inventory=None, size=None, profile='', inventory_
             status=ident.get('status'),folders=count(p.get('folder_count')),
             registrations=count(p.get('registration_count')),
             descriptions=count(p.get('document_description_count')),
-            objects=count(p.get('document_object_count')),years=years))
+            objects=count(p.get('document_object_count')),journalposts=count(p.get('journalpost_count')),
+            technical=p.get('status'),years=years))
     inv=inventory or {}
     return dict(job=snapshot.job_id,name=snapshot.job_name,version=version,
         owner=meta.get('owner_org'),producer=meta.get('producer_org'),
         system=meta.get('system'),system_version=meta.get('system_version'),
         start=meta.get('period_start'),end=meta.get('period_end'),
         counts=[(label,count(summary.get(key))) for key,label,_ in COUNT_FIELDS],
-        parts=members,files=count(inv.get('files')),size=count(size),
+        parts=members,journalposts=count(summary.get('journalpost_count')),files=count(inv.get('files')),size=count(size),
         scope=inv.get('scope'),profile=profile,inventory_error=inventory_error,
         technical=(report.get('technical_validation') or {}).get('status'),
         technical_summary=(report.get('technical_validation') or {}).get('summary') or {})
@@ -74,6 +75,10 @@ def load(work,job_id,name,uid,profile,*,cancelled=None,progress=None):
         a46.check_cancel(cancelled)
         error=str(exc)
     model=project(snap,ctx.version,inventory,size,profile,error)
+    from app.extraction_dashboard_v031_a35 import read_metrics, inventory_rows, puid_segments
+    model['dashboard_metrics']=read_metrics(ctx,model['parts'],cancelled=cancelled,progress=progress)
+    model['format_rows']=inventory_rows(inventory)
+    model['puid_segments']=puid_segments(inventory)
     model["report_sha"]=ctx.anchors[ctx.report_rel]
     model["report_rel"]=ctx.report_rel
     from noark5_workflow.reporting.assessment_status_v031_a24 import read_status
