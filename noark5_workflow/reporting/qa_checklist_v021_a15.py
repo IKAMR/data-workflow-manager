@@ -26,9 +26,9 @@ EVENT_MODEL = "ikamr.dwm.noark5.depot-checklist-event.a15.v1"
 EVENT_DIR = "noark5_evidence/depot_checklist_events_v021_a15"
 DOC_MET = "docs/reference-material/checklists/sjekkliste-mets.docx"
 DOC_BASE = "docs/reference-material/checklists/sjekkliste.docx"
-DOC_GIT_BLOB_SHA1 = {  # Git blob identifiers of the two exact reference drafts
+DOC_GIT_BLOB_SHA1 = {  # Git blob identifiers of the currently bundled reference drafts (not the event catalog digest)
     DOC_MET: "f3e80f63ea98ff9999965c226fb60ee9f99a0168",  # Git blob SHA-1 (not SHA-256)
-    DOC_BASE: "8740cefa2b11ee13112d3b68aac9981c4605a7c2",
+    DOC_BASE: "6d557bb19e92b377582339cb1d631b75b645f9f5",  # a24: corrected hidden hyperlink only
 }
 MAX_EVENTS = 6000
 MAX_EVENT_BYTES = 20000
@@ -316,13 +316,13 @@ def _all_current(work: Path, snapshot: dict) -> tuple[dict, int]:
     return current, stale
 
 
-def attach_checklist(work: str | Path, snapshot: dict) -> dict:
-    """Report adapter: include only explicitly selected comments; no new engine."""
+def attach_checklist(work: str | Path, snapshot: dict, *, include_unselected=False) -> dict:
+    """Report adapter. By default only selected rows; internal catalogue may read all."""
     current, stale = _all_current(Path(work), snapshot)
     rows = []
     for (scope, native_id, point_id), entry in sorted(current.items()):
         point = POINT_BY_ID[point_id]
-        if not entry["include_in_ks"] and not entry["include_in_depot"]:
+        if not include_unselected and not entry["include_in_ks"] and not entry["include_in_depot"]:
             continue
         rows.append({"scope": scope, "native_id": native_id, "point_id": point_id,
                      "section": point["section_title"], "reference": point["source_ref"],

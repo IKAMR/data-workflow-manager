@@ -279,6 +279,8 @@ class MetadataDialog(QDialog):
         outer.addWidget(self.table,1)
         self.detail=QPlainTextEdit(self); self.detail.setReadOnly(True); self.detail.setMaximumHeight(115); outer.addWidget(self.detail)
         nav=QHBoxLayout(); self.prev=_button(self,nav,'« Forrige side',lambda:self._move(-1)); self.next=_button(self,nav,'Neste side »',lambda:self._move(1))
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.prev,self.next)
         nav.addStretch(1); self.xml=_button(self,nav,'Vis XML-linje…',self._xml); _button(self,nav,'Lukk',self.reject); outer.addLayout(nav)
         self.prev.setEnabled(False); self.next.setEnabled(False); self.xml.setEnabled(False)
         self.table.itemSelectionChanged.connect(self._selected); self.table.cellDoubleClicked.connect(lambda *_: self._xml())

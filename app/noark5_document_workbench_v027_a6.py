@@ -146,7 +146,7 @@ def _source_root(work: Path, raw: str) -> Path:
     raise DocumentWorkbenchError('Siegfried-kilden tilhører ikke valgt Work-jobb')
 
 
-def _run(snapshot: Any) -> dict:
+def _run(snapshot: Any, *, selected_run=None) -> dict:
     """Choose newest completed SAME-JOB run; never look at .partial-* files."""
     work, report, uid, report_sha = _work(snapshot)
     folder = work / RUNS
@@ -154,6 +154,12 @@ def _run(snapshot: Any) -> dict:
         raise DocumentWorkbenchError('Ingen komplett DWM/Siegfried-kjøring i valgt Work')
     candidates = sorted((p for p in folder.iterdir() if p.is_dir() and not _linked(p)
                          and not p.name.startswith('.')), reverse=True)
+    if selected_run is not None:
+        if not isinstance(selected_run,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,120}',selected_run):
+            raise DocumentWorkbenchError('Ugyldig valgt Siegfried-kjøring')
+        candidates = [folder / selected_run]
+        if _linked(candidates[0]) or not candidates[0].is_dir():
+            raise DocumentWorkbenchError('Valgt Siegfried-kjøring mangler eller er utrygg')
     for candidate in candidates[:150]:
         try:
             manifest = _json(candidate / 'manifest.json')
@@ -462,13 +468,17 @@ def _checked_db(snapshot: Any, meta: dict, *, digest: bool = False) -> Path:
     return db
 
 
-def find_document_index(snapshot: Any) -> dict | None:
+def find_document_index(snapshot: Any, *, inventory=None, cancelled=None) -> dict | None:
     try:
         work, _, uid, report_sha = _work(snapshot)
+        canonical=work/'noark5_evidence/canonical-results.json'
+        if inventory is not None or canonical.exists() or _linked(canonical):
+            from app.document_index_v027_a29 import find_saved_register
+            return find_saved_register(snapshot,inventory,cancelled=cancelled,verify_raw=True)
         folder = work / INDEX_DIR
         if _linked(folder) or not folder.is_dir():
             return None
-        for candidate in sorted(folder.glob('*.json'), reverse=True)[:100]:
+        for candidate in sorted(folder.glob('*.json'), key=lambda p: p.lstat().st_mtime_ns, reverse=True)[:100]:
             try:
                 if _linked(candidate) or not re.fullmatch(r'[a-f0-9]{32}\.json', candidate.name):
                     continue

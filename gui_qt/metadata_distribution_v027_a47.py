@@ -1,6 +1,7 @@
 """A47: readable, paged metadata distribution and occurrence browsing."""
 from __future__ import annotations
 
+from .action_priority_v031_a20 import navigation as emphasize_navigation
 from collections import Counter
 import traceback
 
@@ -99,6 +100,7 @@ class Paging(QWidget):
         super().__init__(parent)
         row=QHBoxLayout(self); row.setContentsMargins(0,0,0,0)
         self.prev=QPushButton('← Forrige side',self); self.next=QPushButton('Neste side →',self)
+        emphasize_navigation(self.prev,self.next)
         self.label=QLabel('',self)
         row.addWidget(self.prev); row.addWidget(self.label,1); row.addWidget(self.next)
         self.page=self.total=0
@@ -494,6 +496,7 @@ class OccurrencesDialog(QDialog):
         self.occ_buttons=[]
         for label,command in (('Første forekomst','first'),('Forrige forekomst','prev'),('Neste forekomst','next'),('Siste forekomst','last')):
             b=QPushButton(label,self); b.clicked.connect(lambda _checked=False,k=command:self._navigate(k)); nav.addWidget(b); self.occ_buttons.append(b)
+            emphasize_navigation(b)
         self.xml_button=QPushButton('Vis XML-linje…',self); self.xml_button.clicked.connect(self._open_xml); nav.addWidget(self.xml_button)
         layout.addLayout(nav)
         review_row=QHBoxLayout()

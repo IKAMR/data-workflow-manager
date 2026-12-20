@@ -325,7 +325,7 @@ class A11WorkbenchReadModelTests(unittest.TestCase):
             self.assertEqual(lines[0].job_id_at_time,'JOB-001')
             links=ns['operation_result_links'](facade,'JOB-007','metadata')
             self.assertEqual(len(links),1)
-            # Windows may resolve an 8.3 temp path (TORBJO~1.AAS) to its
+            # Windows may resolve an 8.3 temp path (EKSEMP~1.BRU) to its
             # long spelling; both names must identify the same file.
             self.assertTrue(links[0].path.samefile(file))
             facade._unavailable_work_ids.add('JOB-007')

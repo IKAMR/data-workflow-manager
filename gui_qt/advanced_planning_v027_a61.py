@@ -127,7 +127,7 @@ def install(window):
     layout = host.layout()
     if layout is None or layout.indexOf(tree) < 0:
         return False
-    from PySide6.QtCore import QObject, QEvent, Qt, QSignalBlocker
+    from PySide6.QtCore import QObject, QEvent, Qt, QSignalBlocker, QCoreApplication
     from PySide6.QtWidgets import (QLabel, QPushButton, QToolButton, QMenu,
         QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox, QCheckBox,
         QHeaderView, QScrollArea, QSizePolicy, QFrame)
@@ -135,6 +135,8 @@ def install(window):
     from app import resource_survey_v027_a59 as survey
     from . import run_planning_v027_a58 as planner
     from . import navigation_v027_a45 as nav
+
+    from .window_layout_v030_a17 import qt_valid
 
     class Controller(QObject):
         def __init__(self):
@@ -156,8 +158,12 @@ def install(window):
             self.header.setSectionResizeMode(self.marker, QHeaderView.ResizeMode.Fixed)
             tree.setColumnWidth(self.marker, max(45, tree.fontMetrics().horizontalAdvance('Merk') + 16))
             self.header.moveSection(self.header.visualIndex(self.marker), 0)
-            tree.viewport().installEventFilter(self)
+            self._stopped=False
+            self._viewport=tree.viewport()
+            self._viewport.installEventFilter(self)
             tree.installEventFilter(self)
+            app=QCoreApplication.instance()
+            if app is not None:app.aboutToQuit.connect(self.dispose)
             tree.itemChanged.connect(self.item_changed)
 
             # Keep the original single-selection semantics and all logical
@@ -311,7 +317,7 @@ def install(window):
                     for i in range(tree.topLevelItemCount())]
 
         def refresh(self):
-            if self.updating: return
+            if self._stopped or not qt_valid(tree) or self.updating: return
             busy=nav.busy(window)
             if not busy:
                 try:
@@ -325,7 +331,7 @@ def install(window):
             self.refresh_panel()
 
         def refresh_marks(self):
-            if self.updating: return
+            if self._stopped or not qt_valid(tree) or self.updating: return
             busy=nav.busy(window)
             self.updating=True
             try:
@@ -357,16 +363,25 @@ def install(window):
             finally:self.updating=False
 
         def item_changed(self,item,col):
-            if self.updating or col!=self.marker:return
+            if self._stopped or not qt_valid(tree) or self.updating or col!=self.marker:return
             jid=item.data(0,Qt.ItemDataRole.UserRole)
             if not nav.busy(window):self.marks.set(jid,item.checkState(col)==Qt.CheckState.Checked)
             self.refresh_marks()
 
+        def dispose(self):
+            if self._stopped:return
+            self._stopped=True
+            # Never ask a dying QTreeWidget to recreate/access its viewport.
+            if qt_valid(self._viewport):self._viewport.removeEventFilter(self)
+            if qt_valid(tree):tree.removeEventFilter(self)
+
         def eventFilter(self, watched,event):
             # Clicking the checkbox must not change active job or invoke its
             # double-click details route. Keyboard Space toggles the active row.
+            if self._stopped or QCoreApplication.closingDown() or not qt_valid(event):return False
             kind=event.type()
-            if watched is tree.viewport() and kind in (QEvent.Type.MouseButtonPress,QEvent.Type.MouseButtonRelease,QEvent.Type.MouseButtonDblClick):
+            if not qt_valid(tree) or not qt_valid(watched):return False
+            if watched is self._viewport and kind in (QEvent.Type.MouseButtonPress,QEvent.Type.MouseButtonRelease,QEvent.Type.MouseButtonDblClick):
                 if event.button()==Qt.MouseButton.LeftButton:
                     pos=event.position().toPoint()
                     if tree.columnAt(pos.x())==self.marker:

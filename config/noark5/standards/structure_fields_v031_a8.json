@@ -1,0 +1,4726 @@
+{
+  "repository": "IKAMR/digital-archive-workflow",
+  "commit": "8d28e312e1e38af8cb93bfe05cecef11e09af34f",
+  "versions": {
+    "3.1": {
+      "path": "docs/kilder/noark/noark5/v3.1/schemas/arkivstruktur.xsd",
+      "sha256": "f099781ffeb81b5a16bc9fcb89e3b2b28047f4cd75ebd2583fa120be09b75b20",
+      "namespace": "http://www.arkivverket.no/standarder/noark5/arkivstruktur",
+      "types": {
+        "arkiv": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 36
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 37
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 38
+            },
+            {
+              "name": "arkivstatus",
+              "type": "n5mdk:arkivstatus",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 39
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 40
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 41
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 42
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 43
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 44
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 45
+            },
+            {
+              "name": "arkivskaper",
+              "type": "arkivskaper",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 47
+            },
+            {
+              "name": "arkiv",
+              "type": "arkiv",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 51
+            },
+            {
+              "name": "arkivdel",
+              "type": "arkivdel",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 52
+            }
+          ]
+        },
+        "arkivdel": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 69
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 70
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 71
+            },
+            {
+              "name": "arkivdelstatus",
+              "type": "n5mdk:arkivdelstatus",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 72
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 73
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 74
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 75
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 76
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 77
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 78
+            },
+            {
+              "name": "arkivperiodeStartDato",
+              "type": "n5mdk:arkivperiodeStartDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 79
+            },
+            {
+              "name": "arkivperiodeSluttDato",
+              "type": "n5mdk:arkivperiodeSluttDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 80
+            },
+            {
+              "name": "referanseForloeper",
+              "type": "n5mdk:referanseForloeper",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 81
+            },
+            {
+              "name": "referanseArvtaker",
+              "type": "n5mdk:referanseArvtaker",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 82
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 84
+            },
+            {
+              "name": "utfoertKassasjon",
+              "type": "utfoertKassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 85
+            },
+            {
+              "name": "sletting",
+              "type": "sletting",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 86
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 87
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 88
+            },
+            {
+              "name": "klassifikasjonssystem",
+              "type": "klassifikasjonssystem",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 92
+            },
+            {
+              "name": "mappe",
+              "type": "mappe",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 93
+            },
+            {
+              "name": "registrering",
+              "type": "registrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 94
+            }
+          ]
+        },
+        "basisregistrering": {
+          "base": "registrering",
+          "fields": [
+            {
+              "name": "registreringsID",
+              "type": "n5mdk:registreringsID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 267
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 268
+            },
+            {
+              "name": "offentligTittel",
+              "type": "n5mdk:offentligTittel",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 269
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 270
+            },
+            {
+              "name": "noekkelord",
+              "type": "n5mdk:noekkelord",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 271
+            },
+            {
+              "name": "forfatter",
+              "type": "n5mdk:forfatter",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 272
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 273
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 274
+            },
+            {
+              "name": "virksomhetsspesifikkeMetadata",
+              "type": "xs:anyType",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 275
+            },
+            {
+              "name": "merknad",
+              "type": "merknad",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 277
+            },
+            {
+              "name": "kryssreferanse",
+              "type": "kryssreferanse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 278
+            }
+          ]
+        },
+        "dokumentbeskrivelse": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 374
+            },
+            {
+              "name": "dokumenttype",
+              "type": "n5mdk:dokumenttype",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 375
+            },
+            {
+              "name": "dokumentstatus",
+              "type": "n5mdk:dokumentstatus",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 376
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 377
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 378
+            },
+            {
+              "name": "forfatter",
+              "type": "n5mdk:forfatter",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 379
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 380
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 381
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 382
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 383
+            },
+            {
+              "name": "referanseArkivdel",
+              "type": "n5mdk:referanseArkivdel",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 384
+            },
+            {
+              "name": "tilknyttetRegistreringSom",
+              "type": "n5mdk:tilknyttetRegistreringSom",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 385
+            },
+            {
+              "name": "dokumentnummer",
+              "type": "n5mdk:dokumentnummer",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 386
+            },
+            {
+              "name": "tilknyttetDato",
+              "type": "n5mdk:tilknyttetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 387
+            },
+            {
+              "name": "tilknyttetAv",
+              "type": "n5mdk:tilknyttetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 388
+            },
+            {
+              "name": "merknad",
+              "type": "merknad",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 390
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 391
+            },
+            {
+              "name": "utfoertKassasjon",
+              "type": "utfoertKassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 392
+            },
+            {
+              "name": "sletting",
+              "type": "sletting",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 393
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 394
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 395
+            },
+            {
+              "name": "elektroniskSignatur",
+              "type": "elektroniskSignatur",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 396
+            },
+            {
+              "name": "dokumentobjekt",
+              "type": "dokumentobjekt",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 397
+            }
+          ]
+        },
+        "dokumentobjekt": {
+          "base": "",
+          "fields": [
+            {
+              "name": "versjonsnummer",
+              "type": "n5mdk:versjonsnummer",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 404
+            },
+            {
+              "name": "variantformat",
+              "type": "n5mdk:variantformat",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 405
+            },
+            {
+              "name": "format",
+              "type": "n5mdk:format",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 406
+            },
+            {
+              "name": "formatDetaljer",
+              "type": "n5mdk:formatDetaljer",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 407
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 408
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 409
+            },
+            {
+              "name": "referanseDokumentfil",
+              "type": "n5mdk:referanseDokumentfil",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 410
+            },
+            {
+              "name": "sjekksum",
+              "type": "n5mdk:sjekksum",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 411
+            },
+            {
+              "name": "sjekksumAlgoritme",
+              "type": "n5mdk:sjekksumAlgoritme",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 412
+            },
+            {
+              "name": "filstoerrelse",
+              "type": "n5mdk:filstoerrelse",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 413
+            },
+            {
+              "name": "elektroniskSignatur",
+              "type": "elektroniskSignatur",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 414
+            },
+            {
+              "name": "konvertering",
+              "type": "konvertering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 416
+            }
+          ]
+        },
+        "journalpost": {
+          "base": "basisregistrering",
+          "fields": [
+            {
+              "name": "journalaar",
+              "type": "n5mdk:journalaar",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 289
+            },
+            {
+              "name": "journalsekvensnummer",
+              "type": "n5mdk:journalsekvensnummer",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 290
+            },
+            {
+              "name": "journalpostnummer",
+              "type": "n5mdk:journalpostnummer",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 291
+            },
+            {
+              "name": "journalposttype",
+              "type": "n5mdk:journalposttype",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 292
+            },
+            {
+              "name": "journalstatus",
+              "type": "n5mdk:journalstatus",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 293
+            },
+            {
+              "name": "journaldato",
+              "type": "n5mdk:journaldato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 294
+            },
+            {
+              "name": "dokumentetsDato",
+              "type": "n5mdk:dokumentetsDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 295
+            },
+            {
+              "name": "mottattDato",
+              "type": "n5mdk:mottattDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 296
+            },
+            {
+              "name": "sendtDato",
+              "type": "n5mdk:sendtDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 297
+            },
+            {
+              "name": "forfallsdato",
+              "type": "n5mdk:forfallsdato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 298
+            },
+            {
+              "name": "offentlighetsvurdertDato",
+              "type": "n5mdk:offentlighetsvurdertDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 299
+            },
+            {
+              "name": "antallVedlegg",
+              "type": "n5mdk:antallVedlegg",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 300
+            },
+            {
+              "name": "utlaantDato",
+              "type": "n5mdk:utlaantDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 301
+            },
+            {
+              "name": "utlaantTil",
+              "type": "n5mdk:utlaantTil",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 302
+            },
+            {
+              "name": "journalenhet",
+              "type": "n5mdk:journalenhet",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 303
+            },
+            {
+              "name": "korrespondansepart",
+              "type": "korrespondansepart",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 305
+            },
+            {
+              "name": "avskrivning",
+              "type": "avskrivning",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 306
+            },
+            {
+              "name": "dokumentflyt",
+              "type": "dokumentflyt",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 307
+            },
+            {
+              "name": "presedens",
+              "type": "presedens",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 308
+            },
+            {
+              "name": "elektroniskSignatur",
+              "type": "elektroniskSignatur",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 309
+            }
+          ]
+        },
+        "klasse": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 118
+            },
+            {
+              "name": "klasseID",
+              "type": "n5mdk:klasseID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 119
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 120
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 121
+            },
+            {
+              "name": "noekkelord",
+              "type": "n5mdk:noekkelord",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 122
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 123
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 124
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 125
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 126
+            },
+            {
+              "name": "kryssreferanse",
+              "type": "kryssreferanse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 128
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 129
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 130
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 131
+            },
+            {
+              "name": "klasse",
+              "type": "klasse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 135
+            },
+            {
+              "name": "mappe",
+              "type": "mappe",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 136
+            },
+            {
+              "name": "registrering",
+              "type": "registrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 137
+            }
+          ]
+        },
+        "klassifikasjonssystem": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 102
+            },
+            {
+              "name": "klassifikasjonstype",
+              "type": "n5mdk:klassifikasjonstype",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 103
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 104
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 105
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 106
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 107
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 108
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 109
+            },
+            {
+              "name": "klasse",
+              "type": "klasse",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 111
+            }
+          ]
+        },
+        "mappe": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 145
+            },
+            {
+              "name": "mappeID",
+              "type": "n5mdk:mappeID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 146
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 147
+            },
+            {
+              "name": "offentligTittel",
+              "type": "n5mdk:offentligTittel",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 148
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 149
+            },
+            {
+              "name": "noekkelord",
+              "type": "n5mdk:noekkelord",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 150
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 151
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 152
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 153
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 154
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 155
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 156
+            },
+            {
+              "name": "referanseArkivdel",
+              "type": "n5mdk:referanseArkivdel",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 157
+            },
+            {
+              "name": "virksomhetsspesifikkeMetadata",
+              "type": "xs:anyType",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 158
+            },
+            {
+              "name": "kryssreferanse",
+              "type": "kryssreferanse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 160
+            },
+            {
+              "name": "merknad",
+              "type": "merknad",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 161
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 162
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 163
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 164
+            },
+            {
+              "name": "mappe",
+              "type": "mappe",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 168
+            },
+            {
+              "name": "registrering",
+              "type": "registrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 169
+            }
+          ]
+        },
+        "moetemappe": {
+          "base": "mappe",
+          "fields": [
+            {
+              "name": "moetenummer",
+              "type": "n5mdk:moetenummer",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 219
+            },
+            {
+              "name": "utvalg",
+              "type": "n5mdk:utvalg",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 220
+            },
+            {
+              "name": "moetedato",
+              "type": "n5mdk:moetedato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 221
+            },
+            {
+              "name": "moetested",
+              "type": "n5mdk:moetested",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 222
+            },
+            {
+              "name": "referanseForrigeMoete",
+              "type": "n5mdk:referanseForrigeMoete",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 223
+            },
+            {
+              "name": "referanseNesteMoete",
+              "type": "n5mdk:referanseNesteMoete",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 224
+            },
+            {
+              "name": "moetedeltaker",
+              "type": "moetedeltaker",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 225
+            }
+          ]
+        },
+        "moeteregistrering": {
+          "base": "basisregistrering",
+          "fields": [
+            {
+              "name": "moeteregistreringstype",
+              "type": "n5mdk:moeteregistreringstype",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 359
+            },
+            {
+              "name": "moetesakstype",
+              "type": "n5mdk:moetesakstype",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 360
+            },
+            {
+              "name": "moeteregistreringsstatus",
+              "type": "n5mdk:moeteregistreringsstatus",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 361
+            },
+            {
+              "name": "administrativEnhet",
+              "type": "n5mdk:administrativEnhet",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 362
+            },
+            {
+              "name": "saksbehandler",
+              "type": "n5mdk:saksbehandler",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 363
+            },
+            {
+              "name": "referanseTilMoeteregistrering",
+              "type": "n5mdk:referanseTilMoeteregistrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 364
+            },
+            {
+              "name": "referanseFraMoeteregistrering",
+              "type": "n5mdk:referanseFraMoeteregistrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 365
+            }
+          ]
+        },
+        "registrering": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 242
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 243
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 244
+            },
+            {
+              "name": "arkivertDato",
+              "type": "n5mdk:arkivertDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 245
+            },
+            {
+              "name": "arkivertAv",
+              "type": "n5mdk:arkivertAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 246
+            },
+            {
+              "name": "referanseArkivdel",
+              "type": "n5mdk:referanseArkivdel",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 247
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 249
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 250
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 251
+            },
+            {
+              "name": "dokumentbeskrivelse",
+              "type": "dokumentbeskrivelse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 255
+            },
+            {
+              "name": "dokumentobjekt",
+              "type": "dokumentobjekt",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 256
+            }
+          ]
+        },
+        "saksmappe": {
+          "base": "mappe",
+          "fields": [
+            {
+              "name": "saksaar",
+              "type": "n5mdk:saksaar",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 179
+            },
+            {
+              "name": "sakssekvensnummer",
+              "type": "n5mdk:sakssekvensnummer",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 180
+            },
+            {
+              "name": "saksdato",
+              "type": "n5mdk:saksdato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 181
+            },
+            {
+              "name": "administrativEnhet",
+              "type": "n5mdk:administrativEnhet",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 182
+            },
+            {
+              "name": "saksansvarlig",
+              "type": "n5mdk:saksansvarlig",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 183
+            },
+            {
+              "name": "journalenhet",
+              "type": "n5mdk:journalenhet",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 184
+            },
+            {
+              "name": "saksstatus",
+              "type": "n5mdk:saksstatus",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 185
+            },
+            {
+              "name": "utlaantDato",
+              "type": "n5mdk:utlaantDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 186
+            },
+            {
+              "name": "utlaantTil",
+              "type": "n5mdk:utlaantTil",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 187
+            },
+            {
+              "name": "referanseSekundaerKlassifikasjon",
+              "type": "n5mdk:referanseSekundaerKlassifikasjon",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 188
+            },
+            {
+              "name": "sakspart",
+              "type": "sakspart",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 190
+            },
+            {
+              "name": "presedens",
+              "type": "presedens",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 191
+            }
+          ]
+        }
+      }
+    },
+    "4.0": {
+      "path": "docs/kilder/noark/noark5/v4.0/schemas/arkivstruktur.xsd",
+      "sha256": "6b3092d44904836c7cc94ded7fce104fad43a4889b3544acbcd24a057d2e44eb",
+      "namespace": "http://www.arkivverket.no/standarder/noark5/arkivstruktur",
+      "types": {
+        "arkiv": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 42
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 43
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 44
+            },
+            {
+              "name": "arkivstatus",
+              "type": "n5mdk:arkivstatus",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 45
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 46
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 47
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 48
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 49
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 50
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 51
+            },
+            {
+              "name": "arkivskaper",
+              "type": "arkivskaper",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 53
+            },
+            {
+              "name": "arkiv",
+              "type": "arkiv",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 57
+            },
+            {
+              "name": "arkivdel",
+              "type": "arkivdel",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 58
+            }
+          ]
+        },
+        "arkivdel": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 75
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 76
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 77
+            },
+            {
+              "name": "arkivdelstatus",
+              "type": "n5mdk:arkivdelstatus",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 78
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 79
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 80
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 81
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 82
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 83
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 84
+            },
+            {
+              "name": "arkivperiodeStartDato",
+              "type": "n5mdk:arkivperiodeStartDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 85
+            },
+            {
+              "name": "arkivperiodeSluttDato",
+              "type": "n5mdk:arkivperiodeSluttDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 86
+            },
+            {
+              "name": "referanseForloeper",
+              "type": "n5mdk:referanseForloeper",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 87
+            },
+            {
+              "name": "referanseArvtaker",
+              "type": "n5mdk:referanseArvtaker",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 88
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 90
+            },
+            {
+              "name": "utfoertKassasjon",
+              "type": "utfoertKassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 91
+            },
+            {
+              "name": "sletting",
+              "type": "sletting",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 92
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 93
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 94
+            },
+            {
+              "name": "klassifikasjonssystem",
+              "type": "klassifikasjonssystem",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 98
+            },
+            {
+              "name": "mappe",
+              "type": "mappe",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 99
+            },
+            {
+              "name": "registrering",
+              "type": "registrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 100
+            }
+          ]
+        },
+        "basisregistrering": {
+          "base": "registrering",
+          "fields": [
+            {
+              "name": "registreringsID",
+              "type": "n5mdk:registreringsID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 273
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 274
+            },
+            {
+              "name": "offentligTittel",
+              "type": "n5mdk:offentligTittel",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 275
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 276
+            },
+            {
+              "name": "noekkelord",
+              "type": "n5mdk:noekkelord",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 277
+            },
+            {
+              "name": "forfatter",
+              "type": "n5mdk:forfatter",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 278
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 279
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 280
+            },
+            {
+              "name": "virksomhetsspesifikkeMetadata",
+              "type": "xs:anyType",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 281
+            },
+            {
+              "name": "merknad",
+              "type": "merknad",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 283
+            },
+            {
+              "name": "kryssreferanse",
+              "type": "kryssreferanse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 284
+            }
+          ]
+        },
+        "dokumentbeskrivelse": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 380
+            },
+            {
+              "name": "dokumenttype",
+              "type": "n5mdk:dokumenttype",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 381
+            },
+            {
+              "name": "dokumentstatus",
+              "type": "n5mdk:dokumentstatus",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 382
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 383
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 384
+            },
+            {
+              "name": "forfatter",
+              "type": "n5mdk:forfatter",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 385
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 386
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 387
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 388
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 389
+            },
+            {
+              "name": "referanseArkivdel",
+              "type": "n5mdk:referanseArkivdel",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 390
+            },
+            {
+              "name": "tilknyttetRegistreringSom",
+              "type": "n5mdk:tilknyttetRegistreringSom",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 391
+            },
+            {
+              "name": "dokumentnummer",
+              "type": "n5mdk:dokumentnummer",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 392
+            },
+            {
+              "name": "tilknyttetDato",
+              "type": "n5mdk:tilknyttetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 393
+            },
+            {
+              "name": "tilknyttetAv",
+              "type": "n5mdk:tilknyttetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 394
+            },
+            {
+              "name": "merknad",
+              "type": "merknad",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 396
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 397
+            },
+            {
+              "name": "utfoertKassasjon",
+              "type": "utfoertKassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 398
+            },
+            {
+              "name": "sletting",
+              "type": "sletting",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 399
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 400
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 401
+            },
+            {
+              "name": "elektroniskSignatur",
+              "type": "elektroniskSignatur",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 402
+            },
+            {
+              "name": "dokumentobjekt",
+              "type": "dokumentobjekt",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 403
+            }
+          ]
+        },
+        "dokumentobjekt": {
+          "base": "",
+          "fields": [
+            {
+              "name": "versjonsnummer",
+              "type": "n5mdk:versjonsnummer",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 410
+            },
+            {
+              "name": "variantformat",
+              "type": "n5mdk:variantformat",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 411
+            },
+            {
+              "name": "format",
+              "type": "n5mdk:format",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 412
+            },
+            {
+              "name": "formatDetaljer",
+              "type": "n5mdk:formatDetaljer",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 413
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 414
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 415
+            },
+            {
+              "name": "referanseDokumentfil",
+              "type": "n5mdk:referanseDokumentfil",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 416
+            },
+            {
+              "name": "sjekksum",
+              "type": "n5mdk:sjekksum",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 417
+            },
+            {
+              "name": "sjekksumAlgoritme",
+              "type": "n5mdk:sjekksumAlgoritme",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 418
+            },
+            {
+              "name": "filstoerrelse",
+              "type": "n5mdk:filstoerrelse",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 419
+            },
+            {
+              "name": "elektroniskSignatur",
+              "type": "elektroniskSignatur",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 420
+            },
+            {
+              "name": "konvertering",
+              "type": "konvertering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 422
+            }
+          ]
+        },
+        "journalpost": {
+          "base": "basisregistrering",
+          "fields": [
+            {
+              "name": "journalaar",
+              "type": "n5mdk:journalaar",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 295
+            },
+            {
+              "name": "journalsekvensnummer",
+              "type": "n5mdk:journalsekvensnummer",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 296
+            },
+            {
+              "name": "journalpostnummer",
+              "type": "n5mdk:journalpostnummer",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 297
+            },
+            {
+              "name": "journalposttype",
+              "type": "n5mdk:journalposttype",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 298
+            },
+            {
+              "name": "journalstatus",
+              "type": "n5mdk:journalstatus",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 299
+            },
+            {
+              "name": "journaldato",
+              "type": "n5mdk:journaldato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 300
+            },
+            {
+              "name": "dokumentetsDato",
+              "type": "n5mdk:dokumentetsDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 301
+            },
+            {
+              "name": "mottattDato",
+              "type": "n5mdk:mottattDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 302
+            },
+            {
+              "name": "sendtDato",
+              "type": "n5mdk:sendtDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 303
+            },
+            {
+              "name": "forfallsdato",
+              "type": "n5mdk:forfallsdato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 304
+            },
+            {
+              "name": "offentlighetsvurdertDato",
+              "type": "n5mdk:offentlighetsvurdertDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 305
+            },
+            {
+              "name": "antallVedlegg",
+              "type": "n5mdk:antallVedlegg",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 306
+            },
+            {
+              "name": "utlaantDato",
+              "type": "n5mdk:utlaantDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 307
+            },
+            {
+              "name": "utlaantTil",
+              "type": "n5mdk:utlaantTil",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 308
+            },
+            {
+              "name": "journalenhet",
+              "type": "n5mdk:journalenhet",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 309
+            },
+            {
+              "name": "korrespondansepart",
+              "type": "korrespondansepart",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 311
+            },
+            {
+              "name": "avskrivning",
+              "type": "avskrivning",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 312
+            },
+            {
+              "name": "dokumentflyt",
+              "type": "dokumentflyt",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 313
+            },
+            {
+              "name": "presedens",
+              "type": "presedens",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 314
+            },
+            {
+              "name": "elektroniskSignatur",
+              "type": "elektroniskSignatur",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 315
+            }
+          ]
+        },
+        "klasse": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 124
+            },
+            {
+              "name": "klasseID",
+              "type": "n5mdk:klasseID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 125
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 126
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 127
+            },
+            {
+              "name": "noekkelord",
+              "type": "n5mdk:noekkelord",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 128
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 129
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 130
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 131
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 132
+            },
+            {
+              "name": "kryssreferanse",
+              "type": "kryssreferanse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 134
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 135
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 136
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 137
+            },
+            {
+              "name": "klasse",
+              "type": "klasse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 141
+            },
+            {
+              "name": "mappe",
+              "type": "mappe",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 142
+            },
+            {
+              "name": "registrering",
+              "type": "registrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 143
+            }
+          ]
+        },
+        "klassifikasjonssystem": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 108
+            },
+            {
+              "name": "klassifikasjonstype",
+              "type": "n5mdk:klassifikasjonstype",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 109
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 110
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 111
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 112
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 113
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 114
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 115
+            },
+            {
+              "name": "klasse",
+              "type": "klasse",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 117
+            }
+          ]
+        },
+        "mappe": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 151
+            },
+            {
+              "name": "mappeID",
+              "type": "n5mdk:mappeID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 152
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 153
+            },
+            {
+              "name": "offentligTittel",
+              "type": "n5mdk:offentligTittel",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 154
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 155
+            },
+            {
+              "name": "noekkelord",
+              "type": "n5mdk:noekkelord",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 156
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 157
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 158
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 159
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 160
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 161
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 162
+            },
+            {
+              "name": "referanseArkivdel",
+              "type": "n5mdk:referanseArkivdel",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 163
+            },
+            {
+              "name": "virksomhetsspesifikkeMetadata",
+              "type": "xs:anyType",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 164
+            },
+            {
+              "name": "kryssreferanse",
+              "type": "kryssreferanse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 166
+            },
+            {
+              "name": "merknad",
+              "type": "merknad",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 167
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 168
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 169
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 170
+            },
+            {
+              "name": "mappe",
+              "type": "mappe",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 174
+            },
+            {
+              "name": "registrering",
+              "type": "registrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 175
+            }
+          ]
+        },
+        "moetemappe": {
+          "base": "mappe",
+          "fields": [
+            {
+              "name": "moetenummer",
+              "type": "n5mdk:moetenummer",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 225
+            },
+            {
+              "name": "utvalg",
+              "type": "n5mdk:utvalg",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 226
+            },
+            {
+              "name": "moetedato",
+              "type": "n5mdk:moetedato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 227
+            },
+            {
+              "name": "moetested",
+              "type": "n5mdk:moetested",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 228
+            },
+            {
+              "name": "referanseForrigeMoete",
+              "type": "n5mdk:referanseForrigeMoete",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 229
+            },
+            {
+              "name": "referanseNesteMoete",
+              "type": "n5mdk:referanseNesteMoete",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 230
+            },
+            {
+              "name": "moetedeltaker",
+              "type": "moetedeltaker",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 231
+            }
+          ]
+        },
+        "moeteregistrering": {
+          "base": "basisregistrering",
+          "fields": [
+            {
+              "name": "moeteregistreringstype",
+              "type": "n5mdk:moeteregistreringstype",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 365
+            },
+            {
+              "name": "moetesakstype",
+              "type": "n5mdk:moetesakstype",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 366
+            },
+            {
+              "name": "moeteregistreringsstatus",
+              "type": "n5mdk:moeteregistreringsstatus",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 367
+            },
+            {
+              "name": "administrativEnhet",
+              "type": "n5mdk:administrativEnhet",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 368
+            },
+            {
+              "name": "saksbehandler",
+              "type": "n5mdk:saksbehandler",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 369
+            },
+            {
+              "name": "referanseTilMoeteregistrering",
+              "type": "n5mdk:referanseTilMoeteregistrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 370
+            },
+            {
+              "name": "referanseFraMoeteregistrering",
+              "type": "n5mdk:referanseFraMoeteregistrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 371
+            }
+          ]
+        },
+        "registrering": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 248
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 249
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 250
+            },
+            {
+              "name": "arkivertDato",
+              "type": "n5mdk:arkivertDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 251
+            },
+            {
+              "name": "arkivertAv",
+              "type": "n5mdk:arkivertAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 252
+            },
+            {
+              "name": "referanseArkivdel",
+              "type": "n5mdk:referanseArkivdel",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 253
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 255
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 256
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 257
+            },
+            {
+              "name": "dokumentbeskrivelse",
+              "type": "dokumentbeskrivelse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 261
+            },
+            {
+              "name": "dokumentobjekt",
+              "type": "dokumentobjekt",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 262
+            }
+          ]
+        },
+        "saksmappe": {
+          "base": "mappe",
+          "fields": [
+            {
+              "name": "saksaar",
+              "type": "n5mdk:saksaar",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 185
+            },
+            {
+              "name": "sakssekvensnummer",
+              "type": "n5mdk:sakssekvensnummer",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 186
+            },
+            {
+              "name": "saksdato",
+              "type": "n5mdk:saksdato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 187
+            },
+            {
+              "name": "administrativEnhet",
+              "type": "n5mdk:administrativEnhet",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 188
+            },
+            {
+              "name": "saksansvarlig",
+              "type": "n5mdk:saksansvarlig",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 189
+            },
+            {
+              "name": "journalenhet",
+              "type": "n5mdk:journalenhet",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 190
+            },
+            {
+              "name": "saksstatus",
+              "type": "n5mdk:saksstatus",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 191
+            },
+            {
+              "name": "utlaantDato",
+              "type": "n5mdk:utlaantDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 192
+            },
+            {
+              "name": "utlaantTil",
+              "type": "n5mdk:utlaantTil",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 193
+            },
+            {
+              "name": "referanseSekundaerKlassifikasjon",
+              "type": "n5mdk:referanseSekundaerKlassifikasjon",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 194
+            },
+            {
+              "name": "sakspart",
+              "type": "sakspart",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 196
+            },
+            {
+              "name": "presedens",
+              "type": "presedens",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 197
+            }
+          ]
+        }
+      }
+    },
+    "5.0": {
+      "path": "docs/kilder/noark/noark5/v5.0/schemas/arkivstruktur.xsd",
+      "sha256": "24e056c8ffb86c182ef799c16843209787a1b7cbf2b83c81b2ac74ec9d633619",
+      "namespace": "http://www.arkivverket.no/standarder/noark5/arkivstruktur",
+      "types": {
+        "arkiv": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 73
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 74
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 75
+            },
+            {
+              "name": "arkivstatus",
+              "type": "n5mdk:arkivstatus",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 76
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 77
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 78
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 79
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 80
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 81
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 82
+            },
+            {
+              "name": "arkivskaper",
+              "type": "arkivskaper",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 84
+            },
+            {
+              "name": "arkiv",
+              "type": "arkiv",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 88
+            },
+            {
+              "name": "arkivdel",
+              "type": "arkivdel",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 89
+            }
+          ]
+        },
+        "arkivdel": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 106
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 107
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 108
+            },
+            {
+              "name": "arkivdelstatus",
+              "type": "n5mdk:arkivdelstatus",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 109
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 110
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 111
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 112
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 113
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 114
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 115
+            },
+            {
+              "name": "arkivperiodeStartDato",
+              "type": "n5mdk:arkivperiodeStartDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 116
+            },
+            {
+              "name": "arkivperiodeSluttDato",
+              "type": "n5mdk:arkivperiodeSluttDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 117
+            },
+            {
+              "name": "referanseForloeper",
+              "type": "n5mdk:referanseForloeper",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 118
+            },
+            {
+              "name": "referanseArvtaker",
+              "type": "n5mdk:referanseArvtaker",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 119
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 121
+            },
+            {
+              "name": "utfoertKassasjon",
+              "type": "utfoertKassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 122
+            },
+            {
+              "name": "sletting",
+              "type": "sletting",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 123
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 124
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 125
+            },
+            {
+              "name": "klassifikasjonssystem",
+              "type": "klassifikasjonssystem",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 129
+            },
+            {
+              "name": "mappe",
+              "type": "mappe",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 130
+            },
+            {
+              "name": "registrering",
+              "type": "registrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 131
+            }
+          ]
+        },
+        "arkivnotat": {
+          "base": "registrering",
+          "fields": [
+            {
+              "name": "dokumentetsDato",
+              "type": "n5mdk:dokumentetsDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 373
+            },
+            {
+              "name": "mottattDato",
+              "type": "n5mdk:mottattDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 374
+            },
+            {
+              "name": "sendtDato",
+              "type": "n5mdk:sendtDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 375
+            },
+            {
+              "name": "forfallsdato",
+              "type": "n5mdk:forfallsdato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 376
+            },
+            {
+              "name": "offentlighetsvurdertDato",
+              "type": "n5mdk:offentlighetsvurdertDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 377
+            },
+            {
+              "name": "antallVedlegg",
+              "type": "n5mdk:antallVedlegg",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 378
+            },
+            {
+              "name": "utlaantDato",
+              "type": "n5mdk:utlaantDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 379
+            },
+            {
+              "name": "utlaantTil",
+              "type": "n5mdk:utlaantTil",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 380
+            },
+            {
+              "name": "dokumentflyt",
+              "type": "dokumentflyt",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 382
+            }
+          ]
+        },
+        "dokumentbeskrivelse": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 420
+            },
+            {
+              "name": "dokumenttype",
+              "type": "n5mdk:dokumenttype",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 421
+            },
+            {
+              "name": "dokumentstatus",
+              "type": "n5mdk:dokumentstatus",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 422
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 423
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 424
+            },
+            {
+              "name": "forfatter",
+              "type": "n5mdk:forfatter",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 425
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 426
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 427
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 428
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 429
+            },
+            {
+              "name": "referanseArkivdel",
+              "type": "n5mdk:referanseArkivdel",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 430
+            },
+            {
+              "name": "tilknyttetRegistreringSom",
+              "type": "n5mdk:tilknyttetRegistreringSom",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 431
+            },
+            {
+              "name": "dokumentnummer",
+              "type": "n5mdk:dokumentnummer",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 432
+            },
+            {
+              "name": "tilknyttetDato",
+              "type": "n5mdk:tilknyttetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 433
+            },
+            {
+              "name": "tilknyttetAv",
+              "type": "n5mdk:tilknyttetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 434
+            },
+            {
+              "name": "part",
+              "type": "part",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 436
+            },
+            {
+              "name": "merknad",
+              "type": "merknad",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 437
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 438
+            },
+            {
+              "name": "utfoertKassasjon",
+              "type": "utfoertKassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 439
+            },
+            {
+              "name": "sletting",
+              "type": "sletting",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 440
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 441
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 442
+            },
+            {
+              "name": "elektroniskSignatur",
+              "type": "elektroniskSignatur",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 443
+            },
+            {
+              "name": "dokumentobjekt",
+              "type": "dokumentobjekt",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 444
+            }
+          ]
+        },
+        "dokumentobjekt": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 451
+            },
+            {
+              "name": "versjonsnummer",
+              "type": "n5mdk:versjonsnummer",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 452
+            },
+            {
+              "name": "variantformat",
+              "type": "n5mdk:variantformat",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 453
+            },
+            {
+              "name": "format",
+              "type": "n5mdk:format",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 454
+            },
+            {
+              "name": "formatDetaljer",
+              "type": "n5mdk:formatDetaljer",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 455
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 456
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 457
+            },
+            {
+              "name": "referanseDokumentfil",
+              "type": "n5mdk:referanseDokumentfil",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 458
+            },
+            {
+              "name": "sjekksum",
+              "type": "n5mdk:sjekksum",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 459
+            },
+            {
+              "name": "sjekksumAlgoritme",
+              "type": "n5mdk:sjekksumAlgoritme",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 460
+            },
+            {
+              "name": "filstoerrelse",
+              "type": "n5mdk:filstoerrelse",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 461
+            },
+            {
+              "name": "elektroniskSignatur",
+              "type": "elektroniskSignatur",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 462
+            },
+            {
+              "name": "konvertering",
+              "type": "konvertering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 464
+            }
+          ]
+        },
+        "journalpost": {
+          "base": "registrering",
+          "fields": [
+            {
+              "name": "journalaar",
+              "type": "n5mdk:journalaar",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 316
+            },
+            {
+              "name": "journalsekvensnummer",
+              "type": "n5mdk:journalsekvensnummer",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 317
+            },
+            {
+              "name": "journalpostnummer",
+              "type": "n5mdk:journalpostnummer",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 318
+            },
+            {
+              "name": "journalposttype",
+              "type": "n5mdk:journalposttype",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 319
+            },
+            {
+              "name": "journalstatus",
+              "type": "n5mdk:journalstatus",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 320
+            },
+            {
+              "name": "journaldato",
+              "type": "n5mdk:journaldato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 321
+            },
+            {
+              "name": "dokumentetsDato",
+              "type": "n5mdk:dokumentetsDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 322
+            },
+            {
+              "name": "mottattDato",
+              "type": "n5mdk:mottattDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 323
+            },
+            {
+              "name": "sendtDato",
+              "type": "n5mdk:sendtDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 324
+            },
+            {
+              "name": "forfallsdato",
+              "type": "n5mdk:forfallsdato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 325
+            },
+            {
+              "name": "offentlighetsvurdertDato",
+              "type": "n5mdk:offentlighetsvurdertDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 326
+            },
+            {
+              "name": "antallVedlegg",
+              "type": "n5mdk:antallVedlegg",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 327
+            },
+            {
+              "name": "utlaantDato",
+              "type": "n5mdk:utlaantDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 328
+            },
+            {
+              "name": "utlaantTil",
+              "type": "n5mdk:utlaantTil",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 329
+            },
+            {
+              "name": "journalenhet",
+              "type": "n5mdk:journalenhet",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 330
+            },
+            {
+              "name": "avskrivning",
+              "type": "avskrivning",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 332
+            },
+            {
+              "name": "dokumentflyt",
+              "type": "dokumentflyt",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 333
+            },
+            {
+              "name": "presedens",
+              "type": "presedens",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 334
+            },
+            {
+              "name": "elektroniskSignatur",
+              "type": "elektroniskSignatur",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 335
+            }
+          ]
+        },
+        "klasse": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 155
+            },
+            {
+              "name": "klasseID",
+              "type": "n5mdk:klasseID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 156
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 157
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 158
+            },
+            {
+              "name": "noekkelord",
+              "type": "n5mdk:noekkelord",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 159
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 160
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 161
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 162
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 163
+            },
+            {
+              "name": "kryssreferanse",
+              "type": "kryssreferanse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 165
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 166
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 167
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 168
+            },
+            {
+              "name": "klasse",
+              "type": "klasse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 172
+            },
+            {
+              "name": "mappe",
+              "type": "mappe",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 173
+            },
+            {
+              "name": "registrering",
+              "type": "registrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 174
+            }
+          ]
+        },
+        "klassifikasjonssystem": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 139
+            },
+            {
+              "name": "klassifikasjonstype",
+              "type": "n5mdk:klassifikasjonstype",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 140
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 141
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 142
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 143
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 144
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 145
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 146
+            },
+            {
+              "name": "klasse",
+              "type": "klasse",
+              "minimum": "1",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 148
+            }
+          ]
+        },
+        "mappe": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 182
+            },
+            {
+              "name": "mappeID",
+              "type": "n5mdk:mappeID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 183
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 184
+            },
+            {
+              "name": "offentligTittel",
+              "type": "n5mdk:offentligTittel",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 185
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 186
+            },
+            {
+              "name": "noekkelord",
+              "type": "n5mdk:noekkelord",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 187
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 188
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 189
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 190
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 191
+            },
+            {
+              "name": "avsluttetDato",
+              "type": "n5mdk:avsluttetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 192
+            },
+            {
+              "name": "avsluttetAv",
+              "type": "n5mdk:avsluttetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 193
+            },
+            {
+              "name": "referanseArkivdel",
+              "type": "n5mdk:referanseArkivdel",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 194
+            },
+            {
+              "name": "virksomhetsspesifikkeMetadata",
+              "type": "xs:anyType",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 195
+            },
+            {
+              "name": "part",
+              "type": "part",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 197
+            },
+            {
+              "name": "kryssreferanse",
+              "type": "kryssreferanse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 198
+            },
+            {
+              "name": "merknad",
+              "type": "merknad",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 199
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 200
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 201
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 202
+            },
+            {
+              "name": "mappe",
+              "type": "mappe",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 206
+            },
+            {
+              "name": "registrering",
+              "type": "registrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": true,
+              "line": 207
+            }
+          ]
+        },
+        "moetemappe": {
+          "base": "mappe",
+          "fields": [
+            {
+              "name": "moetenummer",
+              "type": "n5mdk:moetenummer",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 256
+            },
+            {
+              "name": "utvalg",
+              "type": "n5mdk:utvalg",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 257
+            },
+            {
+              "name": "moetedato",
+              "type": "n5mdk:moetedato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 258
+            },
+            {
+              "name": "moetested",
+              "type": "n5mdk:moetested",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 259
+            },
+            {
+              "name": "referanseForrigeMoete",
+              "type": "n5mdk:referanseForrigeMoete",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 260
+            },
+            {
+              "name": "referanseNesteMoete",
+              "type": "n5mdk:referanseNesteMoete",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 261
+            },
+            {
+              "name": "moetedeltaker",
+              "type": "moetedeltaker",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 262
+            }
+          ]
+        },
+        "moeteregistrering": {
+          "base": "registrering",
+          "fields": [
+            {
+              "name": "moeteregistreringstype",
+              "type": "n5mdk:moeteregistreringstype",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 405
+            },
+            {
+              "name": "moetesakstype",
+              "type": "n5mdk:moetesakstype",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 406
+            },
+            {
+              "name": "moeteregistreringsstatus",
+              "type": "n5mdk:moeteregistreringsstatus",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 407
+            },
+            {
+              "name": "administrativEnhet",
+              "type": "n5mdk:administrativEnhet",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 408
+            },
+            {
+              "name": "saksbehandler",
+              "type": "n5mdk:saksbehandler",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 409
+            },
+            {
+              "name": "referanseTilMoeteregistrering",
+              "type": "n5mdk:referanseTilMoeteregistrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 410
+            },
+            {
+              "name": "referanseFraMoeteregistrering",
+              "type": "n5mdk:referanseFraMoeteregistrering",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 411
+            }
+          ]
+        },
+        "registrering": {
+          "base": "",
+          "fields": [
+            {
+              "name": "systemID",
+              "type": "n5mdk:systemID",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 279
+            },
+            {
+              "name": "opprettetDato",
+              "type": "n5mdk:opprettetDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 280
+            },
+            {
+              "name": "opprettetAv",
+              "type": "n5mdk:opprettetAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 281
+            },
+            {
+              "name": "arkivertDato",
+              "type": "n5mdk:arkivertDato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 282
+            },
+            {
+              "name": "arkivertAv",
+              "type": "n5mdk:arkivertAv",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 283
+            },
+            {
+              "name": "referanseArkivdel",
+              "type": "n5mdk:referanseArkivdel",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 284
+            },
+            {
+              "name": "part",
+              "type": "part",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 286
+            },
+            {
+              "name": "kassasjon",
+              "type": "kassasjon",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 287
+            },
+            {
+              "name": "skjerming",
+              "type": "skjerming",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 288
+            },
+            {
+              "name": "gradering",
+              "type": "gradering",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 289
+            },
+            {
+              "name": "dokumentbeskrivelse",
+              "type": "dokumentbeskrivelse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 292
+            },
+            {
+              "name": "registreringsID",
+              "type": "n5mdk:registreringsID",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 294
+            },
+            {
+              "name": "tittel",
+              "type": "n5mdk:tittel",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 295
+            },
+            {
+              "name": "offentligTittel",
+              "type": "n5mdk:offentligTittel",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 296
+            },
+            {
+              "name": "beskrivelse",
+              "type": "n5mdk:beskrivelse",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 297
+            },
+            {
+              "name": "noekkelord",
+              "type": "n5mdk:noekkelord",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 298
+            },
+            {
+              "name": "forfatter",
+              "type": "n5mdk:forfatter",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 299
+            },
+            {
+              "name": "dokumentmedium",
+              "type": "n5mdk:dokumentmedium",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 300
+            },
+            {
+              "name": "oppbevaringssted",
+              "type": "n5mdk:oppbevaringssted",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 301
+            },
+            {
+              "name": "virksomhetsspesifikkeMetadata",
+              "type": "xs:anyType",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 302
+            },
+            {
+              "name": "merknad",
+              "type": "merknad",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 304
+            },
+            {
+              "name": "kryssreferanse",
+              "type": "kryssreferanse",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 305
+            },
+            {
+              "name": "korrespondansepart",
+              "type": "korrespondansepart",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 306
+            }
+          ]
+        },
+        "saksmappe": {
+          "base": "mappe",
+          "fields": [
+            {
+              "name": "saksaar",
+              "type": "n5mdk:saksaar",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 217
+            },
+            {
+              "name": "sakssekvensnummer",
+              "type": "n5mdk:sakssekvensnummer",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 218
+            },
+            {
+              "name": "saksdato",
+              "type": "n5mdk:saksdato",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 219
+            },
+            {
+              "name": "administrativEnhet",
+              "type": "n5mdk:administrativEnhet",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 220
+            },
+            {
+              "name": "saksansvarlig",
+              "type": "n5mdk:saksansvarlig",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 221
+            },
+            {
+              "name": "journalenhet",
+              "type": "n5mdk:journalenhet",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 222
+            },
+            {
+              "name": "saksstatus",
+              "type": "n5mdk:saksstatus",
+              "minimum": "1",
+              "maximum": "1",
+              "choice": false,
+              "line": 223
+            },
+            {
+              "name": "utlaantDato",
+              "type": "n5mdk:utlaantDato",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 224
+            },
+            {
+              "name": "utlaantTil",
+              "type": "n5mdk:utlaantTil",
+              "minimum": "0",
+              "maximum": "1",
+              "choice": false,
+              "line": 225
+            },
+            {
+              "name": "referanseSekundaerKlassifikasjon",
+              "type": "n5mdk:referanseSekundaerKlassifikasjon",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 226
+            },
+            {
+              "name": "presedens",
+              "type": "presedens",
+              "minimum": "0",
+              "maximum": "unbounded",
+              "choice": false,
+              "line": 228
+            }
+          ]
+        }
+      }
+    }
+  }
+}

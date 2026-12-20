@@ -41,6 +41,9 @@ class KsWorkshopDialog(QDialog):
     def __init__(self, work: str | Path, parent=None):
         super().__init__(parent)
         self.work = Path(work).resolve(strict=True)
+        from app.format_assessment_v0111_a2 import chosen_format_source
+        api = getattr(parent,"api",None)
+        self.format_source = chosen_format_source(api.settings) if api is not None and hasattr(api,"settings") else None
         self.snapshot = None
         self.all_findings = ()
         self.tests = ()
@@ -316,7 +319,7 @@ class KsWorkshopDialog(QDialog):
 
     def _reload(self, *, select_key: str = ''):
         try:
-            self.snapshot = build_workspace(self.work)
+            self.snapshot = build_workspace(self.work, **({"format_source":self.format_source} if self.format_source else {}))
             self.all_findings = findings_with_reviews(self.work, self.snapshot)
             self.tests = technical_tests(self.work, self.snapshot)
             self.sources = source_catalog(self.work, self.snapshot)
@@ -332,6 +335,9 @@ class KsWorkshopDialog(QDialog):
             f"Funn: {len(self.all_findings)} · Faglig vurdert: {reviewed} · "
             f"Uavklart: {len(self.all_findings) - reviewed} · Teknisk testvisning: {len(self.tests)}. "
             "UTKAST – ingen automatisk godkjenning.")
+        profile=self.snapshot.get('format_assessment') or {}
+        if profile:
+            self.heading.setText(self.heading.text()+' | Formatprofil: '+profile['label']+(' (PRONOM-grunnlag mangler)' if not profile.get('available') else ''))
         old_source = self.filter_source.currentData()
         self.filter_source.blockSignals(True)
         self.filter_source.clear()
@@ -542,7 +548,8 @@ class KsWorkshopDialog(QDialog):
             text = render_preview(self.snapshot, self.all_findings, self.tests,
                                   self.sources, sections=self._report_sections(),
                                   recommendation=self.recommendation.currentData(),
-                                  recommendation_note=self.recommendation_note.toPlainText())
+                                  recommendation_note=self.recommendation_note.toPlainText(),
+                                   **({"format_source":self.format_source} if self.format_source else {}))
             self.preview_browser.setHtml(text)
         except (ValueError, RuntimeError) as exc:
             QMessageBox.warning(self, 'Kan ikke forhåndsvise', str(exc))

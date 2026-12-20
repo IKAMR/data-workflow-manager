@@ -76,3 +76,29 @@ def unlinked_files_page(snapshot, meta, page=0, page_size=100):
 def preferred_left_width(window_width: int) -> int:
     """Conservative width on large displays, logical Qt pixels."""
     return min(650, max(350, round(window_width * .32)))
+
+
+def empty_object_message(report, meta, kind, archive_part='', *, whole, filtered):
+    """Explain an empty result without substituting another level or scope."""
+    if filtered:
+        return 'Ingen objekter med valgt søk/filter. Fjern søket eller velg et annet objektnivå.'
+    if not whole:
+        return ('Ingen direkte underobjekter med valgt type. Velg Alle eller '
+                'Neste objektnivå for søk i hele valgt omfang.')
+    from app.validation_workspace_v030_a1 import CODES, COUNT_FIELDS, selected_part
+    if kind not in CODES[:8]:
+        return 'Ingen objekter i valgt omfang.'
+    field, label, _ = COUNT_FIELDS[CODES.index(kind)]
+    report = report or {}
+    try:
+        source = selected_part(report, archive_part) if archive_part else report.get('summary')
+    except ValueError:
+        source = None  # No borrowing totals from the whole extraction.
+    expected = (source or {}).get(field)
+    count = (meta.get('counts_by_kind') or {}).get(kind, 0)
+    if type(expected) is int and expected > 0:
+        return (f'{label}: ingen indekserte objekter i valgt omfang, men lagret rapport '
+                f'oppgir {expected:,}. Hele objektindeksen har {count:,} av denne typen. '
+                'Kontroller indeksgrunnlaget. Bygg objektindeksen på nytt ved behov; '
+                'ingen ny teknisk kontroll. Ikke tolket som fravær av objekter.')
+    return f'{label}: ingen indekserte objekter i valgt omfang. Ingen automatisk overgang til et annet nivå.'

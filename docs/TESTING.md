@@ -23,7 +23,7 @@ Ved overlay/reparasjonspakke skal appen lukkes før filene legges over repositor
 docs/test-results/v<VERSION>.md
 ```
 
-Rapporten inneholder dato/tid, PASS/FAIL, antall tester og full testutskrift. Ny kjøring av samme versjon erstatter rapporten; det er sluttresultatet for den aktuelle versjonen som skal bevares.
+Rapporten inneholder dato/tid, PASS/FAIL, antall tester og full testutskrift. Ny kjøring av samme versjon erstatter rapporten; det er sluttresultatet for den aktuelle versjonen som skal bevares. Lokale brukernavn i Windows-/Linux-/macOS-hjemmestier i testutskriften erstattes med `<bruker>` i Markdown-rapporten. Konsollutskrift og testresultat, tidspunkt, test-ID-er, summer, feiltype, øvrig sti og status beholdes. Dette er ikke en generell personvernskanning av vilkårlig testinnhold; gjennomgå rapporten før commit. Historiske rapporter er kun anonymisert på identifiserende brukernavn, ikke kjørt på nytt.
 
 ## PREMIS-tester
 

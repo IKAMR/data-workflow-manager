@@ -181,6 +181,7 @@ def _main(jobs, rows, level="Medium", *, u2_model=None, period_model=None, sourc
     pending=[(j.job_id,_extraction_label(j,d),_review_status(j,d)) for j,d in available if _review_status(j,d) not in ('Samsvar','Faglig vurdert','Godkjent')]
     body='<p>Generert '+escape(datetime.now().astimezone().isoformat(timespec='seconds'))+' · '+str(len(jobs))+' jobber · '+str(len(available))+' depotrapporter funnet.</p>'
     body+='<p class="note">Basert på lagrede resultater. «Ferdig» betyr ikke depotgodkjent. Manglende importert evidens skal ikke forstås som fravær av dokumenter.</p>'
+    body+='<p class="note">Denne jobblisterapporten viser lagret teknisk og periodisk grunnlag. For gjeldende depotvedtak, vurderingsbegrunnelser og mottakervalg brukes den revisjonsbundne faglige rapporten fra trinn 7 eller veiledet KS.</p>'
     body+='<h2>Jobboversikt – alle uttrekk</h2><p>Alle valgte jobber listes i hovedrapporten. Oppgitt periode, observerte ytterår og lagrede faglige vurderinger holdes adskilt. Forslag er aldri godkjenning.</p>'
     body+=_table(('Jobb','Uttrekk','Arkivdel(er)','Periodevurdering','Periodemerknad','Status','Fremdrift','Depotrapport'),
                  [_overview_entry(j,d,diagnostic) for j,d,_p,diagnostic in rows]).replace('<table>', '<table class="job-overview">', 1)

@@ -179,6 +179,23 @@ Ved inkrementell utvikling bør hvert delta ha en obligatorisk «regresjons-pref
 
 ---
 
+### MO-013 – Dokumenter avhengigheter og gjenbruk slik at kunnskap overlever økten
+
+**Oppstått:** v0.3.1-a8/a9, 2026-12-15.
+
+En eksisterende arbeidsflate ble først erstattet av en enklere dialog.
+Praktisk testing avdekket også at en lagret kontroll kunne være fullført
+uten at avledet grunnlag var tilgjengelig i GUI.
+
+**Mulig generell læring:** Før ny implementasjon, finn aktiv kode,
+produsent, register, forbruker og tester. Dokumenter hva er faktisk
+levert versus hva gjenstår; registrer avhengigheter og akseptanse i de
+varige, lenkede prosjektfilene. Ikke la samtalehistorikk være eneste
+kunnskapskilde. En ny versjon av klienten er ikke i seg selv grunn til
+å generere alle avledede produkter på nytt.
+
+**Metodikkstatus:** Kandidat for samlet vurdering. Ingen endring i metodikk-repo.
+
 ## Behandlede observasjoner
 
 Ingen foreløpig.

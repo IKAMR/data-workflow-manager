@@ -378,13 +378,27 @@ def write_depot_report_html(model: dict[str, Any], path: str | Path) -> None:
 
     if technical.get("status") == "error":
         overall_class = "danger"
-        overall_label = "Krever behandling"
+        overall_label = "Teknisk: krever behandling"
     elif deviations:
         overall_class = "warning"
-        overall_label = "Krever vurdering"
+        overall_label = "Teknisk: avvik registrert"
     else:
         overall_class = "ok"
         overall_label = "Teknisk OK"
+
+    assessment = model.get("assessment") or {}
+    registered = bool(assessment.get("assessment_id") and assessment.get("reviewed_at"))
+    status_labels = {"accepted": "Akseptert", "accepted_with_deviation": "Akseptert med avvik",
+                     "requires_clarification": "Krever avklaring", "new_extraction_required": "Nytt uttrekk kreves"}
+    assessment_label = status_labels.get(assessment.get("status"), "Ukjent") if registered else "Ikke registrert"
+    assessment_class = "ok" if registered and assessment.get("status") in ("accepted", "accepted_with_deviation") else "warning"
+    if registered:
+        decision_kind = "Registrert formell depotbeslutning" if formal else "Registrert faglig vurdering (ikke formelt vedtak)"
+    else:
+        decision_kind = "Ingen registrert depotvurdering"
+    reviewer = assessment.get("reviewed_by") or {}
+    reviewer = reviewer.get("display_name") or reviewer.get("name") or reviewer.get("user_id") if isinstance(reviewer, dict) else reviewer
+    review_details = (f"<p>Registrert av {esc(reviewer)} · {esc(assessment.get('reviewed_at'))}</p>" if registered else "")
 
     headline_metrics = "".join([
         metric("Arkivdeler", summary.get("archive_part_count")),
@@ -510,7 +524,8 @@ h3 {{ margin: 2px 0 4px; font-size: 1.15rem; }}
       <h1>Vurdering av arkivuttrekk</h1>
       <p class="lead">Arkivdelene er hovedinngangen til vurderingen. Rapporten bruker eksisterende materialiserte resultater og gjør ingen ny analyse eller automatisk faglig godkjenning.</p>
     </div>
-    <div class="status {overall_class}">{overall_label}</div>
+    <div><div class="status {assessment_class}">Depot: {esc(assessment_label)}</div>
+    <div class="status {overall_class}">{overall_label}</div></div>
   </div>
   <div class="metric-grid">{headline_metrics}</div>
 </section>
@@ -562,9 +577,11 @@ h3 {{ margin: 2px 0 4px; font-size: 1.15rem; }}
 <section class="section">
   <h2>Depotets vurdering</h2>
   <div class="assessment">
-    <strong>Status: {esc(model['assessment']['status'])}</strong>
+    <strong>{esc(decision_kind)} – {esc(assessment_label)}</strong>
+    {review_details}
     <p>{esc(model['assessment']['reason'])}</p>
     {formal_html}
+    <p>Dette er den materialiserte uttrekksrapporten, ikke en komplett mottakeravgrenset depotrapport. Se faglig rapport for valgte arkivdelvurderinger, funn og øvrige registre.</p>
     <p>{esc(model['assessment']['archive_creator_responsibility'])}</p>
     <p>{esc(model['assessment']['new_extraction_guidance'])}</p>
   </div>

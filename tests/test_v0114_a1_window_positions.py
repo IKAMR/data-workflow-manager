@@ -67,7 +67,12 @@ class WindowPositionTests(unittest.TestCase):
         self.assertIn('install_window_positions(self)', source)
         self.assertIn("qt/window_geometry", controller)
         self.assertIn('main.saveGeometry()', controller)
-        self.assertIn('QApplication.instance().installEventFilter(self)', controller)
+        # One application-level registration covers the main window and popups.
+        self.assertIn('self._app = QApplication.instance()', controller)
+        self.assertEqual(controller.count('.installEventFilter(self)'), 1)
+        self.assertIn('self._app.installEventFilter(self)', controller)
+        self.assertIn('self._app.aboutToQuit.connect(self.dispose)', controller)
+        self.assertIn('self._app.removeEventFilter(self)', controller)
         self.assertIn('QEvent.Type.WindowStateChange', controller)
         self.assertNotIn('QtApp-v0.1.14', controller)
 

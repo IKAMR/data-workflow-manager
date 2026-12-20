@@ -108,7 +108,32 @@ def load_depot_assessment(report_path: str | Path) -> dict[str, Any] | None:
             "Lagret depotvurdering tilhører ikke gjeldende rapportinnhold. "
             "Rapporten kan være erstattet eller endret."
         )
+    validate_current_assessment(stored, allow_legacy_idless=True)
     return stored
+
+
+def validate_current_assessment(stored, *, allow_legacy_idless=False):
+    """Check the current record and history without rewriting source evidence.
+
+    The ordinary reader also supports unversioned, report-bound legacy
+    journals with a matching last history event and no assessment_id key.
+    Consumers which need a stable explicit assessment identity (for example
+    the A32 report catalogue) keep the default strict contract.
+    """
+    current = stored.get("current")
+    history = stored.get("history", [])
+    if (not isinstance(current, dict)
+            or current.get("status") not in ASSESSMENT_STATUSES
+            or not isinstance(current.get("reason"), str) or not current["reason"].strip()
+            or not isinstance(history, list) or (history and history[-1] != current)):
+        raise ValueError("Lagret depotvurdering har ugyldig gjeldende vurdering eller historikk.")
+    legacy_idless = (allow_legacy_idless
+                     and "depot_assessment_format_version" not in stored
+                     and "assessment_id" not in current
+                     and bool(history))
+    if not current.get("assessment_id") and not legacy_idless:
+        raise ValueError("Lagret depotvurdering mangler vurderings-ID.")
+    return current
 
 
 def materialize_assessed_report(

@@ -82,6 +82,8 @@ class _Page(QWidget):
         self.previous.clicked.connect(lambda: self._move(-1))
         tools.addWidget(self.previous)
         self.next = QPushButton('Neste »', self)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.previous,self.next)
         self.next.clicked.connect(lambda: self._move(1))
         tools.addWidget(self.next)
         self.counter = _label('0 rader', self)

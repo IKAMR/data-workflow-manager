@@ -20,9 +20,13 @@ from .workshop_analysis_v027_a29 import _reconciliation_lines, _n
 
 
 class ExpandedObjectWorker(ObjectIndexWorker):
+    def __init__(self, snapshot, parent=None, *, reuse=True):
+        super().__init__(snapshot,parent)
+        self.reuse=reuse
+
     def run(self):
         try:
-            meta = build_object_index(self.snapshot, expanded=True,
+            meta = build_object_index(self.snapshot, expanded=True, reuse=self.reuse,
                                       cancelled=self.isInterruptionRequested,
                                       progress=self.progressed.emit)
             self.succeeded.emit(meta)
@@ -35,11 +39,14 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
     def __init__(self, snapshot, parent=None, *, initial_kind='', archive_part='', repeated=False):
         self._a37_ready = False
         self._a37_part = archive_part
+        self._a37_initial_kind = initial_kind
+        self._a37_first_load = True
+        self._a37_global_entry = None
         super().__init__(snapshot, parent)
         self.setObjectName('dwm_noark_objects_v027_a37')
         note = self.layout().itemAt(0).widget()
         note.setText('Alle åtte XML-objektnivåer. Dobbeltklikk for å følge hierarkiet. '
-                     'Velg hele omfanget for søk på tvers av nivåer. '
+                     'Forrige/Neste objektnivå viser alle objekter av typen i valgt omfang, også når en klasse er tom. '
                      'Dokumentobjekter viser filreferansen; originalen endres ikke.')
         with QSignalBlocker(self.kind):
             self.kind.clear()
@@ -49,23 +56,34 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
                     ('Mappe / sak', 'mappe'), ('Registrering / journalpost', 'registrering'),
                     ('Dokumentbeskrivelse', 'dokumentbeskrivelse'), ('Dokumentobjekt', 'dokumentobjekt')):
                 self.kind.addItem(title, kind)
-            self.kind.setCurrentIndex(max(0, self.kind.findData(initial_kind)))
+            index = self.kind.findData(initial_kind)
+            if index < 0:
+                raise ValueError('Ukjent objektnivå: ' + str(initial_kind))
+            self.kind.setCurrentIndex(index)
         self.search.setMaxLength(240)
         self.search.setClearButtonEnabled(True)
         row = QHBoxLayout()
         self.global_scope = QCheckBox('Hele valgt omfang', self)
         self.global_scope.setChecked(bool(initial_kind or archive_part or repeated))
         self.global_scope.setToolTip('Søk i alle objekter i valgt uttrekk/arkivdel, ikke bare direkte underobjekter.')
+        self.prev_kind = QPushButton('← Forrige objektnivå', self)
+        self.next_kind = QPushButton('Neste objektnivå →', self)
+        self.prev_kind.clicked.connect(lambda: self._move_kind(-1))
+        self.next_kind.clicked.connect(lambda: self._move_kind(1))
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.prev_kind,self.next_kind)
         self.repeat_refs = QCheckBox('Gjentatte dokumentfilreferanser', self)
         self.repeat_refs.setChecked(repeated)
         self.repeat_refs.setToolTip('Vis alle dokumentobjekter som deler en brukbar filreferanse, inkludert første forekomst.')
         row.addWidget(self.global_scope)
+        row.addWidget(self.prev_kind)
+        row.addWidget(self.next_kind)
         row.addWidget(self.repeat_refs)
         if archive_part:
             row.addWidget(QLabel('Arkivdel: ' + archive_part, self), 1)
         row.addStretch(1)
         self.layout().insertLayout(3, row)
-        self.global_scope.toggled.connect(self._reset_page)
+        self.global_scope.toggled.connect(self._scope_changed)
         self.repeat_refs.toggled.connect(self._repeat_changed)
         self.search.textChanged.connect(self._search_changed)
         self._search_timer = QTimer(self)
@@ -76,17 +94,20 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
         self.open_folder_button.setEnabled(False)
         self.open_folder_button.clicked.connect(self._open_document_folder)
         self.comment_button.parentWidget().layout().addWidget(self.open_folder_button)
+        self.build_button.setText('Bygg objektindeksen på nytt …')
+        self.build_button.clicked.disconnect(self._start)
+        self.build_button.clicked.connect(self._rebuild)
         self._a37_ready = True
         self._buttons()
 
-    def _start(self):
+    def _start(self, *, reuse=True):
         if self._worker and self._worker.isRunning():
             return
         self.meta = None
         self._items = []
         self.table.setRowCount(0)
         self.status.setText('Åpner alle objektnivåer i valgt jobb…')
-        worker = ExpandedObjectWorker(self.snapshot, self)
+        worker = ExpandedObjectWorker(self.snapshot, self, reuse=reuse)
         self._worker = worker
         worker.progressed.connect(lambda n: self.status.setText(f'Indekserer Noark 5-objekter… {n:,}'))
         worker.succeeded.connect(self._completed)
@@ -95,6 +116,72 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
         worker.start()
         self._buttons()
 
+    def _rebuild(self):
+        if self._worker and self._worker.isRunning():
+            return
+        if QMessageBox.question(self, 'Bygg objektindeks',
+                'Les arkivstruktur.xml på nytt og bygg kun objektindeksen i Work? '
+                'Eksisterende kontroller, merknader og Source endres ikke.') == QMessageBox.StandardButton.Yes:
+            self._start(reuse=False)
+
+    def _completed(self, meta):
+        if self._a37_first_load:
+            # Preserve the explicit guided entry across asynchronous index loading.
+            with QSignalBlocker(self.kind), QSignalBlocker(self.global_scope):
+                self.kind.setCurrentIndex(self.kind.findData(self._a37_initial_kind))
+                if self._a37_initial_kind:
+                    self.global_scope.setChecked(True)
+            self._a37_first_load = False
+        self._a37_global_entry = None
+        if self._a37_part and not self.global_scope.isChecked():
+            with QSignalBlocker(self.global_scope):
+                self.global_scope.setChecked(True)
+        super()._completed(meta)
+        ignored=meta.get('ignored_unanchored_elements') or {}
+        if ignored:
+            self.status.setText(self.status.text() + ' – Ikke alle XML-elementer har sikker plassering i objektindeksen.')
+        self._buttons()
+
+    def _kind_index(self):
+        index=self.kind.currentIndex()
+        if index==0:
+            obj=self._chosen()
+            if obj:
+                index=max(0,self.kind.findData(obj['kind']))
+        return index
+
+    def _move_kind(self, direction):
+        # Independent of whether the selected class has children: choose the
+        # next XML type globally within the SAME explicit archive scope.
+        index=self._kind_index()
+        target=index+direction
+        if not self.meta or not 1<=target<self.kind.count():
+            return
+        with QSignalBlocker(self.kind), QSignalBlocker(self.global_scope), QSignalBlocker(self.repeat_refs), QSignalBlocker(self.search):
+            self.kind.setCurrentIndex(target)
+            self.global_scope.setChecked(True)
+            self.repeat_refs.setChecked(False)
+            self.search.clear()
+        self._search_timer.stop()
+        self._parent_id=0
+        self._parent_title='Uttrekk'
+        self._a37_global_entry=None
+        self.status.setText('Viser valgt objektnivå i lagret objektindeks – ikke ny kontroll.')
+        self._reset_page()
+
+    def _scope_changed(self, whole):
+        if whole:
+            self._a37_global_entry=None
+        elif self._parent_id==0 and self._a37_part:
+            # A selected archive part has no root-level objects in the
+            # scoped projection. Stay global instead of showing an empty root.
+            with QSignalBlocker(self.global_scope):
+                self.global_scope.setChecked(True)
+        elif self._parent_id==0:
+            with QSignalBlocker(self.kind):
+                self.kind.setCurrentIndex(0)
+        self._reset_page()
+
     def _buttons(self):
         super()._buttons()
         if not self._a37_ready:
@@ -102,6 +189,9 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
         ready = bool(self.meta and not (self._worker and self._worker.isRunning()))
         self.global_scope.setEnabled(ready)
         self.repeat_refs.setEnabled(ready)
+        index=self._kind_index()
+        self.prev_kind.setEnabled(ready and index>1)
+        self.next_kind.setEnabled(ready and 0<=index<self.kind.count()-1)
         obj = self._chosen()
         self.open_folder_button.setEnabled(ready and bool(obj and obj['kind'] == 'dokumentobjekt'))
         if ready and self.global_scope.isChecked() and self._parent_id:
@@ -153,22 +243,61 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
                     self.table.setItem(i, c, cell)
             if self._items:
                 self.table.selectRow(0)
-        self.breadcrumb.setText('Hele valgt omfang' if whole else self._parent_title)
+        self.setWindowTitle('Noark 5-objekter – '+self.kind.currentText()+' – '+self.snapshot.job_id)
+        self.breadcrumb.setText(('Hele valgt omfang' if whole else self._parent_title)
+                                + ' · ' + self.kind.currentText())
         self.page_label.setText(f"{data['total']:,} treff · side {self._page + 1} av {max(1, data['pages'])} "
                                 f"· {self.meta['row_count']:,} objekter i hele indeksen")
         self._selected()
+        if not self._items:
+            from app.noark_navigation_v027_a37 import empty_object_message
+            self.details.setPlainText(empty_object_message(self.snapshot.report,self.meta,
+                str(self.kind.currentData() or ''),self._a37_part,
+                whole=whole,filtered=bool(self.search.text().strip() or self.repeat_refs.isChecked())))
 
     def _enter(self):
         obj = self._chosen()
         if not obj:
             return
         if obj.get('children'):
-            with QSignalBlocker(self.global_scope), QSignalBlocker(self.repeat_refs):
+            if self.global_scope.isChecked() or self.repeat_refs.isChecked():
+                self._a37_global_entry=(obj['id'], self.kind.currentIndex(), self.search.text(),
+                                        self.repeat_refs.isChecked(), self._page)
+            # Reset filters as one atomic navigation action. A class filter
+            # must never constrain the class's direct child list.
+            with QSignalBlocker(self.global_scope), QSignalBlocker(self.repeat_refs), QSignalBlocker(self.kind), QSignalBlocker(self.search):
                 self.global_scope.setChecked(False)
                 self.repeat_refs.setChecked(False)
-            super()._enter()
-        elif obj['kind'] == 'dokumentobjekt':
+                self.kind.setCurrentIndex(0)
+                self.search.clear()
+            self._search_timer.stop()
+            self._parent_id=obj['id']
+            self._parent_title=_type(obj)+': '+(obj['native_id'] or obj['title'] or str(obj['id']))
+            self._page=0
+            self._refresh_page()
+        else:
             self._selected()
+            if obj['kind'] != 'dokumentobjekt':
+                self.status.setText('Valgt objekt har ingen indekserte underobjekter. '
+                                    'Velg Neste objektnivå for alle objekter på neste nivå i samme omfang.')
+
+    def _back(self):
+        entry=self._a37_global_entry
+        if entry and self._parent_id==entry[0]:
+            _,kind,search,repeated,page=entry
+            self._a37_global_entry=None
+            self._parent_id=0
+            self._parent_title='Uttrekk'
+            with QSignalBlocker(self.global_scope), QSignalBlocker(self.repeat_refs), QSignalBlocker(self.kind), QSignalBlocker(self.search):
+                self.global_scope.setChecked(True)
+                self.repeat_refs.setChecked(repeated)
+                self.kind.setCurrentIndex(kind)
+                self.search.setText(search)
+            self._search_timer.stop()
+            self._page=page
+            self._refresh_page()
+        else:
+            super()._back()
 
     def _selected(self):
         super()._selected()
@@ -227,6 +356,8 @@ class UnlinkedFileDialog(QDialog):
         row.addWidget(self.caption, 1)
         self.prev = QPushButton('Forrige', self)
         self.next = QPushButton('Neste', self)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.prev,self.next)
         self.prev.clicked.connect(lambda: self._move(-1))
         self.next.clicked.connect(lambda: self._move(1))
         row.addWidget(self.prev)

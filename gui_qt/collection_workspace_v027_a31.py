@@ -111,6 +111,8 @@ class CollectionDialog(QDialog):
         self.page_info = _label('', list_panel)
         nav.addWidget(self.page_info, 1)
         self.next = QPushButton('Neste side →', list_panel)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.prev,self.next)
         self.next.clicked.connect(lambda: self._step(1))
         nav.addWidget(self.next)
         browser.addLayout(nav)

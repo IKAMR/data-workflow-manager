@@ -91,7 +91,8 @@ def _arkade_findings(tests: list, source_ref: str) -> list[dict]:
 
 
 def _linked_arkade(work: Path, depot: dict, job_id: str, manifest: list[dict],
-                   selected: str | None, job_uid: str = '') -> dict:
+                   selected: str | None, job_uid: str = '', *,
+                   canonical_keys=False, cancelled=None, expected_source_sha='') -> dict:
     ext = depot.get("external_validation") or {}
     ark = ext.get("arkade5") or {}
     if not isinstance(ark, dict):
@@ -149,7 +150,7 @@ def _linked_arkade(work: Path, depot: dict, job_id: str, manifest: list[dict],
                                                     limit=MAX_SOURCE_ARKADE)})
     normalized_path = _rel(work, normalized_rel)
     indexed = None
-    if normalized_path.stat().st_size <= MAX_JSON:
+    if not canonical_keys and normalized_path.stat().st_size <= MAX_JSON:
         normalized = _json(normalized_path, MAX_JSON)
     else:
         normalized = None
@@ -158,7 +159,9 @@ def _linked_arkade(work: Path, depot: dict, job_id: str, manifest: list[dict],
         indexed = build_arkade_index(work, normalized_rel,
                                      original_sha256=expected_hash,
                                      job_uid=job_uid or job_id,
-                                     preserved_relative=source_rel)
+                                     preserved_relative=source_rel,
+                                     **({'canonical_keys': True, 'expected_source_sha': expected_source_sha} if canonical_keys else {}),
+                                     **({'cancelled': cancelled} if cancelled else {}))
     if normalized is not None and (normalized.get("format_version") != 2 or
             normalized.get("evidence_type") != "arkade5_normalized_results"):
         # DWM normalized data evolved.  Accept an explicit normalized source
@@ -183,7 +186,8 @@ def _linked_arkade(work: Path, depot: dict, job_id: str, manifest: list[dict],
             indexed = build_arkade_index(work, normalized_rel,
                                          original_sha256=expected_hash,
                                          job_uid=job_uid or job_id,
-                                         preserved_relative=source_rel)
+                                         preserved_relative=source_rel,
+                                         **({'cancelled': cancelled} if cancelled else {}))
     else:
         found_rows = []
     # PRONOM is a separate historical classification, not a Noark result.
@@ -225,7 +229,7 @@ def _linked_arkade(work: Path, depot: dict, job_id: str, manifest: list[dict],
 
 def build_saved_work_snapshot(work: str | Path, *, depot_report: str | None = None,
                               kdrs_qa: str | Path | None = None,
-                              arkade_evidence: str | None = None) -> dict:
+                              arkade_evidence: str | None = None, cancelled=None) -> dict:
     """Compose the established a12 snapshot solely from the selected Work.
 
     No canonical-results.json is fabricated.  The depot report ties the
@@ -244,7 +248,7 @@ def build_saved_work_snapshot(work: str | Path, *, depot_report: str | None = No
         raise ReportInputError("Missing or contradictory Work job identity")
     report_path, depot_rel = _find_depot(root, depot_report)
     # Windows can spell the same directory as a long user name or as its
-    # short 8.3 alias (e.g. TORBJO~1.AAS).  Path.relative_to() compares
+    # short 8.3 alias (e.g. EKSEMP~1.BRU).  Path.relative_to() compares
     # spelling, not filesystem identity.  Anchor the selected report to the
     # already verified Work-relative path before calling older QA helpers.
     # Do not treat two files with the same filename/content as interchangeable:
@@ -309,7 +313,7 @@ def build_saved_work_snapshot(work: str | Path, *, depot_report: str | None = No
         *xpath_binding["artifact_manifests"],
     ]
     arkade = _linked_arkade(root, depot, job_id, manifest, arkade_evidence,
-                             job_uid=uid)
+                             job_uid=uid, cancelled=cancelled)
     kdrs = _kdrs(root, depot, Path(kdrs_qa) if kdrs_qa else None, manifest)
     human = _assessments(root, report_path, manifest)
     parts = _parts(depot)

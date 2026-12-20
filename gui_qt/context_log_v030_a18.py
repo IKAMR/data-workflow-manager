@@ -11,12 +11,22 @@ from app.context_log_v030_a18 import (ContextJournal, collect, filter_entries,
     export_summary, job_uid, preview, protected_roots, safe_path, summary_rows)
 
 
+def log_pane_sizes(height, rows, row_height, header_height):
+    """Fit a short event list; reserve most space for the selected details."""
+    height = max(0, int(height))
+    if not height:
+        return [0, 0]
+    needed = max(90, int(header_height) + max(1, int(rows)) * max(1, int(row_height)) + 12)
+    top = min(needed, max(1, int(height * .45)))
+    return [top, max(0, height - top)]
+
+
 def open_context_log(window, api, *, initial_job='', run_id='', operation_id='', local_only=False):
-    from PySide6.QtCore import Qt, QUrl
+    from PySide6.QtCore import Qt, QUrl, QSettings
     from PySide6.QtGui import QDesktopServices
     from PySide6.QtWidgets import (QApplication, QAbstractItemView, QComboBox, QDialog,
         QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit,
-        QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
+        QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout)
     from .window_layout_v030_a17 import fit_window, fit_table
 
     # The application log is not a Work/history query. It must remain
@@ -32,8 +42,9 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='',
     dialog.setWindowTitle('Applogg – lokal klientdiagnostikk' if local_only else
                           'Kontekstlogg – ' + str(captured_list or 'Ikke lagret jobbliste'))
     dialog.setWindowModality(Qt.WindowModality.NonModal)
+    dialog.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
+    dialog.setSizeGripEnabled(True)
     dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-    fit_window(dialog, 'app_log' if local_only else 'context_log', width=1550, height=800)
     layout = QVBoxLayout(dialog)
     label = QLabel('Lokale apphendelser og feilmeldinger. Ingen Source-/Work-lesing. '
                    'Loggen kan inneholde interne opplysninger; vurder før deling.' if local_only else
@@ -69,9 +80,68 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='',
     table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
     table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
     table.verticalHeader().hide()
-    layout.addWidget(table, 3)
-    fit_table(table,'context_log',flexible=6,compact=tuple(range(6)),limits={0:(155,220),3:(140,270),4:(100,220),5:(100,240),6:(220,650)})
-    detail = QPlainTextEdit(); detail.setReadOnly(True); layout.addWidget(detail, 2)
+    table.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+    table.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+    table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+    table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+    table_fit = fit_table(table,'context_log',flexible=6,compact=tuple(range(6)),limits={0:(155,220),3:(140,270),4:(100,220),5:(100,240),6:(220,650)})
+    detail = QPlainTextEdit(); detail.setReadOnly(True)
+    detail.setObjectName('contextLogDetails')
+    detail.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+    detail.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+    detail.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+
+    prefs = QSettings('IKAMR', 'DWM-Qt')
+    splitter_key = 'a7/log_splitter/' + ('app' if local_only else 'context')
+
+    class LogSplitter(QSplitter):
+        def __init__(self):
+            super().__init__(Qt.Orientation.Vertical, dialog)
+            try:
+                self.ratio = float(prefs.value(splitter_key, 0))
+            except (TypeError, ValueError):
+                self.ratio = 0
+            self.manual = 0 < self.ratio < 1
+            self.setObjectName('contextLogSplitter')
+            self.setHandleWidth(8)
+            self.setChildrenCollapsible(False)
+            self.addWidget(table)
+            self.addWidget(detail)
+            self.setStretchFactor(0, 1)
+            self.setStretchFactor(1, 3)
+            self.splitterMoved.connect(self.user_moved)
+
+        def user_moved(self, *_):
+            sizes = self.sizes()
+            if len(sizes) == 2 and all(sizes):
+                self.manual = True
+                self.ratio = sizes[0] / sum(sizes)
+                prefs.setValue(splitter_key, self.ratio)
+
+        def auto_fit(self):
+            height = self.height() - self.handleWidth()
+            if height <= 0:
+                return
+            if self.manual:
+                top = round(height * self.ratio)
+                self.setSizes([top, height - top])
+            else:
+                self.setSizes(log_pane_sizes(height, table.rowCount(),
+                    table.verticalHeader().defaultSectionSize(),
+                    table.horizontalHeader().height()))
+
+        def reset(self):
+            self.manual = False
+            self.ratio = 0
+            prefs.remove(splitter_key)
+            self.auto_fit()
+
+        def resizeEvent(self, event):
+            super().resizeEvent(event)
+            self.auto_fit()
+
+    splitter = LogSplitter()
+    layout.addWidget(splitter, 1)
     actions = QHBoxLayout(); layout.addLayout(actions)
     all_rows = (); visible = ()
     notices = ()
@@ -103,6 +173,7 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='',
         if visible:
             table.selectRow(0)
         selection()
+        splitter.auto_fit()
 
     def reload():
         nonlocal all_rows, notices
@@ -216,6 +287,7 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='',
                                  ('Åpne manifest','manifest',False),('Åpne feilliste','failures',False)):
         button = QPushButton(title); button.clicked.connect(lambda _=False,f=field,d=is_dir:open_path(f,d))
         actions.addWidget(button); open_buttons.append((button,field,is_dir))
+    actions = QHBoxLayout(); layout.addLayout(actions)
     copy_button=QPushButton('Kopier feildetaljer'); copy_button.clicked.connect(copy_details); actions.addWidget(copy_button)
     preview_button = QPushButton('Vis siste del av rålogg'); preview_button.clicked.connect(show_preview)
     actions.addWidget(preview_button)
@@ -249,6 +321,12 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='',
             QMessageBox.information(dialog,'Kontekstlogg','Lokal loggmappe er ikke tilgjengelig.')
     diagnostics_button.clicked.connect(show_diagnostics)
     actions.addWidget(diagnostics_button)
+    fit_button=QPushButton('Tilpass visning')
+    def reset_fit():
+        splitter.reset()
+        table_fit.reset()
+    fit_button.clicked.connect(reset_fit)
+    actions.addWidget(fit_button)
     actions.addStretch(1)
     close = QPushButton('Lukk'); close.clicked.connect(dialog.close); actions.addWidget(close)
     table.itemSelectionChanged.connect(selection)
@@ -261,8 +339,10 @@ def open_context_log(window, api, *, initial_job='', run_id='', operation_id='',
         dialog._a34_operation_filter = op
         dialog._a35_run_filter = run
         dialog._a34_refresh = reload
+    fit_window(dialog, 'app_log' if local_only else 'context_log', width=1550, height=800)
     reload()
     dialog.show()
+    splitter.auto_fit()
     return dialog
 
 

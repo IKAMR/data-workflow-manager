@@ -425,18 +425,29 @@ def _declared_result_ref(ctx, test_id):
     return rel, digest
 
 
-def _read_test(ctx, test_id, *, cancelled=None):
+def read_bound_test(ctx, test_id, *, cancelled=None):
     entry = ctx.entries.get(test_id)
     if not entry:
-        return None, 'not_run', 'Testen finnes ikke i rapportens lagrede A130-master', '', ''
+        return None, False, '', ''
     obs = ctx.observations.get(test_id)
     rel, digest = _declared_result_ref(ctx, test_id)
     result, _ = _read(work_file(ctx.work, rel), expected=digest, limit=MAX_RESULT_BYTES, cancelled=cancelled)
     status = str(result.get('status') or 'unknown')
     if result.get('test_id') != test_id or status != entry.get('status') or status != obs.get('status'):
         raise AnalysisError('Test-ID eller status stemmer ikke med master/kanonisk observasjon')
-    if (status != 'ok' or entry.get('availability') != 'available' or entry.get('role') != 'master'
-            or obs.get('availability') != 'available' or obs.get('authoritative_internal_master') is not True):
+    available = (status == 'ok' and entry.get('availability') == 'available' and entry.get('role') == 'master'
+                 and obs.get('availability') == 'available' and obs.get('authoritative_internal_master') is True)
+    # A verified failed result still contains useful diagnostic metadata.
+    # Never expose its values as measured evidence.
+    return result, available, rel, digest
+
+
+def _read_test(ctx, test_id, *, cancelled=None):
+    result, available, rel, digest = read_bound_test(ctx, test_id, cancelled=cancelled)
+    if result is None:
+        return None, 'not_run', 'Testen finnes ikke i rapportens lagrede A130-master', '', ''
+    status = str(result.get('status') or 'unknown')
+    if not available:
         return None, status if status != 'ok' else 'unavailable', 'Ingen autoritativ lagret verdi', rel, digest
     return result, status, '', rel, digest
 

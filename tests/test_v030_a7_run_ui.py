@@ -37,7 +37,7 @@ class RunUiTests(unittest.TestCase):
         for decision in (0, 1):
             with self.subTest(decision=decision):
                 events = []
-                target = NS(job_id='JOB-002', profile='noark5')
+                target = NS(job_id='JOB-002', profile='noark5', operations=('A270',))
                 def scope(api):
                     events.append('scope')
                     return NS(path='list', targets=(target,), limits=(), policy='auto')
@@ -63,7 +63,7 @@ class RunUiTests(unittest.TestCase):
                     return decision
                 guard.wait_dialog = wait
                 before = method('run_planning_v027_a58.py', 'before_start',
-                                {'_busy': lambda w: False, 'survey': NS(scope=scope),
+                                {'_busy': lambda w: False, 'survey': NS(scope=scope), 'plan': NS(A270='A270', A280='A280'),
                                  '_dialog': lambda *a, **kw: dialog})
                 with patch.dict(sys.modules, {'PySide6': ModuleType('PySide6'),
                                               'PySide6.QtWidgets': widgets,

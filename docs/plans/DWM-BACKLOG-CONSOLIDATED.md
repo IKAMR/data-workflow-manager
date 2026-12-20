@@ -1,5 +1,773 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## a36 – hovedtall og vurdering i trinn 5
+
+r02: praktisk observerte layout-/statusfeil korrigert: full bredde,
+adaptive søyler, status som standard og KS uten tall som tekst.
+Ingen endring i evidens eller lagring; native akseptanse åpen.
+
+Implementert: dynamisk søylebredde, forkortelse og rotert etikett,
+full hover, per-panel overstyring beholdt. Valgbart merknadspanel
+gjenbruker rapportbundet A32/A24, direkte noter og eksisterende
+depotbeslutning. Historikk fra samme ledger; A33-øyeblikksbilde
+etter eksplisitt trinn 7, aldri ukjent som null. Ingen nye registre,
+Source-endring eller automatisk indeksering. Full faglig linje →
+depotvurdering → mottakerrapport og native test.bat fortsatt åpen.
+
+## a35 – innhold og layout, trinn 5
+
+### a35-r03
+
+Implementert adaptiv selvstendig diagramflate med tre retninger per
+panel (Auto, vertikal, horisontal). Arkivdelstabler summerer nivåer, ikke
+unike dokumenter; delgrunnlag markeres, målingsskalaer holdes adskilt.
+Eksisterende data, filter, omfang og rapportkjede beholdes. Native
+akseptanse og test.bat gjenstår.
+
+### a35-r02
+
+Trinn 5: grafisk fremstilling med separate målingsskalaer og kombinerte
+tabeller; globalt/lokalt visningsvalg. 17 referansemetadata i eget
+verdilistepanel, 15 med eksisterende A130-fordelingsfelt; M056 og M508
+uten kategorifordeling, ingen ny XPath. M506 v5.0-spesifikk, uten fallback
+til andre versjoner eller helhet; M500/M502 supplert. Referanseverdier og
+historisk semantisk kobling skilt fra normativ vurdering. PUID-stabel bare
+ved eksakt antallsavstemt helhetsinventar, første valgte PUID per fil.
+Native akseptanse, full test.bat og faglig linje → depot → rapport gjenstår.
+
+
+Implementert: valgbare fagpaneler med A250-/A130-/Siegfried-grunnlag.
+Fagdata leses fra rapportens verifiserte evidens; ikke fra siste tilfeldige
+kjøring. Eksakt arkivdel eller ukjent verdi, ingen fallback til helhet.
+Siegfried per arkivdel krever eksisterende dokument-/formatvisning.
+Kategorioversikter avgrenses til 30 og øvrige kategorier markeres.
+Ingen nye kontroller eller endringer i faglige registre. Praktisk test
+av respons og omfang med store/flere arkivdeler, samt videre faglig
+gjennomgang → depotvurdering → rapport, gjenstår.
+
+## a34 – praktisk oppfølging av a33
+
+r06: Praktisk r05-topplayout bekreftet; arkivdeltabell supplert
+med Mapper og Dok.beskr., uten ny analyse. Native akseptanse åpen.
+
+r05: Kompakt fast topp for arbeidsfasene. Behold samme velger/signal,
+vis Lagre ved nødvendig lagring; opprinnelig presentasjon gjenopprettes.
+Praktisk Windows-akseptanse av r05 gjenstår. r04-layoutene bekreftet av bruker.
+
+r04: Korrigerer observerte r03-layoutavvik: direkte ikonvalg, ulike
+paneltopologier og pikselproporsjoner, minimumsbredde og native kolonnefit.
+Windows-akseptanse åpen.
+
+r03: Fleksibel plassering, kompakt arbeidsflate, årsstolper horisontalt,
+arkivdelsøk og fokus på ett panel. Native akseptanse og tilsvarende
+arbeidsflate for øvrige trinn gjenstår.
+
+r02: Observerte layoutavvik etter a34; eksplisitt kolonnefit etter lasting,
+brukerdrag som eneste manuell bredde i trinn 5, kompakt felles årsdiagram
+og rulling av sentral flate. Native test gjenstår.
+
+Praktisk observert: batchregistrering og 54/54 tekniske deljobber fullført
+uten valgfri indeksering. BUG-01: automatisk ressursdialog uansett indeksvalg.
+Implementert retting med uendret snapshot-/preflight-kontrakt.
+GUI-01–04: bedre førstevisning av kolonner og grafiske kort i trinn 5,
+årsdiagram fra lagrede A250-serier (fire uavhengige objektnivåer) og
+omfangsstyring. Ukjent er ikke null. Bekreftet A250-status error betyr
+kontrollutfall (feil eller avstemmingsavvik), ikke mislykket kjøring.
+DIAS-perioden vises med kildemerking, ikke endret eller erstattet.
+Gjenstående: praktisk verifisering av målbildet og øvrige faglige ruter,
+samt kontroll av faktisk periodemetadata. Se GUI-ToDo.
+
+## QA-12 – Indeksstatus, gjenbruk og Innsyn (2026-12-17, implementert i a33-delta)
+
+Ny funksjonell indeksretting før release, samordnet fra to praktiske
+a32-observasjoner. Kodegrunnlag: dev-0.3.1-alpha,
+`60303fd4a4fff6ed468b6b6c841b55bfe597a22b`. Implementert på dokumentasjonscommit 200a099. Native akseptanse gjenstår. Tidligere indeksoppgaver og QA-01–11 består.
+[Endringsforslag, teknisk grunnlag og testmatrise](DWM-ENDRINGSFORSLAG-INDEKSSTATUS-A270-A280.md).
+[Målbilde 24](../design-reference/noark5/prinsippskisser/24-indeksstatus-og-klargjoring-mal.png).
+
+| Del | Prioritet | Akseptansemål |
+| --- | --- | --- |
+| QA-12.1 | P0 / a33 | Passiv statusdialog: avgrenset historisk status, aldri automatisk SHA-256/XML/dyp SQLite-kontroll/inventar/bygging. Ukjent ved manglende historikk. |
+| QA-12.2 | P0 / a33 | Eksakt UID/Work/rapport/revisjon/policy; gjenbruk eksisterende Store og kvitteringer. Autoritativ felles projeksjon i 4/5, Enkel/Avansert og Innsyn. |
+| QA-12.3 | P0 / a33 | Full verifisering ved eksplisitt oppdatering og nødvendige kontroller før bruk/start. Preflight bare valgte operasjoner og nødvendige avhengigheter. |
+| QA-12.4 | P0 / a33 | Innsyn: ikke dokumentplan/inventar ved rent metadatasøk. Dokumentgrunnlag ved behov, samme integritetskrav. |
+| QA-12.5 | P0 / a33 | Avbrudd/lukking, reell fremdrift og separat historikk; siste vellykkede kvittering beholdes. Native Qt og store Work. |
+| QA-12.6 | P1 / a33 | Målbilde 24: skille fullføring, verifisering og dekning. Norsk terminologi, to paneler, statusfarger, proporsjonal stolpe og tekniske detaljer. |
+| QA-12.7 | P2 / a33 ved trygg gjenbruk | Direkte filtrert dokumentdekning og eksisterende klargjøring for nytt forsøk; ingen automatisk omkjøring eller parallell motor. |
+
+Implementert QA-12.1/3/4: passiv åpning uten fullkontroll,
+eksplisitt fullkontroll og behovsstyrt dokumentgrunnlag. QA-12.2
+gjenbruker eksisterende lokale Store med eksakt observasjonsbinding;
+annen klient uten cache viser historisk kjøremarkør/ukjent, ikke
+automatisk gjeninnlesing av Work-kvitteringer. QA-12.6/7: to paneler,
+farger, dekning og direkte feilfilter, med eksisterende detaljer og
+nytt forsøk. QA-12.5 og visuell praktisk akseptanse står åpne.
+
+Gjennomfør T01–T12 og grafiske akseptansekriterier i endringsforslaget,
+instrumenter fravær av tunge kall ved passiv åpning, test faktisk
+obligatorisk verifisering, avbrudd og native Windows. Særlig stor
+eksisterende indeks, tom/delvis cache, restart/annen klient, eldre
+Work og konflikt i binding. P0 før P1/P2; gå videre til QA-07 etter
+a33, eventuelle nye inkrementer ved blokkerende funn. Ikke gjør
+A270/A280-utførelsen til release- eller depotgodkjenningskrav.
+
+## QA-08–11 – vurderingsintegrasjon og depotrapportering (2026-12-16)
+
+Enkel modus skal støtte veiledet faglig gjennomgang uten omfattende
+forkunnskaper. Avansert modus skal gi fri navigasjon og innsyn i
+rå evidens etter behov. Begge bruker samme faglige grunnlag.
+Behold HTML-rapportens hovedtall, arkivdelstatistikk, årsdiagrammer
+og avviksseksjon. Rett inkonsistent status («ikke vurdert» der en
+vurdering finnes) og manglende registrerte vurderinger i rapporter.
+Grunnårsak må verifiseres per symptom. Stikkprøver og valgfri
+Unknown-underinndeling er supplerende, ikke releaseblokkerende.
+
+| ID | Prioritet | Akseptansemål |
+| --- | --- | --- |
+| QA-08 | P0 / a24 | Samme autoritative vurdering og revisjon vises konsistent i relevante flater, uavhengig av modus. |
+| QA-09 | P0 / a25 | Vurderinger, begrunnelser, status, avvik og konklusjon i valgt depotrapport; faglig og teknisk status adskilt. |
+| QA-10 | P1 / a28 | Arbeidsvei fra arkiv/arkivdeler og perioder til avvik og samlet beslutning, uten obligatorisk gjennomgang av alle nivåer. |
+| QA-11 | P2 / ved naturlig arbeid | Rapportmaler/moduler, stikkprøver, valgfri gruppering av Unknown etter endelse og senere DWM-analysator. |
+
+### QA-08 – lagre, lese og vise
+
+**a24 (implementert, syntetisk verifisert; ikke sluttakseptert):**
+Depot- og perioderegister er uavhengig lesbare når KS/A33 er
+utilgjengelig. Delstatus viser ukjente aggregater og sperrer komplett
+rapporteksport. Avansert og A32 bruker felles periodebinding; faktisk
+Work benyttes, unik eldre nested plassering beholdes, konflikt sperres.
+Trinn 5 leser kun vurderinger ved retur, trinn 6 oppfrisker eksisterende
+A33 og faglige kilder etter lagring/spesialist, trinn 7/Analyse leser
+aktuell projeksjon. Ingen nye registre eller normativ kontroll.
+Fortsatt åpent: praktisk rundtur for KS, struktur/målerad/objekt,
+gruppe-/samlemerknader, PUID, kontekst og sjekkliste; rapportintegrasjon
+i QA-09, KS/A29-grunnlag i QA-03/04. Ikke erklær QA-08 lukket.
+
+- Inventer eksisterende writer/reader pr. familie: samlet uttrekk og
+  arkivdel, perioder, direkte KS-funn, gruppe-/samlemerknader,
+  struktur/nivå/målerad/objekt, PUID/format, kontekst og sjekklistesvar.
+  Gjenbruk Work-registre, A33 statusprojeksjon og eksisterende editorer.
+  Ikke opprett enda en vurderingsdatabase eller en felles boolsk status.
+- Test samme jobb-UID, rapport/SHA, arkivdel-systemID, funn-/mål-ID og
+  revisjon: registrer begrunnelse i Avansert; vis i relevant Enkel-flate
+  og trinn 7; rediger fra Enkel; se i Avansert, Analyse og spesialist
+  etter retur/oppfriskning; lukk og åpne på nytt. Gjenta for hver familie
+  hvor det finnes editor. Vurdering på ett omfang arves ikke automatisk.
+- Merk ikke vurdert, vurdert, avklaring, ikke relevant, ikke dokumentert,
+  uverifiserbar/utdatert og faktisk teknisk feil korrekt. Skill merknad,
+  eksplisitt faglig status og formell beslutning. Bevar identitet,
+  bruker/tid/historikk, original evidens, kildebindingsvern og gammel Work.
+- Ingen omkjøring eller skjult gjenoppbygging ved lesing; ingen feil
+  status ved mislykket innlasting. Store funnsett og manglende A29
+  må ikke føre til at andre verifiserte vurderinger forsvinner.
+  Hvis QA-03/04 sperrer relevant grunnlag, avklar/lever disse først.
+
+### QA-09 – rapport og beslutning
+
+**a25 (implementert i delta, syntetisk kontroll):** A32 foreslår
+verifiserte valgbare fagposter til depot (ikke KS), viser valget inline
+med fullstendige paginerte registre, eksakt arkiv/arkivdelstatistikk,
+status, år/perioder og egne depotvedlegg A–D i A23s frosne pakke.
+Sjekklistesvar uten mottaker er med i intern status, ikke rapporttekst;
+ingen godkjenningsprosent. A13s direkte KS-valg beholdes.
+Eldre assessed HTML har separate tekniske og faglige statuser; eldre
+jobblisterapport A–D er fortsatt en teknisk/periodisk oversikt, ikke
+en mottakeravgrenset beslutningsrapport. Full praktisk akseptanse og
+eventuelle dekningshull i QA-03/04 er åpne.
+
+
+- Kartlegg alle aktive rapportinnganger, spesielt eldre
+  `depot_validation_report.assessed.html`, hovedrapport med vedlegg A–D
+  og A32/A23 frosset rapport. Eldre HTML-badge beregnes fra teknisk
+  status/avvik selv med registrert accepted; materialisering fletter
+  samlet beslutning, ikke alle fagregistre. Demonstrer med syntetisk
+  fixture før endring. A32 har eksisterende fagkatalog og mottakervalg.
+- Ett verifisert, revisjonsbundet rapportgrunnlag; gjenbruk eksisterende
+  presentasjon med arkiv/arkivdel/nøkkeltall og stolper. Vis gjeldende
+  uttrekks-/arkivdelvurdering, periode (deklarert/observert/vurdert),
+  avvik med kommentarer og direktestatus, PUID/Unknown, struktur og
+  øvrige relevante faglige registreringer samt samlet konklusjon,
+  restavvik og evidens. Vis registrerte sjekklistesvar etter mottakervalg
+  og ufullstendighet uten å påstå fullført sjekkliste.
+- Standard intern depotmal inkluderer relevante aktuelle faglige
+  vurderinger; tydelig oversikt over ekskluderte/sperrede forhold,
+  begrunnelse og rapportmottaker. Arkivskaper-rapport er separat; ingen
+  automatisk deling av internmerknader eller rådata.
+- Forhåndsvis og eksporter samme verifiserte revisjon/bytes/manifest.
+  Kontrollert beslutning med bruker, begrunnelse, omfang, tid og
+  ev. myndighet, journalreferanse og vilkår etter eksisterende kontrakt.
+  Tidligere frosne rapporter beholdes; ved ny vurdering vis utdatert,
+  generer ny rapport eksplisitt. Ingen automatisk vedtaksregistrering.
+- Praktisk akseptansetest: uttrekk med tidligere lagrede og nye vurderinger,
+  vis dem i app, lagre og gjenåpne; inspiser faktisk HTML, vedlegg og
+  rapportpakke linje for linje mot kildeposter og utvalg. Ingen godkjenning
+  hvis vesentlig nødvendig grunnlag mangler, men ikke krev 100 %
+  generell sjekkliste. DWM endrer ikke originaler, produserer ikke
+  automatisk AIP ved godkjenning.
+
+### QA-10 – arbeidsveier og sjekkliste
+
+**a28 (implementert i delta; native sluttakseptanse gjenstår):**
+Trinn 5 viser omfang eksplisitt og viderefører valgt arkivdel til
+avvik, periode og PUID. Avviksveien i trinn 6 har rapportbundne
+hovedtall, arkivdeloversikt, årsgrafer og periodevurdering uten
+obligatorisk gjennomgang av nivåene. Dokumentreferanser og PUID
+åpnes i eksisterende spesialister; direkte inngang til låst omfang
+uten sikker arkivdel bruker eksisterende KS-indeks. Trinn 6 og 7
+åpner samme sjekkliste/METS med entydig jobb/rapport/omfang.
+Rapportforutsetningene og mottakervalg er uendret. QA-01 neste.
+Praktisk akseptanse: veksle mellom begge arbeidsveier, lagre
+vurderinger, sjekk returkontekst og eksporter fra samme Work.
+
+
+- Behold strukturvei 0–9, Neste/Forrige/Fortsett, Analyse og ekspertens
+  direkte innsyn i JSON/HTML/XML, kontroller, logger og Work. Begge
+  moduser og begge arbeidsveier skal dele vurderinger og kontekst.
+- Avviksorientert: arkivoversikt → arkivdeler, nøkkeltall og årsprofiler
+  → vurder aktuelle avvik per del og heluttrekk, også uten sikker
+  arkivdel → dokumenter/PUID/Unknown ved behov → restpunkter/konklusjon
+  → rapport. Hopp ikke over nødvendige faglige kontroller. Direkte
+  detalj/retur til samme gruppe og omfang; ingen tredje wizard.
+- Generell sjekkliste er tverrgående for hele depotprosessen,
+  Noark 5-spesifikk validering er selvstendig supplement. Bruk
+  eksisterende 49 kontrollpunkter/8 tekstfelt, METS og vurderingshistorikk
+  der relevant. Koble evidens, ikke auto-besvar eller krev dobbelt
+  registrering. Fullført generell sjekkliste er ikke et absolutt krav
+  for depotbeslutning eller v0.3.1; vurder faktisk nødvendig
+  beslutningsgrunnlag særskilt.
+
+### QA-11 – supplerende og langsiktig
+
+- LEGO-rapportmoduler (fast depotmal først): innlevering/METS, arkiv,
+  arkivdeler, perioder/diagram, kontroller, avvik/merknader, PUID,
+  sjekkliste, faglige vurderinger, restpunkter, beslutning og evidens.
+  Gjenbruk samme kildekatalog, mottakervalg og rapportprosess; senere
+  profiler for valg, rekkefølge, sammendrag/vedlegg og presentasjon.
+  Ikke skjul relevant beslutningsgrunnlag, ukjent eller restavvik.
+- Stikkprøve: kopier inntil N (f.eks. 5) per valgt PUID/formatgruppe,
+  Unknown separat, valgfritt utvalg, dokumenter eksakt utvalgsmetode,
+  medlemskap, faktisk antall og kopiresultat; ikke automatisk godkjenn
+  øvrige filer. Valgfri Unknown-kopistruktur per normalisert og sikker
+  filendelse, inkludert uten endelse; ingen identifikasjon basert
+  på endelse alene og ingen endring i Source.
+- Senere DWM Unknown-analyse: innholdsbaserte, versjonerte regler,
+  f.eks. HTML med tekstlinjer før markør. Dokumenter treff, kilde,
+  regel, kandidat og sikkerhet, faglig bekreftelse før klassifisering.
+  Behold rå Siegfried/PUID separat. Bruk eksisterende lokal `tmp/nnn`
+  (ikke innfør `temp/`) og felles `fil/nnn` godkjent i DAKM-master.
+  Ingen normative/endringsregler i dette planinkrementet.
+
+## QA-01–07 – praktisk oppfølging etter a22/a23 (2026-12-16)
+
+Grunnlag: praktiske GUI-observasjoner på a22/a23 og krav til
+A29/KS-referanseavstemming. Kode verifisert mot
+dev-0.3.1-alpha, commit c4919ef8eb084d3f925ef41c10e7faddd619617a
+(v0.3.1-a23). Faktisk klient-Work ikke verifisert. Ikke legg inn
+skjermbilder, casestier eller arkivverdier i repo. Ingen normative
+kontrollendringer. [Roadmap](../TODO-ROADMAP.md) styrer rekkefølgen.
+MP-01–13 og tidligere FR/EW-krav gjelder fortsatt.
+
+| ID | Prioritet / inkrement | Omfang og status |
+| --- | --- | --- |
+| QA-01 | Høy / a29 | Vinduspolicy trinn 1–7, Qt-geometri og justerbare kolonner; delvis eksisterende a23-layout. |
+| QA-02 | Middels / a30 | Implementert: fast tegnforklaring/Y-akse, bare år/søyler ruller; native og praktisk akseptanse gjenstår. |
+| QA-03 | Kritisk / a26 | Implementert for depotbundet Arkade-import: komplett A8/A12; syntetisk testet, praktisk native akseptanse gjenstår. |
+| QA-04 | Høy / a27 | Implementert i delta: felles lesing, direkte nivå 0/8/9, separat kontrollgrunnlag og kategorifilter; syntetisk testet. Praktisk akseptanse, historiske kjøringskvitteringer og større Work gjenstår. |
+| QA-05 | Høy / a31 | Implementert: separate kildeutfall I01/C16/H01–07/I02 og N5.59/60, eksakte lagrede datoer i matrisen. Praktisk diagnostikk på reelle Work og native akseptanse gjenstår. |
+| QA-06 | Middels / a32 | Implementert innen eksisterende kontrakt: bekreftet avklaringspulje, A13-hendelser, ingen masseaksept. Native akseptanse og eieravgrensning for eventuell ny beslutningskontrakt gjenstår. |
+| QA-07 | Releaseport / etter a33 (a34+ ved behov) | Native Windows, representative store Work, full test.bat og ende-til-ende; funksjonell QA-12 først. |
+
+### Akseptansekriterier
+
+**QA-01, a29 (implementert, ikke sluttakseptert):** gjenbruk
+av geometrimodell og tabelltilpasning med normal eierforankret
+åpning i trinn 5–7, skjermavgrenset størrelse, retur til foregående
+hovedgeometri, splitter/sortering/kolonnebredder og signerte
+koordinater i Qt-diagnostikk. Native Windows og praktisk kontroll
+av alle innganger/monitorbytte er fortsatt påkrevd. QA-02 neste.
+
+**QA-02, a30 (implementert, ikke sluttakseptert):** felles
+YearBarChart med viewportfast tegnforklaring/Y-akse og separat
+rulleoffset for årsplot. Serieidentitet, kildeverktøytips,
+tabeller og lagrede verdier beholdes; automatisk linjebryting
+av eksisterende kontroller og forklaring. Native Qt/Windows
+og reell skjerm-/temakontroll gjenstår. QA-05 neste.
+
+**QA-01/02:** se [GUI-ToDo](GUI-TODO.md). Vindu, tabeller og diagram
+må fungere på laptop, ekstern ultrabred skjerm og blandet DPI.
+Behold brukerstyrt maksimering og returposisjon.
+
+**QA-03 – komplett KS (KS-01–03, GUI-02):**
+
+**a26 implementert, ikke sluttakseptert:** A220 er ikke et komplett
+funnregister ved avgrensede resultater; reell import koblet til
+depotrapporten brukes som kilde for A8/A12 med verifisert original
+og normalisert SHA. Gjenbruker A260s strømparser. Første eksakte
+funnnøkkel og gammel vurderingshistorikk beholdes; identiske ekstra
+Arkade-forekomster får unik kilde-/posisjonsbundet nøkkel. Nye
+Arkade-vurderinger inkluderer kilde-SHA. Eldre vurderingshendelser
+med bare depot-SHA og funnnøkkel beholdes uendret; ikke omskriv historikk.
+Sperr ufullstendig forhåndsvisning uten koblet import. Gamle komplette
+kanoniske projeksjoner uten slik import har fortsatt avgrenset
+kompatibilitetsvei (ikke en stor-funn-bane). Ingen ny kontroll eller
+automatisk godkjenning. Native test av første innlasting, avbrudd,
+navigasjon og store reelle Work i begge modi gjenstår.
+
+
+- Kanonisk Work med 299, 300, 301 og minst 10 000 syntetiske
+  Arkade-feil-/advarselsforekomster skal kunne åpnes i eksisterende KS,
+  filtreres på kilde/test/omfang, grupperes og pagineres med verifisert
+  total, uten tap eller dobbelttelling.
+- Test uendret versus endret/importert på nytt evidens, avbrudd,
+  avvist SHA, manglende import og eksisterende vurderinger.
+  Gjenoppbygging må ikke miste vurderinger av samme funnnøkkel eller
+  feilaktig arve vurdering ved revidert kilde.
+- Behold sperrer for manglende/usikkert grunnlag og A32/A33/rapport.
+  Ingen oppjustering av MAX_ISSUES alene, uavgrenset minnelasting
+  eller forkortet liste presentert som komplett.
+- Uavhengig lesing av verifiserte A29- og kontrollgrunnlag ved KS-feil;
+  presis feil og brukbar inngang.
+
+**QA-04 – A29 (A29-01–05, GUI-01–04):**
+
+a27 gjenbruker A265/A29/A46 og eksisterende referansedialog. Work-lesing
+verifiserer register, valgt A210, rå/inventar-SHA, XML- og rapportbinding,
+registerets tellinger og modell; manglende KS blokkerer ikke målerader.
+Nye A29-manifester inneholder A210-SHA. Eksisterende kompatible
+manifester aksepteres på eksakt kildereferanse. Syntetisk 10 000-test
+bygger register, frakobler Source og projiserer like totaler med 10 000
+absolutte referanser. Ikke full sluttakseptanse: native Windows,
+reelt eldre/stort Work, PUID og registrert historisk kvitteringsavstemming
+må verifiseres; ingen ny normativ kontroll eller ny vurderingsmodell.
+
+
+- Relevant ny komplett godkjent plan inkluderer eksisterende A265.
+  Ferdig A265 skal gi eksakt verifisert A29 direkte i nivå 0/8/9.
+  Kartlegg profil, plan, kvittering og A210/A250/A260-revisjoner.
+- Syntetisk N=10 000 dokumentbeskrivelser, objekter og filer med én
+  absolutt referanse per objekt skal vise N absolute-observasjoner
+  i verifisert heluttrekk selv ved like totaler. Kontroller separat
+  verifisert null, tomme/ugyldige referanser og manglende inventarmatch.
+- Avvis feil A210/run/rapport/XML-/indeksrevisjon, råhash eller omfang
+  med konkret årsak. Eldre kompatibelt Work åpnes uten skjult bygging,
+  kan klargjøres selektivt etter bekreftelse. Source, historisk plan
+  og opprinnelige kontrollresultater forblir uendret.
+- Skill ikke planlagt, sperret, avbrutt, feilet, manglende evidens,
+  gammel registermodell og uverifiserbar indeks. Ikke publiser
+  ufullstendig indeks som klar. Kontroller gjenåpning og frakoblet
+  Source ved fullt verifiserbar Work-lesing.
+- Nivå 0/8/9: A29, fysisk inventar og Arkade N5.32/33 (og relevante
+  N5.28/30/34) separat. Snarvei til eksisterende dokumentreferanser,
+  forhåndsfilter der mulig, lokal inspeksjon av referanseverdi,
+  objekt-ID og XML-linje. Riktig scope, ingen antatt én-til-én-kobling
+  eller automatiske KS-funn. Andel bare ved samme verifiserte enhet/scope.
+- Responsiv GUI, synlige faser, avbrudd/lukking, mål faktisk tid/
+  ressursbruk, PUID MIN/MAX, enkeltfil, klassifisering og supplert
+  oversikt. Ingen ny test ved ren lesing.
+
+**QA-05 – journal (JOUR-01–03):**
+
+- I01/I02, H01–H07 og N5.59/N5.60 vises med kilde. Sammenhold
+  arkivstruktur, løpende og offentlig journal med separate antall,
+  datoavgrensning og lesestatus; DIAS/arkivuttrekk-perioder og
+  observerte datofelt holdes adskilt.
+- Test lik/ulik årsfordeling, ulike eksakte datoer der de faktisk
+  finnes, manglende/uleselig/ugyldig XML, tom gyldig journal og
+  ikke kjørt. Manglende kilde er ikke null eller samsvar.
+  Heluttrekkstall skal ikke konstrueres som arkivdeltall.
+- Behold Arkades periodeskille-semantikk og rapporterte meldinger,
+  ikke anta normativ ekvivalens. Faktisk lesefeil undersøkes i
+  lokale logger/evidens uten kildeendring.
+
+**a31 implementert, ikke sluttakseptert:** Eksakt A46-bundet masterstatus
+og SHA; A210-verifisert Arkade-import med maks. 25 meldinger per test,
+prioritert feil/advarsel. Like/ulike årsserier og antall vises
+beskrivende; I02s lagrede krysskontroll gjengis. C01, C02, C08,
+C14 og C25 gir eksakte lagrede datofelt der de finnes. Dokumentobjektets
+årsserie med overordnet dato er ikke objektets egen eksakte dato.
+Heluttrekkstall fordeles ikke. Manglende eldre binding vises som
+utilgjengelig; ingen automatisk rekjøring. Syntetiske resultatfiler
+dekker manglende, feilede, tomme og endrede grunnlag; lokal faktisk
+XML-lesefeil må fortsatt undersøkes i Work. Native akseptanse åpen.
+
+**QA-06 – gruppevurdering (GROUP-01–03):**
+
+- Kartlegg A12/A13, grupperingsidentitet, 20-grense, A32/A33 og
+  rapport. Eier må godkjenne eventuell ny beslutningskontrakt.
+  Vis eksakt scope, kilde/revisjon, test/kategori, antall og
+  grunnlag før bekreftet lagring.
+- Behold sporbarhet til eksakte funnidentiteter, individuelle
+  vurderinger og uavklarte funn. Ingen skjult overstyring,
+  auto-godkjenning eller scope-fallback. Test større populasjon,
+  blandet status, avbrudd/delvis feil, revisjonsendring, gjenopptakelse.
+- Gjenbruk ledger og rapport om mulig. Ikke bare øk GROUP_LIMIT.
+  Ved utsettelse av ny kontrakt må eier eksplisitt avgrense release
+  og dokumentere eksisterende arbeidsmåte og begrensning.
+
+**a32 implementert innen eksisterende beslutningskontrakt:** Maks. 100
+hittil uvurderte forekomster per eksplisitt bekreftet pulje, ikke
+begrensning på hele gruppens størrelse. Neste pulje velges i stabil
+kildesortering. Forhåndsvisning viser omfang, revisjon, antall valgte
+og gjenstående, alle funn-ID-er; lange detaljtekster kan avkortes.
+Sperre ved uavklart arkivdelkobling i valgt pulje eller endret medlemskap,
+total/revisjon. Bevarer kun `requires_clarification` som gruppehandling,
+med individuelle A13-hendelser og uendrede rapportvalg. Work-skrivelås
+for nyere A13-skrivere; atomisk hendelsespublisering. Stopp før eller
+mellom hendelser; allerede publiserte hendelser beholdes, ingen automatisk
+videreføring. Syntetisk 10 000-funnspopulasjon, blandede statuser,
+rapportprojeksjon, endring, delvis feil, lås og fortsettelse testet.
+Eldre samtidige DWM-versjoner respekterer ikke den nye låsen og må
+ikke skrive samme Work parallelt. Full native test og praktisk
+ytelse på stort Work gjenstår. Eventuell gruppeaksept/varig
+gruppebeslutning er ikke implementert; eieravgrensning før release åpen.
+
+**QA-07 – sluttakseptanse:** QA-03/04/08/09 og funksjonell QA-12 er releaseblokkerende. Rapport- og vurderingsløpet i QA-08/09 krever særskilt praktisk delakseptanse.
+Gjennomfør QA-01–06, MP-08/12/13 og tidligere åpne praktiske punkter
+eller dokumenter eksplisitt avgrensning godkjent av eier. Windows med
+minst to jobber, nye/eldre Work, store uttrekk, faktiske skjermstørrelser,
+rapporter og normal avslutning. Full test.bat på siste alpha og release,
+docs-layout og releasegate. Ikke erklær release på syntetisk test alene.
+
+## v0.3.1-a23 – oppfølging av MP-06/08/12/13
+
+- PUID: eksisterende A29 skal åpnes direkte fra verifisert Work,
+  også uten Source. Statistikk-reservevisningen må ikke forveksles
+  med MIN/MAX. Behovsstyrt klargjøring, avbrudd og klar årsak.
+  A265 i nye profiler beholdes. Ingen ny teknisk kontroll.
+- Perioder: synlig inngang fra trinn 5 og 7 til trinn 6 med stolpediagram,
+  separate datofelt, start/slutt per uttrekk og arkivdel, felles
+  periodeeditor og eksakt A33-status. Observasjon på årsnivå er ikke
+  faglig godkjenning. Implementert i delta; native GUI og full test åpen.
+
+## Masterplan – ferdigstilling v0.3.1 (2026-12-15)
+
+Se [målbilder og detaljkontrakt](../design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md).
+Prioritering i [roadmap](../TODO-ROADMAP.md). FR/EW og historiske krav beholdes.
+
+| ID | Inkrement / leveranse | Ferdig når |
+| --- | --- | --- |
+| MP-01 | a12: målbildet, dobbeltklikk nivå i trinn 5 | Nivå 1–8 åpner riktig område, 9 åpner PUID, arkivdel dobbeltklikk beholdes; ingen ny kontroll, feil jobb/rapport avvises. Syntetiske mål og roadmap finnes i repo. Committet/pushet c93482f55e; native akseptanse gjenstår. |
+| MP-02 | a13: fast strukturmeny 0–9, nivåtilpasset helhetsoversikt | Implementert: fast meny, nivåspesifikk utvelgelse av eksisterende målerader, Forrige/Neste 0–9; full måleverdiliste og objektleser beholdes. Akseptanse: alle nivåer, scope, splitter/DPI og null funn ≠ godkjent. |
+| MP-03 | a13: tematisk Analyse som fri arbeidsbenk | Implementert: aktiv Analyse-klasse med eksisterende seks temaer, diagram, PUID MIN/MAX, DAKM, søk/filter/detaljer; direkte inngang, revisjonskontroll og entydig arkivdel fra trinn 6. Enter i trinn 5. Akseptanse: åpne/lukk begge veier, test spesialistfunksjoner og videre tastaturnavigasjon. |
+| MP-04 | a14: prioriterte funngrupper i Avviksveien | Implementert i a14: kildegrad og statusantall, treff/total, egen prioritet, valgfri videre etter bekreftet lagring. Gruppeavklaring 1–20 nye direkte arkivdelbundne funn (historisk a14; a32 utvider til puljer på 100), forhåndsvisning og individuell journalføring. Akseptanse: filtrering, prioritering, delvis feil, ingen automatisk aksept, store grupper og sidegrenser. |
+| MP-05 | a14: felles vurderinger og fremdrift | Implementert i a14: samme KS-register fra begge veier og direkte KS-inngang fra Analyse (tematiske merknader beholdes separat). Fortsett viser rapportbundet bokmerkekandidat, verifiserer ved åpning. Ferdig vurdert, avklaring, ny og kravdekning skilles. Akseptanse: omfang/revisjon, gjenstart og delt status på Windows. |
+| MP-06 | a15: periode, journal og sammenheng | Implementert i a15: perioder og separate årsserier fra lagret rapport; journaltyper, løpende/offentlig journal, avskrivning, skjerming/gradering og endringslogg fra A46. Kilder og hull synlig; kontrollmatrise alle nivåer og direkte Analyse. Akseptanse: manglende år ≠ 0, avvikende perioder, arkivdelbinding, kilde/retur og Windows. |
+| MP-07 | a16: samlet vurdering | Implementert i a16-delta: A33-status, restpunkter og hovedtall, navigasjon til KS/perioder/registreringer, eksakt rapportbinding, eksisterende frosset forhåndsvisning/eksport og depoteditor. Tillegg: Periode og antall med diagram/tabell/sum per serie. Akseptanse: samtlige omfang, beslutning/rapport på samme revisjon, ukjent grunnlag, retur, visuell tilpasning og Windows. |
+| MP-08 | a17+: stabilisering/releaseport | a17 levert i delta: kompakt status med full A33-visning som valg, omfangssikker filtrering og lagringsvern, konkrete restpunktsinnganger, årssummer/kilde i alle visninger. Gjenstår full test.bat på kandidat og release, praktisk Windows-test for nye/eldre Work, store uttrekk, 2+ jobber, omfang, lukking/gjenstart, avbrudd, PUID/KS, rapport og skjerm/DPI. Se GUI-ToDo for akseptansematrise. |
+| MP-09 | a18: nivåvis praktisk akseptanse | Levert: start på 0, neste fra 9 til 7, dobbeltklikk på aktivt nivå / målerad, lesbar verdi, avgrensede andeler, arkivdeldetaljer, PUID-versjon, referansetallforklaring. XPath not(text())-rettelse med lxml-paritet. Gjenstår native akseptanse, klassifikasjonssystemenes komplette liste via objektindeks og avstemming av historisk journalstatus/PUID. |
+| MP-10 | a19: direkte strukturvurdering | Committet/pushet 0cb74fe2c2: nivå og entydig kildebundet målerad i trinn 6; samme editor/status og historikk for eksisterende objekt/egenskap. Rapport-/kilde-/omfangsbinding og separat fremdrift. KS bruker uendret felles KS-register; ingen ny database. Åpent: native akseptanse, direkte vurdering av ikke-kildebundne og tverrgående visninger (bruk nivå/objekt/Analyse). Rapportintegrasjon levert i a20. |
+| MP-11 | a20: samlet rapportintegrasjon | Implementert i delta: aktuelle nivå-, målerad- og objektvurderinger i A32/A33 med kilde og status, separat fra KS, mottakervalg og frosset rapport. Åpne/sperrede restpunkter og semantiske knapper; a20-r02: identisk profiltilpasset Forrige/Neste i hoved- og spesialistvinduer. Akseptanse: Windows, mottakerutvalg/eksport, endret kilde/revisjon, omfang, eldre objektmerknader, tema/DPI og retur. Committet/pushet 2939b3a845; 6 292 tester, 6 183 bestått, 109 hoppet over, 0 feil. |
+| MP-12 | a21: sluttføring og releaseport | Implementert i delta: profiltilpasset PUID-/spesialistinngang, retur til faktisk foregående arbeidsflate i trinn 5–7, syntetisk ende-til-ende-regresjon. Ingen nye kontroller eller ny vurderingsmodell. Native Windows-akseptanse etter GUI-ToDo, full test.bat på kandidat og release. Ved feil: avgrenset rettelse før release. |
+| MP-12-r02 | Praktisk rettelse a21 | Reduser fargebruk: ordinær Utforsk objekter, Dokumentreferanser, Analyse og strukturveiens footer-snarvei; PUID MIN/MAX i navigasjonsfarge. Behold eksakt objektinngang, direkte hierarki og globalt nivåbytte i samme omfang; ved tomt resultat forklar indeks versus rapport, ingen fallback. Eksplisitt ny indeks med bekreftelse. Faktisk Work-årsak og native akseptanse gjenstår. |
+| MP-13 | a22: samlet vurdering mot målbildet 17 | Implementert i delta: heluttrekksvalg, ni temaer, eksakt uavklart A33-populasjon i låst GuidedReview, individuell vurdering via eksisterende ledger, restpunktretur, lagret konklusjon og uendrede A19/A32/A23-sperrer. Åpen: praktisk ende-til-ende-akseptanse, native GUI og full test.bat. [Vurdering](../design-reference/noark5/MASTERPLAN-STATUS-OG-SLUTTAKSEPTANSE.md). |
+
+MP-02/03 committet/pushet 8078816aca; MP-04/05 committet/pushet 7d5f3ed086. MP-06 committet/pushet 9ae8f66318. MP-07 committet/pushet 9ed185ecdd; 6 266 tester, 6 162 bestått, 104 hoppet over, 0 feil. Praktisk native akseptanse gjenstår. MP-08 påbegynt i a17 (verifisert 655300b78e), videreført i a18-delta, ikke avsluttet. Ingen tidligere uferdige krav oppheves.
+
+
+## Trinn 6 – stabilisering v0.3.1-a11 (2026-12-15)
+
+| ID | Oppgave / leveranse | Akseptanse |
+| --- | --- | --- |
+| FR-01 | Én inngang på hvert nivå: objektleser 1–8, Dokumentreferanser på Dokumentobjekt, PUID på Dokumentfil. | Ingen doble PUID-knapper; MIN/MAX, filvalg, kopiering og KS beholdes. |
+| FR-02 | Retur fra eksisterende PUID til samme steg, nivå, omfang, tema og funnvalg. | Ingen opprykk til Dokumentobjekt eller ny lesing ved ren retur; endret register/KS oppdateres. |
+| FR-03 | A210-tall i Alle hovedområder og Dokumentfil. | Eksakt inventaromfang; ikke hele uttrekkets antall på valgt arkivdel. |
+| FR-04 | Initial PUID-grupper og RAF leses i eksisterende worker; unngå dobbel gruppeoppdatering. | Synlig fremdrift mens lesing pågår, ferdigpanel bort, korrekt splitter; mål svartid med stort Work. |
+| FR-05 | Ekte maksimering før modal åpning, behold Qt-ankring for dropdown; avvent ferdig signal ved lukking. | Ingen tom tittelstripe, popup på riktig skjerm, ingen feil ved gjentatt åpning/lukking. |
+| FR-06 | a18 erstatter a11-start: Neste og trinn 6 starter ny strukturgjennomgang på 0. Oversikt; eget valg i trinn 5 for å fortsette. | Gammel posisjon, omfang og filtre påvirker ikke ny start; Fortsett gjenbruker revisjonsbundet posisjon; uten lagret posisjon start på 0. Oversikt. Ingen endring i KS-vurderinger. |
+
+Implementert for utprøving. Native Windows-akseptanse (inkl. flerskjerm,
+store jobber, avbrudd, MIN/MAX og gjenstart) gjenstår. Ingen ny testmotor
+eller endring av Source. Periode/journal a15 og samlet vurdering a16 iht. gjeldende roadmap.
+
+## Prioritert etterarbeidsbacklog – v0.3.1-a10 (implementering og restpunkter)
+
+Gjeldende prioritering: [roadmap](../TODO-ROADMAP.md). Teknisk plan:
+[etterkontroll og evidensavhengigheter](../workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md).
+Status etter a10:
+- EW-01/03: A265 integrert i nye DWM-profiler med A140; eldre plan beholdes.
+- EW-04/05: A29 klargjøring og eksakt A210-binding, verifisert Work-oppslag.
+- EW-02/06: delvis; historisk A265-status og eksisterende fase/filantall,
+  preflight og avbrudd. Felles statusmodell på tvers av produkter gjenstår.
+- EW-07: målrettede automatiske tester; representativ ny komplett kjøring,
+  Windows og praktisk akseptanse gjenstår.
+- EW-08: åpen; auditér andre eksisterende produkter før ny funksjonalitet.
+
+| ID | Oppgave | Akseptanse |
+| --- | --- | --- |
+| EW-01 | Kartlegg faktisk aktiv kjede og registrer nødvendige avledede produkter per profil og omfang. | Gjenbruk A210–A260, A29, aftercare og indeksstatus. Ingen dobbeltmotor eller ny deljobb-ID uten begrunnet valg. |
+| EW-02 | Felles lesende klargjøringsstatus på valgt jobb/revisjon. | Skiller ikke valgt, manglende, historisk/uverifisert, klar, delvis/stoppet, utdatert, ugyldig og sperret. Ingen skjult bygging ved åpning. |
+| EW-03 | Knytt A29 til godkjent plan for ny full kontroll med relevante kilder. | Når nødvendig evidens finnes og er kompatibel, er register klart før gjennomgang. Ved avbrudd/mangler vis separat etterarbeidsstatus, ikke feilaktig klar. Valg/profil og ressursgrenser respekteres. |
+| EW-04 | Selektiv klargjøring av tidligere Work. | Vis hva som finnes, hva som mangler og hva som faktisk må leses/bygges. Bruk eksisterende resultater uten ny test; bekreft tids-/ressurskrevende arbeid. |
+| EW-05 | Verifiser kilde- og revisjonsbinding før gjenbruk, invalider bare avhengige produkter. | Eksakt valgt A210, UID, Source/Work, manifest, SHA, modell, omfang og relevant revisjon. Behold historikk/KS; ikke kryss jobb eller versjon ukritisk. |
+| EW-06 | Felles fremdrift, preflight, avbrudd og logging. | Gjenbruk aktivitets- og preflight-tjenester; klart resultat etter kjøring, ingen blank visning, ingen falsk prosent, ingen ufullstendig publisering. |
+| EW-07 | Testmatrise automatisk og praktisk. | Ny kjøring, eldre Work, gjenbruk, ulik/manglende/tuklet kilde, omfang, avbrudd, flere jobber, storfil, lukking/start og native Windows test.bat. |
+| EW-08 | Auditér øvrig avledet grunnlag (A37, A46, KS mv.). | Registrer eksisterende produsent/forbruker, avhengighet og behov; ikke innfør blanket automatisk bygging. A270/A280 forblir valgfrie. |
+
+Videre inkrementer følger gjeldende roadmap; historiske krav nedenfor består. Ikke marker
+fremtidige funksjoner som levert før kode, tester og akseptanse er bekreftet.
+
+
+## v0.3.1-a9 – lagrede dokumentreferansekontroller og behovsstyrt register
+
+a8 er committet og pushet ifølge bruker. a9 prioriterer praktisk verifisering
+av trinn 6 før videre periodisering og faglig rapportering:
+
+- Dokumentreferanser bruker eksisterende A29-dialog, med minimering,
+  maksimering, skalerbar detaljdeling og lagrede Arkade Noark-testutfall først.
+  N5.28/30/32/33/34 er eksakte katalogreferanser, ikke nye tester.
+  A210-kilde, importmanifest og originalhash kontrolleres. Ikke dokumentert,
+  ikke kjørt, delvis, rapportert feil og ikke relevant skilles; heluttrekkstall
+  tilordnes ikke arkivdel. DWM XPath har ingen kartlagt direkte ekvivalent.
+- A29 er supplerende objekt-/inventaravstemming, ikke Arkade-testresultat.
+  Vis eksisterende referansedetaljer eller eksplisitt utilgjengelig status.
+  Klargjøring er et eget valg med bekreftelse, aktivitet og avbrudd.
+  Gjenbruk av lagret register krever ikke ny test eller automatisk bygging.
+- PUID bruker eksisterende MIN/MAX og KS-integrasjon; lagrede
+  Siegfried-formatgrupper er tilgjengelige før registeret er åpnet.
+  Første åpning foretar kun cacheoppslag og verifisering; hvis register
+  mangler, er klargjøring uttrykkelig og viser aktivitet/tid/avbrudd.
+  Arkivdelsomfang krever entydig kobling; ingen feilaktig global statistikk.
+- Ren gjenstart rapportert bekreftet etter a8-r04. Behold avslutningslogg og
+  eksisterende Qt-livssyklusrettelser, og test på nytt med a9.
+
+**Videre plan (oppdatert):** Se [gjeldende roadmap](../TODO-ROADMAP.md).
+Native Windows-akseptanse gjenstår. Ingen automatisk depotgodkjenning.
+
+## v0.3.1-a8 – struktur, metadata og relasjoner
+
+a7 er committet og pushet på `dev-0.3.1-alpha`
+(`8a645a0da6b93c059810da1a7902682d4cd6711d`). a8 viderefører trinn 6:
+
+- Krav og dekning: versjonsbundet direkte XSD-feltreferanse for nivå 1–8,
+  inklusive kjente spesialiseringer og arv, valg og min/maks; separat
+  eksisterende delvis verifisert kravregister og individuelle testutfall.
+  Ikke automatisk kobling mellom måling og normativt krav. Arkivdelsomfang
+  arver ikke heluttrekkets testutfall.
+- Utforsk objekter: gjenbruk av A37-indeks og sidevis hierarki, typer/status,
+  system-ID og direkte metadata. Valgt objekts egenskaper kan merkes med
+  vurdering og kommentar i eksisterende rapportbundne A4-register;
+  filter og forrige/neste per egenskap. Tverrgående statusfilter for alle
+  objekter og integrering av strukturfagstatus i samlet rapport gjenstår.
+  Ingen ny faglig database.
+- Eksplisitt, avbrytbar lesing av arkivstruktur.xml verifiserer direkte
+  forekomstantall for ett valgt objekt mot eksisterende kildehash.
+  Ingen ombygging av indeks eller ny hovedkontroll. XSD-valg, datatype,
+  rekkefølge, alle sammensatte og gjentatte referanser er ikke kontrollert.
+- Dokumentobjekt: deklarert størrelse mot filstat, valgfri hash for én
+  entydig dokumentfil, lagret A29-identifikasjon der eksakt kobling finnes.
+  Formatnavn/PRONOM sammenlignes ikke automatisk; valgt formatprofil a7
+  beholdes. Manglende grunnlag er ikke null avvik.
+
+**a8-r02 – praktisk forbedring av trinn 6:**
+- Strukturorientert vei viser innhold og metadata direkte per nivå og omfang.
+  Rapportens hovedtall og arkivdelidentitet er tilgjengelig også uten
+  KS-indeks; lagrede A46-måleverdier og grupper vises i samme arbeidsflate.
+  Tema-filter og flyttbar detaljdeling; funn og vurderinger i egen fane.
+  Avviksorientert vei åpner funnlisten direkte med eksisterende vurderingsfilter.
+- Krav og dekning skiller XSD-referanser, verifiserte krav og dokumenterte
+  kontrollutfall. XSD-felt uten testkobling er ikke bevis på manglende
+  kontroll. Kategoriantall vises, testutfall foretrekkes ved reelt grunnlag.
+- Store eksterne analysefiler og normaliserte Arkade-resultatfiler
+  strømleses over eksisterende 32 MiB-grense. Kun seleksjonsbinding og
+  avgrensede testoversikter beholdes; SHA-256 av faktisk resultatfil
+  kontrolleres. Delresultater forblir i evidensen; ingen ny kontroll,
+  normative konklusjoner eller endring av formatprofil.
+- Akseptanse: nivå Arkiv skal vise innhold selv med null KS-funn; bytt
+  nivå/omfang, undersøk detaljer, bytt til funn og tilbake. Kontroller
+  Krav og dekning med stor Arkade-fil, avbrudd og manglende grunnlag.
+  Native Windows/PySide6 og ekte store uttrekk gjenstår.
+
+**a8-r04 – PUID og avslutning:**
+- Trinn 6 gjenbruker den aktive A46/A4/A5-PUID-arbeidsflaten (MIN/MAX,
+  PUID-/filfiltrering, filevidens, merknader, utkopiering, supplert oversikt),
+  ikke den tidligere separate a7-tabellen. Dokumentfilens Utforsk objekter
+  og PUID / formatprofil åpner samme vindu. Ved behov kan eksisterende
+  dokumentregister klargjøres etter eksplisitt bekreftelse.
+- Tillegg i eksisterende hovedtabell: KS-status og KS-filter, begrunnelse
+  i detaljverktøytips og direkte redigering i den felles KS-dialogen.
+  Vurderingen lagres med eksisterende eksakt funnidentitet og rapportflagg;
+  separate fil-/samlingsmerknader forblir uendret. Arkade PRONOM-observasjoner
+  og Siegfried-filer er forskjellige antallsgrunnlag. Bare eksakt PUID-kategori
+  i hele uttrekket og valgt Nasjonalarkivet-profil kobles; ukoblet grunnlag
+  er ikke vurdert som fravær av avvik. Arkivdel og historisk RAF får ikke
+  heluttrekkets KS-status.
+- Qt-konsollbroen frakobles ved aboutToQuit, ikke fra QObject.destroyed;
+  kjøreplanleggeren fjerner sine filtre og bruker lagret viewport med
+  levetidskontroll. APP_SHUTDOWN og historiske varsler beholdes.
+- Akseptanse: åpne PUID fra trinn 6, prøv MIN/MAX, filtre og filvisning;
+  lagre og gjenåpne samme KS-funn, sjekk avgrenset omfang og historisk RAF.
+  Kvitter gammelt avslutningsvarsel, lukk normalt og gjenåpne to ganger.
+  Native Windows/PySide6 og ekte uttrekk må verifiseres.
+
+**Historisk plan (erstattet av gjeldende roadmap):** a9 deklarert/observert periode, årsfordeling, journaler,
+avskrivning, skjerming og endringslogg, samt utvidelse av kravkoblinger og
+referanseavstemming. a10 samlet gjennomgangsdekning, restpunkter,
+innarbeiding av objekt-/egenskapsvurderinger i faglig rapportgrunnlag og
+trinn 7. Ingen automatisk depotgodkjenning. Windows-/Qt-akseptanse av
+a8 med store uttrekk gjenstår.
+
+## v0.3.1-a7 – dokumentkjede, referanser og formatvurdering
+
+a6 er committet og pushet på `dev-0.3.1-alpha`
+(`0ad92b7e79f4f29600ccbb8745bab978ef8d7177`).
+a7 viderefører trinn 6 uten ny teknisk kontroll eller separat faglig register.
+Windows-klientakseptanse av a7 gjenstår.
+
+- **a7-r04:** Skalerbart avslutningsvarsel og Applogg med autojustert,
+  flyttbar vertikal splitter; fire Qt-filtre og deres timere frakobles
+  ved faktisk avslutning. Implementert; native Windows-akseptanse gjenstår.
+- **a7-r02:** Lokal avslutningsdiagnostikk i Applogg (APP_SHUTDOWN),
+  Python-/Qt-feil under lukking og avslutning, kvitterbart varsel ved
+  neste oppstart. Ingen endring av fagstatus, Source eller Work.
+  Native Windows-test av lukking og gjenåpning gjenstår; native krasj
+  og direkte konsollutskrift utenom hookene er ikke garantert fanget.
+
+- **Dokumentbeskrivelse → dokumentobjekt → dokumentfil:** samlet opptelling
+  med riktig omfang. Objekter og filer er ikke én-til-én; antallsdifferanse
+  er ikke i seg selv et avvik. Måleverdier/typer bruker lagret dokumentgrunnlag.
+- **Filreferanser:** A29-status og antall absolutte stier, manglende
+  inventarmatch, tomme referanser og samlede observasjoner vises inline.
+  Gjenbruk verifisert lagret A29, ingen automatisk bygging; ved fravær kan
+  brukeren uttrykkelig klargjøre A29. Kategorier, XML-linje, objekt-ID og
+  beskrivelse-ID via eksisterende sidevis referansedialog. Merknad/avvik
+  registreres i eksisterende KS. Arkivdelfilter bruker bare entydig ID;
+  observasjoner uten sikker tilordning beholdes i heluttrekket.
+- **PUID / formatprofil:** egen ryddig tabell med PUID, navn, versjon,
+  antall filobservasjoner, resultat mot valgt datert Nasjonalarkivet-profil
+  og separat KS-status. Sortering og filter; åpne den eksakte eksisterende
+  KS-posten for vurdering/kommentar. Akseptert PUID er ikke depotgodkjenning.
+  Tabellen gjelder hele uttrekkets SHA-bundne PRONOM-statistikk; ikke
+  arkivdeltall eller nødvendigvis unike filer. Historisk RAF separat.
+- **Dekning:** skille mellom ingen lagrede funn i valgt kildestatus/omfang,
+  eksisterende funn skjult av filter, og manglende eller delvis
+  kontrollgrunnlag. Kontrollmotorenes tilgjengelighet er ikke full
+  kravdekning per hovedområde. Manglende A29 er aldri null avvik.
+
+### Historisk revidert plan a8–a10 (erstattet av gjeldende roadmap)
+
+| Milepæl | Hovedprioritering | Gjenstående arbeid |
+|---|---|---|
+| a8 | Struktur, metadata og relasjoner | Nivå 1–8 med typer/statuser, spesialiseringer, obligatoriske felt, kardinalitet, system-ID og referanser. Første versjonsbundne krav-/dekningmatrise med dokumentert testutfall eller ikke kontrollert. Faglig vurdering per objekt/egenskap. Dokumentobjektets størrelse/hash/format mot faktisk evidens (ikke automatisk ny fulltest). |
+| a9 | Periode, journaler og avstemming | Deklarert/observert periode, årsfrekvenser, løpende/offentlig journal, avskrivning, skjerming, endringslogg og videre kontrollmatrise. Kartlegg ukoblet/manglende evidens. |
+| a10 | Samlet faglig vurdering | Felles gjennomgangsdekning, restpunkter, KS-rapport og beslutningsgrunnlag i trinn 7. Ingen automatisk depotgodkjenning. |
+
+Eksisterende spesialistvisninger beholdes i Avansert modus. Neste
+prioriteringer kan justeres etter klienttest. A280-kontrollpunkt og
+A270-indeks skal ikke endres av denne gjennomgangen.
+
+## Historikk: v0.3.1-a6 – masterplan for Enkel og Avansert modus
+
+a5 er committet og pushet (ee4ad2e5f81f2d823baa07720924afb3b0b2a094).
+a6 innfører en veiledet faglig arbeidsflate; ingen ny kontrollmotor eller
+nytt vurderingsregister. Praktisk Windows-akseptanse gjenstår.
+
+| Enkel modus | Formål |
+|---|---|
+| 1. Velg uttrekk | Source, identitet, info.xml, legg til/finn flere uttrekk når ikke kjøring. |
+| 2. Arbeidsmappe | Work, lagring og binding til Source. |
+| 3. Kontroller / kjør | Kontrollvalg, fremdrift, kjørelogg, Kjøredetaljer og valgfri indeksering. |
+| 4. Oversikt | Teknisk status, Source/Work/kjøring, jobbliste. Ikke faglig godkjenning. |
+| 5. Uttrekksoversikt | Identitet, omfang, arkivstruktur, arkivdeler, dokumenter/formater, kvalitet/avvik og KS/rapporter. |
+| 6. Faglig gjennomgang | To arbeidsveier, struktur og funngrupper, felles KS-status, arbeidsrekkefølge og fortsett senere. |
+| 7. Samlet vurdering (planlagt) | Faglig sammenfatning, KS, rapporter og depotbeslutningsgrunnlag. |
+
+Trinn 5 er en innfelt arbeidsflate i hovedvinduet, ikke en startknapp
+eller returside. Den maksimeres første gang uten lagret preferanse; vindusgeometri og
+maksimering huskes separat i klientinnstillingene. Lukk uttrekksoversikt
+returnerer til trinn 4; Startside, Avansert modus og trinn 1–4 gjenoppretter
+ordinær geometri. Den vanlige automatiske vindustilpasningen beholdes. Layouten omflyter med tilgjengelig
+bredde og effektiv skriftstørrelse, fra vertikalt oppsett til sideplasserte
+tabeller og fire kort i bredden. Underordnede arbeidsflater returnerer til
+samme oversikt; Spesialistvisninger er én sekundær meny nederst.
+Kjøredetaljer forblir i trinn 3; Funnvurdering hører til kvalitet/avvik.
+Finn flere Noark 5-uttrekk tilbys i Source/valg når kjøring ikke pågår,
+ikke som en generell oppfordring på ferdig kontroll. Behold gamle
+spesialistvisninger og innganger i Avansert modus, felles Work, jobbliste
+og evidens. Ikke fjern funksjonalitet for å forenkle Enkel modus.
+
+Trinn 6 åpnes direkte fra trinn 5 (og via Neste); en egen maksimal
+faglig dialog låser valgt jobb og avsluttes tilbake til trinn 5, uten
+mellomside. Velg arbeidsvei, omfang, hovedområde, kildestatus, fagstatus
+og rekkefølge. Strukturløypen har Forrige/Neste område, måleverdier på
+forespørsel og eksisterende objektutforsker med valgt arkivdel/nivå.
+Avviksløypen viser grupper først, enkeltposter sidevis. Samme funnnøkkel
+og eksisterende a13-vurderingsregister brukes begge steder. Hopp over
+skriver ingen fagdata. Filter, side og valgt funnnøkkel huskes lokalt per
+jobb og rapport-/indeksrevisjon, ikke ved endret grunnlag. Fremdrift
+teller KS-funnposter med vurdering, ikke gjennomgåtte arkivobjekter.
+Ingen gruppegodkjenning i a6; status for funnfrie objekter og samlet
+vurderingsdekning planlegges videre. A29 og de eldre fagvisningene
+beholdes som spesialistinnganger. Full kravdekning kan ikke utledes av
+null funn; full krav-/dekningmatrise er videre arbeid a7–a9.
+Praktisk a6 viser navigasjon og lagrede formatfunn, men delvis grunnlag og
+tomme nivåer er ikke faglig akseptanse. a7–a9 skal vise nyttige måleverdier
+og dekning direkte, med tydelig skille mellom manglende grunnlag, ingen
+funn og ikke vurderte funn. Dokumentfilvisningen skal skille funnposter
+fra antall berørte filer og gjøre PUID, format og antall særskilt lesbare.
+r04 retter Qt-navnekollisjon i vindusplasseringen; klientretest gjenstår.
+
+Formatgrunnlag: valgt datert Nasjonalarkivet-profil styrer aktive KS-funn fra
+den SHA-verifiserte, valgte Arkade PRONOM-statistikken (alle PUID-er, ikke
+bare historisk ugyldige). Akseptert PUID utløser ikke RAF-avvik; ikke-listet
+og uidentifisert PUID gir faglig avklaring under Dokumentfil, ikke automatisk
+Noark-feil. Historisk RAF og gamle vurderinger er uendret og kan fremdeles
+leses i historisk kontekst. Profil-ID/hash og kildereferanse følger aktivt
+grunnlag, sideindeks og KS-eksport. Uten entydig PRONOM-grunnlag vises det
+som utilgjengelig; ikke som null avvik/godkjenning.
+
+Videre klientverifikasjon fra a5: Windows/DPI, valgt jobb ved skifte, lesing av
+representative store uttrekk og historiske Work, sammenligning av profilens tellere og KS-rapport.
+Native Windows-verifikasjon av responsiv layout, jobbskifte og
+retur fra underordnede visninger, separat vindusminne og retur til
+ordinær geometri gjenstår. Forenkling av tunge
+spesialistflater er videre arbeid. DWM/Siegfried-only dekning, profilbruk i øvrige eldre tekniske
+eksporter (inkl. historisk A260) og eventuelle supplerende PUID-vurderinger
+må avklares uten å blande eller dobbelttelle kildeinventar. A270/A280 er
+valgfritt etterarbeid og skal ikke startes for å åpne oversikten.
+
+## Prioritert valideringsløp – v0.3.1-a4 og videre
+
+- a4: Integrert avviksvisning per Noark-hovedområde, kildebasert ruting, separate A29-observasjoner og direkte eksisterende KS-vurdering. Praktisk Windows-akseptanse gjenstår.
+- a5 avsluttet og pushet; a6 veiledet gjennomgang implementert for utprøving. a7–a10 planlagt.
+- A280: kontrollert avbrudd og verifisering av bevart kontrollpunkt rapportert bestått; gjenopptakelse etter ny oppstart, fullføring og nytt forsøk gjenstår.
+- 18 kjente baseline-testfeil følges opp separat, uten å erklære grønn preflight.
+
+| Milepæl | Planlagt hovedleveranse | Akseptanse / avgrensning |
+|---|---|---|
+| a5 | Felles uttrekksoversikt og enkel navigasjon; profilbasert KS | Windows-akseptanse, arkivdeler, faglig grunnlag og tydelig historisk evidens. |
+| a6 | Veiledet faglig gjennomgang | Struktur-/avviksvei, eksisterende KS-status og kommentar, grupper, filtre, rekkefølge, sidevis navigasjon og klientlokal posisjon. Start med eksisterende kontroll-/dekningsstatus, ikke ny normativ regel. |
+| a7 | Dokumentkjede og formatprofil | Dokumentbeskrivelse/objekt/fil, referanser inkl. absolutte stier, format/størrelse/hash mot verifisert evidens, tydelig A29 og krav-/dekningmatrise per versjon. |
+| a8 | Arkivstruktur, metadata og relasjoner | Spesialiseringer, typer, statuser, obligatoriske felt, kardinalitet, standardverdier, system-ID, referanseintegritet og objektvurdering. |
+| a9 | Periode, journaler og endringslogg | Årsfordeling, deklarert/observert periode, løpende/offentlig journal, avskrivning, skjerming og avstemming av faktisk metadata. |
+| a10 | Samlet faglig vurdering og rapportering | Gjennomgangsdekning, KS-rapport og beslutningsgrunnlag i trinn 7; ingen automatisk depotgodkjenning. |
+
+
+## Dokumentreferanser – v0.3.1-a3 (2026-12-14)
+
+- Implementert A29-detaljer for dokumentreferanser, synlig under 0/8/9 med
+  manuell KS-registrering. Operativ avstemming, ikke ny normativ test.
+- Gjenstår: praktisk verifikasjon med representative Windows-uttrekk; avstemming mot Arkade 5,
+  dekningsmatrise for normative krav per versjon, automatisk KS-integrasjon
+  og øvrige dokumentbeskrivelse-/dokumentobjektkontroller.
+
+## A280 og Enkel modus – v0.3.1-a2 (2026-12-14)
+
+- [x] Avgrensede lesefeil, forsøk, transaksjonell status og valgt nytt
+  forsøk; bevar binding, øvrig FTS og stoppvern.
+- [x] Synlig jobblisteåpning på alle fire trinn.
+- [ ] Praktisk Windows-test av eksisterende Work, filtilgang,
+  gjenopptakelse, dokumentdekning, forsøkshistorikk og nytt forsøk.
+  Ingen bekreftet konkret årsak til klientens tilgangsfeil.
+
+## A280-kontrollpunkt – v0.3.1-a1 (2026-12-14)
+
+- [x] Samme effektive standardpolicy gir samme A280-revisjon.
+  Beregn eksakt eldre alternativ og behold kontrollpunkt etter verifisering.
+  Sperr automatisk nybygging ved uforenlig eller ukjent eksisterende indeks.
+- [ ] Verifiser faktisk klientkontrollpunkt på konsistent Work-kopi.
+  Test Windows, SQLite-sidefiler og flytting separat; ikke anta portabilitet.
+  Utvid felles indeksdiagnostikk og revisjonsvalg ved flere generasjoner.
+
 ## Releaseovergang v0.3.0 (2026-12-14)
 
 - [x] Samle a1–a35 i ordinær release med uendret funksjonalitet ved
@@ -104,7 +872,7 @@ Foreslått videre rekkefølge (revideres etter målinger):
 Dette supplerer tidligere backlog; ingen utestående punkter lukkes bare
 fordi et relatert increment er levert.
 
-Planpunkter oppsummert fra arbeidsdialogene «N5 WF Man 24» (november 2026) og videreføringen «N5 WF Man 25». **Historisk diskutert** er ikke lik **implementert eller ferdig testet**. Behold dette dokumentet som varig oversikt; slett først et punkt etter implementasjon, regresjonstest og oppdatert dokumentasjon.
+Konsoliderte historiske planpunkter fra november 2026. **Historisk diskutert** er ikke lik **implementert eller ferdig testet**. Behold dette dokumentet som varig oversikt; slett først et punkt etter implementasjon, regresjonstest og oppdatert dokumentasjon.
 
 ## Felles filinnsyn og dokumentdekning – v0.3.0-a20 (2026-12-12)
 
@@ -187,8 +955,8 @@ backlogen beholdes som overordnet og historisk funksjonsoversikt.
 
 - [x] a45: fire felles hovedinnganger, statusavhengig startvisning og første detaljnavigasjon fra jobb, deljobb og historikk. Praktisk test avsluttet 2026-12-04; resterende navne-, detalj- og paritetspunkter følges i GUI-ToDo og NAV-kartet. Ingen påstand om full NAV-paritet eller alle jobbtilstander.
 - [x] a46: Individuelle analyser og U1/U2-dekning på nivå 1–9. Praktisk prøve på autorisert lokal arbeidsjobb dokumentert; commit `b0de246469c1b10f3764d8bb92d7eaa631ac0b52` og full Windows-test etter fix1 (5439 kjørt, 5396 bestått, 43 hoppet over, ingen feil) verifisert i pushet testlogg. Full uttrykksparitet, store enkeltresultatfiler og øvrig praktisk dekning gjenstår. Se [Individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md).
-- [x] a47: implementert generiske metadata-/verdifordelinger for åtte XML-nivåer, hele uttrekket og entydig arkivdel, inkludert understrukturer, relasjoner og attributter. Nivå 9 beholdes i eksisterende PUID-/dokumentflate. Supplerende SHA-bundet SQLite-leseindeks, ikke ny valideringsmotor. Norske etiketter og valgfri panelorientering i de to analyseflatene. Bruker rapporterte bestått test.bat før fix1 og avsluttet praktisk test etter fix1 på flere arbeidsjobber 2026-12-04. Commit `5692fae13caabf0313c8896d91b83ac61a4c0035` og pushet fulltest etter fix1 verifisert: 5464 kjørt, 5420 bestått, 44 hoppet over, ingen feil. Storfiltest, øvrige nivåer og full forekomstnavigasjon gjenstår. Se [Individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md).
-- [ ] a48: første felles detaljviser, sidevis originaltekst og struktur, eksplisitt ekstern editor-kopi, forekomstnavigasjon, sammendrag før resultatvalg, kompakte Analyse-innganger og Setup-standardorientering implementert. Praktisk akseptanse gjenstår. Pushet fulltest er nå verifisert (5484/5438/46 uten feil); dette er ikke bevis på komplett praktisk GUI-paritet. Se [Felles detaljviser](../gui/XML-JSON-OG-FOREKOMSTINNSYN.md) for konkrete ruter og begrensninger. Full logg-/NAV-paritet, dokumentåpning og storfiltest gjenstår. Pushet a48 verifisert ved commit `234f8937921b5a93e1973abcb620867e35a71e55`; brukeren ønsker å gå videre, men praktisk fullverifikasjon er ikke dokumentert.
+- [x] a47: implementert generiske metadata-/verdifordelinger for åtte XML-nivåer, hele uttrekket og entydig arkivdel, inkludert understrukturer, relasjoner og attributter. Nivå 9 beholdes i eksisterende PUID-/dokumentflate. Supplerende SHA-bundet SQLite-leseindeks, ikke ny valideringsmotor. Norske etiketter og valgfri panelorientering i de to analyseflatene. Bestått test.bat før fix1 og avsluttet praktisk test etter fix1 på flere arbeidsjobber rapportert 2026-12-04. Commit `5692fae13caabf0313c8896d91b83ac61a4c0035` og pushet fulltest etter fix1 verifisert: 5464 kjørt, 5420 bestått, 44 hoppet over, ingen feil. Storfiltest, øvrige nivåer og full forekomstnavigasjon gjenstår. Se [Individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md).
+- [ ] a48: første felles detaljviser, sidevis originaltekst og struktur, eksplisitt ekstern editor-kopi, forekomstnavigasjon, sammendrag før resultatvalg, kompakte Analyse-innganger og Setup-standardorientering implementert. Praktisk akseptanse gjenstår. Pushet fulltest er nå verifisert (5484/5438/46 uten feil); dette er ikke bevis på komplett praktisk GUI-paritet. Se [Felles detaljviser](../gui/XML-JSON-OG-FOREKOMSTINNSYN.md) for konkrete ruter og begrensninger. Full logg-/NAV-paritet, dokumentåpning og storfiltest gjenstår. Pushet a48 verifisert ved commit `234f8937921b5a93e1973abcb620867e35a71e55`; praktisk fullverifikasjon er ikke dokumentert.
 - [ ] a49: M-ID-kolonne og søk i Metadata og verdier, eksakt versjons-/namespace-/objekt-/feltstikobling til XSD, katalogvisning med standardverdier, avleveringsbetingelser og eksisterende kravregister. Første generell metadatareferansemodell. Kildene er verifisert mot de seks XSD-filene i kildecommit `8d28e312e1e38af8cb93bfe05cecef11e09af34f`. 158/158/159 M-merkede typer og 315/315/336 feltstier for 3.1/4.0/5.0. Praktisk test gjenstår; pushet fulltest er verifisert (5496/5450/46 uten feil). Full normativ katalog- og kravrevisjon, øvrige standarder og bekreftede krav-kontrollkoblinger gjenstår. Se [Individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md).
 - [ ] a50: første faglige registreringer på observerte verdigrupper, eiere uten felt og enkeltobjekter i Metadata og verdier. Direkte/relaterte bobler og kildebundet historikk, eksisterende DAKM-oppslag, eksplisitt lagring i `depot_annotations.json`. KS-fremdrift og aktiv arbeidsfase; DAKM for funn med dokumentert M-ID og versjon. Ingen automatisk statusarv. Pushet a49 verifisert ved commit `9c2a131eb747efc864a1fefafd57aec6895f8e57` og fulltest 5496/5450/46 uten feil. A50 pushet fulltest 5513/5467/46 uten feil er verifisert; praktisk test gjenstår. Felles visning av A4/A31/A37/A50-registreringer, utvalgte delmengder av verdigrupper, komplett nivå 1–9-paritet og filtrering med/uten registrering gjenstår a51/a54.
 - [ ] a51: A50s strukturerte `assessment`-grunnlag projiseres i eksisterende A32/A33-rapportkjede via idempotent adapter i Qt. Eksakt lagret metadataindeks, rapport, jobb og manifest kontrolleres; sperret historikk beholdes, medlemstall og unike eiere holdes adskilt. Egne samlings-/objektregistreringer og siste direkte vurdering kontra historikk, separat fra KS-funn og depotvedtak. Mottakervalg og forhåndsvisning tydeliggjort; to lokale delingsoversikter med SHA-256 inngår i eksisterende atomiske rapportpakke. Ingen automatisk utlevering eller AIP-finalisering. Pushet a50 verifisert ved `5a64ee9e21811f2348b31be04b6ed879b9791d14` og fulltest 5513/5467/46 uten feil. A51 isolert test 106/100/6 uten feil. Praktisk Windows-fulltest fant stialiasfeil ved A32-integrasjon (kort 8.3-sti mot langt Work-navn), rettet i a51-fix1 med normalisering og Work-tilhørighetskontroll. Pushet a51-test etter fix1 er verifisert: 5528/5482/46 uten feil. Store rapporter, mottakerinnhold og praktisk akseptanse gjenstår. Headless A32/A33 krever eksplisitt aktivering av adapteren; eldre eksportveier og full tverrvisningsparitet gjenstår.
@@ -254,7 +1022,7 @@ fortløpende i [GUI-ToDo](GUI-TODO.md) uten å duplisere den faglige planen.
 ## Praktisk testoppfølging fra a45 (2026-12-04)
 
 Testgrunnlag: autoriserte lokale arbeidsjobber med eksisterende Work. Reelle uttrekksdetaljer beholdes utenfor repoet; bruk syntetiske fixtures for reproduserbare regresjoner.
-Brukeren har avsluttet praktisk a45-test. Ingen ny hovedkjøring bestilt.
+Praktisk a45-test avsluttet. Ingen ny hovedkjøring inngår i oppfølgingen.
 Fire arbeidsflater, dobbeltklikk på jobb og deljobb samt loggåpning er
 prøvd; full automatisert teststatus og kildekode etter lokal a45-innlegging
 er ikke verifisert her. GUI-funn og avgrensede navigasjonsforbedringer
@@ -269,18 +1037,17 @@ registreres i [GUI-ToDo](GUI-TODO.md).
 
 ## Praktisk testoppfølging fra a46 (2026-12-04)
 
-- [ ] **Analyse og lesbarhet (a47/a48):** a46 viser lagrede individuelle analyser, U1/U2-dekningskart og avstemming. Brukerens faglige gjennomgang må starte med forståelige norske målefeltnavn, resultat og kontekst, med teknisk evidens i et eget detaljnivå. Begrensningsstatus må fortsatt fremgå. Se GUI-023 og [Individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md).
+- [ ] **Analyse og lesbarhet (a47/a48):** a46 viser lagrede individuelle analyser, U1/U2-dekningskart og avstemming. Faglig gjennomgang må starte med forståelige norske målefeltnavn, resultat og kontekst, med teknisk evidens i et eget detaljnivå. Begrensningsstatus må fortsatt fremgå. Se GUI-023 og [Individuelle analyser og U1/U2](../quality/INDIVIDUELLE-ANALYSER-OG-U1-U2.md).
 - [ ] **Dekning og omfang (a47/a49):** praktisk gjennomgang viser både tilgjengelige og utilgjengelige målefelt og kartlagte U1/U2-punkter på uttrekksnivå. Dette er ikke full uttrykksparitet. Undersøk utilgjengelige målefelt før eventuell ny kjøring; C19 mangler egen arkivdelmåling og avstemming i A130. A47 viser separat observerte direkte dokumentbeskrivelsesrelasjoner per eier og arkivdel, ikke en rekonstruksjon av lagret C19. Dokumentinventaret er synlig i a46, men tidligere brede PRONOM-rapporters omfang skal fortsatt avklares per kilde og visning.
 - [ ] **Fleksibel GUI (a48/a54):** separat vindusgeometri for Enkel og Avansert modus, med skjerm-/DPI-tilpasning (GUI-017). Felles valg mellom topp/bunn og venstre/høyre for resultattabell og verdier/detaljer, med lagring og drabar splitter (GUI-022). A47 innfører valg og lagret splitterforhold i Individuelle analyser og Metadata og verdier. Viderefør felles mekanisme i detaljviseren a48 og konsolider øvrige flater a54. Ingen påvirkning av analysegrunnlaget.
 
 ## Praktisk testoppfølging fra a47 (2026-12-04)
 
-Brukeren rapporterte `test.bat` OK for a47 før fix1. Første åpning av
+`test.bat` rapportert bestått for a47 før fix1. Første åpning av
 Metadata og verdier for valgt arbeidsjobb forsvant etter indeksering. Fix1 endret
 Qt-tabellsortering til native sammenligning med typede verdier, og sikret
 venting på avsluttet bakgrunnstråd før neste spørring; også egen Qt-regresjon.
-Brukeren har deretter praktisk prøvd metadataarbeidsflaten og avsluttet
-praktisk testing. Den eksakte opprinnelige krasjårsaken er ikke bekreftet.
+Metadataarbeidsflaten er deretter praktisk prøvd; testgjennomgangen er avsluttet. Den eksakte opprinnelige krasjårsaken er ikke bekreftet.
 Se faglig dokument for generelle testavgrensninger og syntetiske eksempler.
 
 - [ ] **Prioriter Analyse-samordning (a48 og videre):** gruppér beslektede innganger etter brukeroppgave, ikke stadig flere fullbreddeknapper nederst. Forslag og krav i GUI-025. Bevar fire hovedinnganger og eksisterende funksjoner/registre. Første samordning prioriteres nå sammen med felles detaljviser; større GUI-ombygging avklares før implementasjon. Full konsolidering a54.
@@ -692,8 +1459,7 @@ på grunnlag av isolert test alene.
 ## Kandidat for a65 – felles filvisning, indeksstatus og utelatelser
 
 **Beslutningsstatus:** Planlagt, utsatt og ikke bestilt for implementasjon.
-Registrert i a64, 2026-12-06. Gjenopptas når repositoriets eier prioriterer
-arbeidet på nytt. a65 er et foreslått utviklingstrinn, ikke en bindende
+Registrert i a64, 2026-12-06. Gjenopptas etter ny prioritering. a65 er et foreslått utviklingstrinn, ikke en bindende
 versjon eller leveransedato. Denne planen endrer ikke kode, kjøreprofiler,
 indekser, kontrollpunkter eller eksisterende kravstatus.
 
@@ -865,13 +1631,17 @@ YT-01–08 beholdes. Alle sju oppgavene ovenfor er åpne og utsatt.
 
 ## Praktisk akseptanse a64 – elarkivarens validerings- og kvalitetssikringsløp (2026-12-06)
 
-**Status:** Praktisk gjennomgang avsluttet etter blokkerende lukkefeil i detaljviseren. Ingen ny implementasjon eller versjonsøkning er bestilt. Den tidligere a65-planen beholdes, med utvidelser og konkrete akseptansekriterier nedenfor. Neste utviklingsretning besluttes særskilt av repositoriets eier. Ingen av de nye kravene er implementert eller lukket ved denne dokumentasjonsoppdateringen.
+**Status:** Praktisk gjennomgang avsluttet etter blokkerende lukkefeil i detaljviseren. Ingen ny implementasjon eller versjonsøkning er bestilt. Den tidligere a65-planen beholdes, med utvidelser og konkrete akseptansekriterier nedenfor. Neste utviklingsretning besluttes særskilt. Ingen av de nye kravene er implementert eller lukket ved denne dokumentasjonsoppdateringen.
 
 ### 1. Formål, grunnlag og beslutninger
 
 Brukerperspektivet er en elarkivar, også en som har begrenset erfaring med Noark 5 og DWM, som skal kunne gjennomgå et faktisk uttrekk i Enkel modus, registrere faglige kommentarer og vurderinger underveis og ende med et forståelig, etterprøvbart rapportgrunnlag for kvalitetssikring, depotets beslutning og bevaring. Arbeidsflyten skal omfatte alle relevante Noark 5-spesifikke elementer, ikke bare de kontrollene som gir teknisk feil. Den er ikke begrenset til å kontrollere at programmet kan kjøres.
 
-Praktisk grunnlag: en lokal, autorisert jobbliste med tre Noark 5-uttrekk, ordinær teknisk arbeidsflyt med alle fire kontrollgruppene og begge valgfrie indeksjobber (A270/A280). Skjermbilder, brukerobservasjoner, faktisk generert KS-/depotrapportpakke og rapportert Windows/Qt-feil er grunnlaget for denne oppsummeringen. Reelle uttrekksnavn, personnavn, system-ID-er, filstier, tidspunkt for enkeltregistreringer, dokument- og funnantall og fullstendige logger oppbevares utenfor repoet. Testhandlingene og deres utfall gjengis her uten identifiserende detaljer. Versjonsnummer, generelle kontroll-ID-er, statusverdier og programfeil er tekniske opplysninger, ikke identifikatorer for arkivmaterialet.
+Praktisk grunnlag: flerjobbflyt med Noark 5-uttrekk, alle fire
+kontrollgruppene og begge valgfrie indeksjobber (A270/A280).
+Gjennomgangen omfatter GUI, generert KS-/depotrapportpakke og
+Windows/Qt-feil. Konkrete uttrekksopplysninger og rå evidens beholdes
+i autorisert lokal dokumentasjon utenfor repoet.
 
 - Bruk ferdige Work-resultater og indekser; ingen ny hovedkjøring bare for å prøve en GUI-rute eller vurdere et funn. Source og autoritativ evidens endres ikke.
 - Teknisk fullført, faktisk kontrollutfall, indeksdekning, faglig vurdering, innstilling og formelt vedtak er forskjellige tilstander. En kommentar er ikke automatisk en vurdering eller godkjenning.
@@ -921,7 +1691,7 @@ Dette er ønsket faglig arbeidsflyt, ikke verifisering av alle faser. Brukeren m
 | P13 | KS → Arkivdeler: arkivdelene og statusene ble vist. Sluttkolonnen var tom for alle i det prøvde grunnlaget. Ingen visning av kontrollfunn eller tidligere kommentarer på valgt arkivdel. | Faglig arkivdeloversikt mangler (17/24). Skill manglende `arkivperiodeSluttDato` fra `avsluttetDato`, faktisk observerte år og mulig projeksjonsmangel. Ingen sluttdato skal konstrueres. |
 | P14 | KS → Rapportutkast → Forhåndsvis utkast. Mottakerdialogen fant den lagrede objektmerknaden som egen «Depotmerknad». Begge mottakere ble krysset av; de to enkeltfunnsvurderingene ble samtidig beholdt. | Alle tre registrerte faglige tekster er tilgjengelige for mottakervalg uten dobbeltregistrering. Ikke samme som tre direkte KS-vurderinger. |
 | P15 | Forhåndsvisning av KS-rapport til arkivskaper: korrekt funnopptelling og faglig tillegg, men ingen konkrete N5.15-/N5.22-tekster. Hele forhåndsvisningen ble kontrollert. | Forhåndsvisning er en oppsummering, ikke fullstendig rapport. Lesbarhet, layout, prosess og innhold (25–28). |
-| P16 | «Generer KS-/godkjenningsrapport…» åpnet målvalg og bekreftelse; standardplassering var lite relevant Windows-rot. Bruker valgte relevant lokal rapportmappe, eksporterte og fikk intern `index.html` åpnet i nettleser. | Rapportgenerering bekreftet. Eksportmappe og norske bekreftelser må forbedres (29). Faktisk rapportpakke kontrollert separat nedenfor. |
+| P16 | «Generer KS-/godkjenningsrapport…» åpnet målvalg og bekreftelse; standardplassering var lite relevant Windows-rot. Eksport til valgt rapportmappe åpnet intern `index.html` i nettleser. | Rapportgenerering bekreftet. Eksportmappe og norske bekreftelser må forbedres (29). Faktisk rapportpakke kontrollert separat nedenfor. |
 | P17 | KS → Alle tester: tilgjengelige tekniske test-/kildeposter for blant annet DWM XPath, Arkade, XSD og PRONOM. `kdrs.c13` – Mapper pr. status og type – var merket `ok`, mens M052-funn krevde avklaring. | `ok` på analyseutførelse betyr ikke nødvendigvis at alle observerte verdier er tillatte. Oversikten må vise resultater og kontrollsemantikk, ikke bare utførelsesstatus (30). |
 | P18 | Dobbeltklikk på `kdrs.c13` åpnet hele `master-results.json` i skrivebeskyttet Detaljer-vindu, Struktur-fanen på rotobjektet `$`. SHA-256 samsvarte med lagret attest. | Kildeåpning bekreftet, men ingen direkte navigasjon til valgt testresultat (31). |
 | P19 | Forsøk på å lukke Detaljer med «Lukk» og vinduets X ga gjentatte Qt/Python-unntak; vinduet lot seg ikke lukke normalt. Praktisk gjennomgang avbrutt. | Blokkerende feil (32). Klassiske Resultatvisninger og videre faglig validering ble ikke prøvd i denne avsluttende sekvensen. |
@@ -949,9 +1719,9 @@ Den lokalt eksporterte ZIP-pakken ble lest uten å endre eller publisere arkivma
 
 **Viktig konklusjon:** De to direkte KS-vurderingene og den selvstendige arkivdelmerknaden er bevart i den prøvde eksporten. De mangler samlet presentasjon i hovedrapporten og delvis i forhåndsvisningen. Dette er ikke dokumentert tap av kommentarer. Forhåndsvisningen erklærer selv at enkeltfunnene først blir tilgjengelige ved eksport; behovet er forhåndsvisning av det faktiske valgte rapportinnholdet, ikke å behandle eksisterende oppsummering som en full rapport. Generert depotforside og faglig register er undersøkt i pakken, men depotforhåndsvisning med egne mottakervalg er ikke praktisk prøvd i GUI.
 
-### 6. Samlet utviklingsregister – punkt 1–32 fra arbeidsdialogen
+### 6. Samlet utviklingsregister – punkt 1–32
 
-Nummereringen nedenfor er arbeidsdialogens løpenumre, ikke nye formelle GUI-/NAV-ID-er. Eksisterende GUI-001–051, NAV-01–54 og YT-01–08 beholdes. Ved implementasjon kobles punktene til riktig eksisterende krav, og eventuelle nye ID-er tildeles etter gjennomgang av gjeldende matriser. Alle punkter er åpne. H = høy prioritet, M = middels, P0 = blokkerende praktisk feil. Det er ikke besluttet at alle 32 punkter skal inngå i samme versjon.
+Nummereringen nedenfor er utviklingsregisterets løpenumre, ikke nye formelle GUI-/NAV-ID-er. Eksisterende GUI-001–051, NAV-01–54 og YT-01–08 beholdes. Ved implementasjon kobles punktene til riktig eksisterende krav, og eventuelle nye ID-er tildeles etter gjennomgang av gjeldende matriser. Alle punkter er åpne. H = høy prioritet, M = middels, P0 = blokkerende praktisk feil. Det er ikke besluttet at alle 32 punkter skal inngå i samme versjon.
 
 #### 6.1 Tidligere a65-plan – indeksarbeid (1–12)
 
@@ -1004,9 +1774,9 @@ OCR, flere ekstraksjonsformater, portabel fulltekst, utvidet adaptiv I/O-/RAM-st
 
 1. Åpne en ferdig kontrollert jobb → Kvalitetssikring → Alle tester.
 2. Dobbeltklikk `kdrs.c13` («Mapper pr. status og type»). Detaljer – `master-results.json` åpnes, Struktur-fanen på rotobjektet, med verifisert Work-fil.
-3. Klikk «Lukk» nederst til høyre. Gjenta eventuelt med vinduets X. Brukeren rapporterte at begge feiler og at arbeidsflyten låser seg/krasjer. Gjentatte unntak ble skrevet til konsollen. Det er ikke dokumentert om hele prosessen avsluttet eller bare dialogen ble sittende fast; sistnevnte blokkerer uansett videre test.
+3. Klikk «Lukk» nederst til høyre. Gjenta eventuelt med vinduets X. Begge lukkemåter er rapportert å feile, med låsing/krasj i arbeidsflyten. Gjentatte unntak ble skrevet til konsollen. Det er ikke dokumentert om hele prosessen avsluttet eller bare dialogen ble sittende fast; sistnevnte blokkerer uansett videre test.
 
-Relevant deduplisert utdrag fra brukerens traceback (lokale installasjonsstier utelatt; linjenumre gjelder observert versjon):
+Relevant teknisk traceback-utdrag (linjenumre gjelder observert versjon):
 
 ```text
 File "gui_qt/detail_viewer_v027_a48.py", line 310, in reject
@@ -1030,7 +1800,7 @@ Separat ble det rapportert `QWindowsWindow::setGeometry: Unable to set geometry`
 
 **Bekreftet i prøvd arbeidsløp:** ordinær teknisk flerjobbfullføring; eksplisitt indekskontroll; dokumentstatusfilter; bytte mellom ferdige jobber; arkivstruktur og objektmerknad; inspeksjon av M051/M052/M053-relaterte kilder med ovennevnte begrensninger; to KS-enkeltfunnsvurderinger med status «Krever avklaring»; gjenlesing etter manuell Work-oppdatering; mottakervalg og faktisk rapporteksport med begge enkeltfunnsvurderinger og objektmerknad i separate registre. Ingen formell innstilling eller depotgodkjenning ble registrert.
 
-**Ikke ferdig:** fullstendig faglig validering av første uttrekk og øvrige to uttrekk; komplett Noark 5-nivå 1–9-, krav-, metadata-, XPath-/Standard-/U1-/U2-, journal-, endringslogg-, dokument-, skjermings- og bevaringsgjennomgang; systematisk vurdering av alle resterende KS-funn; sammenfallende funn på tvers av kontrollmotorer; fullt metadata-/fulltekstsøk og dokumentåpning; klassiske Resultatvisninger i denne testsekvensen; separate depotforhåndsvisninger og mottaker-/delingsakseptanse; endelig depotinnstilling, beslutning og AIP. Det er heller ikke gjennomført ny full Windows `test.bat` eller en release-gate som del av denne dokumentasjonsoppdateringen.
+**Ikke ferdig:** fullstendig faglig validering av uttrekkene; komplett Noark 5-nivå 1–9-, krav-, metadata-, XPath-/Standard-/U1-/U2-, journal-, endringslogg-, dokument-, skjermings- og bevaringsgjennomgang; systematisk vurdering av alle resterende KS-funn; sammenfallende funn på tvers av kontrollmotorer; fullt metadata-/fulltekstsøk og dokumentåpning; klassiske Resultatvisninger i denne testsekvensen; separate depotforhåndsvisninger og mottaker-/delingsakseptanse; endelig depotinnstilling, beslutning og AIP. Det er heller ikke gjennomført ny full Windows `test.bat` eller en release-gate som del av denne dokumentasjonsoppdateringen.
 
 Når arbeidet gjenopptas: verifiser siste branch og faktisk Work-/vurderingsgrunnlag, rett og retest punkt 32, åpne eksisterende jobbliste uten å omkjøre de ferdige jobbene og kontroller at de lagrede vurderingene fortsatt kan leses. Fortsett deretter med Resultatvisninger og individuell faglig kontroll av Noark 5-nivåer og kontrollresultater, før videre vurderinger og rapportarbeid. Prioriter elarkivarens helhetlige arbeidsprosess fremfor å behandle hver teknisk kildepost eller dupliserte forekomst isolert. Den fremtidige utviklingsrekkefølgen og versjonsfordelingen besluttes separat.
 
@@ -1173,7 +1943,7 @@ modi: Eksisterende jobber → Diskregister. A14s manuelle alias og Work-
 gjenoppretting er fortsatt autoritative, ingen ny analyse eller stirevisjon.
 Global SIARD-lik A−/A+/A0 med Ctrl-snarveier og per-bruker offset;
 GUI-065/066. Praktisk test gjenstår på fysisk disk, nettverk og ny klient,
-Areid/Familia-flyt, native Qt/DPI og restart. Ukjent identitet blokkerer
+arbeidsflyt for representative systemuttrekk, native Qt/DPI og restart. Ukjent identitet blokkerer
 leveransekobling. Volum-GUID alene er ikke global fysisk identitet.
 Detaljert inventar er lokalt og ikke en ny Noark-kontroll eller AIP-manifest.
 Full Work-migrering ved endret relativ struktur, generell alternativ
@@ -1191,7 +1961,7 @@ kontekstlogg og uttrykkelig jobbtilknyttet Work-historikk (GUI-067).
 Se `docs/storage/CUSTOM-WORK-AREA.md` og STORAGE-ROLES.md.
 
 Åpent: native Windows-test av Robocopy /Z, langsti, nettverk, ekstern disk,
-areid/Familia-flyt og full Qt-akseptanse; tverrklientgjenopptak ved endret
+arbeidsflyt for representative systemuttrekk og full Qt-akseptanse; tverrklientgjenopptak ved endret
 sti, dynamisk plass-/ytelsesmodell, full ACL/ADS/backup-/restore-policy,
 felles portabel arbeidsområdekatalog og operasjonsloggdekning. Antivirus,
 mottak og frigivelse fra karantene følger a26, bevaringsbeslutning a29.

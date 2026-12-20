@@ -1,5 +1,20 @@
 # DWM – faglig valideringsstrategi for Noark 5
 
+**Revidert masterplan 2026-12-15:** Produksjonslinjens syv trinn og den frie
+tematiske Analyse-arbeidsbenken er komplementære. Strukturvei og avviksvei
+deler eksisterende Work-/KS-grunnlag; progressiv detaljering, nivåspesifikk
+helhetsoversikt og direkte Analyse. Tidligere mål og kontrakter beholdes,
+men ved motstrid om fremtidig GUI og rekkefølge gjelder [målbildet](../design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md)
+og [gjeldende roadmap](../TODO-ROADMAP.md). Ikke innfør ny fagdatabase.
+
+
+**Presisering 2026-12-15:** Faglig gjennomgang skal bygge på verifisert,
+allerede produsert evidens. Ny full kontroll skal planlegge nødvendig
+avledet etterarbeid når relevante kilder foreligger; eldre Work skal kunne
+klargjøres selektivt uten å gjenta verifiserte tester. Dette er et mål for
+a10, ikke implementert ny standardkjede i a9. Se [teknisk plan](../workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md)
+og [gjeldende roadmap](../TODO-ROADMAP.md).
+
 **Retning besluttet 2026-12-06.** Utgangspunkt: v0.2.7-a64, `dev-0.2.7-alpha`, commit `e538afcb5ab01fb44bef762d6c52a9b459413394`. Nytt utviklingsløp: v0.3.0 fra a1, etter v0.2.7. Dette er en målbeskrivelse og et grunnlag for å avgrense inkrementer, ikke en beskrivelse av funksjonalitet som er levert i v0.2.7. Detaljert utforming og omfang for hvert inkrement avklares før kodeendring.
 
 **Presisering ved oppstart av v0.3.0 (2026-12-07):** Problemorientert førstegjennomgang, bevaring av eksisterende faglige vurderingsbegreper og metodisk Noark 5-opplæring/kildeinnsyn er del av målbildet. `main` og `dev-0.3.0-alpha` står ved gjennomgangen på releasecommit `3db7d263a0c26d94420a0e915fedfcd9d0c85ea4`. Ingen ny GUI-funksjonalitet, klassifiseringsregel eller normativ kontroll innføres av denne dokumentasjonsoppdateringen.
@@ -358,7 +373,7 @@ restarbeid i [arbeidsflatedokumentet](../quality/NOARK5-VALIDERINGSARBEIDSFLATE.
 - De seks fasene har tydelig omfang og fremdrift. Bytte av arkivdel/nivå, avbrutt arbeid og gjenåpning bevarer korrekt kontekst og vurderinger. Vindu, filviser og navigasjon fungerer på native Qt, også ved avbrutt innlasting og gjentatt åpning/lukking.
 - Data-/kontrolldekning dokumenteres for hele uttrekket og per arkivdel, med manglende/usikker/ikke relevant dekning separat. Kryssjekk summer og identiteter mot faktiske kilder, inkludert felles/ukjent omfang. Ikke skjul feil eller manglende kontroller bak aggregert status.
 - Ingen regresjon i eksisterende Enkel/Avansert kjøring, jobblister, Source/Work, A270/A280, rapportmotor, kildeidentitet, vurderingshistorikk eller mottakervalg. Full `test.bat`, delta-preflight, release-gate og praktisk akseptanse etter gjeldende repo-regler; rapporter reelt utførte tester.
-- Syntetiske tester og godkjente lokale data brukes med tydelige begrensninger. Offentlig repo skal ikke inneholde reelle uttrekksidentiteter, innhold, tall, logger, personopplysninger eller intern dypanalyse.
+- Syntetiske tester og godkjente lokale data brukes med tydelige begrensninger. Offentlig repo kan inneholde vurderte, ikke-sensitive uttrekkseksempler og aggregater; identifiserende eller taushetsbelagt innhold, rålogger med personopplysninger og uvedkommende interne metadata oppbevares lokalt. Se publiseringsreglene i AGENTS.md.
 - Gjeldende dokumentasjon og backlog oppdateres med faktisk implementasjons- og verifiseringsstatus per inkrement. Ikke erklær full Noark-dekning, ferdig godkjenning eller bevaring før dette er dokumentert.
 
 ## Relaterte fag- og utviklingsdokumenter
@@ -381,3 +396,34 @@ faglig kobling og innholds-/relasjonsdekning videreføres i
 [faglig kontroll og rapportering](../quality/NOARK5-FAGLIG-KONTROLL-OG-RAPPORTERING.md)
 og backlog. Ingen endring av arkivuttrekk eller kontrollmotorenes
 historiske testdefinisjoner.
+
+
+## Videreføring etter v0.3.1-a4
+
+Se [roadmap](../TODO-ROADMAP.md) og [backlog](DWM-BACKLOG-CONSOLIDATED.md) for gjeldende milepælsplan. A4 ruter lagrede funn til hovedområder uten å innføre nye normative regler.
+
+## v0.3.1-a9 – lagrede dokumentreferansekontroller og behovsstyrt register
+
+a8 er committet og pushet ifølge bruker. a9 prioriterer praktisk verifisering
+av trinn 6 før videre periodisering og faglig rapportering:
+
+- Dokumentreferanser bruker eksisterende A29-dialog, med minimering,
+  maksimering, skalerbar detaljdeling og lagrede Arkade Noark-testutfall først.
+  N5.28/30/32/33/34 er eksakte katalogreferanser, ikke nye tester.
+  A210-kilde, importmanifest og originalhash kontrolleres. Ikke dokumentert,
+  ikke kjørt, delvis, rapportert feil og ikke relevant skilles; heluttrekkstall
+  tilordnes ikke arkivdel. DWM XPath har ingen kartlagt direkte ekvivalent.
+- A29 er supplerende objekt-/inventaravstemming, ikke Arkade-testresultat.
+  Vis eksisterende referansedetaljer eller eksplisitt utilgjengelig status.
+  Klargjøring er et eget valg med bekreftelse, aktivitet og avbrudd.
+  Gjenbruk av lagret register krever ikke ny test eller automatisk bygging.
+- PUID bruker eksisterende MIN/MAX og KS-integrasjon; lagrede
+  Siegfried-formatgrupper er tilgjengelige før registeret er åpnet.
+  Første åpning foretar kun cacheoppslag og verifisering; hvis register
+  mangler, er klargjøring uttrykkelig og viser aktivitet/tid/avbrudd.
+  Arkivdelsomfang krever entydig kobling; ingen feilaktig global statistikk.
+- Bruker bekreftet ren gjenstart etter a8-r04. Behold avslutningslogg og
+  eksisterende Qt-livssyklusrettelser, og test på nytt med a9.
+
+**Videre plan (oppdatert):** Se [gjeldende roadmap](../TODO-ROADMAP.md).
+Native Windows-akseptanse gjenstår. Ingen automatisk depotgodkjenning.

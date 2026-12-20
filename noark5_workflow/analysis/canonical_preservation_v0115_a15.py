@@ -17,6 +17,7 @@ from typing import Any
 from noark5_workflow.analysis.canonical_results import _validate_work
 from noark5_workflow.analysis.canonical_matrix_v0115_a11 import load_external_status
 from version import APP_NAME, VERSION
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 
 OUT = 'preservation_staging/dwm-aip-candidate-v1'
 INDEX = 'manifest-sha256.json'
@@ -119,7 +120,8 @@ def prepare_candidate(work: str | Path, *, write: bool=True, generated_at: str |
         return {'output':OUT,'manifest':manifest,'files':len(entries),'missing':len(missing),'status':manifest['status']}
     stage_root=root/'preservation_staging'
     target=root/OUT
-    if stage_root.is_symlink() or target.is_symlink():
+    if (stage_root.is_symlink() or getattr(stage_root, 'is_junction', lambda: False)()
+            or target.is_symlink() or getattr(target, 'is_junction', lambda: False)()):
         raise PackageCandidateError('Utrygt pakkemål')
     stage_root.mkdir(exist_ok=True)
     # Build in a new temporary directory; existing candidate is untouched on error.
@@ -137,9 +139,13 @@ def prepare_candidate(work: str | Path, *, write: bool=True, generated_at: str |
         (temp/INDEX).write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
         # No destructive overwrite of an existing candidate; user must explicitly
         # remove/rename old candidate if they need to stage again.
-        if target.exists() or target.is_symlink():
-            raise PackageCandidateError('Pakkekandidat finnes allerede; beholdt uendret. Gi den et annet navn før ny bygging.')
-        temp.rename(target)
+        def check_publication():
+            if stage_root.is_symlink() or getattr(stage_root, 'is_junction', lambda: False)():
+                raise PackageCandidateError('Utrygt pakkemål')
+        try:
+            publish_atomic(temp, target, replace_existing=False, before_attempt=check_publication)
+        except FileExistsError as exc:
+            raise PackageCandidateError('Pakkekandidat finnes allerede; beholdt uendret. Gi den et annet navn før ny bygging.') from exc
     finally:
         if temp.exists():shutil.rmtree(temp)
     return {'output':OUT,'manifest':manifest,'files':len(entries),'missing':len(missing),'status':manifest['status']}

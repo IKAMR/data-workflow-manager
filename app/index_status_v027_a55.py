@@ -26,6 +26,7 @@ class Observation:
     policy_key: str = ""
     kind: str = "observed"
     historical: bool = False
+    summary: dict | None = None  # allowlisted aggregate values only
 
 
 def now():
@@ -52,9 +53,9 @@ def describe(p,operation):
             'recovery':'Gjenoppretting kreves','running':'Pågår','finished':'Behandlet'}
     label=labels.get(state,'Ukjent status')
     if s.get('done') is not None:
-        label+=f" {s['done']}/{s['total']} · {s['indexed']} med tekst"
+        label+=f" {s['done']}/{s['total']} · {s['indexed']} med tekst · {s.get('counts',{}).get('error',0)} feil · {s.get('pending',s['total']-s['done'])} gjenstående"
     if state=='finished' and s.get('indexed')!=s.get('total'):
-        label+=' (utelatelser)'
+        label+=' (med fil-/ekstraksjonsfeil)' if s.get('counts',{}).get('error',0) else ' (utelatelser)'
     return label
 
 
@@ -167,14 +168,17 @@ def _metadata_status(context, work, workflow, *, cancelled, progress):
                        'Åpne Innsyn for metadataoppslag uten ny hovedkontroll.' if sources is not None else
                        'Source er ikke tilgjengelig/verifisert nå. Indeksen er lesbar mot lagret grunnlag, ikke bekreftet mot dagens Source.'])
         return Observation('Tilgjengelig – verifisert' if sources is not None else 'Lesbar – historisk grunnlag',
-                           '\n'.join(detail),now(),report,index.manifest.relative,historical=sources is None)
+                           '\n'.join(detail),now(),report,index.manifest.relative,historical=sources is None,
+                           summary={'objects':context.row_count,'values':index.metrics['rows'],
+                                    'sources':{src['key']:src['rows'] if src['state']=='observed' else None for src in index.sources}})
     return Observation('Skadet / ikke verifisert',prefix+'Ingen kompatibel indeks bestod kontroll: '+errors[0],now(),report)
 
 
 def _document_status(context, work, workflow, limits, *, cancelled, progress):
     from app import document_index_v027_a53 as docs
     from app.index_observation_v030_a19 import policy_key
-    prefix = 'Lagret kjørestatus: '+workflow+'\n'
+    from app.index_summary_v031_a33 import CATEGORY_LABELS, document_summary
+    prefix = 'Hovedjobbens kjøremarkør: '+workflow+'\n'
     names = _artifact_names(work,docs.INDEX_DIR,'.sqlite',cancelled)
     if not names:
         label = workflow+' – ingen indeks' if workflow in ('Ikke valgt','Ikke startet','Feilet','Avbrutt','Pågår') else 'Mangler'
@@ -189,26 +193,43 @@ def _document_status(context, work, workflow, limits, *, cancelled, progress):
         label = 'Utdatert – annen binding / policy'
     elif state == 'finished':
         label = 'Tilgjengelig – verifisert'
-        if data['indexed'] != data['total'] or data['counts'].get('limited',0):
+        if data['counts'].get('error',0) or data['counts'].get('timeout',0):
+            label = 'Fullført med ekstraksjonsfeil'
+        elif data['indexed'] != data['total'] or data['counts'].get('limited',0):
             label += ' (begrenset dekning)'
     else:
         label = {'paused':'Delvis / stoppet','failed':'Feilet','recovery':'Gjenoppretting kreves',
                  'running':'Pågår'}.get(state,'Ikke verifisert')
-    detail = [prefix+'Dokumentfulltekst (separat fra A270).', 'Status: '+label]
+    detail = [prefix+'Dokumentfulltekst (separat fra A270).', 'Status: '+label,
+              ('Forventet revisjon: ' if state in ('not_started','recovery') else 'Verifisert revisjon: ')+plan.relative]
+    if state == 'not_started':
+        conflict=docs.checkpoint_conflict(plan,cancelled=cancelled)
+        if conflict:
+            detail.append(conflict)
+    else:
+        detail.append('Lagret SQLite-kontrollpunkt: '+state)
+        detail.append('Gjenopptakelse: '+('mulig etter forhåndskontroll' if state in ('paused','failed') else
+            'gjenoppretting kreves' if state=='recovery' else 'ikke nødvendig' if state=='finished' else 'ikke verifisert'))
     if state != 'not_started':
-        for key, title in (('total','Inventar'),('done','Behandlet'),('indexed','Med tekst'),
+        for key, title in (('total','Inventar'),('done','Behandlet'),('indexed','Med tekst'),('pending','Gjenstående'),
                            ('index_bytes','Indeksbytes'),('read_bytes','Leste kildebytes'),('chars','Tegn')):
             value=data.get(key)
             detail.append(title+': '+(str(value) if value is not None else 'ukjent'))
-        detail.extend(f'{k}: {v}' for k,v in sorted(data.get('counts',{}).items()))
+        detail.extend(f'{CATEGORY_LABELS.get(k,k)}: {v}' for k,v in sorted(data.get('counts',{}).items()))
+        if data.get('counts',{}).get('error',0):
+            detail.append('Fil-/ekstraksjonsfeil: '+str(data['counts']['error'])+
+                          ' – se Dokumentdekning og klargjør nytt forsøk.')
+        if state=='failed' and data.get('message'):
+            detail.append('Stoppårsak: '+data['message'])
     detail.append('Ingen ny dokumenttekst ble lest eller indeks skrevet av statuskontrollen.')
-    return Observation(label,'\n'.join(detail),now(),context.report.digest,data.get('relative',''),policy_key(limits))
+    return Observation(label,'\n'.join(detail),now(),context.report.digest,
+                       '' if state=='not_started' else data.get('relative',''),policy_key(limits),
+                       summary=document_summary(data))
 
 
 def inspect_all(selections,*,limits=None,workflow=None,cancelled=None,progress=None):
     """Only read the current report-bound artifacts, never estimate or build."""
     from app import insight_preparation_v027_a52 as prep
-    from app.index_policy_v027_a54 import DEFAULT
     workflow = workflow or {}
     result=[]
     for selection in selections:
@@ -239,7 +260,7 @@ def inspect_all(selections,*,limits=None,workflow=None,cancelled=None,progress=N
                 if operation==A270:
                     obs=_metadata_status(context,work,state,cancelled=cancelled,progress=job_progress)
                 else:
-                    obs=_document_status(context,work,state,limits or DEFAULT,cancelled=cancelled,progress=job_progress)
+                    obs=_document_status(context,work,state,limits,cancelled=cancelled,progress=job_progress)
                 if error:
                     from dataclasses import replace
                     obs=replace(obs,detail=obs.detail+'\nGrunnlag: '+error)

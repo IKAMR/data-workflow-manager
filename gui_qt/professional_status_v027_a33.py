@@ -72,20 +72,31 @@ class _StatusWorker(QThread):
     failed = Signal(str)
     advanced = Signal(int)
 
-    def __init__(self, parent, *, work=None, snapshot=None, index=None, analysis=None):
+    def __init__(self, parent, *, work=None, snapshot=None, index=None, analysis=None, format_source=None, fallback=None):
         super().__init__(parent)
         self.work, self.snapshot, self.index, self.analysis = work, snapshot, index, analysis
+        self.format_source=format_source
+        self.fallback=fallback
 
     def run(self):
         try:
             options = dict(cancelled=self.isInterruptionRequested, progress=self.advanced.emit)
             if self.analysis is not None:
-                model = status_for_analysis(self.analysis, **options)
+                model = status_for_analysis(self.analysis, **options,
+                                            **({"format_source":self.format_source} if self.format_source else {}))
             else:
                 model = build_status(self.work, self.snapshot, self.index, **options)
         except (OSError, ValueError, RuntimeError, TypeError, KeyError, sqlite3.Error) as exc:
             if not self.isInterruptionRequested():
-                self.failed.emit(str(exc))
+                if self.fallback:
+                    try:
+                        from noark5_workflow.reporting.assessment_status_v031_a24 import partial_model
+                        model=partial_model(*self.fallback, error=exc, cancelled=self.isInterruptionRequested)
+                    except (OSError, ValueError, RuntimeError, TypeError, KeyError) as fallback_error:
+                        self.failed.emit(str(fallback_error))
+                    else:
+                        if not self.isInterruptionRequested():self.ready.emit(model)
+                else:self.failed.emit(str(exc))
         else:
             if not self.isInterruptionRequested():
                 self.ready.emit(model)
@@ -94,9 +105,11 @@ class _StatusWorker(QThread):
 class ProfessionalStatusDialog(QDialog):
     """One exact Work job, with complete register counts and scoped details."""
     def __init__(self, parent=None, *, work=None, snapshot=None, index=None, analysis=None,
-                 initial_scope=EXTRACT):
+                 initial_scope=EXTRACT, format_source=None, fallback=None):
         super().__init__(parent)
         self.args = dict(work=work, snapshot=snapshot, index=index, analysis=analysis)
+        if format_source:self.args["format_source"]=format_source
+        if fallback:self.args["fallback"]=fallback
         self.initial_scope = initial_scope
         self.model = None
         self.worker = None
@@ -157,7 +170,7 @@ class ProfessionalStatusDialog(QDialog):
         tabs.addTab(self.scope_detail, 'Statusdetaljer')
         records_page = QWidget(tabs)
         records_layout = QVBoxLayout(records_page)
-        controls = QHBoxLayout()
+        controls = self.record_controls = QHBoxLayout()
         self.record_family = QComboBox(records_page)
         self.record_family.addItem('Alle faglige kilder', '')
         self.record_family.currentIndexChanged.connect(self._reset_records)
@@ -170,6 +183,8 @@ class ProfessionalStatusDialog(QDialog):
         self.previous = QPushButton('« Forrige', records_page)
         self.previous.clicked.connect(lambda: self._step(-1))
         self.next = QPushButton('Neste »', records_page)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.previous,self.next)
         self.next.clicked.connect(lambda: self._step(1))
         self.page_label = _label('', records_page)
         controls.addWidget(self.previous)
@@ -193,6 +208,9 @@ class ProfessionalStatusDialog(QDialog):
                    'øvrige merknader telles som egne registreringer, aldri som tekniske funn. '
                    '«Uten påvist kobling» er ikke en depotbeslutning.', self))
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=self)
+        self.return_button = buttons.button(QDialogButtonBox.StandardButton.Close)
+        self.return_button.setText('Lukk / tilbake')
+        emphasize_navigation(self.return_button)
         buttons.rejected.connect(self.reject)
         outer.addWidget(buttons)
         self._start()
@@ -211,10 +229,10 @@ class ProfessionalStatusDialog(QDialog):
         self.refresh.setEnabled(False)
         self.cancel_load.setEnabled(True)
         self.worker = _StatusWorker(self, **self.args)
-        self.worker.ready.connect(self._ready)
-        self.worker.failed.connect(self._failed)
-        self.worker.advanced.connect(self._advanced)
-        self.worker.finished.connect(self._finished)
+        self.worker.ready.connect(self._ready, Qt.ConnectionType.QueuedConnection)
+        self.worker.failed.connect(self._failed, Qt.ConnectionType.QueuedConnection)
+        self.worker.advanced.connect(self._advanced, Qt.ConnectionType.QueuedConnection)
+        self.worker.finished.connect(self._finished, Qt.ConnectionType.QueuedConnection)
         self.worker.start()
 
     def _advanced(self, count):
@@ -244,13 +262,19 @@ class ProfessionalStatusDialog(QDialog):
         self.model = model
         self.setWindowTitle('Samlet faglig status – ' + model['job_id'] + ' – ' + model['job_name'])
         self.heading.setText('Samlet faglig status – ' + model['job_id'] + ' – ' + model['job_name'])
-        self.status.setText('Kildeverifisert øyeblikksbilde · ' + model['created_utc'] + ' · Ingen vedtak opprettet.')
+        self.status.setText(('Kildeverifisert øyeblikksbilde' if model.get('complete') else 'DELVIS STATUS – KS / øvrige faglige registre utilgjengelige') + ' · ' + model['created_utc'] + ' · Ingen vedtak opprettet.')
         with QSignalBlocker(self.record_family):
             self.record_family.clear()
             self.record_family.addItem('Alle faglige kilder', '')
             for family in sorted({row['family'] for row in model['records']}):
                 self.record_family.addItem(family, family)
         self._fill_summary()
+
+    def _summary_selection(self, desired):
+        """Legacy default: first visible row when previous scope disappears."""
+        return next((i for i in range(self.summary.rowCount())
+                     if self.summary.item(i, 0).data(Qt.ItemDataRole.UserRole) == desired),
+                    0 if self.summary.rowCount() else -1)
 
     def _fill_summary(self, *_):
         if self.model is None:
@@ -292,9 +316,13 @@ class ProfessionalStatusDialog(QDialog):
                             item.setToolTip(b['title'] + '\n' + b['native_id'] + '\n' + b['identity_warning'])
                         self.summary.setItem(i, col, item)
                 self.summary.setSortingEnabled(True)
-                selected = next((i for i in range(self.summary.rowCount()) if self.summary.item(i, 0).data(Qt.ItemDataRole.UserRole) == desired), 0 if rows else -1)
+                selected = self._summary_selection(desired)
                 if selected >= 0:
+                    self.summary.setCurrentCell(selected, 0)
                     self.summary.selectRow(selected)
+                else:
+                    self.summary.setCurrentCell(-1, -1)
+                    self.summary.clearSelection()
         finally:
             self._building = False
         self._scope_changed()
@@ -303,7 +331,7 @@ class ProfessionalStatusDialog(QDialog):
         if self._building or self.model is None:
             return
         item = self.summary.item(self.summary.currentRow(), 0)
-        if item is None:
+        if item is None or not item.isSelected():
             self.scope_detail.clear()
             self.records.setRowCount(0)
             self.record_detail.clear()
@@ -344,7 +372,7 @@ class ProfessionalStatusDialog(QDialog):
             text += ['', 'Uttrekksraden summerer alle KS-funn og registreringer. '
                      'Direkte periode-/depotvurdering gjelder bare uttrekket selv.',
                      'Historiske/endret sjekklistehendelser: ' + _num(self.model['checklist_historical_count']),
-                     'Metadatasamlinger uten entydig KS-kildebinding: ' + _num(len(self.model['unlinked_metadata_collections']))]
+                     'Metadatasamlinger uten entydig KS-kildebinding: ' + _num(len(self.model['unlinked_metadata_collections']) if self.model.get('complete') else None)]
         text += ['', 'Rapport: ' + self.model['depot_report_relative'], 'SHA-256: ' + self.model['depot_sha256'], '', *self.model['limitations']]
         self.scope_detail.setPlainText('\n'.join(text))
         self._reset_records()
@@ -357,8 +385,12 @@ class ProfessionalStatusDialog(QDialog):
         self._page = max(0, self._page + delta)
         self._fill_records()
 
+    def _include_record(self, row):
+        return True
+
     def _fill_records(self):
-        if self.model is None or self.summary.currentRow() < 0:
+        selected = self.summary.item(self.summary.currentRow(), 0)
+        if self.model is None or selected is None or not selected.isSelected():
             self.records.setRowCount(0)
             self._visible_records = ()
             self.page_label.setText('Ingen valgt rad')
@@ -369,7 +401,7 @@ class ProfessionalStatusDialog(QDialog):
         family = self.record_family.currentData()
         term = self.search_records.text().strip().casefold()
         rows = [r for r in records_for_scope(self.model, self.scope_id)
-                if (not family or r['family'] == family) and (not term or term in ' '.join(str(r.get(k) or '')
+                if self._include_record(r) and (not family or r['family'] == family) and (not term or term in ' '.join(str(r.get(k) or '')
                     for k in ('target', 'scope', 'status', 'text', 'author', 'blocked')).casefold())]
         pages = max(1, (len(rows) + PAGE_SIZE - 1) // PAGE_SIZE)
         self._page = min(self._page, pages-1)
@@ -410,6 +442,13 @@ class ProfessionalStatusDialog(QDialog):
             text.append('Samling: ' + str(collection.get('domain')) + ' · ' + str(collection.get('key')) + ' · ' + str((collection.get('selection') or {}).get('mode')))
             if self.scope_id.startswith('part:') and collection.get('domain') == 'metadata' and not r['blocked']:
                 text.append('Medlemmer med valgt arkivdel-ID: ' + _num((collection.get('part_counts') or {}).get(self.scope_id[5:], 0)))
+        structure = (r.get('evidence') or {}).get('structure_assessment')
+        if structure:
+            text.extend(['Målekilde: '+str(structure.get('source') or 'Ikke verifisert'),
+                'Kilde-SHA-256: '+str(structure.get('source_sha256') or 'Ikke verifisert'),
+                'Lagret måleverdi: '+str(structure.get('observed_value') if structure.get('observed_value') is not None else '–'),
+                'Tidligere revisjoner: '+str(structure.get('history_count',0)),
+                str(r['evidence'].get('note') or '')])
         years = (r.get('evidence') or {}).get('selected_years')
         if years:
             text.append('Valgte ytterår: ' + '–'.join(str(n) for n in years))

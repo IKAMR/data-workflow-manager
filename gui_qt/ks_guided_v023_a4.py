@@ -74,6 +74,8 @@ class KsWorkshopDialog(_A3KsDialog):
         self.guided_choice.currentIndexChanged.connect(self._guided_choice_changed)
         header.addWidget(self.guided_choice, 2)
         self.guided_next = QPushButton('Neste →', guided)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.guided_previous,self.guided_next)
         self.guided_next.clicked.connect(lambda: self._guided_advance(1))
         header.addWidget(self.guided_next)
         layout.addLayout(header)
@@ -166,6 +168,8 @@ class KsWorkshopDialog(_A3KsDialog):
         self.guided_save.clicked.connect(self._guided_save_review)
         actions.addWidget(self.guided_save)
         self.guided_save_next = QPushButton('Lagre og neste →', review)
+        from .action_priority_v031_a20 import emphasize
+        emphasize(self.guided_save_next,'primary')
         self.guided_save_next.setObjectName('v023_a4_save_and_next')
         self.guided_save_next.clicked.connect(lambda: self._guided_save_review(move_next=True))
         actions.addWidget(self.guided_save_next)

@@ -26,10 +26,12 @@ from noark5_workflow.reporting.qa_checklist_v021_a15 import (
 class DepotChecklistDialog(QDialog):
     """One extracted Work and one exact scope, with no implicit J/N decisions."""
 
-    def __init__(self, panel, row, parent=None):
+    def __init__(self, panel, row, parent=None, *, verify=None, expected_binding=None):
         super().__init__(parent)
         self._panel = panel
         self._row = row
+        self._verify = verify or (lambda: None)
+        self._expected_binding = expected_binding
         self._work = Path(str((row.details or {}).get("work_root") or ""))
         if not self._work.is_dir() or not (self._work / "job.json").is_file():
             raise ChecklistError("Valgt uttrekk mangler gyldig DWM Work-jobb")
@@ -193,12 +195,19 @@ class DepotChecklistDialog(QDialog):
         if not self._confirm_discard():
             return
         try:
+            self._verify()
             snapshot = enrich_snapshot(self._work, build_snapshot(
                 work=self._work, depot_report=self._depot_rel))
+            if self._expected_binding is not None:
+                from noark5_workflow.reporting.qa_review_v021_a13 import _binding
+                if _binding(snapshot) != self._expected_binding:
+                    raise ChecklistError("Rapportgrunnlaget er endret.")
+            self._verify()
             result = latest_checklist(self._work, snapshot, scope=self._scope,
                                       native_id=self._native_id)
             header = mets_header(self._work, snapshot)
-        except (OSError, ValueError, ReportInputError, ChecklistError) as exc:
+        except (OSError, ValueError, RuntimeError, ReportInputError, ChecklistError) as exc:
+            self._snapshot = None
             QMessageBox.warning(self, "Sjekkliste", str(exc))
             return
         self._snapshot = snapshot
@@ -318,6 +327,7 @@ class DepotChecklistDialog(QDialog):
             return
         point = POINTS[self._selected_index]
         try:
+            self._verify()
             event = record_checklist(
                 self._work, self._snapshot, point["id"],
                 scope=self._scope, native_id=self._native_id,
@@ -329,7 +339,7 @@ class DepotChecklistDialog(QDialog):
             self._dirty = False
             self._render_table()
             self.feedback.setText("Lagret sjekklistevurdering (ikke depotvedtak): " + event["event_id"])
-        except (OSError, ValueError, ReportInputError, ChecklistError) as exc:
+        except (OSError, ValueError, RuntimeError, ReportInputError, ChecklistError) as exc:
             QMessageBox.warning(self, "Kan ikke lagre sjekkpunkt", str(exc))
 
     def _open_complete_metadata(self):
@@ -337,8 +347,18 @@ class DepotChecklistDialog(QDialog):
             return
         try:
             from gui_qt.dias_metadata_v021_a16 import CompleteDiasMetadataDialog
-            dialog = CompleteDiasMetadataDialog(self._work, self._panel, self)
-        except (OSError, ValueError, ChecklistError) as exc:
+            self._verify()
+            verify = self._verify
+            class GuardedMetadata(CompleteDiasMetadataDialog):
+                def _save(self):
+                    try:
+                        verify()
+                    except (OSError, ValueError, RuntimeError) as exc:
+                        QMessageBox.warning(self, "Metadata ikke lagret", str(exc))
+                        return
+                    super()._save()
+            dialog = GuardedMetadata(self._work, self._panel, self)
+        except (OSError, ValueError, RuntimeError, ChecklistError) as exc:
             QMessageBox.warning(self, "Komplett DIAS/METS-metadata", str(exc))
             return
         dialog.exec()
@@ -364,6 +384,50 @@ class DepotChecklistDialog(QDialog):
             return
         self._dirty = False
         event.accept()
+
+
+def open_bound_checklist(parent, session, part, verify):
+    """Use existing checklist, identity policy and event store in a pinned review."""
+    from app.identity_provider import LocalUserProfileIdentityProvider
+    from app.result_center_v018_a12 import ResultOverview
+    from app.result_evidence_v018_a13 import WorkJob, WorkSnapshot
+    from app.depot_review_v019_a2 import build_depot_review_rows
+    from .depot_review_v019_a2 import ReviewUserProfileDialog
+    verify()
+    snap = session.snapshot
+    if part and part not in dict(session.choices):
+        raise ChecklistError("Arkivdel er ikke entydig.")
+    shot = WorkSnapshot(WorkJob(snap.job_id, snap.job_name, Path(snap.work), snap.job_uid),
+                        ResultOverview(Path(snap.work), (), snap.report, snap.report_path, ()))
+    matches = [row for row in build_depot_review_rows((shot,))
+               if row.native_id == part and row.editable and row.job_uid == snap.job_uid
+               and row.details.get("rapport_sha256") == session.report_sha]
+    if len(matches) != 1:
+        raise ChecklistError("Sjekklisten er ikke entydig bundet til rapporten.")
+
+    class Identity:
+        def _identity(self):
+            try:
+                verify()
+                provider = LocalUserProfileIdentityProvider()
+                user = provider.current_identity()
+                if user is None:
+                    if ReviewUserProfileDialog(parent).exec() != QDialog.DialogCode.Accepted:
+                        return None
+                    user = provider.current_identity()
+                verify()
+                return user
+            except (OSError, ValueError, RuntimeError) as exc:
+                QMessageBox.warning(parent, "Sjekkliste", str(exc))
+                return None
+
+    dialog = DepotChecklistDialog(Identity(), matches[0], parent,
+                 verify=verify, expected_binding=(snap.job_uid, session.report_sha, session.report_rel))
+    try:
+        from .window_layout_v030_a17 import exec_guided
+        exec_guided(dialog,"checklist",owner=parent)
+    finally:
+        dialog.deleteLater()
 
 
 def install_depot_checklist(viewer):

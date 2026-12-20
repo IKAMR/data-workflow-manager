@@ -25,10 +25,10 @@ class RunProfileA8Tests(unittest.TestCase):
             self.assertIn('build_noark5_canonical_evidence', profile.operation_ids)
             self.assertIn('audit_noark5_evidence', profile.operation_ids)
             if profile.profile_id == 'dwm_complete_indexed':
-                self.assertEqual(profile.operation_ids[-3:], ('build_noark5_qa_draft',
+                self.assertEqual(profile.operation_ids[-4:], ('build_noark5_qa_draft', 'prepare_noark5_document_register',
                     'prepare_noark5_metadata_index', 'prepare_noark5_document_index'))
             else:
-                self.assertEqual(profile.operation_ids[-1], 'build_noark5_qa_draft')
+                self.assertEqual(profile.operation_ids[-2:], ('build_noark5_qa_draft','prepare_noark5_document_register'))
 
     def test_independent_arkade_options(self):
         standard = builtin_profiles()[0]

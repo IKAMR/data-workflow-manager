@@ -1,5 +1,17 @@
 # Arkitektur
 
+## Evidens, etterarbeid og klargjøring
+
+Skill mellom teknisk test, normalisert/importert evidens, avledet register
+og presentasjon/faglig vurdering. En teknisk fullført jobb er ikke
+nødvendigvis ferdig klargjort for innsyn, og ingen av delene innebærer
+depotgodkjenning. Videre utvikling skal gjenbruke eksisterende
+avhengighetsgraf, aftercare og indeksstatus; verifisere valgt kilde/revisjon;
+og klargjøre kun manglende eller utdaterte avledede produkter etter godkjent
+plan. Se [etterkontroll og evidensavhengigheter](workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md)
+for faktisk status og a10-mål. Ingen automatisk migrasjon eller endring av
+historisk jobbliste ved åpning.
+
 ## Mål
 
 Noark 5 Workflow Manager skal være et arbeidsflytramverk for analyse, validering og behandling av komplette Noark 5-uttrekk.

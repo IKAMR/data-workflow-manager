@@ -120,14 +120,13 @@ def bound_external(ctx, kind, *, cancelled=None):
     return ref, path, manifest
 
 
-def arkade_coverage(ctx, *, cancelled=None):
+def verified_arkade_source(ctx, *, cancelled=None):
     """Use A18 with exact A210 source + manifest + preserved original.
 
     No dependence on an unrelated PRONOM import or the alternative QA builder.
     If A250 lists imports, require this exact import among them; do not switch.
     """
     from app import individual_analysis_v027_a46 as a46
-    from noark5_workflow.reporting.qa_control_coverage_v023_a18 import reconcile_controls
     ref,path,manifest = bound_external(ctx,'arkade_noark',cancelled=cancelled)
     rel = ref['file']
     base = rel.rsplit('/normalized/',1)[0]
@@ -152,6 +151,14 @@ def arkade_coverage(ctx, *, cancelled=None):
     if a46._digest(a46.work_file(ctx.work, original_rel), cancelled) != original_hash:
         raise ValueError('Arkade-originalen har endret SHA-256')
     a46.check_cancel(cancelled)
+    return ref,path,original_hash
+
+
+def arkade_coverage(ctx, *, cancelled=None):
+    from app import individual_analysis_v027_a46 as a46
+    from noark5_workflow.reporting.qa_control_coverage_v023_a18 import reconcile_controls
+    ref,path,original_hash=verified_arkade_source(ctx,cancelled=cancelled)
+    rel=ref['file']
     coverage = reconcile_controls(master={'tests':list(ctx.entries.values())},
         depot_tests=(ctx.report.get('technical_validation') or {}).get('tests') or [],
         depot_summary=ctx.report.get('summary') or {}, parts=ctx.report.get('archive_parts') or [],
@@ -192,7 +199,8 @@ def saved_inventory(ctx, *, cancelled=None):
     # of every physical document. Preserve every format-group row, not just
     # the first 80 PUID groups from the detailed A46 view.
     return dict(files=summary.files,scope=scope,run_id=m['run_id'],groups=stat['format_groups'],
-                source=rel,sha=ref['sha256'],manifest=ref['manifest'],manifest_sha=ref['manifest_sha256'])
+                source=rel,sha=ref['sha256'],manifest=ref['manifest'],manifest_sha=ref['manifest_sha256'],
+                canonical_sha=ctx.anchors['noark5_evidence/canonical-results.json'])
 
 
 def scope_binding(row, known):
@@ -242,7 +250,7 @@ def finding_detail(row, status_labels):
         'Evidens: '+str(row.get('source_ref') or '')))
 
 
-def scoped_db(db, part_id, selected, known, *, page=0, page_size=100, group=None, cancelled=None, reviews=None):
+def scoped_db(db, part_id, selected, known, *, page=0, page_size=100, group=None, cancelled=None, reviews=None, level=0, mapping=None, version=""):
     """Full-population counts and bounded rows on the existing verified index.
 
     Groups keep source, test, M-ID, value and severity. Group count is a count
@@ -254,6 +262,8 @@ def scoped_db(db, part_id, selected, known, *, page=0, page_size=100, group=None
     conditions=[]; args=[]
     if part_id:
         conditions.append('scope_id(payload)=?');args.append(part_id)
+    if level:
+        conditions.append('at_level(payload)=1')
     if selected!='all':
         severities=[s for s,c in SEVERITY.items() if matches(c,selected)]
         clause='severity IN ('+','.join('?' for _ in severities)+')' if severities else '0'
@@ -266,6 +276,9 @@ def scoped_db(db, part_id, selected, known, *, page=0, page_size=100, group=None
     where=' WHERE '+' AND '.join(conditions) if conditions else ''
     with closing(sqlite3.connect(Path(db).resolve().as_uri()+'?mode=ro',uri=True)) as conn:
         conn.execute('PRAGMA query_only=ON')
+        if level:
+            from app.validation_findings_v031_a4 import levels
+            conn.create_function('at_level',1,lambda raw:int(level in levels(json.loads(raw),mapping or {},version)),deterministic=True)
         conn.create_function('scope_id',1,lambda raw:scope_binding(json.loads(raw),known)[0],deterministic=True)
         conn.create_function('scope_kind',1,lambda raw:scope_binding(json.loads(raw),known)[1],deterministic=True)
         conn.create_function('group_id',1,lambda raw:json.dumps(finding_group(json.loads(raw)),ensure_ascii=False,separators=(',',':')),deterministic=True)
@@ -299,13 +312,13 @@ def overview_rows(rows, level):
     from app.validation_workspace_v030_a1 import Row
     if level == 9:
         groups={'Hovedtall','Dokumentregister (A29)','Siegfried – PUID-fordeling','Siegfried – PUID-fordeling (A29)',
-                'Dokumentavstemming (A29)','Siegfried – A210','U1/U2-dekning'}
+                'Arkade – dokumentkontroller','Dokumentavstemming (A29)','Dokumentreferanser (A29)','Avvik og funn per hovedområde','Siegfried – A210','U1/U2-dekning'}
         return [r for r in rows if r.group in groups or r.category in ('error','warning','review','missing')
                 or (r.test_id=='siegfried.inventory' and r.label in ('Antall PUID-grupper','Filer i A29-register (valgt omfang)'))]
     if level != 0:
         # Prefer identity and headline counts. All metric rows stay in their
         # original tab, including duplicate independent source observations.
-        return [r for r in rows if r.group in ('Hovedtall','Arkivdeler','U1/U2-dekning') or r.category in ('error','warning','review','missing')]
+        return [r for r in rows if r.group in ('Hovedtall','Arkivdeler','U1/U2-dekning','Arkade – dokumentkontroller','Siegfried – A210','Dokumentregister (A29)','Dokumentavstemming (A29)','Dokumentreferanser (A29)','Avvik og funn per hovedområde') or r.category in ('error','warning','review','missing')]
     result=[]
     for engine in ('DWM XPath','Arkade 5 Noark'):
         engine_rows=[r for r in rows if r.group==engine]
@@ -327,7 +340,7 @@ def overview_rows(rows, level):
                               '\n'.join(f'{r.label}: {r.value}' for r in engine_rows)))
         else:result.extend(engine_rows)
     base_groups={'Hovedtall','Kontrollstatus','Kontrollgrunnlag','Faglig grunnlag','Faglig status','KS-funn',
-                 'KS-funn (direkte binding)','KS-funn (inkl. kildekontekst)','Arkivdelgrunnlag','Dokumentavstemming (A29)','Dokumentregister (A29)'}
+                 'KS-funn (direkte binding)','KS-funn (inkl. kildekontekst)','Arkivdelgrunnlag','Dokumentavstemming (A29)','Dokumentregister (A29)','Dokumentreferanser (A29)','Arkade – dokumentkontroller','Siegfried – A210','Avvik og funn per hovedområde'}
     result.extend(r for r in rows if r.group in base_groups)
     # Distinct report-level reconciliation comparisons only. The full A46
     # per-test reconciliation collection remains in Måleverdier.

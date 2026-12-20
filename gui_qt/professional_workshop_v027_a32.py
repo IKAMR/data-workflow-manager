@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from noark5_workflow.reporting.professional_report_v027_a32 import (
     Selection, load_catalog, select_rows, preview_professional_summary,
-    export_professional_reports,
+    export_professional_reports, default_depot_choices,
 )
 
 PAGE = 100
@@ -63,15 +63,16 @@ class ReportSelectionDialog(QDialog):
         self.chosen = {'ks': set(), 'depot': set()}
         self._page = 0
         self._visible = []
-        self.setWindowTitle('Faglig rapportinnhold – velg mottakere')
+        self.setWindowTitle('Velg faglige tillegg til rapporten')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         self.setSizeGripEnabled(True)
         self.resize(1150, 750)
         self.setMinimumSize(720, 490)
         outer = QVBoxLayout(self)
-        outer.addWidget(_label('Velg hvilke lagrede merknader og vurderinger som skal følge KS-rapporten '
-                               'til arkivskaper, depotrapporten eller begge. Ingen nye valg er avmerket '
-                               'automatisk. Veiledet KS og sjekklisten beholder sine tidligere mottakervalg.', self))
+        outer.addWidget(_label('Dette er valg av faglige tillegg, ikke hele rapporten. Teknisk kontrollgrunnlag og komplett funnregister følger rapporten separat. Depotrapporten har også arkivstatistikk, arkivdeler og periodevedlegg der grunnlaget finnes.\n\n'
+                               'Velg hvilke lagrede merknader og vurderinger som skal følge KS-rapporten '
+                               'til arkivskaper, depotrapporten eller begge. Nye rapportvalg foreslår alle verifiserte '
+                               'faglige tillegg for depot; ingen for arkivskaper. KS og sjekklisten beholder sine mottakervalg.', self))
         self.status = _label('Kontrollerer valgt rapport, faglige registre og samlingsgrunnlag…', self)
         outer.addWidget(self.status)
         controls = QHBoxLayout()
@@ -124,6 +125,8 @@ class ReportSelectionDialog(QDialog):
         outer.addWidget(self.counts)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel, parent=self)
         self.use = buttons.addButton('Bruk valget', QDialogButtonBox.ButtonRole.AcceptRole)
+        from .action_priority_v031_a20 import emphasize
+        emphasize(self.prev,'navigation'); emphasize(self.next,'navigation'); emphasize(self.use,'primary')
         self.use.setEnabled(False)
         self.use.clicked.connect(self._accept)
         buttons.rejected.connect(self.reject)
@@ -141,13 +144,15 @@ class ReportSelectionDialog(QDialog):
         changed = self.previous is not None and self.previous.revision != catalog.revision
         if self.previous is not None and not changed:
             self.chosen = {scope: set(getattr(self.previous, scope)) for scope in ('ks', 'depot')}
+        else:
+            self.chosen = {'ks': set(), 'depot': set(default_depot_choices(catalog))}
         with QSignalBlocker(self.family):
             for name in sorted({r['family'] for r in catalog.rows}):
                 self.family.addItem(name, name)
         blocked = sum(bool(r['blocked']) for r in catalog.rows)
         self.status.setText(f'{len(catalog.rows)} faglige registreringer · {blocked} uten verifiserbart grunnlag (sperret). '
                             'KS-enkeltfunn beholdes separat. '
-                            + ('Grunnlaget er endret; tidligere rapportvalg er nullstilt.' if changed else
+                            + ('Grunnlaget er endret; depotforslaget er fornyet. KS-valg er nullstilt.' if changed else
                                'Avkryssing gjelder alle sider; målform endrer bare overskrifter i den nye seksjonen.'))
         self.use.setEnabled(True)
         self._fill()
@@ -216,9 +221,20 @@ class ReportSelectionDialog(QDialog):
             self.detail.clear()
             return
         r = self._visible[i]
+        structure = r['evidence'].get('structure_assessment') or {}
+        structure_lines = []
+        if structure:
+            for key, label in (('source', 'Strukturkilde'), ('source_sha256', 'SHA-256'),
+                               ('observed_value', 'Observert verdi'),
+                               ('observed_status', 'Målestatus'),
+                               ('history_count', 'Tidligere revisjoner')):
+                if structure.get(key) is not None:
+                    structure_lines.append(f'{label}: {structure[key]}')
         self.detail.setPlainText('\n'.join([r['family'] + ' – ' + r['target'], r['scope'], r['status'],
             r['author'] + ' · ' + r['recorded_at'], r['source'], r['reference'],
-            str(r['evidence'].get('note') or ''), r['blocked'], '', r['text']]))
+            str(r['evidence'].get('note') or ''),
+            *structure_lines,
+            r['blocked'], '', r['text']]))
 
     def _changed(self, item):
         if item.column() not in (0, 1) or not 0 <= item.row() < len(self._visible):
@@ -237,7 +253,7 @@ class ReportSelectionDialog(QDialog):
         if self.catalog is None:
             self.counts.clear()
             return
-        totals = {scope: len(self.chosen[scope]) + sum(scope in (r['fixed_recipients'] or ())
+        totals = {scope: len(self.chosen[scope]) + sum(scope in (r['fixed_recipients'] or ()) and not r['blocked']
                     for r in self.catalog.rows) for scope in ('ks', 'depot')}
         self.counts.setText(f'KS: {totals["ks"]} faglige tillegg + {self.catalog.qa_counts["ks"]} enkeltfunnsvurderinger · '
                             f'Depot: {totals["depot"]} faglige tillegg + {self.catalog.qa_counts["depot"]} enkeltfunnsvurderinger. '

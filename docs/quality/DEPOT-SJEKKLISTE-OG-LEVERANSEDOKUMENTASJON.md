@@ -1,5 +1,27 @@
 # Depotets sjekkliste og leveransedokumentasjon
 
+## Avgrensning mot uttrekksspesifikk validering (2026-12-16)
+
+Den generelle sjekklisten er et løpende KAI-depotarbeid og omfatter
+hele innleverings-/depotprosessen, også andre uttrekkstyper. Noark 5-
+valideringen gjelder det konkrete uttrekket og kompletterer sjekklisten,
+ikke omvendt. Behold Noark 5-kontroller, måleverdier og egne faglige
+vurderinger. Overlappende temaer kan dele evidens og lenker til samme
+registrerte vurdering; et eksplisitt sjekklistesvar er ikke det samme
+som en Noark-vurdering. Ikke automatisk oppfylling eller duplisering.
+
+De to DOCX-utkastene på main er kontrollert mot tidligere registrerte
+blob-hasher; A15 eksisterer (49 kontrollpunkter, 8 tekstfelt, 21 METS-felt).
+Ikke revider katalog eller normative utsagn i workshopløpet.
+Sjekklisten skal være tilgjengelig, eksisterende svar og begrunnelser
+gjenbrukes og tas med i depotrapport etter relevant mottakervalg.
+Synliggjør gjenstående punkter, ikke dokumentert og ikke relevant.
+Full sjekkliste er ikke en generell sperre for workshop, godkjenning
+eller v0.3.1. Depot må eksplisitt vurdere faktisk nødvendig grunnlag,
+inkl. uavklarte forhold, avtale og institusjonens prosess; godkjenning
+og klargjøring for DIAS AIP er adskilte. Videre helfaseintegrasjon
+følger opprinnelig plan, ikke workshopkrav. Se QA-08–10 i backlog.
+
 **Retning fra 2026-12-06.** Del av [DWM – faglig valideringsstrategi for Noark 5](../plans/NOARK5-VALIDERINGSSTRATEGI.md) for utviklingsløpet fra v0.3.0. Utgangspunktet er eksisterende sjekkliste, METS-kontekst, vurderingsregister og rapportering i v0.2.7. Dokumentet beskriver ønsket integrasjon, ikke en ny implementasjon, ferdig sjekklisteakseptanse eller ny normativ kontroll.
 
 ## 1. Sjekklistens funksjon og kilder
@@ -11,7 +33,7 @@ De to eksisterende kildedokumentene er begge foreløpige arbeidsutkast:
 | Kilde | Rolle |
 | --- | --- |
 | [sjekkliste-mets.docx](../reference-material/checklists/sjekkliste-mets.docx) | Hovedgrunnlag: utvidet METS-header, leveransedokumentasjon, generelle kontrollpunkter, kontroll etter uttrekkstype, testing, oppsummering og godkjenning. Git-blob ved gjennomgang: `f3e80f63ea98ff9999965c226fb60ee9f99a0168`. |
-| [sjekkliste.docx](../reference-material/checklists/sjekkliste.docx) | Eldre, mer forskriftsorientert utkast. Beholdes som kildereferanse og grunnlag for sammenligning, ikke en konkurrerende sjekkliste. Git-blob ved gjennomgang: `8740cefa2b11ee13112d3b68aac9981c4605a7c2`. |
+| [sjekkliste.docx](../reference-material/checklists/sjekkliste.docx) | Eldre, mer forskriftsorientert utkast. Beholdes som kildereferanse og grunnlag for sammenligning, ikke en konkurrerende sjekkliste. Git-blob ved opprinnelig gjennomgang: `8740cefa2b11ee13112d3b68aac9981c4605a7c2`; gjeldende a24-blob med korrigert skjult hyperlenke: `6d557bb19e92b377582339cb1d631b75b645f9f5`. Sjekkpunkter og katalogidentitet uendret. |
 
 Gjennomgått mot dokumentene på `main` 2026-12-06; samme referansemateriale finnes på `dev-0.2.7-alpha`. Ikke endre DOCX-utkastene som bieffekt av GUI-utvikling. Ny sjekklisteversjon, endrede spørsmål eller normative tolkninger avklares særskilt.
 

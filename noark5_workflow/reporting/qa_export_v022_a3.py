@@ -15,6 +15,8 @@ import shutil
 import tempfile
 from typing import Any, Iterable
 
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+
 from .qa_decision_v021_a12 import _csv_cell, _json, publish as publish_a12, ReportInputError
 from .qa_decision_v021_a13 import _safe_destination, _validate_a20_job
 from .qa_review_v021_a13 import finding_key, latest_reviews, STATUSES
@@ -93,6 +95,11 @@ def _render_register(rows: list[dict], snapshot: dict, summary: dict) -> str:
         "<th>Funn / kontekst</th><th>Kildereferanse</th><th>Faglig status</th>"
         "<th>Kommentar valgt til eksport</th><th>KS</th><th>Depot</th></tr></thead><tbody>"
     )
+    profile=snapshot.get("format_assessment") or {}
+    if profile:
+        tag="<p><b>Valgt formatprofil:</b> "+escape(profile["label"])+(
+            " – verifisert PRONOM-statistikk" if profile.get("available") else " – PRONOM-grunnlag ikke verifisert")+"</p>"
+        header=header.replace("<div class='scroll'>",tag+"<div class='scroll'>",1)
     html_rows = []
     for row in rows:
         def h(value: Any) -> str:
@@ -153,14 +160,14 @@ def export_review_bundle_v022_a3(*, work: str | Path, output_dir: str | Path,
                                   kdrs_qa: str | Path | None = None,
                                   arkade_evidence: str | None = None,
                                   a20_formats: tuple[str, ...] = ("html", "json", "csv"),
-                                  _a20_writer=None) -> dict:
+                                  _a20_writer=None, format_source=None) -> dict:
     """One new, atomically published folder. Never overwrites existing output."""
     work = Path(work).resolve(strict=True)
     target = Path(output_dir).resolve(strict=False)
     jobs = tuple(report_jobs)
     snapshot = build_review_snapshot_v022_a3(
         work=work, depot_report=depot_report, kdrs_qa=kdrs_qa,
-        arkade_evidence=arkade_evidence)
+        arkade_evidence=arkade_evidence, **({"format_source":format_source} if format_source else {}))
     # a8: the legacy HTML/CSV builders enumerate only snapshot["findings"].
     # A bounded preview must NEVER be published as a complete issue register.
     # A260 continues to publish full source-bound CSV/JSONL independently.
@@ -196,6 +203,7 @@ def export_review_bundle_v022_a3(*, work: str | Path, output_dir: str | Path,
                         "work_job_uid": snapshot["work_identity"]["job_uid"],
                         "depot_source": snapshot["dwm_report_source"],
                         "summary": summary, "findings": rows,
+                        "format_assessment": snapshot.get("format_assessment"),
                         "approval": "DRAFT_REVIEW_REQUIRED"},
                        ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         (stage / "avviksregister.csv").write_bytes(_register_csv(rows))
@@ -206,13 +214,14 @@ def export_review_bundle_v022_a3(*, work: str | Path, output_dir: str | Path,
                     "depot_report_source": snapshot["dwm_report_source"],
                     "a20_included": bool(jobs), "a20_formats": list(formats) if jobs else [],
                     "finding_summary": summary,
+                    "format_assessment":snapshot.get("format_assessment"),
                     "automatic_approval": False,
                     "source_families_separate": True, "files": hashes}
         (stage / "rapportpakke-manifest.json").write_text(
             json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         if target.exists():
             raise FileExistsError("Rapportmappen ble opprettet av en annen prosess")
-        stage.rename(target)
+        publish_atomic(stage, target, replace_existing=False)
         published = True
     finally:
         if not published:

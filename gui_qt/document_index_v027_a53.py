@@ -5,6 +5,7 @@ No separate mutable job, implicit indexing on open, or access to preserved Work.
 """
 from __future__ import annotations
 
+from .action_priority_v031_a20 import navigation as emphasize_navigation
 from .index_windows_v030_a17 import open_dialog as open_index_dialog, active
 
 from pathlib import Path
@@ -19,7 +20,7 @@ from .detail_viewer_v027_a48 import plain
 
 LABELS = {'pending':'Venter','indexed':'Indeksert','limited':'Avgrenset tekst','empty':'Uten søkbar tekst',
           'unsupported':'Ikke støttet','protected':'Kryptert','too_large':'For stor',
-          'error':'Ekstraksjonsfeil','timeout':'Tidsgrense','blocked':'Sperret oppføring'}
+          'error':'Fil-/ekstraksjonsfeil','timeout':'Tidsgrense','blocked':'Sperret oppføring'}
 STATES = {'not_started':'Ikke startet','running':'Pågår','paused':'Stoppet / kan fortsettes',
           'failed':'Stoppet med feil / kan fortsettes','finished':'Behandling avsluttet',
           'recovery':'Kontrollpunkt må gjenopprettes'}
@@ -129,6 +130,7 @@ class DocumentIndexDialog(QDialog):
         self.rows=[]; self.page=0; self.pages=0; self.active_query=None
         nav=QHBoxLayout(); self.prev=_button(self,nav,'← Forrige side',lambda:self._page(-1))
         self.next=_button(self,nav,'Neste side →',lambda:self._page(1))
+        emphasize_navigation(self.prev,self.next)
         self.read=_button(self,nav,'Les indeksert tekst…',self._read_text)
         self.open=_button(self,nav,'Vis dokument via arkivstruktur…',self._open_document)
         self.physical=_button(self,nav,'Åpne fysisk fil…',lambda:open_physical(self,self.plan,self._chosen()) if self._chosen() else None)
@@ -314,13 +316,14 @@ class DocumentIndexDialog(QDialog):
 
 
 class CoverageDialog(QDialog):
-    def __init__(self,plan,parent=None,*,read_only=False):
+    def __init__(self,plan,parent=None,*,read_only=False,initial_filter=''):
         super().__init__(parent); self.plan=plan; self.page=0; self.pages=0; self.rows=[]; self.read_only=read_only
         self.setWindowTitle('Dokumentindeks – dekning og utelatelser'); self.resize(1020,590)
         layout=QVBoxLayout(self); layout.addWidget(plain('Fysiske dokumentoppføringer. Behandlet betyr ikke at teksten er indeksert; '
             'blokkerte mapper telles som egne utelatelser, ikke som antall ukjente dokumenter.',self))
         self.filter=QComboBox(self); self.filter.addItem('Alle oppføringer','')
         for key,label in LABELS.items(): self.filter.addItem(label,key)
+        self.filter.setCurrentIndex(max(0,self.filter.findData(initial_filter)))
         layout.addWidget(self.filter)
         self.table=QTableWidget(0,5,self); self.table.setHorizontalHeaderLabels(('Fil','Status','Størrelse','Teksttegn','Årsak'))
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers); self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -330,6 +333,7 @@ class CoverageDialog(QDialog):
         fit_table(self.table,'document_coverage',flexible=4,compact=(1,2,3),numeric=(2,3),limits={0:(240,470)})
         layout.addWidget(self.table,1)
         nav=QHBoxLayout(); self.prev=_button(self,nav,'← Forrige side',lambda:self._step(-1)); self.next=_button(self,nav,'Neste side →',lambda:self._step(1))
+        emphasize_navigation(self.prev,self.next)
         self.label=plain('',self); nav.addWidget(self.label,1); _button(self,nav,'Lukk',self.reject); layout.addLayout(nav)
         row=QHBoxLayout()
         self.open_file=_button(self,row,'Åpne verifisert fil…',self._open)
@@ -341,7 +345,7 @@ class CoverageDialog(QDialog):
         self.table.cellDoubleClicked.connect(lambda *_: self._open())
         self.filter.currentIndexChanged.connect(self._reset)
         self._selection()
-        QTimer.singleShot(0,lambda: self._load() if active(self) is self else None)
+        QTimer.singleShot(0,self,lambda: self._load() if active(self) is self else None)
     def _reset(self,*_): self.page=0; self._load()
     def _step(self,n):
         if 0<=self.page+n<self.pages: self.page+=n; self._load()
@@ -366,11 +370,11 @@ class CoverageDialog(QDialog):
                 if 0<=item.row()<len(self.rows)]
 
     def _selection(self):
-        from app.document_coverage_v030_a20 import RETRYABLE
+        from app.document_coverage_v030_a20 import can_retry
         rows=self._chosen()
         self.open_file.setEnabled(len(rows)==1 and rows[0]['status']!='blocked')
         self.history.setEnabled(len(rows)==1)
-        self.retry.setEnabled(not self.read_only and bool(rows) and all(r['status'] in RETRYABLE and r['sha256'] for r in rows))
+        self.retry.setEnabled(not self.read_only and bool(rows) and all(can_retry(r['status'],r['sha256'],r['detail']) for r in rows))
 
     def _open(self):
         rows=self._chosen()
@@ -408,7 +412,7 @@ class CoverageDialog(QDialog):
         if value is None: return
         dialog=QDialog(self); dialog.setWindowTitle('Tidligere indeksforsøk'); dialog.resize(760,480)
         layout=QVBoxLayout(dialog); field=QPlainTextEdit(dialog); field.setReadOnly(True)
-        field.setPlainText('\n\n'.join(' · '.join(str(x) for x in row) for row in value) or 'Ingen tidligere forsøk registrert via a20.')
+        field.setPlainText('\n\n'.join(' · '.join(str(x) for x in row) for row in value) or 'Ingen tidligere forsøk registrert.')
         layout.addWidget(field); _button(dialog,layout,'Lukk',dialog.reject); open_index_dialog(dialog)
 
 

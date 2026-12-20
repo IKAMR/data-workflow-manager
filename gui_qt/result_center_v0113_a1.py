@@ -11,13 +11,14 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QSettings, QTimer
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QHeaderView,
-    QLabel, QMessageBox, QPushButton, QScrollArea, QSplitter,
+    QLabel, QMessageBox, QPushButton, QSplitter,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from app.annual_v0113_a1 import annual_table_with_coverage
 from app.result_evidence_v018_a13 import METRICS, kdrs_annual_table, safe_json
 from .result_center_v018_a13 import YearBarChart
+from .annual_controls_v031_a30 import AnnualControlLayout
 from .result_center_siegfried_v0111_a3 import ResultCenterWindow as _StableResultCenter
 
 
@@ -31,12 +32,14 @@ class ResultCenterWindow(_StableResultCenter):
         controls = QHBoxLayout()
         controls.addWidget(QLabel("Årsserie / omfang:"))
         self.year_scope = QComboBox(page)
-        self.year_scope.setMinimumWidth(440)
+        self.year_scope.setMinimumWidth(140)
+        self.year_scope.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.year_scope.setMinimumContentsLength(14)
         self.year_scope.currentIndexChanged.connect(self._update_annual)
         controls.addWidget(self.year_scope, 1)
         body.addLayout(controls)
 
-        metrics_row = QHBoxLayout()
+        metrics_row = AnnualControlLayout()
         metrics_row.addWidget(QLabel("Vis:"))
         self.metric_checks = {}
         for key, label in METRICS:
@@ -45,10 +48,9 @@ class ResultCenterWindow(_StableResultCenter):
             checkbox.toggled.connect(self._update_annual)
             self.metric_checks[key] = checkbox
             metrics_row.addWidget(checkbox)
-        metrics_row.addStretch(1)
         body.addLayout(metrics_row)
 
-        mode_row = QHBoxLayout()
+        mode_row = AnnualControlLayout()
         self._annual_mode_buttons = {}
         for key, label in (
             ("both", "Diagram + tall"),
@@ -60,7 +62,6 @@ class ResultCenterWindow(_StableResultCenter):
             button.clicked.connect(lambda _checked=False, mode=key: self._set_annual_mode(mode))
             mode_row.addWidget(button)
             self._annual_mode_buttons[key] = button
-        mode_row.addStretch(1)
         body.addLayout(mode_row)
 
         self.year_note = QLabel(
@@ -72,11 +73,8 @@ class ResultCenterWindow(_StableResultCenter):
         # No widget from v0.1.12 is moved or reparented.
         self.annual_splitter = QSplitter(Qt.Orientation.Vertical, page)
         self.annual_splitter.setChildrenCollapsible(False)
-        self.chart_scroll = QScrollArea(self.annual_splitter)
-        self.chart_scroll.setWidgetResizable(False)
-        self.chart = YearBarChart()
-        self.chart_scroll.setWidget(self.chart)
-        self.chart_scroll.setMinimumHeight(85)
+        self.chart = YearBarChart(self.annual_splitter)
+        self.chart_scroll = self.chart
         self.year_table = QTreeWidget(self.annual_splitter)
         self.year_table.setMinimumHeight(90)
         self.year_table.setRootIsDecorated(False)
@@ -179,7 +177,6 @@ class ResultCenterWindow(_StableResultCenter):
             "«–» betyr manglende lagret verdi, ikke null."
         )
         self.year_note.setText(note)
-        self.chart_scroll.widget().adjustSize()
 
     def _export_annual_csv(self):
         if not self._snapshots:

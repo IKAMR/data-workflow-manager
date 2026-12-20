@@ -1,6 +1,8 @@
 """A63: retry Windows sharing failures, preserve authoritative checkpoints."""
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import json
 import os
 from pathlib import Path
@@ -24,6 +26,18 @@ def sharing_error(code=5):
     return exc
 
 
+@contextmanager
+def checkpoint_io(replace_effect, *, real_wait=False):
+    """Isolate fault injection to the Work store, not process-wide os/time."""
+    replace = Mock(side_effect=replace_effect)
+    sleep = Mock(wraps=storemod.time.sleep) if real_wait else Mock()
+    os_proxy = Mock(wraps=storemod.os)
+    os_proxy.replace = replace
+    with patch.object(storemod, 'os', os_proxy), \
+         patch.object(storemod, 'time', SimpleNamespace(sleep=sleep)):
+        yield replace, sleep
+
+
 class AtomicRetryTests(unittest.TestCase):
     def setUp(self):
         self.tmp = TemporaryDirectory()
@@ -41,15 +55,22 @@ class AtomicRetryTests(unittest.TestCase):
             if len(calls) < 3:
                 raise sharing_error()
             return self.real_replace(src, dst)
-        with patch.object(storemod.os, 'replace', side_effect=replace), patch.object(storemod.time, 'sleep') as sleep:
+        # The real rename can encounter additional transient Windows locks
+        # after the two injected failures. Use real waits and verify the
+        # exact bounded retry schedule, not a fixed number of failures.
+        with checkpoint_io(replace, real_wait=True) as (_, sleep):
             storemod._atomic_json(self.path, {'new': True})
         self.assertEqual(json.loads(self.path.read_text()), {'new': True})
         self.assertEqual(len(set(calls)), 1)
-        self.assertEqual(sleep.call_count, 2)
+        self.assertGreaterEqual(len(calls), 3)
+        self.assertLessEqual(len(calls), len(storemod._REPLACE_DELAYS) + 1)
+        self.assertEqual(sleep.call_count, len(calls) - 1)
+        self.assertEqual([c.args for c in sleep.call_args_list],
+                         [(d,) for d in storemod._REPLACE_DELAYS[:len(calls)-1]])
         self.assertEqual(list(self.path.parent.iterdir()), [self.path])
 
     def test_persistent_sharing_failure_preserves_old_file(self):
-        with patch.object(storemod.os, 'replace', side_effect=sharing_error(32)) as replace, patch.object(storemod.time, 'sleep') as sleep:
+        with checkpoint_io(sharing_error(32)) as (replace, sleep):
             with self.assertRaises(PermissionError):
                 storemod._atomic_json(self.path, {'new': True})
         self.assertEqual(replace.call_count, len(storemod._REPLACE_DELAYS)+1)
@@ -58,7 +79,7 @@ class AtomicRetryTests(unittest.TestCase):
         self.assertEqual(list(self.path.parent.iterdir()), [self.path])
 
     def test_other_io_errors_are_not_retried(self):
-        with patch.object(storemod.os, 'replace', side_effect=OSError('synthetic disk error')) as replace, patch.object(storemod.time, 'sleep') as sleep:
+        with checkpoint_io(OSError('synthetic disk error')) as (replace, sleep):
             with self.assertRaises(OSError):
                 storemod._atomic_json(self.path, {'new': True})
         self.assertEqual(replace.call_count, 1)
@@ -66,7 +87,8 @@ class AtomicRetryTests(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), self.previous)
 
     def test_read_sharing_error_is_retried(self):
-        with patch.object(Path, 'read_text', side_effect=[sharing_error(33), '{"ok":true}']), patch.object(storemod.time, 'sleep') as sleep:
+        with patch.object(Path, 'read_text', side_effect=[sharing_error(33), '{"ok":true}']), \
+             checkpoint_io(None) as (_, sleep):
             self.assertEqual(storemod._load_object(self.path), {'ok': True})
         sleep.assert_called_once()
 
@@ -142,7 +164,7 @@ class PersistenceTests(WorkTests):
         self.job.next_operation_index = 2
         self.job.progress = 2/3
         original = self.store.state_path.read_bytes()
-        with patch.object(storemod.os, 'replace', side_effect=sharing_error()), patch.object(storemod.time, 'sleep'):
+        with checkpoint_io(sharing_error()):
             with self.assertRaises(DwmApiError):
                 self.api._persist_updated_job(self.job, self.job.job_id)
         self.assertEqual(self.job.status, JobStatus.FAILED)

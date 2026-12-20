@@ -8,7 +8,7 @@ report, annotation ledger, Source file or earlier export is rewritten.
 from __future__ import annotations
 
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import sha256
 from html import escape
 from pathlib import Path, PurePosixPath
@@ -19,6 +19,7 @@ import shutil
 import sqlite3
 import tempfile
 
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 from . import qa_complete_report_v023_a13 as complete
 
 MODEL = 'dwm.noark5.professional-report.v027-a32.v1'
@@ -53,6 +54,9 @@ def _safe_file(root, relative):
             or '\x00' in relative or relative.startswith('/')
             or any(p in ('', '.', '..') for p in relative.split('/'))):
         raise ProfessionalReportError('Ugyldig Work-relativ faglig kilde')
+    # Compare canonical paths: Windows may expand an 8.3 username or
+    # otherwise normalize the Work root differently from the supplied path.
+    root = Path(root).resolve(strict=True)
     path = root
     for component in PurePosixPath(relative).parts:
         path /= component
@@ -66,7 +70,7 @@ def _safe_file(root, relative):
 class _Sources:
     """Fingerprint each source at most once per catalogue read, including absences."""
     def __init__(self, root, cancelled=None):
-        self.root, self.cancelled = root, cancelled
+        self.root, self.cancelled = Path(root).resolve(strict=True), cancelled
         self.hashes = {}
         self.documents = {}
 
@@ -385,7 +389,8 @@ def _annotation_rows(root, report, model, index, sources):
                          review, item['text'], item.get('user'), item.get('created_at'), rel,
                          sources.hashes[rel], evidence=detail, count=count, lifecycle=item['status'],
                          reference=target.get('target_id'), blocked=blocked))
-    return rows
+    from .structure_assessment_projection_v031_a20 import project
+    return project(rows, store['annotations'], model, index, sources)
 
 
 def _depot_rows(root, report, index, sources):
@@ -393,7 +398,8 @@ def _depot_rows(root, report, index, sources):
     data = sources.read(rel, required=False)
     if data is None:
         return []
-    current = data.get('current')
+    from noark5_workflow.analysis.depot_assessment import validate_current_assessment
+    current = validate_current_assessment(data)
     if ((data.get('report') or {}).get('sha256') != index['depot_sha256']
             or not isinstance(current, dict) or not current.get('assessment_id')):
         raise ProfessionalReportError('Lagret depotvurdering gjelder en annen rapport eller er ugyldig')
@@ -466,16 +472,20 @@ def _period_rows(snapshot, model, sources):
     job_id = _text((snapshot.get('work_identity') or {}).get('job_id'))
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', job_id):
         return []
-    rel = 'noark5_reports/period_assessments/' + job_id + '.json'
+    from .period_assessment_a16 import work_assessment_path, assessment_binding_error
+    canonical = 'noark5_reports/period_assessments/' + job_id + '.json'
+    path = work_assessment_path(sources.root, job_id)
+    rel = path.relative_to(sources.root).as_posix()
+    # Track both present and absent candidate paths, including earlier custom Work layout.
+    sources.fingerprint(canonical, required=False)
+    if sources.root.name.lower() != 'dwm':
+        sources.fingerprint('dwm/' + canonical, required=False)
     data = sources.read(rel, required=False)
     if data is None:
         return []
     if data.get('schema_version') != 1 or data.get('job_id') != job_id:
         raise ProfessionalReportError('Ugyldig periodevurdering for valgt jobb')
-    from .period_assessment_a16 import review_candidate, part_review_candidate
     rows = []
-    report_run = _text(model.get('run_id'))
-    same_run = bool(report_run and data.get('source_report') == report_run)
     parts = data.get('archive_part_assessments') or {}
     if not isinstance(parts, dict):
         raise ProfessionalReportError('Ugyldig arkivdelregister for perioder')
@@ -484,22 +494,14 @@ def _period_rows(snapshot, model, sources):
             raise ProfessionalReportError('Ugyldig periodevurdering')
         if item.get('status') == 'ikke_vurdert' and not item.get('comment'):
             continue
-        blocked = ''
-        try:
-            candidate = part_review_candidate(model, key) if key else review_candidate(model)
-            if not same_run or item.get('candidate') != candidate:
-                blocked = 'Periodevurderingen er ikke entydig knyttet til valgt rapport og periodegrunnlag'
-        except (ValueError, KeyError, TypeError):
-            blocked = 'Periodegrunnlaget kan ikke avstemmes'
+        blocked = assessment_binding_error(model, data, item, key)
         labels = {'godkjent': 'Periode faglig godkjent (ikke depotvedtak)',
                   'undersokes': 'Undersøkes', 'ikke_vurdert': 'Merknad uten periodebeslutning'}
-        if item.get('status') not in labels:
-            blocked = 'Ukjent periodestatus'
         rows.append(_row('period:' + (key or 'extract'), 'Periodevurdering',
                          'Arkivperiode' + (' – ' + _text(item.get('title') or key) if key else ''),
                          'part:' + key if key else 'extract', labels.get(item.get('status'), ''),
                          item.get('comment'), None, item.get('updated_at'), rel, sources.hashes[rel],
-                         evidence={'selected_years': item.get('selected_years'), 'source_report': data.get('source_report'),
+                         evidence={'selected_years': item.get('selected_years'), 'source_report': item.get('source_report', data.get('source_report')),
                                    'note': 'Eldre perioderegister: run-ID og kandidatgrunnlag, ikke egen rapport-SHA eller brukeridentitet.'},
                          blocked=blocked, status_code=item.get('status')))
     return rows
@@ -537,12 +539,13 @@ def _context_rows(snapshot, sources):
 
 def _checklist_rows(root, snapshot, sources):
     from .qa_checklist_v021_a15 import attach_checklist, STATUSES, EVENT_DIR
-    context = attach_checklist(root, snapshot).get('a15_checklist') or {}
+    context = attach_checklist(root, snapshot, include_unselected=True).get('a15_checklist') or {}
     rows = []
+    from collections import Counter
+    part_ids = Counter(_text(p.get('system_id') or p.get('id')) for p in snapshot.get('archive_parts', ())
+                       if isinstance(p, dict))
     for item in context.get('selected_rows', ()):
         fixed = [scope for scope in SCOPES if item.get('include_in_' + scope) is True]
-        if not fixed:
-            continue
         rel = EVENT_DIR + '/' + str(item['event_id']) + '.json'
         event = sources.read(rel)
         if any(event.get(k) != item.get(k) for k in ('event_id', 'scope', 'native_id',
@@ -554,7 +557,9 @@ def _checklist_rows(root, snapshot, sources):
                          STATUSES.get(item['status'], item['status']), item['comment'], item['author'],
                          item['created_utc'], rel,
                          sources.hashes[rel], fixed=fixed, reference=item['reference'],
+                         blocked='Arkivdel mangler entydig system-ID' if item['scope']=='arkivdel' and part_ids[item['native_id']] != 1 else '',
                          evidence={'catalog_sha256': context.get('catalog_sha256'), 'event_id': item['event_id'],
+                                   'kind': item.get('kind'), 'point_id': item['point_id'],
                                    'note': 'Eksisterende sjekklistevalg beholdes; manuelt arbeidsutkast.'}))
     return rows
 
@@ -568,6 +573,8 @@ class Catalog:
     qa_counts: dict
     job_uid: str
     depot_sha256: str
+    # Already SHA-verified in load_catalog; no newest-report lookup.
+    report_model: dict = field(default_factory=dict, compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -607,7 +614,12 @@ def load_catalog(work, snapshot, index, *, cancelled=None):
                         'job_uid': index['job_uid'], 'depot_sha256': index['depot_sha256']})
     _cancel(cancelled)
     return Catalog(tuple(rows), revision, dict(sources.hashes), qa_revision, qa_counts,
-                   index['job_uid'], index['depot_sha256'])
+                   index['job_uid'], index['depot_sha256'], model)
+
+
+def default_depot_choices(catalog):
+    """Suggested internal selection only; never select for arkivskaper."""
+    return tuple(r['id'] for r in catalog.rows if not r['blocked'] and r['fixed_recipients'] is None)
 
 
 def select_rows(catalog, selection, scope):
@@ -664,6 +676,16 @@ def _section(rows, language, *, preview=False):
             extra += ': ' + _h(selection.get('value'))
         if 'selected_years' in ev and ev['selected_years']:
             extra += ' · ' + _h('–'.join(map(str, ev['selected_years'])))
+        structure = ev.get('structure_assessment') or {}
+        structure_detail = ''
+        if structure:
+            if structure.get('observed_value') is not None:
+                structure_detail += '<p>Lagret måleverdi: ' + _h(structure['observed_value']) + '</p>'
+            if structure.get('observed_status'):
+                structure_detail += '<p>Teknisk status: ' + _h(structure['observed_status']) + '</p>'
+            structure_detail += ('<p>Kilde: ' + _h(structure.get('source')) +
+                '</p><p>SHA-256: ' + _h(structure.get('source_sha256')) + '</p>')
+            structure_detail += '<p>Tidligere revisjoner: ' + _h(structure.get('history_count', 0)) + '</p>'
         provenance = ''.join('<p>' + _h(ref) + '</p>' for ref in (ev.get('dakm_sources') or ())
                              if isinstance(ref, str) and ref not in row['text'])
         out.append('<tr><td><b>' + _h(row['family']) + '</b><p>' + _h(row['target']) + '</p>'
@@ -676,10 +698,10 @@ def _section(rows, language, *, preview=False):
                    + '<p>' + _h(row['reference']) + '</p>' + '<p>' + _h(ev.get('note')) + '</p>'
                    + ('<p>SHA-256: ' + _h(row['source_sha256']) + '</p>' if row['source_sha256'] else '')
                    + ('<p>Samling: ' + _h(collection['collection_id']) + '</p>' if collection.get('collection_id') else '')
-                   + provenance + '</td></tr>')
+                   + structure_detail + provenance + '</td></tr>')
     out.append('</tbody></table>')
     if preview and len(rows) > len(shown):
-        out.append('<p>' + str(len(shown)) + ' / ' + str(len(rows)) + ' – fullstendig register ved eksport.</p>')
+        out.append('<p>' + str(len(shown)) + ' / ' + str(len(rows)) + ' – se det fullstendige faglige registeret i rapportpakken.</p>')
     return ''.join(out)
 
 
@@ -708,7 +730,11 @@ def preview_professional_summary(work, snapshot, index, selection, *, scope='ks'
         reviews_in_scope=catalog.qa_counts[scope], total_reviews=len(reviews), sections=options,
         recommendation=recommendation, note=recommendation_note,
         page_rows=complete.DEFAULT_PAGE_ROWS, preview_only=True)
-    return _insert(html, _section(rows, selection.language, preview=True))
+    fragment = _section(rows, selection.language, preview=True)
+    if scope == 'depot':
+        from .report_context_v031_a25 import summary_html
+        fragment += summary_html(catalog, rows, sections=options)
+    return _insert(html, fragment)
 
 
 CSV_FIELDS = ('id', 'family', 'target', 'scope', 'status', 'lifecycle', 'member_count', 'text',
@@ -759,6 +785,11 @@ def _write_supplement(folder, scope, rows, language):
                 + labels['selected'] + ': ' + str(len(rows)) + '</p><p><a href="' + stem + '.html">'
                 + labels['link'] + '</a> · <a href="' + stem + '.csv">CSV</a> · <a href="' + stem
                 + '.jsonl">JSONL</a></p>')
+    # Show the current selected assessments on the actual overview, not just
+    # a link. Large registers remain complete in the paged supplement.
+    priority = {'Depotvurdering': 0, 'Arkivdelvurdering': 1, 'Periodevurdering': 2}
+    ordered = sorted(rows, key=lambda r: priority.get(r['family'], 3))
+    fragment += _section(ordered, language, preview=True)
     overview.write_text(_insert(overview.read_text(encoding='utf-8'), fragment), encoding='utf-8')
     return [stem + ext for ext in ('.html', '.jsonl', '.csv')] + [overview.name] + extra_files
 
@@ -772,6 +803,7 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
                                 page_rows=complete.DEFAULT_PAGE_ROWS, cancelled=None, progress=None):
     """Publish base A13 + A32 supplements together, or publish nothing."""
     _cancel(cancelled)
+    sections = frozenset(sections)
     root, _ = complete._check_binding(work, snapshot, index)
     target = complete._safe_destination(root, destination)
     catalog = load_catalog(root, snapshot, index, cancelled=cancelled)
@@ -797,6 +829,9 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
             changes += _write_supplement(inner, scope, chosen[scope], selection.language)
             counts[scope] = len(chosen[scope])
             _cancel(cancelled)
+        from .report_context_v031_a25 import write_depot_context
+        changes += write_depot_context(inner, catalog, chosen['depot'], selection.language,
+                                       sections=sections, section_renderer=_section, cancelled=cancelled)
         projection = {'model_id': MODEL, 'catalog_revision_sha256': catalog.revision,
                       'scope_counts': counts, 'language': selection.language,
                       'counts_are_annotations_not_findings': True,
@@ -826,12 +861,15 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
         _cancel(cancelled)
         # Re-read selected report, ledgers, exact collection evidence and KS
         # revisions. No stale catalogue can silently accompany a new report.
-        after = load_catalog(root, snapshot, index, cancelled=cancelled)
-        if after.revision != catalog.revision:
-            raise ProfessionalReportError('Faglig rapportgrunnlag ble endret før publisering. Velg på nytt.')
-        _cancel(cancelled)
-        complete._safe_destination(root, target)
-        inner.rename(target)
+        def check_publication():
+            _cancel(cancelled)
+            complete._safe_destination(root, target)
+            after = load_catalog(root, snapshot, index, cancelled=cancelled)
+            if after.revision != catalog.revision:
+                raise ProfessionalReportError('Faglig rapportgrunnlag ble endret før publisering. Velg på nytt.')
+            _cancel(cancelled)
+        publish_atomic(inner, target, replace_existing=False,
+                       before_attempt=check_publication)
         result = {**result, 'directory': target, 'index': target / 'index.html',
                   'ks_html': target / 'ks-rapport-utkast.html', 'depot_html': target / 'depot-rapport-utkast.html',
                   'manifest': target / 'evidensmanifest.json', 'professional_in_ks': counts['ks'],

@@ -73,6 +73,8 @@ class Noark5ControlWorkspaceV9(Noark5ControlWorkspaceV8):
         self.to_groups.setToolTip('Avslutt filvisning og gå tilbake til PUID-gruppene.')
         bar.addWidget(self.to_groups)
         self.a9_compact_button = QPushButton('MIN visning', self)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.a9_compact_button)
         self.a9_compact_button.setToolTip(
             'MIN: skjul PUID-valgtabell og detaljpanel, behold hovedtabellen. '
             'MAX: gjenopprett alle tre panelene.')

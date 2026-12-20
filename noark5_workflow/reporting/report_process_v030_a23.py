@@ -13,6 +13,7 @@ import re
 import shutil
 import tempfile
 
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 from . import professional_report_v027_a32 as professional
 from . import qa_complete_report_v023_a13 as complete
 
@@ -53,10 +54,15 @@ def _inventory(root):
     return {p.relative_to(root).as_posix(): _fingerprint(_file(root,p.relative_to(root).as_posix()))
             for p in sorted(root.rglob('*')) if p.is_file() or p.is_symlink()}
 
+def professional_context_files():
+    from .report_context_v031_a25 import ANNEXES
+    return ANNEXES.keys()
+
 def _belongs(rel, scope):
     return rel in {scope+'-rapport-utkast.html',scope+'-funn.csv',scope+'-funn.jsonl',
                    scope+'-faglige-vurderinger.html',scope+'-faglige-vurderinger.csv',scope+'-faglige-vurderinger.jsonl'} or bool(
-                       re.fullmatch(scope+r'-(?:detaljer|faglige-sider)/side-[0-9]{6,}\.html',rel))
+                       re.fullmatch(scope+r'-(?:detaljer|faglige-sider)/side-[0-9]{6,}\.html',rel)) or (
+                       scope == 'depot' and rel in professional_context_files())
 
 def report_target_suggestion(work, joblist=None):
     """Suggest only an existing parent; actual target is validated before staging."""
@@ -97,10 +103,12 @@ class PreparedReport:
 
     def publish(self, *, cancelled=None):
         """Move the exact preview directory, never re-render or overwrite."""
-        self.verify(cancelled)
-        complete._safe_destination(self.work,self.target)
-        complete._check_cancel(cancelled)
-        self.folder.rename(self.target)
+        def check_publication():
+            self.verify(cancelled)
+            complete._safe_destination(self.work,self.target)
+            complete._check_cancel(cancelled)
+        publish_atomic(self.folder, self.target, replace_existing=False,
+                       before_attempt=check_publication)
         self.published=True
         return self.target
 

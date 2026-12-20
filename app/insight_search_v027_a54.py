@@ -36,7 +36,7 @@ def _coverage(state, label, **more):
     return {'state': state, 'label': label, **more}
 
 
-def load_basis(ctx, *, live=False, metadata_relative='', limits=None, cancelled=None, progress=None):
+def load_basis(ctx, *, live=False, metadata_relative='', limits=None, cancelled=None, progress=None, documents=False):
     """Do not build an index. In ordinary mode select only current XML bytes.
 
     Preserved mode has no writable document plan. Ambiguous historic metadata
@@ -74,11 +74,13 @@ def load_basis(ctx, *, live=False, metadata_relative='', limits=None, cancelled=
         coverage[DOCUMENTS] = _coverage('unavailable', 'Dokumentfulltekst er bare tilgjengelig i ordinær Work')
     elif ctx.source is None:
         coverage[DOCUMENTS] = _coverage('unavailable', 'Registrert Source må være tilkoblet')
+    elif not documents:
+        coverage[DOCUMENTS] = _coverage('deferred', 'Ikke undersøkt – kontrolleres ved fulltekstsøk')
     else:
         try:
             if progress: progress('Kontroller dokumentinventar og lagret indeks…')
             plan = docs.make_plan(ctx, limits=limits, cancelled=cancelled, progress=progress)
-            s = docs.status(plan, cancelled=cancelled)
+            s = docs.status(plan, cancelled=cancelled, deep=True, progress=progress)
             indexed = s.get('indexed')
             if s['state'] == 'recovery':
                 coverage[DOCUMENTS] = _coverage('unavailable', 'Indeks må gjenopprettes via Fortsett', status=s)

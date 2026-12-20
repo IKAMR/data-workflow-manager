@@ -1,6 +1,7 @@
 """Shared Qt evidence viewer. Only explicit, pre-authorized files are opened."""
 from __future__ import annotations
 
+from .action_priority_v031_a20 import navigation as emphasize_navigation
 from pathlib import Path
 import traceback
 
@@ -103,10 +104,12 @@ class DetailDialog(QDialog):
         self.match_buttons = []
         for name, command in (('Første',0),('Forrige',-1),('Neste',1),('Siste',2)):
             self.match_buttons.append(button(name, lambda _=False,k=command: self._find(k), tools, raw))
+            emphasize_navigation(self.match_buttons[-1])
         self.match_label = plain('', raw); tools.addWidget(self.match_label); rl.addLayout(tools)
         nav = QHBoxLayout(); self.raw_prev = button('← Forrige side', lambda: self._raw(self.segment-data.PAGE), nav, raw)
         self.raw_label = plain('', raw); nav.addWidget(self.raw_label,1)
         self.raw_next = button('Neste side →', lambda: self._raw(self.segment+data.PAGE), nav, raw)
+        emphasize_navigation(self.raw_prev,self.raw_next)
         self.line = QLineEdit(raw); self.line.setPlaceholderText('Linjenummer'); self.line.setMaximumWidth(110)
         self.line.returnPressed.connect(self._goto); nav.addWidget(self.line); button('Gå til linje',self._goto,nav,raw)
         rl.addLayout(nav)
@@ -119,9 +122,11 @@ class DetailDialog(QDialog):
         self.structured = QWidget(self.tabs); sl = QVBoxLayout(self.structured)
         self.trail = plain('Struktur', self.structured); sl.addWidget(self.trail)
         tree_nav = QHBoxLayout(); self.up = button('← Ett nivå opp',self._up,tree_nav,self.structured)
+        emphasize_navigation(self.up)
         self.tree_prev = button('Forrige side',lambda: self._tree(self.tree_parent,self.tree_no-1),tree_nav,self.structured)
         self.tree_label = plain('',self.structured); tree_nav.addWidget(self.tree_label,1)
         self.tree_next = button('Neste side',lambda: self._tree(self.tree_parent,self.tree_no+1),tree_nav,self.structured)
+        emphasize_navigation(self.tree_prev,self.tree_next)
         sl.addLayout(tree_nav)
         options = QHBoxLayout(); options.addWidget(QLabel('Visning:',self.structured))
         orient = QComboBox(self.structured); orient.addItem('Detaljer under','below'); orient.addItem('Detaljer til høyre','right')

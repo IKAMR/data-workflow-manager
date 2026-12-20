@@ -11,6 +11,10 @@ from app import portable_insight_v027_a52 as access
 from app.context_log_v030_a18 import safe_path
 
 RETRYABLE = frozenset(('empty', 'error', 'timeout', 'protected'))
+
+
+def can_retry(status,digest,detail):
+    return status in RETRYABLE and (access._hash(digest) or docs.is_read_error(status,digest,detail))
 FIELDS = ('job_id','job_uid','revision','relative','status','size','chars','detail','sha256')
 
 
@@ -145,11 +149,16 @@ def queue_retry(plan, ids, *, cancelled=None, progress=None):
                 entry = plan.entries[ident-1]
                 row = conn.execute('SELECT status,sha256,chars,detail,seconds FROM files WHERE id=?',(ident,)).fetchone()
                 if (not row or row[0] not in RETRYABLE or docs._initial(entry,plan.limits)[0]!='pending'
-                        or not access._hash(row[1])):
+                        or not can_retry(row[0],row[1],row[3])):
                     raise docs.IndexError('Oppføring kan ikke prøves på nytt under samme policy')
-                stamp = access._fingerprint(plan.context.source_root,entry.relative,cancelled)
-                if stamp.digest != row[1] or stamp.signature != entry.signature:
-                    raise docs.IndexError('Dokumentets bytes er endret; behold tidligere revisjon')
+                if row[1]:
+                    stamp = access._fingerprint(plan.context.source_root,entry.relative,cancelled)
+                    if stamp.digest != row[1] or stamp.signature != entry.signature:
+                        raise docs.IndexError('Dokumentets bytes er endret; behold tidligere revisjon')
+                else:
+                    # No prior readable bytes exist to compare. Exact report/inventory
+                    # and signature remain mandatory; run computes the first hash.
+                    docs._verify_read_failure(plan.context,entry)
                 rows.append((ident,*row))
             with conn:
                 conn.execute('''CREATE TABLE IF NOT EXISTS retry_history_a20
@@ -168,10 +177,15 @@ def queue_retry(plan, ids, *, cancelled=None, progress=None):
 def retry_history(plan, ident, cancelled=None):
     entry_row(plan, ident, cancelled)
     with docs._read(plan,cancelled) as (conn,_,__):
-        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='retry_history_a20'").fetchone():
-            return ()
-        return tuple(conn.execute('SELECT utc,status,sha256,detail,seconds FROM retry_history_a20 WHERE file_id=? ORDER BY attempt',
-                                  (ident,)))
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        history = list(conn.execute('SELECT utc,status,sha256,detail,seconds FROM retry_history_a20 WHERE file_id=? ORDER BY attempt',
+                                    (ident,))) if 'retry_history_a20' in tables else []
+        if 'read_attempts_a2' in tables:
+            import json
+            for (detail,) in conn.execute('SELECT detail FROM read_attempts_a2 WHERE file_id=? ORDER BY attempt_id',(ident,)):
+                record=json.loads(detail)
+                history.append((record['utc'],'source_access','',detail,0))
+        return tuple(sorted(history,key=lambda row:row[0]))
 
 
 def inspect_jobs(selections, *, limits, cancelled=None, progress=None):

@@ -85,6 +85,8 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
         self.level_up.clicked.connect(lambda: self._step_level(-1))
         navigation.addWidget(self.level_up)
         self.level_down = QPushButton('Neste Noark-nivå →', self)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(self.level_up,self.level_down)
         self.level_down.clicked.connect(lambda: self._step_level(1))
         navigation.addWidget(self.level_down)
         self.level_path = QLabel('', self)
@@ -102,6 +104,7 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
         self.show_files.clicked.connect(self._drill_to_files)
         category_row.addWidget(self.show_files)
         self.to_groups = QPushButton('↑ Til PUID-grupper', self)
+        emphasize_navigation(self.show_files,self.to_groups)
         self.to_groups.clicked.connect(self._back_to_groups)
         category_row.addWidget(self.to_groups)
         category_row.addStretch(1)

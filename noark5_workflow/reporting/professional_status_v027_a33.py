@@ -150,10 +150,9 @@ def _checklist_snapshot(root, snapshot, known, sources):
 
 
 def _combine_checklist(catalog, checklist_rows):
-    # The A32 catalogue contains only selected checklist entries. Replace
-    # those rows with the exact current set (including private answers),
-    # verifying that selected IDs and their recipient choices did not change.
-    prior = {r['id']: r for r in catalog.rows if r['family'] == 'Depotets sjekkliste'}
+    # Both projections use the same current register; verify the selected
+    # subset (older callers may still pass only selected rows).
+    prior = {r['id']: r for r in catalog.rows if r['family'] == 'Depotets sjekkliste' and r['fixed_recipients']}
     chosen = {r['id']: r for r in checklist_rows if r['fixed_recipients']}
     if set(prior) != set(chosen):
         raise StatusError('Sjekklistegrunnlaget endret seg. Oppdater oversikten.')
@@ -374,6 +373,19 @@ def build_status(work, snapshot, index, *, cancelled=None, progress=None):
         b['checklist_direct_control_count'] = direct_controls[scope]
     summary = _finalize(buckets, parts, controls)
     summary[0]['checklist_total'] = controls
+    from .structure_assessment_projection_v031_a20 import summarize
+    # Counts of current saved targets only, not coverage or total possible rows.
+    # Whole extraction is a rollup; part records are exact, no inheritance.
+    from collections import defaultdict
+    by_scope = defaultdict(list)
+    for row in details:
+        if (row.get('evidence') or {}).get('structure_assessment'):
+            by_scope[EXTRACT].append(row)
+            if row['direct_scope'] != EXTRACT:
+                by_scope[row['direct_scope']].append(row)
+    for b in summary:
+        b['structure_assessments'] = (summarize(by_scope[b['scope_id']])
+             if b['identity_verified'] or b['scope_id']==UNASSIGNED else None)
     # Recheck all actual inputs before exposing a consistent result. A32
     # fingerprints include absent sidecars, so new annotations invalidate it.
     expected = dict(catalog.source_hashes)
@@ -415,7 +427,7 @@ def records_for_scope(status, scope):
     return tuple(r for r in status['records'] if r['direct_scope'] == scope or scope in r['linked_parts'])
 
 
-def status_for_analysis(analysis, *, cancelled=None, progress=None):
+def status_for_analysis(analysis, *, cancelled=None, progress=None, format_source=None):
     """Use the exact Analyse report, not an implicitly newest report/job."""
     from .qa_workflow_v022_a3 import build_review_snapshot_v022_a3
     from .qa_paged_review_v023_a12 import build_paged_index
@@ -426,9 +438,17 @@ def status_for_analysis(analysis, *, cancelled=None, progress=None):
     if json.loads(original.read_text(encoding='utf-8-sig')) != analysis.report:
         raise StatusError('Analyse-rapporten er endret. Oppdater Analyse først.')
     report._cancel(cancelled)
-    snapshot = build_review_snapshot_v022_a3(work=root, depot_report=relative)
-    index = build_paged_index(root, snapshot, cancelled=cancelled)
-    if (index.get('job_uid') != uid or index.get('depot_report_relative') != relative
-            or index.get('depot_sha256') != expected):
-        raise StatusError('KS-grunnlaget tilhører ikke valgt Analyse-rapport')
-    return build_status(root, snapshot, index, cancelled=cancelled, progress=progress)
+    try:
+        snapshot = build_review_snapshot_v022_a3(work=root, depot_report=relative,
+                                               **({"format_source":format_source} if format_source else {}),
+                                           **({"cancelled":cancelled} if cancelled else {}))
+        index = build_paged_index(root, snapshot, cancelled=cancelled)
+        if (index.get('job_uid') != uid or index.get('depot_report_relative') != relative
+                or index.get('depot_sha256') != expected):
+            raise StatusError('KS-grunnlaget tilhører ikke valgt Analyse-rapport')
+        return build_status(root, snapshot, index, cancelled=cancelled, progress=progress)
+    except (OSError, ValueError, RuntimeError, TypeError, KeyError, sqlite3.Error) as exc:
+        report._cancel(cancelled)
+        from .assessment_status_v031_a24 import partial_model
+        return partial_model(root, relative, expected, analysis.job_id, uid, analysis.job_name, exc,
+                             cancelled=cancelled)

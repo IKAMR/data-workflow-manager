@@ -144,7 +144,7 @@ def basic_selector_visible(job_count: int, step: str, *, new_draft: bool = False
     """
     if job_count <= 0:
         return False
-    return job_count > 1 or new_draft or step in ('run', 'overview')
+    return job_count > 1 or new_draft or step in ('run', 'overview', 'extraction')
 
 
 def basic_extraction_status(status: str | None, *, progress: float = 0.0,

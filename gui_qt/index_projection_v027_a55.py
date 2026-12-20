@@ -14,6 +14,7 @@ def current_key(window):
     except (AttributeError,ValueError,TypeError):return ''
 
 from app.index_execution_v027_a55 import A270,A280
+from app.workflow_dependencies_v022_a7 import DOCUMENT_REGISTER_ID as A265
 from app.subjob_history_v018_a9 import format_run_timestamp
 
 
@@ -36,13 +37,13 @@ def completed_index_operations(window, view):
     try:
         details = window.api.job_details(view.job_id)
         return frozenset(op.operation_id for op in details.operations
-                         if op.completed and op.operation_id in (A270, A280))
+                         if op.completed and op.operation_id in (A265, A270, A280))
     except (AttributeError, KeyError, RuntimeError, OSError, ValueError):
         return frozenset()
 
 
 def index_display(op, completed, observation, current_policy=""):
-    observed_label=observation.label if observation else ''
+    observed_label=observation.label.replace('Gjennomgått – med feil','Fullført med ekstraksjonsfeil') if observation else ''
     if observation and getattr(observation,'kind','')=='execution' and observed_label!='Pågår':
         observed_label='Kjøring: '+observed_label
     if observation and getattr(observation,'historical',False):
@@ -58,6 +59,20 @@ def index_display(op, completed, observation, current_policy=""):
     if observation:
         return observed_label, observation.detail
     return 'Ikke undersøkt', 'Åpne Indeksstatus og klargjøring for kontroll.'
+
+
+def document_plan_status(details, job_status):
+    """Plan/cursor evidence only; readiness is independently checked in trinn 6."""
+    op=next((o for o in details.operations if o.operation_id==A265),None)
+    if op is None:return 'Ikke planlagt'
+    if op.completed:return 'Deljobb fullført (historisk)'
+    if getattr(op,'failure_message',''):return 'Feilet / sperret (historisk)'
+    next_op=next((o for o in details.operations if not o.completed),None)
+    if next_op is op:
+        if job_status=='Kjører':return 'Pågår'
+        if job_status=='Avbrutt':return 'Avbrutt (historisk)'
+        if job_status=='Feil':return 'Feilet / sperret (historisk)'
+    return 'Planlagt – ikke dokumentert fullført'
 
 
 def refresh(window):
@@ -76,7 +91,7 @@ def refresh(window):
                 try:
                     operations=window.api.job_details(view.job_id).operations
                     next_op=next((o.operation_id for o in operations if not o.completed),None)
-                    if next_op in (A270,A280): running[view.job_id]=next_op
+                    if next_op in (A265,A270,A280): running[view.job_id]=next_op
                 except (AttributeError,KeyError,RuntimeError,OSError,ValueError): pass
         return completed[view.job_id]
     policy=current_key(window)
@@ -109,7 +124,9 @@ def refresh(window):
         label.setVisible(view is not None)
         if view:
             m,mt=text(view,A270); d,dt=text(view,A280)
-            content='Indeksstatus (lagret / sist kontrollert): A270 '+m+' | A280 '+d
+            try:a265=document_plan_status(window.api.job_details(view.job_id),view.status)
+            except (AttributeError,KeyError,RuntimeError,OSError,ValueError):a265='Planstatus ukjent'
+            content='A265 dokumentregister: '+a265+' · Se trinn 6 | A270 '+m+' | A280 '+d
             if label.text()!=content: label.setText(content)
             label.setToolTip(mt+'\n'+dt)
 

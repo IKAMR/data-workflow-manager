@@ -117,11 +117,11 @@ def _bounded_glob(work: Path, pattern: str, limit: int = 24) -> tuple[str, ...]:
     return tuple(result)
 
 
-def build_workspace(work: str | Path) -> dict:
+def build_workspace(work: str | Path, *, format_source=None) -> dict:
     """Never reconstruct source findings; reuse the established bound snapshot."""
     root = _work_root(work)
     from noark5_workflow.reporting.qa_workflow_v022_a3 import build_review_snapshot_v022_a3
-    snapshot = build_review_snapshot_v022_a3(work=root)
+    snapshot = build_review_snapshot_v022_a3(work=root, **({"format_source":format_source} if format_source else {}))
     identity = snapshot.get("work_identity") or {}
     job = _load_json(root, "job.json")
     if (str(identity.get("job_uid") or "") != str(job.get("job_uid") or "")
@@ -191,6 +191,40 @@ def _test_row(engine: str, test_id: str, name: str, state: str,
               relative: str, note: str = "") -> dict:
     return {"engine": engine, "test_id": str(test_id), "name": str(name),
             "status": str(state), "source_ref": str(relative), "note": str(note)}
+
+
+def _native_arkade_tests(path: Path):
+    """Only the scalar fields needed by the test list; never load Results."""
+    if path.stat().st_size <= MAX_JSON:
+        try:
+            report = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (UnicodeError, json.JSONDecodeError) as exc:
+            raise WorkshopError("Ugyldig Arkade-rapport") from exc
+        if not isinstance(report, dict):
+            raise WorkshopError("Ugyldig Arkade-rapport")
+        yield from (t for t in report.get("TestsResults") or () if isinstance(t, dict))
+        return
+    try:
+        import ijson
+    except ImportError as exc:
+        raise WorkshopError("Stor Arkade-rapport krever ijson") from exc
+    try:
+        with path.open("rb") as stream:
+            current = None
+            for prefix, event, value in ijson.parse(stream):
+                if prefix == "TestsResults.item":
+                    if event == "start_map":
+                        current = {}
+                    elif event == "end_map" and current is not None:
+                        yield current
+                        current = None
+                elif current is not None and prefix in (
+                        "TestsResults.item.TestId", "TestsResults.item.TestName",
+                        "TestsResults.item.NumberOfErrors"):
+                    if event in ("string", "number", "integer", "null"):
+                        current[prefix.rsplit(".", 1)[1]] = value
+    except (OSError, ValueError, ijson.JSONError) as exc:
+        raise WorkshopError("Kan ikke lese komplett Arkade-testtabell") from exc
 
 
 def technical_tests(work: str | Path, snapshot: dict | None = None) -> tuple[dict, ...]:
@@ -265,10 +299,7 @@ def technical_tests(work: str | Path, snapshot: dict | None = None) -> tuple[dic
                                   "Se individuelle verdier i resultatfilen"))
     arkade = _bounded_glob(root, "arkade5_v*/noark5/arkade-testrapporter_*/*-testrapport*.json")
     for relative in arkade:
-        report = _load_json(root, relative)
-        for t in report.get("TestsResults") or ():
-            if not isinstance(t, dict):
-                continue
+        for t in _native_arkade_tests(work_file(root, relative)):
             count = t.get("NumberOfErrors")
             errors = int(count) if str(count).isdigit() else None
             status = ("FEIL" if errors else "OK" if errors == 0 else "Ukjent")
@@ -300,6 +331,7 @@ def technical_tests(work: str | Path, snapshot: dict | None = None) -> tuple[dic
 
 def source_catalog(work: str | Path, snapshot: dict) -> tuple[dict, ...]:
     root = _work_root(work)
+    from noark5_workflow.reporting.qa_decision_v021_a12 import _hash
     result: list[dict] = []
     seen: set[str] = set()
     for e in snapshot.get("evidence_manifest") or ():
@@ -317,7 +349,7 @@ def source_catalog(work: str | Path, snapshot: dict) -> tuple[dict, ...]:
             expected = str(e.get("sha256") or "").lower()
             if len(expected) == 64 and all(c in "0123456789abcdef" for c in expected):
                 # Hash the same Work-local file represented by the manifest.
-                actual = sha256(file.read_bytes()).hexdigest()
+                actual = _hash(file)
                 integrity = "SHA-256 OK" if actual == expected else "ENDRET – SHA-256 AVVIK"
             else:
                 integrity = "Ikke kontrollert / ingen SHA"
@@ -334,7 +366,7 @@ def source_catalog(work: str | Path, snapshot: dict) -> tuple[dict, ...]:
         except (OSError, WorkshopError):
             continue
         result.append({"type": "Work KS/evidens", "path": relative,
-                       "sha256": sha256(file.read_bytes()).hexdigest(), "exists": True,
+                       "sha256": _hash(file), "exists": True,
                        "integrity": "Lokal hash – ikke i manifest"})
     return tuple(result)
 
@@ -411,7 +443,7 @@ def render_preview(snapshot: dict, review_rows: Iterable[dict], tests: Iterable[
 
 def export_report(work: str | Path, destination: str | Path, *,
                   sections: Iterable[str], recommendation: str = "pending",
-                  recommendation_note: str = "") -> dict:
+                  recommendation_note: str = "", format_source=None) -> dict:
     """Official a3 export first, then a SHA-labeled optional workshop cover.
 
     The existing complete issue register cannot be filtered away by section
@@ -419,7 +451,7 @@ def export_report(work: str | Path, destination: str | Path, *,
     """
     from noark5_workflow.reporting.qa_export_v022_a3 import export_review_bundle_v022_a3
     root = _work_root(work)
-    snap = build_workspace(root)
+    snap = build_workspace(root, **({"format_source":format_source} if format_source else {}))
     rows = findings_with_reviews(root, snap)
     html_text = render_preview(snap, rows, technical_tests(root, snap),
                                source_catalog(root, snap), sections=sections,
@@ -435,7 +467,7 @@ def export_report(work: str | Path, destination: str | Path, *,
     stage_bundle = stage_parent / "rapport"
     published = False
     try:
-        result = export_review_bundle_v022_a3(work=root, output_dir=stage_bundle)
+        result = export_review_bundle_v022_a3(work=root, output_dir=stage_bundle, **({"format_source":format_source} if format_source else {}))
         cover = stage_bundle / "workshop-rapport-utkast.html"
         with cover.open("x", encoding="utf-8") as f:
             f.write(html_text)

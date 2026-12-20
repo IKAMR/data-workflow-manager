@@ -150,7 +150,7 @@ def prepare_basic_plan(source: str | Path, selected_work: str | Path,
     if controls is not None:
         selected = normalize_basic_controls(controls)
         from app.workflow_dependencies_v022_a7 import ensure_a7_processing
-        operation_ids = ensure_a7_processing(basic_operation_ids(selected))
+        operation_ids = ensure_a7_processing(basic_operation_ids(selected), prepare_register=True)
         # a8: for a new Simple job, honor the configured run-profile default
         # when its visible controls match. A manually changed checkbox set
         # remains authoritative and is composed independently.
@@ -187,7 +187,7 @@ def prepare_basic_plan(source: str | Path, selected_work: str | Path,
         work_root=chosen,
         work_operations=chosen,
         storage_profile_id=profile,
-        operation_ids=ensure_a7_processing(sequence.operation_ids),
+        operation_ids=ensure_a7_processing(sequence.operation_ids, prepare_register=True),
         workflow_id=workflow_id,
     )
 

@@ -216,6 +216,8 @@ def open_registry(parent):
             tree.header().setStretchLastSection(True)
             nav=QHBoxLayout();layout.addLayout(nav);offset=[0]
             prev=QPushButton('← Forrige');nxt=QPushButton('Neste →');label=QLabel();nav.addWidget(prev);nav.addWidget(label);nav.addWidget(nxt)
+            from .action_priority_v031_a20 import navigation as emphasize_navigation
+            emphasize_navigation(prev,nxt)
             def load():
                 rows=registry.page(iid,offset[0],201)
                 tree.clear()

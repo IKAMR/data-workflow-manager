@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 from html import escape
-from PySide6.QtCore import Qt, QSignalBlocker
+from pathlib import Path
+from PySide6.QtCore import Qt, QSignalBlocker, Signal
 from PySide6.QtGui import QTextCursor
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QGridLayout, QLabel,
-                               QHBoxLayout, QPushButton, QSizePolicy, QTextBrowser, QVBoxLayout)
+from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QLabel,
+                               QHBoxLayout, QPushButton, QTextBrowser, QVBoxLayout, QWidget, QMessageBox)
 
 from app.document_scope_v027_a29 import inventory_summary, format_notes, professional_display, count_or_none
 from app.document_index_v027_a29 import build_document_index
@@ -58,10 +59,37 @@ def _reconciliation_lines(meta, report):
 
 
 class DocumentWorkerV29(DocumentWorker):
+    phase = Signal(str)
+    def __init__(self,snapshot,*,parent=None,reuse_only=False,inventory=None,initial_part=None):
+        super().__init__(snapshot,parent=parent)
+        self.reuse_only=reuse_only
+        self.inventory=inventory
+        self.initial_part=initial_part
+        self.prepared_groups=None
+        self.prepared_raf=None
+        self.reuse_reason=''
+
     def run(self):
         try:
-            self.success.emit(build_document_index(self.snapshot, cancelled=self.isInterruptionRequested,
-                                                   progress=lambda n: self.progress.emit(n, 0)))
+            if self.reuse_only and self.inventory:
+                from app.document_index_v027_a29 import register_status
+                self.phase.emit('Verifiserer eksisterende A29 i Work – uten ny kontroll')
+                state,meta,self.reuse_reason=register_status(self.snapshot,self.inventory,
+                                                     cancelled=self.isInterruptionRequested)
+                if state=='blocked':raise ValueError(self.reuse_reason)
+            else:
+                meta=build_document_index(self.snapshot, cancelled=self.isInterruptionRequested,
+                                      progress=lambda n: self.progress.emit(n, 0),
+                                      reuse_only=self.reuse_only,phase=self.phase.emit,inventory=self.inventory)
+            if meta is not None and self.initial_part is not None and not self.isInterruptionRequested():
+                from app.noark5_format_overview_v027_a7 import puid_overview
+                from app.noark5_document_workbench_v027_a6 import arkade_raf_by_puid
+                self.phase.emit('Leser lagrede PUID-grupper og kopihistorikk …')
+                if not self.initial_part or (meta.get('xml_mapping') or {}).get('state')=='work_sha256_verified':
+                    self.prepared_groups=(self.initial_part,puid_overview(self.snapshot,meta,part_id=self.initial_part))
+                if not self.isInterruptionRequested():
+                    self.prepared_raf=arkade_raf_by_puid(Path(self.snapshot.work))
+            self.success.emit(meta)
         except Exception as exc:
             self.failure.emit(str(exc))
 
@@ -86,9 +114,98 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
         self._a29_ready = True
         self._inventory_summary()
 
+    def attach_saved_inventory(self,inventory,error=''):
+        """Read-only A210 preview inside the existing specialist, before A29."""
+        from .validation_workspace_v030_a1 import Rows
+        from .index_activity_v030_a32 import ActivityPanel
+        self._guided_inventory=inventory or {}
+        self._guided_inventory_error=error
+        self._guided_first=True
+        self._guided_offer=False
+        self._guided_reason=''
+        self._guided_build_confirmed=False
+        self._guided_preview=QWidget(self);layout=QVBoxLayout(self._guided_preview)
+        self._guided_preview_label=_plain_label('',self._guided_preview);layout.addWidget(self._guided_preview_label)
+        self._guided_preview_table=Rows(('PUID','Format','Versjon','Lagret antall'),self._guided_preview)
+        layout.addWidget(self._guided_preview_table,1)
+        self.layout().insertWidget(self.layout().indexOf(self.splitter),self._guided_preview,1)
+        self._guided_activity=ActivityPanel(self)
+        self.layout().insertWidget(self.layout().indexOf(self._guided_preview),self._guided_activity)
+        self._guided_cancel=QPushButton('Avbryt registerarbeid',self)
+        self._guided_cancel.setAutoDefault(False);self._guided_cancel.clicked.connect(self._cancel_guided_index)
+        self.layout().insertWidget(self.layout().indexOf(self._guided_preview),self._guided_cancel)
+        self._guided_cancel.hide()
+        self.scope.currentIndexChanged.connect(self._render_saved_inventory)
+        self.level.currentIndexChanged.connect(self._render_saved_inventory)
+        self._render_saved_inventory()
+        self._guided_actions()
+
+    def _render_saved_inventory(self,*_):
+        if not hasattr(self,'_guided_preview'):return
+        show=self.meta is None and self.level.currentData() in ('dokumentfil','dokumentobjekt','dokumentbeskrivelse')
+        self._guided_preview.setVisible(show)
+        if not show:return
+        self.splitter.hide()
+        inventory=self._guided_inventory
+        rows=inventory.get('groups',()) if not self._part() else ()
+        self._guided_preview_table.fill([((g.get('puid') or 'Uidentifisert',g.get('format',''),
+            g.get('version',''),g['count']),g) for g in sorted(rows,key=lambda x:-x['count'])])
+        if self._part():
+            msg='Lagret PUID-statistikk gjelder hele uttrekket. Valgt arkivdel trenger verifisert A29-kobling.'
+        elif inventory:
+            msg=f"Lagret Siegfried-statistikk · {inventory.get('files','Ukjent')} filer · {inventory.get('scope','')} · Ingen ny kontroll."
+        else:
+            msg='Lagret Siegfried-statistikk utilgjengelig: '+self._guided_inventory_error
+        self._guided_preview_label.setText('STATISTIKK – IKKE PUID-ARBEIDSFLATE. '+msg+
+            ' MIN/MAX, enkeltfiler, klassifisering, supplering og kopiering krever A29. '
+            + self._guided_reason)
+        self._guided_preview_table.header().setStretchLastSection(True)
+        self._guided_preview_table.header().resizeSection(1,320)
+        self._guided_actions()
+        self.reload.setText('Klargjør / åpne filregisteret …')
+
+    def _guided_actions(self):
+        if not hasattr(self,'_guided_preview'):return
+        # Only the real three-panel workbench can switch presentation modes.
+        ready=bool(self.meta) and self._worker is None
+        for name in ('a9_compact_button','a9_details','a9_review','a9_all','a9_none'):
+            control=getattr(self,name,None)
+            if control is not None:control.setEnabled(ready)
+        if not ready:
+            for name in ('to_groups','show_files','_a12_formats','_a13_button','copy_button'):
+                control=getattr(self,name,None)
+                if control is not None:control.setEnabled(False)
+        if not self._guided_inventory:self.reload.setEnabled(False)
+
+    def _confirm_register(self):
+        return QMessageBox.question(self,'Klargjør PUID-arbeidsflaten',
+            'Ingen verifisert A29-register er tilgjengelig. '+self._guided_reason+
+            '\n\nKlargjøre fra lagret Siegfried og kildeverifisert XML i Work nå? '
+            'Dette kan ta tid. Ingen ny Arkade- eller Siegfried-kontroll.',
+            QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No)==QMessageBox.StandardButton.Yes
+
+    def _cancel_guided_index(self):
+        if self._worker_running() and not self._copy_mode:
+            self._guided_cancelled=True
+            self._worker.requestInterruption()
+            self._guided_activity.cancel();self._guided_cancel.setEnabled(False)
+
     def _start_index(self):
-        if self._worker_running():
+        if self._worker is not None or self._close_later:
             return
+        guided=hasattr(self,'_guided_preview')
+        first=guided and self._guided_first
+        if guided and not self._guided_inventory:
+            self.status.setText('Ingen verifisert A210/Siegfried-kilde. Register kan ikke klargjøres.')
+            self._render_saved_inventory()
+            return
+        if guided and not first and self.meta is None:
+            if not self._guided_build_confirmed and not self._confirm_register():return
+        if guided:self._guided_build_confirmed=False
+        if guided:
+            self._guided_first=False;self._guided_offer=False;self._guided_reason=''
+        reuse_only=guided and (first or self.meta is not None)
         self.meta = None
         self._a29_notes = {}
         self._assessment_cache = {}
@@ -102,9 +219,18 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
         self.details.clear()
         self._preferred_puid = ''
         self._format_mode = 'groups'
-        self.status.setText('Bygger eller gjenbruker kildeverifisert dokumentavstemming i Work...')
+        self.status.setText('Søker etter verifisert lagret register …' if reuse_only else 'Klargjør dokumentregister i Work …')
         self._inventory_summary()
-        self._launch(DocumentWorkerV29(self.snapshot, parent=self), copying=False)
+        worker=DocumentWorkerV29(self.snapshot,parent=self,reuse_only=reuse_only,
+            inventory=self._guided_inventory if guided else None,
+            initial_part=self._part() if guided else None)
+        if guided:
+            self._render_saved_inventory()
+            self._guided_cancelled=False
+            self._guided_activity.begin('insight')
+            self._guided_cancel.show();self._guided_cancel.setEnabled(True)
+            worker.phase.connect(self._guided_activity.update_message)
+        self._launch(worker, copying=False)
 
     def _load_assessment_cache(self):
         super()._load_assessment_cache()
@@ -112,12 +238,70 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
         self._a29_notes = format_notes(list_depot_annotations(self.snapshot.report_path, view_id='analysis'),
                                        self.meta['run_raw_sha256'])
 
+    def _progress(self,done,total):
+        super()._progress(done,total)
+        if hasattr(self,'_guided_activity') and not self._copy_mode:
+            from app.index_activity_v030_a32 import emit
+            emit(self._guided_activity.update_message,'document_run',done=done,unit='filer')
+
     def _completed(self, value):
+        if not self._copy_mode and hasattr(self,'_guided_activity'):
+            if self._guided_cancelled or (self._worker is not None and self._worker.isInterruptionRequested()):
+                self._guided_activity.finish('cancelled')
+                self.status.setText('Registerlesing avbrutt. Lagret statistikk beholdes.')
+                return
+            if value is None:self._guided_activity.finish('incomplete')
+            if value is None:
+                self._guided_reason=getattr(self._worker,'reuse_reason','') or 'Register mangler eller samsvarer ikke.'
+                self._guided_offer=bool(getattr(self._worker,'reuse_only',False))
+                self.status.setText('A29 ikke tilgjengelig: '+self._guided_reason)
+                self._render_saved_inventory()
+                return
+            self._guided_initial_groups=getattr(self._worker,'prepared_groups',None)
+            self._guided_preview.hide()
+            self.reload.setText('Oppdater filregisteret')
+            self.splitter.setVisible(self.level.currentData() in ('dokumentfil','dokumentobjekt','dokumentbeskrivelse'))
         super()._completed(value)
         if not self._copy_mode:
             self._inventory_summary()
 
+    def _finished(self):
+        guided=hasattr(self,'_guided_activity') and not self._copy_mode
+        super()._finished()
+        if guided:
+            self._guided_cancel.hide()
+            self._render_saved_inventory()
+            if self.meta and not self._close_later:
+                self._guided_activity.finish('finished')
+            self._guided_activity.hide()
+            if self.meta and not self._close_later:
+                self._guided_reason=''
+                self._guided_actions()
+                self.layout().activate()
+                fit=getattr(self,'_a16_fit_splitter',None)
+                if fit:fit()
+            if self._guided_offer and not self._close_later and not self._guided_cancelled:
+                self._guided_offer=False
+                if self._confirm_register() and not self._close_later:
+                    self._guided_build_confirmed=True
+                    self._start_index()
+
+    def _buttons(self):
+        super()._buttons()
+        if hasattr(self,'_guided_preview'):
+            self.scope.setEnabled(self._worker is None)
+            self._guided_actions()
+
     def _failed(self, message):
+        if hasattr(self,'_guided_activity') and not self._copy_mode:
+            cancelled=self._guided_cancelled or (self._worker is not None and self._worker.isInterruptionRequested())
+            self._guided_offer=False
+            self._guided_reason='Avbrutt' if cancelled else str(message)
+            self._guided_activity.finish('cancelled' if cancelled else 'failed')
+            self._render_saved_inventory()
+            if cancelled:
+                self.status.setText('Registerarbeid avbrutt. Lagret statistikk beholdes.')
+                return
         if not self._copy_mode and self._a29_ready:
             self.a29_summary.setText('Dokumentinventar utilgjengelig: ' + message)
             self.a29_details.setEnabled(False)
@@ -127,6 +311,7 @@ class Noark5ControlWorkspaceV29(Noark5ControlWorkspaceV28):
         super()._shell()
         if self._a29_ready:
             self._inventory_summary()
+        self._render_saved_inventory()
 
     def _inventory_summary(self):
         if not self._a29_ready:
@@ -213,29 +398,8 @@ class AnalysisWorkspaceDialogV29(AnalysisWorkspaceDialogV28):
         self.a29_inventory = _plain_label('', self.result_panel)
         self.a29_inventory.setStyleSheet('font-weight: 600;')
         self.result_panel.layout().insertWidget(self.result_panel.layout().indexOf(self.chart_controls), self.a29_inventory)
-        self._fixed_chart_controls()
         self._a29_ready = True
         self._refresh()
-
-    def _fixed_chart_controls(self):
-        # Preserve the existing checkboxes/signals. Only the diagram canvas
-        # scrolls horizontally; the controls wrap into a fixed grid outside it.
-        layout = self.chart_controls.layout()
-        widgets = []
-        while layout.count():
-            item = layout.takeAt(0)
-            if item.widget() is not None:
-                widgets.append(item.widget())
-        grid = QGridLayout()
-        grid.setContentsMargins(0, 0, 0, 0)
-        title = widgets[0] if widgets else QLabel('Stolpediagram:', self.chart_controls)
-        grid.addWidget(title, 0, 0)
-        grid.addWidget(self.chart_mode, 0, 1)
-        for n, (check, _metrics) in enumerate(self.family_checks):
-            grid.addWidget(check, 1 + n // 2, n % 2)
-        layout.addLayout(grid, 1)
-        self.chart_controls.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.chart_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
     def _rows(self, headers, data, payloads):
         # Never present historical whole-extraction counts as document counts.

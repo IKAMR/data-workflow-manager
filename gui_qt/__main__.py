@@ -77,6 +77,10 @@ def main() -> int:
     _boot_phase("05 QApplication created")
     application.setOrganizationName('IKAMR')
     application.setApplicationName('Data Workflow Manager')
+    shutdown_monitor = None
+    if hasattr(application, 'aboutToQuit'):
+        from gui_qt.shutdown_diagnostics_v031_a7 import install as install_shutdown
+        shutdown_monitor = install_shutdown(application)
     _boot_phase("06 Before DwmWorkbenchAPI construction")
     api = DwmWorkbenchAPI()
     _boot_phase("07 DwmWorkbenchAPI constructed")
@@ -199,8 +203,13 @@ def main() -> int:
             window.open_job_list(sys.argv[1])
         except Exception as exc:
             QMessageBox.warning(window, 'Kunne ikke åpne jobbliste', str(exc))
+    if shutdown_monitor is not None:
+        from gui_qt.shutdown_diagnostics_v031_a7 import attach as attach_shutdown
+        attach_shutdown(window, api, shutdown_monitor)
     _boot_phase("19 Entering Qt event loop")
     code = application.exec()
+    if shutdown_monitor is not None:
+        shutdown_monitor.returned(code)
     _boot_phase("20 Qt event loop returned with code " + str(code))
     return code
 

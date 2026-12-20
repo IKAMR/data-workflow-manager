@@ -1,5 +1,17 @@
 # Teknisk dokumentasjon – Data Workflow Manager
 
+## Gjeldende status og navigasjon (2026-12-15)
+
+- [Roadmap – aktiv milepælsplan](TODO-ROADMAP.md) – start her for neste inkrement.
+- [Målbilder – produksjonslinje og faglig gjennomgang](design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md) – revidert masterplan, akseptanse og gjenbruk.
+- [Kodekart](CODE-MAP.md) – finn eksisterende funksjon, tjeneste og test før endring.
+- [Etterkontroll og evidensavhengigheter](workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md) – hva finnes, hva må klargjøres, gjenbruk og a10-plan.
+- [Faglig valideringsarbeidsflate](quality/NOARK5-VALIDERINGSARBEIDSFLATE.md) – faktisk leveranse, praktiske observasjoner og åpne testpunkter.
+
+Roadmap styrer rekkefølge; backlog styrer oppgaver; tekniske dokumenter
+styrer kontrakter; arbeidsflatedokumentet beskriver faktisk status.
+Oppdater disse ved endringer, ikke opprett konkurrerende planer.
+
 Dette er dokumentasjonen for **utvikling, drift og teknisk oppbygning**. Enkle brukerveiledninger finnes i [GitHub Wiki](https://github.com/IKAMR/data-workflow-manager/wiki).
 
 ## Start her
@@ -13,7 +25,7 @@ Dette er dokumentasjonen for **utvikling, drift og teknisk oppbygning**. Enkle b
 
 ## Videre utvikling – faglig validering fra v0.3.0
 
-- [Valideringsstrategi for Noark 5](plans/NOARK5-VALIDERINGSSTRATEGI.md) – ett stabilt hovedvindu, seks faser, ni objektnivåer, innholdsdekning, kontekst, periode, godkjenning og bevaring.
+- [Valideringsstrategi for Noark 5](plans/NOARK5-VALIDERINGSSTRATEGI.md) – opprinnelig valideringsstrategi med revidert masterplan, ni objektnivåer, innholdsdekning, kontekst, periode, godkjenning og bevaring.
 - [Depotets sjekkliste og leveransedokumentasjon](quality/DEPOT-SJEKKLISTE-OG-LEVERANSEDOKUMENTASJON.md) – gjennomgående sjekkliste, METS, arkivskapers dokumentasjon, vurderinger og rapportering.
 - [Konsolidert backlog](plans/DWM-BACKLOG-CONSOLIDATED.md) – eksisterende funksjonskrav, tidligere planer, praktisk erfaring og gjenstående akseptanse.
 

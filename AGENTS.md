@@ -1,5 +1,39 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+## Gjeldende utviklingsstatus og varig dokumentasjon
+
+- Start med `docs/README.md`, gjeldende øverste plan i
+  `docs/TODO-ROADMAP.md` og `docs/CODE-MAP.md`. Bruk konsolidert
+  backlog og relevante fag-/arkitekturdokumenter for detaljene.
+- Ved arbeid med lagret kontrollgrunnlag, A29, PUID eller etterarbeid:
+  les `docs/workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md` og
+  EW-punktene i `docs/plans/DWM-BACKLOG-CONSOLIDATED.md` først.
+  Kartlegg faktisk aktiv installasjonskjede; gjenbruk eksisterende
+  produsent, leser, register og GUI før ny kode.
+- Oppdater roadmap, relevant backlog, kodekart og tekniske kontrakter
+  når funksjon eller plan endres. Skill planlagt, levert, praktisk
+  observert, verifisert og gjenstående akseptanse. Historiske planer
+  beholdes, men merkes ved erstatning. Ingen avhengighet av samtalehistorikk.
+- Ingen ny test eller automatisk arbeid ved åpning bare fordi DWM har
+  ny versjon. Gyldig lagret evidens gjenbrukes; ny godkjent kjøreplan
+  kan inkludere nødvendig etterarbeid. Behold kilde-/revisjonsbinding,
+  historikk, særskilt faglig status og Source/Work-grensene.
+
+## MÅ gjøres før ny utvikling – gjenbruk først
+
+- Kartlegg eksisterende funksjon, innganger, data-/evidensmodell, GUI,
+  registre, versjonerte overstyringer, dokumentasjon og regresjonstester
+  før du foreslår eller implementerer ny kode. Søk i repo (CODE-MAP, backlog,
+  kildefiler, aktive installasjons-/importkjeder og tester); sjekk også
+  eldre versjoner der funksjonen kan allerede være utviklet.
+- Gjenbruk den aktive, ferdig utviklede arbeidsflaten og dens funksjoner;
+  utvid eller koble den inn fremfor å lage en forenklet parallellvisning.
+  Behold funksjonalitet, brukertilpasninger, sikkerhetsgrenser og samme
+  persistente register. Ingen dobbeltimplementering uten dokumentert
+  teknisk begrunnelse og avklaring med prosjekteier.
+- Ved levering: oppgi hva som er gjenbrukt, hva som faktisk er nytt, hvilke
+  eksisterende tester som er kjørt og hvilke akseptansepunkter som gjenstår.
+
 ## MÅ leses først ved Noark 5-arbeid
 
 1. Les `docs/NOARK-SOURCE-LIBRARY.md` før du tolker eller endrer noe om
@@ -154,29 +188,55 @@
 ## Publiserbar dokumentasjon og syntetiske eksempler
 
 - Repoet dokumenterer varige funksjonskrav, arkitektur, beslutninger, kjente
-  begrensninger, versjonshistorikk og akseptansekriterier. Brukerens faktiske
-  depot-/arbeidsdata er ikke eksempelmateriale for et offentlig repository.
-- Ikke legg inn reelle uttrekks-ID-er, arkivskaper-/arkivdelnavn, saks- eller
-  dokumentidentiteter, dokumentinnhold, personopplysninger, lokale filstier,
-  konkrete uttrekkstall, måleresultater fra reelle uttrekk eller kopier av
-  deres logger/rapporter/skjermbilder i repoets dokumentasjon eller fixtures.
-  Oppbevar slike opplysninger i autorisert lokal arbeidsdokumentasjon utenfor
-  repoet. En generisk observasjon om funksjonalitet eller feil kan beholdes
-  når den ikke røper det konkrete grunnlaget.
-- Bruk konstruerte datasett og klart merkede syntetiske/illustrative tall i
-  dokumentasjon og eksempler. Skill syntetisk måling fra regneeksempel og
-  faktisk produksjonsmåling. Oppdiktede tall er ikke verifiserte testresultater.
-- Behold automatiserte testoppsummeringer, kode-/kildeproveniens og
-  test-fixture-resultater etter gjeldende testkontrakt. Sjekk at testrapporter,
-  vedlegg og logger ikke inneholder reelle uttrekksopplysninger før commit;
-  ikke endre historiske automatiserte testutfall for å pynte på status.
-- Ved dokumentasjonsdelta: les faktisk pushet versjon, bevar tidligere krav
-  og historikk, generaliser konkrete uttrekkseksempler i berørte dokumenter
-  og kontroller diff før levering. Ikke omskriv historiske Git-commits eller
-  påstå at gamle data er fjernet fra Git-historikken. Eventuell opprydding i
-  tidligere publisert historikk krever egen eksplisitt beslutning.
+  begrensninger, versjonshistorikk og akseptansekriterier. Reelle kommunenavn,
+  systemnavn, uttrekksperioder, aggregerte tellinger, feiltall og tekniske
+  avvik kan brukes etter konkret publiseringsvurdering. De er ikke i seg
+  selv sensitive; kombinasjoner som kan identifisere personer eller røpe
+  taushetsbelagt innhold, skal ikke publiseres.
+- Ikke publiser sensitive eller taushetsbelagte personopplysninger,
+  identifiserende arkivinnhold, reelle saks-/dokumentreferanser som røper
+  slike opplysninger, tilgangsopplysninger eller unødvendige private
+  personidentifikatorer. Offentlige faglige referanser og organisasjonsnavn
+  beholdes. Reelle uttrekksdata skal ikke brukes som ukritiske test-fixtures.
+- Foretrekk konstruerte datasett for reproduserbare tester. Fiktivt innhold
+  med reelle kommunenavn er tillatt når det er tydelig at innholdet er
+  fiktivt. Skill syntetiske tall, regneeksempler og faktiske målinger;
+  oppdiktede tall er ikke verifiserte testresultater.
+- Gjennomgå tekst, skjermbilder, vedlegg, logger og rapporter før commit.
+  Office-filer kontrolleres også for skjulte egenskaper, koblinger,
+  kommentarer, egendefinert XML og andre metadata. Bruk syntetiske
+  brukernavn i eksempler og regresjonstester.
+- Behold historiske testutfall, testnavn, datoer, summer og feilmeldinger.
+  Unødvendige lokale brukernavn i filstier kan anonymiseres uten å endre
+  utfallet. Testløperen redigerer slike brukernavn i publiserbar
+  Markdown-utskrift, ikke i original konsollutskrift eller arkivevidens.
+- Ved dokumentasjonsdelta: les faktisk pushet versjon, bevar krav og
+  historikk, vurder konkrete eksempler og kontroller diff før levering.
+  Ikke omskriv Git-commits eller påstå at tidligere publiserte data er
+  permanent fjernet. Historikkopprydding krever særskilt beslutning.
 
 ## Generelt GUI-prinsipp (GUI-057)
+
+- Enkeltklikk markerer og viser detaljer; dobbeltklikk på en rad med
+  entydig navigasjonsmål åpner eksisterende relevant arbeidsflate.
+  Bruk stabil raddata (også ved sortering) og korrekt jobb, omfang og
+  rapportrevisjon. Behold sikker retur. Radaktivering starter ikke ny
+  kontroll, endrer ikke faglig status og erstatter ikke redigerings- eller
+  avkryssingshandlinger. Ved sperre gi synlig forklaring. Se
+  `docs/gui/DETALJNAVIGASJON-OG-INNSYN.md`.
+
+- Prioriter viktige knapper eksplisitt: **Forrige og Neste har alltid
+  samme navigasjonsfarge i aktiv fargeprofil**, også nivånavn, sidebytte,
+  søketreff, Fortsett og retur til arbeidsflaten. Skoggrønn profil bruker
+  blått; øvrige profiler velger en kontrasterende nav-farge, også
+  ved endring i Setup. Lagre og neste er en egen lagringshandling.
+  Ordinære knapper følger tema; rød reservert destruktive handlinger.
+  Behold tekst, fokus, deaktivert tilstand og ordinære skriftmål.
+  Ingen funksjons- eller standardhandlingsendring på grunn av farge.
+  Gjenbruk `gui_qt/action_priority_v031_a20.py`; ikke match knappetekst.
+  PUID og sentrale spesialistinnganger samt knapper som returnerer til
+  faktisk foregående arbeidsflate får samme navigasjonsrolle. Bruk
+  norsk, kontekstriktig returtekst; Avbryt lesing er ikke navigasjon.
 
 - Alle vinduer og tabeller dimensjoneres etter innhold, skjerm/DPI og
   viktigste kontroller. Full dato/klokkeslett, kompakte høyrejusterte

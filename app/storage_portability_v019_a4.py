@@ -99,7 +99,7 @@ def _windows_canonical(path: PureWindowsPath) -> PureWindowsPath | None:
     """Normalize Win32 8.3 aliases even when the final directory is offline.
 
     Resolving with strict=False expands a still-existing short-name ancestor
-    (e.g. TORBJO~1.AAS -> torbjorn.aasen) and leaves the missing suffix intact.
+    (e.g. EKSEMP~1.BRU -> eksempel.bruker) and leaves the missing suffix intact.
     The source root is NOT scanned and a missing drive is NOT guessed.  On
     non-Windows hosts, Windows paths are kept purely lexical.
     """

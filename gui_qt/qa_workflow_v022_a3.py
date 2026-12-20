@@ -29,7 +29,8 @@ from noark5_workflow.reporting.qa_export_v022_a3 import export_review_bundle_v02
 class QaFindingReviewDialogV022A3(_ExistingDialog):
     """Expanded a13 GUI: no new evidence store or report rendering engine."""
 
-    def __init__(self, panel, row, parent=None):
+    def __init__(self, panel, row, parent=None, *, format_source=None):
+        self.format_source=format_source
         super().__init__(panel, row, parent=parent)
         self.setWindowTitle("Avvik, kvalitetssikring og godkjenning – " + row.job_id)
         self.generate.setText("Lag KS- og godkjenningsutkast + Full-rapport")
@@ -60,7 +61,7 @@ class QaFindingReviewDialogV022A3(_ExistingDialog):
         try:
             candidate = build_review_snapshot_v022_a3(
                 work=self._work, depot_report=self._depot_path,
-                kdrs_qa=self._kdrs_path)
+                kdrs_qa=self._kdrs_path, **({"format_source":self.format_source} if self.format_source else {}))
             findings = list(candidate["findings"])
             current = latest_reviews(self._work, candidate)["current"]
         except (ValueError, OSError, TypeError, KeyError) as error:
@@ -98,6 +99,10 @@ class QaFindingReviewDialogV022A3(_ExistingDialog):
             f"{len(findings)} kildefunn · {len(current)} faglig vurdert. "
             "Originale testresultater og eventuelle manuelle observasjoner endres ikke."
         )
+        profile=candidate.get('format_assessment') or {}
+        if profile:
+            self.message.setText(self.message.text()+' | Formatprofil: '+profile['label']+
+                                 (' (PRONOM-grunnlag mangler)' if not profile.get('available') else ''))
         return True
 
     def _filter(self, *_args):
@@ -201,19 +206,21 @@ class QaFindingReviewDialogV022A3(_ExistingDialog):
         try:
             result = export_review_bundle_v022_a3(
                 work=work, output_dir=out, report_jobs=jobs,
-                depot_report=depot_path, kdrs_qa=qa, a20_formats=formats)
+                depot_report=depot_path, kdrs_qa=qa, a20_formats=formats,
+                **({"format_source":self.format_source} if self.format_source else {}))
             self._events.put(("done", str(result["index"])))
         except Exception as error:
             self._events.put(("error", str(error)))
 
 
-def launch_review_for_panel(panel, viewer):
+def launch_review_for_panel(panel, viewer, *, format_source=None):
     row = panel.current_row()
     if row is None or row.report_path is None:
         QMessageBox.information(panel, "KS og depot", "Velg et uttrekk med en original depotrapport.")
         return
     try:
-        dialog = QaFindingReviewDialogV022A3(panel, row, parent=viewer)
+        dialog = QaFindingReviewDialogV022A3(panel, row, parent=viewer,
+                                            **({"format_source":format_source} if format_source else {}))
     except (OSError, ValueError, TypeError) as error:
         QMessageBox.warning(panel, "KS og depot", str(error))
         return
@@ -268,4 +275,5 @@ def open_active_job_qa(window) -> None:
     if current is None or current.job_id != job_id or current.report_path is None:
         QMessageBox.information(window, "Avvik", "Ingen lagret depotrapport for aktiv jobb. Velg riktig uttrekk i Resultatvisninger.")
         return
-    launch_review_for_panel(panel, viewer)
+    from app.format_assessment_v0111_a2 import chosen_format_source
+    launch_review_for_panel(panel, viewer, format_source=chosen_format_source(window.api.settings))

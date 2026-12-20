@@ -1,5 +1,17 @@
 # DWM – detaljnavigasjon og innsyn
 
+## Radaktivering og faglig navigasjon (a12)
+
+Enkeltklikk markerer og viser detaljer. Dobbeltklikk på en entydig rad med
+definert mål åpner eksisterende relevante arbeidsflate; ingen ny kjøring,
+ingen automatisk faglig vurdering. Bruk stabil raddata, respekter omfang,
+jobb, kilde/revisjon og retur. Sperret eller uentydig mål forklares. Ikke
+gjør redigerbare felt eller avkryssing om til navigasjon. Trinn 5: venstre nivå
+1–8 åpner strukturorientert gjennomgang med eksplisitt nivå/hele uttrekket,
+9 åpner PUID; høyre arkivdel åpner som før avgrenset nivå 2. Dette er første
+implementasjon; Enter og øvrige tabeller kartlegges før endring.
+
+
 ## Indekskvitteringer og feildetaljer (v0.3.0-a35)
 
 Markert jobb vises i detaljpanelet uavhengig av kryss for etterarbeid.
@@ -568,7 +580,7 @@ Relaterte kontrakter og dokumenter:
 Ved a54-gjennomgang registreres per NAV-ID: aktiv rute i gjeldende kode,
 implementert/delvis/åpent, relevant automatisert test, praktisk verifikasjon
 og resterende begrensning. Bruk syntetiske fixtures og generiske beskrivelser
-av praktiske funn; reelle uttrekksidentiteter og måledata beholdes lokalt.
+av praktiske funn; måledata og uttrekkseksempler kan publiseres når de er vurdert som ikke-sensitive; identifiserende arkivinnhold beholdes lokalt.
 
 Oppdater NAV-status etter faktisk implementasjon og test. Nye funn føres
 med neste NAV-ID eller som et konkret GUI-ToDo-punkt som viser tilbake

@@ -12,7 +12,7 @@ import re
 from time import monotonic
 
 COUNT = r'(?:[0-9]{1,3}(?:[ ,\u00a0\u202f][0-9]{3}){1,4}|[0-9]{1,15})'
-DOCUMENT_PATTERN = re.compile(rf'Dokumentindeks: ({COUNT}) / ({COUNT}) behandlet; ({COUNT}) med tekst')
+DOCUMENT_PATTERN = re.compile(rf'Dokumentindeks: ({COUNT}) / ({COUNT}) behandlet; ({COUNT}) med tekst(?:; ({COUNT}) feil; ({COUNT}) gjenstående)?')
 SIEGFRIED_PATTERN = re.compile(rf'Siegfried: ({COUNT}) av ({COUNT})(?: filer(?: analysert| ferdige)?)?')
 OBJECT_PATTERN = re.compile(rf'Indekserer arkivstruktur: ({COUNT}) objekter')
 METADATA_PATTERN = re.compile(rf'(arkivstruktur\.xml|arkivuttrekk\.xml|loependeJournal\.xml|offentligJournal\.xml|endringslogg\.xml): ({COUNT}) metadatafelt', re.IGNORECASE)
@@ -36,12 +36,15 @@ class Count:
     done: int
     total: int | None
     indexed: int | None = None
+    errors: int | None = None
 
     @property
     def message(self):
         if self.kind == 'document':
             return (f'Dokumentindeks: {number(self.done)} / {number(self.total)} behandlet; '
-                    f'{number(self.indexed)} med tekst')
+                    f'{number(self.indexed)} med tekst' +
+                    (f'; {number(self.errors)} feil; {number(self.total-self.done)} gjenstående'
+                     if self.errors is not None else ''))
         if self.kind == 'objects':
             return f'Arkivstruktur: {number(self.done)} objekter indeksert (total ukjent)'
         if self.kind.startswith('metadata:'):
@@ -54,9 +57,11 @@ def parse_count(message: str) -> Count | None:
     doc = DOCUMENT_PATTERN.fullmatch(message)
     sf = SIEGFRIED_PATTERN.fullmatch(message)
     if doc:
-        done, total, indexed = map(_int_count, doc.groups())
-        if 0 <= indexed <= done <= total:
-            return Count('document', done, total, indexed)
+        done, total, indexed = map(_int_count, doc.groups()[:3])
+        errors, remaining = (_int_count(x) if x is not None else None for x in doc.groups()[3:])
+        if (0 <= indexed <= done <= total and
+                (errors is None or (0<=errors<=done-indexed and remaining==total-done))):
+            return Count('document', done, total, indexed, errors)
     elif sf:
         done, total = map(_int_count, sf.groups())
         if 0 <= done <= total:
@@ -78,7 +83,10 @@ def count_from_status(status):
     done, total, indexed = values
     if not 0 <= indexed <= done <= total:
         return None
-    return Count('document', done, total, indexed)
+    errors=status.get('counts',{}).get('error',0) if 'counts' in status else None
+    if errors is not None and (type(errors) is not int or not 0<=errors<=done-indexed):
+        return None
+    return Count('document', done, total, indexed, errors)
 
 
 def milestone_step(total: int) -> int:
@@ -229,6 +237,7 @@ class DocumentProgressReporter:
         self.measure = ProgressMeasure()
         self.last_at = None
         self.last_phase = None
+        self.last_status = None
 
     def preparing(self, _message=''):
         from app.index_activity_v030_a32 import MARKER
@@ -261,10 +270,14 @@ class DocumentProgressReporter:
         if count is None:
             self._emit(None, PREPARING, status, force=False)
             return
+        self.last_status = {k:status[k] for k in ('done','total','indexed','pending','counts','relative') if k in status}
+        retry = status.get('read_retry')
+        if type(retry) is int:
+            self.log(f'A280: dokumentlesefeil, forsøk {retry}; '+count.message)
         milestone = self.milestones.due(count)
         if milestone:
             self.log(MILESTONE_PREFIX + count.message)
-        self._emit(count, count.message, status, force=milestone)
+        self._emit(count, count.message, status, force=milestone or type(retry) is int)
 
     def finish(self, status):
         count = count_from_status(status)

@@ -11,9 +11,9 @@ from types import SimpleNamespace
 
 from PySide6.QtCore import Qt, QSettings, QTimer
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QDialog, QFrame,
+    QAbstractItemView, QCheckBox, QComboBox, QDialog,
     QHBoxLayout, QLabel, QLineEdit, QListWidget,
-    QPushButton, QScrollArea, QSplitter, QTableWidget, QTextBrowser,
+    QPushButton, QSplitter, QTableWidget, QTextBrowser,
     QVBoxLayout, QWidget,
 )
 
@@ -30,6 +30,7 @@ from .analysis_workspace_v027_a2 import (
 )
 # Retain the established Qt chart and its five separately dated metrics.
 from .result_center_v018_a13 import YearBarChart
+from .annual_controls_v031_a30 import AnnualControlLayout
 
 
 class _StandaloneDetails(QDialog):
@@ -159,9 +160,7 @@ class AnalysisWorkspaceDialogV3(_A2Workspace):
         result_layout.addWidget(self.info)
 
         self.chart_controls = QWidget(self.result_panel)
-        controls = QHBoxLayout(self.chart_controls)
-        controls.setContentsMargins(0, 0, 0, 0)
-        controls.setSpacing(7)
+        controls = AnnualControlLayout(self.chart_controls)
         controls.addWidget(QLabel('Stolpediagram:'))
         self.family_checks = []
         for title, metrics in ANNUAL_FAMILIES:
@@ -182,12 +181,8 @@ class AnalysisWorkspaceDialogV3(_A2Workspace):
 
         self.data_split = QSplitter(Qt.Orientation.Vertical, self.result_panel)
         self.data_split.setChildrenCollapsible(False)
-        self.chart_scroll = QScrollArea(self.data_split)
-        self.chart_scroll.setWidgetResizable(False)
-        self.chart_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.chart_scroll.setMinimumHeight(155)
-        self.chart = YearBarChart()
-        self.chart_scroll.setWidget(self.chart)
+        self.chart = YearBarChart(self.data_split)
+        self.chart_scroll = self.chart
         self.chart_scroll.hide()
         self.table = QTableWidget(self.data_split)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -230,7 +225,9 @@ class AnalysisWorkspaceDialogV3(_A2Workspace):
         reload_button = QPushButton('Oppdater fra Work', self)
         reload_button.clicked.connect(self._reload)
         footer.addWidget(reload_button)
-        close = QPushButton('Lukk', self)
+        close = QPushButton('Lukk / tilbake', self)
+        from .action_priority_v031_a20 import navigation as emphasize_navigation
+        emphasize_navigation(close)
         close.clicked.connect(self.close)
         footer.addWidget(close)
         layout.addLayout(footer)
@@ -436,7 +433,6 @@ class AnalysisWorkspaceDialogV3(_A2Workspace):
                        for key in keys)
         rows = annual_chart_data(self.snapshot, self._part_index(), self._year())
         self.chart.set_data(SimpleNamespace(rows=rows), chosen)
-        self.chart.adjustSize()
         self._chart_mode_changed()
 
     def _chart_mode_changed(self, *_args):

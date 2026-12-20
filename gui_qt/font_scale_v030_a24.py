@@ -34,7 +34,8 @@ def install(application,window):
     """Called after main-window construction; lazy imports keep headless tests safe."""
     if not hasattr(application,'allWidgets'):
         return
-    from PySide6.QtCore import QObject,QEvent,Qt,QSettings,QTimer
+    from PySide6.QtCore import QObject,QEvent,Qt,QSettings,QTimer,QCoreApplication
+    from .window_layout_v030_a17 import qt_valid
     from PySide6.QtGui import QFont
     from PySide6.QtWidgets import QWidget,QAbstractItemView,QHeaderView,QPushButton
     if not isinstance(window,QWidget) or not hasattr(application,'allWidgets'):
@@ -55,25 +56,42 @@ def install(application,window):
             self.busy=False
             self.pending=False
             self.controls=[]
+            self.stopped=False
+            self.timer=QTimer(self)
+            self.timer.setSingleShot(True)
+            self.timer.timeout.connect(self.refresh)
+            application.aboutToQuit.connect(self.dispose)
             self.apply(clamp(self.settings.value(KEY,0)))
             application.installEventFilter(self)
 
+        def dispose(self):
+            if self.stopped: return
+            self.stopped=True
+            self.pending=False
+            self.timer.stop()
+            application.removeEventFilter(self)
+            self.fonts.clear()
+            self.styles.clear()
+            self.controls.clear()
+
         def eventFilter(self,obj,event):
-            if self.busy: return False
-            if event.type() in (QEvent.Type.KeyPress,QEvent.Type.ShortcutOverride):
+            if self.stopped or self.busy or QCoreApplication.closingDown() or not qt_valid(obj) or not qt_valid(event):
+                return False
+            kind=event.type()
+            if kind in (QEvent.Type.KeyPress,QEvent.Type.ShortcutOverride):
                 modifiers=event.modifiers()
                 if modifiers & Qt.KeyboardModifier.ControlModifier and not modifiers & (
                         Qt.KeyboardModifier.AltModifier|Qt.KeyboardModifier.MetaModifier):
                     key=event.key()
                     if key in (Qt.Key.Key_Plus,Qt.Key.Key_Equal,Qt.Key.Key_Minus,Qt.Key.Key_0):
-                        if event.type()==QEvent.Type.ShortcutOverride:
+                        if kind==QEvent.Type.ShortcutOverride:
                             event.accept();return True
                         self.apply(0 if key==Qt.Key.Key_0 else self.offset+(-1 if key==Qt.Key.Key_Minus else 1))
                         return True
-            if event.type() in (QEvent.Type.Show,QEvent.Type.StyleChange) and isinstance(obj,QWidget):
+            if kind in (QEvent.Type.Show,QEvent.Type.StyleChange) and isinstance(obj,QWidget):
                 if not self.pending:
                     self.pending=True
-                    QTimer.singleShot(0,self.refresh)
+                    self.timer.start(0)
             return False
 
         def refresh(self):
@@ -88,13 +106,14 @@ def install(application,window):
             return f
 
         def apply(self,offset,persist=True):
-            if self.busy:return
+            if self.stopped or self.busy or not qt_valid(application):return
             self.busy=True
             try:
                 offset=clamp(offset)
                 widgets=application.allWidgets()
                 # Capture before propagation so inherited fonts never compound.
                 for widget in widgets:
+                    if not qt_valid(widget):continue
                     css=widget.styleSheet()
                     prev=self.styles.get(widget)
                     if css and (prev is None or css!=prev[1]):
@@ -106,7 +125,7 @@ def install(application,window):
                         previous=self.fonts.get(widget)
                         if previous is None:
                             parent=widget.parentWidget()
-                            inherited=parent.font() if parent is not None else application.font()
+                            inherited=parent.font() if qt_valid(parent) else application.font()
                             # Explicitly copying a parent font should inherit the global offset.
                             base=self.sized(current,-self.offset) if current==inherited else current
                             self.fonts[widget]=(base,current)
@@ -144,6 +163,7 @@ def install(application,window):
                     except RuntimeError:continue
                 self.offset=offset
                 for control in self.controls:
+                    if not qt_valid(control):continue
                     control.setToolTip(f'Global skriftstørrelse: {offset:+d} pt. Ctrl + / Ctrl - / Ctrl 0')
                 if persist:
                     self.settings.setValue(KEY,offset);self.settings.sync()

@@ -43,7 +43,7 @@ def _simple(value: Any, *, width: int = 180) -> str:
 
 def _add_section(lines: list[str], heading: str, entries: list[tuple[str, Any]]) -> None:
     lines.extend(("", heading, "-" * len(heading)))
-    lines.extend(f"{label}: {_simple(value)}" for label, value in entries)
+    lines.extend(f"{label}: {value if label in ("Begrunnelse", "Merknad") and isinstance(value, str) and value else _simple(value)}" for label, value in entries)
 
 
 def readable_depot_review(row: Any, *, max_findings: int = 8, max_sources: int = 8) -> str:
@@ -80,15 +80,24 @@ def readable_depot_review(row: Any, *, max_findings: int = 8, max_sources: int =
     decision = details.get("faglig_beslutning")
     if isinstance(decision, Mapping) and decision:
         user = decision.get("user") or {}
-        user_text = (user.get("name") or user.get("username") or user.get("user_id")) if isinstance(user, Mapping) else None
+        user_text = (user.get("display_name") or user.get("name") or user.get("username") or user.get("user_id")) if isinstance(user, Mapping) else None
         _add_section(lines, "Registrert faglig beslutning", [
             ("Registrert status", decision.get("status")),
             ("Begrunnelse", decision.get("reason")),
             ("Vurdert", decision.get("assessed_at")),
             ("Registrert av", user_text),
         ])
+    elif getattr(row, "warning", ""):
+        lines.extend(("", "Faglig beslutning kan ikke verifiseres for valgt omfang."))
     else:
         lines.extend(("", "Ingen faglig beslutning er registrert for valgt omfang."))
+    period = details.get("lagret_periodevurdering")
+    if isinstance(period, Mapping) and period:
+        _add_section(lines, "Lagret periodevurdering", [
+            ("Status", period.get("status")), ("Ytterår", period.get("selected_years")),
+            ("Begrunnelse", period.get("comment")), ("Vurdert", period.get("updated_at")),
+            ("Merknad", period.get("binding_error")),
+        ])
 
     overview = details.get("rapportert_oversikt")
     if isinstance(overview, Mapping) and overview:

@@ -21,6 +21,8 @@ import sqlite3
 import tempfile
 from typing import Callable, Iterable
 
+from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
+
 from .qa_paged_review_v023_a12 import (
     MODEL as PAGED_MODEL, PagedReviewError, _identity, _open_index,
     finding_key, load_review_events,
@@ -52,6 +54,7 @@ table{width:100%;border-collapse:collapse;margin:12px 0 18px;table-layout:fixed}
 th,td{border:1px solid #d7dfe6;text-align:left;padding:7px;vertical-align:top;overflow-wrap:anywhere}
 th{background:#eef2f6}.small{font-size:12px;color:#536273}
 nav{display:flex;gap:18px;flex-wrap:wrap;margin:18px 0}.muted{color:#536273}
+.year-chart{max-width:100%;margin:12px 0 20px}.year-chart svg{display:block;width:100%;height:auto}
 @media print{body{max-width:none;margin:12mm;font-size:11pt}tr{break-inside:avoid}}
 </style>'''
 
@@ -110,6 +113,12 @@ def _check_binding(work: str | Path, snapshot: dict, index: dict) -> tuple[Path,
     if (uid != index.get('job_uid') or depot_rel != index.get('depot_report_relative')
             or depot_sha != index.get('depot_sha256')):
         raise CompleteReportError('Rapportindeks og valgt Work-jobb har ulik identitet')
+    arkade = snapshot.get('a8_paged_index') or (snapshot.get('arkade') or {}).get('a8_paged_index')
+    if arkade and (index.get('arkade_index_sha256') != arkade.get('index_sha256')
+                   or index.get('arkade_source_sha256') != arkade.get('source_sha256')):
+        raise CompleteReportError('Rapportindeks og valgt Arkade-revisjon samsvarer ikke')
+    if (snapshot.get("format_assessment") or {}) != (index.get("format_assessment") or {}):
+        raise CompleteReportError("Rapportindeks og valgt formatprofil samsvarer ikke")
     return root, db
 
 
@@ -285,9 +294,14 @@ def _overview_page(scope: str, snapshot: dict, index: dict, *, stats: dict,
     title = 'KS-rapport til arkivskaper' if scope == 'ks' else 'Depotets validerings- og ferdigstillingsrapport'
     html = [_html_start(title + ' – UTKAST'), '<h1>' + _h(title) + ' – UTKAST</h1>',
             '<p><b>Jobb:</b> ' + _h(ident.get('job_id')) + ' · ' + _h(ident.get('job_name')) + '</p>',
-            '<p class="notice"><strong>IKKE GODKJENT.</strong> Dette er et kildesporbart rapportutkast. '
+            '<p class="notice"><strong>RAPPORTUTKAST – IKKE GODKJENT som rapport.</strong> Dette er et kildesporbart rapportutkast. '
             'Ingen automatisk arkivskaperaksept eller formelt depotvedtak. '
             'Faglige vurderinger endrer ikke teknisk teststatus.</p>']
+    profile=index.get('format_assessment') or {}
+    if profile:
+        html += ['<p><b>Valgt formatprofil:</b> ' + _h(profile.get('label')) +
+                 (' – verifisert PRONOM-statistikk' if profile.get('available') else ' – PRONOM-grunnlag ikke verifisert') +
+                 '. Historiske RAF-observasjoner er ikke gjeldende formatvurdering med Nasjonalarkivet valgt.</p>']
     if 'summary' in sections:
         html += ['<h2>Komplett funnstatus</h2>', _summary_table((
             ('Alle funn (ingen avkorting)', total),
@@ -503,6 +517,7 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
                          'recommendation_note': recommendation_note,
                          'technical_status_unchanged': (snapshot.get('dwm_technical') or {}).get('status'),
                          'control_coverage': snapshot.get('control_coverage'),
+                         'format_assessment': index.get('format_assessment'),
                          'archive_parts': snapshot.get('archive_parts') or [],
                          'created_utc': generated}
         (stage / 'rapportgrunnlag.json').write_text(
@@ -532,6 +547,7 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
                     'a12_index_relative': index['index_relative_path'],
                     'a12_index_sha256': index['index_sha256'],
                     'a12_source_files': index.get('source_files') or [],
+                    'format_assessment': index.get('format_assessment'),
                     'review_revision_sha256': before_revision,
                     'reviewed_finding_count': len(reviews),
                     'finding_count': n, 'html_pages_per_report': ks.pages,
@@ -541,14 +557,14 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
                                     'Alle historiske vurderingshendelser i Work verifiseres ved eksport; tidsbruk avhenger av filsystem og antall hendelser']}
         (stage / 'evidensmanifest.json').write_text(
             json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        _check_cancel(cancelled)
-        # A late tamper/cancel must never leave an apparently complete target.
-        _check_binding(root, snapshot, index)
-        if _event_revision(load_review_events(root, index)) != before_revision:
-            raise CompleteReportError('Vurderingsregisteret ble endret før publisering')
-        if target.exists() or target.is_symlink():
-            raise FileExistsError('Rapportmappen finnes allerede: ' + str(target))
-        stage.rename(target)
+        def check_publication():
+            # Revalidate after every retry wait, not just the first attempt.
+            _check_cancel(cancelled)
+            _check_binding(root, snapshot, index)
+            if _event_revision(load_review_events(root, index)) != before_revision:
+                raise CompleteReportError('Vurderingsregisteret ble endret før publisering')
+        publish_atomic(stage, target, replace_existing=False,
+                       before_attempt=check_publication)
         committed = True
         return {'directory': target, 'index': target / 'index.html',
                 'ks_html': target / 'ks-rapport-utkast.html',

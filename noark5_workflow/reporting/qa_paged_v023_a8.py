@@ -112,7 +112,8 @@ def _connect_new(path: Path) -> sqlite3.Connection:
 def build_arkade_index(work: str | Path, source_relative: str, *,
                        original_sha256: str, job_uid: str,
                        preview_rows: int = PREVIEW_ROWS,
-                       preserved_relative: str = '') -> dict[str, Any]:
+                       preserved_relative: str = '', canonical_keys: bool = False,
+                       cancelled=None, expected_source_sha: str = '') -> dict[str, Any]:
     """Index all Arkade errors/warnings in SQLite with bounded preview.
 
     Never silently omit a finding. Reject unknown/mutated source, malformed JSON,
@@ -134,7 +135,14 @@ def build_arkade_index(work: str | Path, source_relative: str, *,
         raise QaIndexError('Bevart Arkade-original stemmer ikke med manifestets SHA-256')
     source_stat = source.stat()
     source_hash = _digest(source)
-    db, meta_path = _base_index(root, source_relative, source_hash)
+    if expected_source_sha and source_hash != expected_source_sha:
+        raise QaIndexError('Arkade-kilden avviker fra kanonisk SHA-256')
+    if cancelled and cancelled():
+        raise QaIndexError('Arkade-indeksering avbrutt')
+    # Canonical A12 historically used Norwegian fallbacks and a different
+    # file label. Keep these review fingerprints and separate cache identities.
+    db, meta_path = _base_index(root, source_relative, source_hash +
+                               ('\ncanonical-keys-a26' if canonical_keys else ''))
     cached = _valid_cached(db, meta_path, source_hash, original_sha256, source_relative, job_uid)
     if cached is not None and cached.get('preserved_relative_path', '') != preserved_relative:
         cached = None
@@ -162,6 +170,8 @@ def build_arkade_index(work: str | Path, source_relative: str, *,
         with source.open('rb') as stream:
             def events():
                 for prefix, event, value in ijson.parse(stream):
+                    if cancelled and cancelled():
+                        raise QaIndexError('Arkade-indeksering avbrutt')
                     if prefix == 'source.sha256' and event == 'string':
                         observed['original_sha'] = value
                     elif prefix == 'tests.item' and event == 'start_map':
@@ -174,7 +184,8 @@ def build_arkade_index(work: str | Path, source_relative: str, *,
                         observed['summary'][prefix.split('.', 1)[1]] = str(value) if value is not None else None
                     yield prefix, event, value
             for row in iter_arkade_findings(events(), source_ref=source_relative,
-                                            source_sha=source_hash):
+                                            source_sha=source_hash,
+                                            **({'canonical_keys': True} if canonical_keys else {})):
                 count += 1
                 severity = str(row['severity']).upper()
                 test_id = str(row['test_id'])
@@ -184,6 +195,8 @@ def build_arkade_index(work: str | Path, source_relative: str, *,
                               json.dumps(row, ensure_ascii=False, allow_nan=False)))
                 if count % 5000 == 0:
                     conn.commit()
+        if cancelled and cancelled():
+            raise QaIndexError('Arkade-indeksering avbrutt')
         if observed['original_sha'] != original_sha256:
             raise QaIndexError('Normalisert Arkade-fil og bevart originalkilde har ulik SHA-256')
         if (source.stat().st_size != source_stat.st_size or

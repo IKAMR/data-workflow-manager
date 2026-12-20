@@ -44,7 +44,7 @@ def eta(status):
 def status_label(s):
     if not s: return 'Ikke undersøkt'
     if s.get('done') is None: return s.get('message') or 'Kontrollpunkt utilgjengelig'
-    return f"{s['state']} · {s['done']}/{s['total']} behandlet · {s['indexed']} med tekst · rest {eta(s)}"
+    return f"{s['state']} · {s['done']}/{s['total']} behandlet · {s['indexed']} med tekst · {s.get('counts',{}).get('error',0)} feil · {s.get('pending',s['total']-s['done'])} gjenstående · rest {eta(s)}"
 
 
 def execute(request, approved, *, cancelled=None, progress=None, on_status=None):
@@ -62,7 +62,7 @@ def execute(request, approved, *, cancelled=None, progress=None, on_status=None)
     if request.documents:
         plan=docs.make_plan(result.context,limits=p.limits,cancelled=cancelled,progress=progress)
         if plan.entries!=p.entries: raise ValueError('Dokumentinventar endret etter forhåndskontroll')
-        s=docs.run(plan,cancelled=cancelled,progress=(lambda s:on_status(status_label(s))) if on_status else None)
+        s=docs.run(plan,cancelled=cancelled,progress=(lambda s:on_status(status_label(s))) if on_status else None,protect_checkpoint=True)
         return status_label(s)
     return 'Metadata ferdig'
 
@@ -106,8 +106,10 @@ def run_logged_batch(approved, *, settings=None, cancelled=None, progress=None, 
                     data=data or {}
                     revision=(data.get('relative') or (getattr(p,'document_status',None) or {}).get('relative')
                               if operation==A280 else (data.get('metadata_metrics') or {}).get('relative') or getattr(p,'metadata_revision',''))
+                    from app.index_summary_v031_a33 import document_summary
+                    observed_summary=document_summary(data) if operation==A280 else None
                     on_status(jid,operation,Observation(label,detail,now(),getattr(p.selection,'report_sha256',''),
-                        str(revision or ''),policy_key(getattr(p,'limits',None)),'execution'))
+                        str(revision or ''),policy_key(getattr(p,'limits',None)),'execution',summary=observed_summary))
             notify('Pågår')
             try:
                 result=run_afterwork(p,operation,settings=settings,cancelled=cancelled,
@@ -116,7 +118,15 @@ def run_logged_batch(approved, *, settings=None, cancelled=None, progress=None, 
                     label=describe(SimpleNamespace(document_status=result.data),A280)
                 elif result.ok: label='Klargjort' + (' · gjenbrukt' if result.data.get('reused') else '')
                 else: label='Stoppet / ikke fullført'
-                notify(label,result.message,getattr(result,'data',None))
+                detail=result.message
+                if operation==A280:
+                    current=result.data if 'done' in result.data else result.data.get('last_committed')
+                    if current and current.get('done') is not None:
+                        heading='Kjøreresultat' if result.ok else 'Sist rapporterte varige tellere (ikke ny statuskontroll)'
+                        detail += '\n'+heading+': '+describe(SimpleNamespace(document_status=dict(current,state=result.data.get('state'))),A280)
+                    notify(label,detail,result.data)
+                else:
+                    notify(label,detail,getattr(result,'data',None))
                 results.append((jid,operation,result.ok))
                 if not result.ok: break
             except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:

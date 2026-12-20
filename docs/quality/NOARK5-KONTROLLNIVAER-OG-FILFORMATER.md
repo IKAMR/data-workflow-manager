@@ -1,5 +1,16 @@
 # DWM – Noark 5-kontrollnivåer og dokumentfiler
 
+## QA-11 – senere Unknown-analysator (plan 2026-12-16)
+
+Suppler Siegfried med DWM egne innholdsbaserte, avgrensede og
+versjonerte regler, f.eks. gjenkjenne HTML med innledende tekstlinjer.
+Dette er et klassifiseringsforslag med kilde, regel-ID, begrunnelse og
+treffgrunnlag; ingen endring i rå PRONOM-evidens, ingen påstand om
+validitet alene ved treff. Gjenbruk eksisterende manuell klassifisering,
+lokalt `tmp/nnn` og godkjent felles `fil/nnn` i DAKM.
+Endelse alene er ikke identifikasjon. Utvikles etter workshopkritisk
+vurderings- og rapportintegrasjon. Se QA-11 i backlog.
+
 **Kodegrunnlag:** `dev-0.2.7-alpha` med fullført `v0.2.7-a5-fix2`.
 
 ## Mål og to innganger
