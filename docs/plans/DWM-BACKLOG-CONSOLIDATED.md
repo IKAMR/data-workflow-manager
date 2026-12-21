@@ -1,5 +1,43 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+- a8: Valgfri redigerbar LibreOffice Writer-rapport (.odt) for KS/depot/intern pakke, identiske moduler og frosset filmanifest. Krever lokal LibreOffice Writer; ingen ny Python-avhengighet.
+
+## v0.3.2-a8 – RAP-28–47
+
+Praktisk a7 depot/Middels: 14 filer, 13/13 manifestførte filer, 108/108
+HTML-lenker, 98 tekniske kildeposter, 55 vurdert i to puljer, 43 uvurdert.
+32 PDF-sider og 17 Word-sider (LibreOffice), 6/6 diagramdataserier.
+Ingen ny kontroll eller endring av status. Følgende a8-arbeid er
+implementert; native Windows/Word og faktisk flere mottakerpakker gjenstår.
+
+| ID | Leveranse / restakseptanse |
+| --- | --- |
+| RAP-28 | Søk på del-ID, systemnavn og leverandør; treffliste og eksplisitt Hent, alle profilfelt. |
+| RAP-29 | Lokal profilindeks for nye/kompletterte profiler; eldre hash-nøkkel må hentes eksakt én gang, fyll manglende felt og Husk. Lokal historikk ikke lagret. |
+| RAP-30 | Sammenhold samme kontrolltema, verdi, fil, eksakte XML-linjer og antall på frosset mottakerregister; kun rådgivende og avgrenset. |
+| RAP-31 | Gjenbruk eksisterende verifiserte samlevurderingseditor, tydelig hint når kun Arkade-posten gjenstår; fornyet bekreftelse og kilde-/revisjonssjekk, ingen automatisk arv. |
+| RAP-32 | Restpunkttabell per kilde/kontroll med lenke til første uvurderte post og separate telleenheter. |
+| RAP-33 | Merket faglig konklusjon eller formell beslutning, begrunnelse og vilkår; uendret status/konfliktvarsel. |
+| RAP-34 | KS-innstilling i KS; i depot kun når faktisk innstilling/tekst er registrert, uten å utgi den for depotvedtak. |
+| RAP-35 | Samlet volum per arkivdel i hovedrapport, periode/arkivdelstatus separat; ukjent er ikke null. |
+| RAP-36 | Identitet og UTKAST i A–D, fagregister og paginerte registre. |
+| RAP-37 | H2/H3-navigasjon, formatlenker og felles G-referanse i HTML/PDF. |
+| RAP-38 | PDF: kompaktert tabellflyt, skjul gjentatte registerhenvisninger i C, UTKAST og Side X av Y, lenker fra E til G. |
+| RAP-39 | Word: mindre diagramhøyde/avstand, sideskift på overskrift, UTKAST og NUMPAGES; TOC oppdateres i Word/F9. Visuell native akseptanse åpen. |
+| RAP-40 | Rullbare/sammenleggbare rapportparametere, større forhåndsvisning etter generering. |
+| RAP-41 | Fase/status for generering/eksport, eksakte pulje-/registreringstall og PDF/Word-handlinger i kvittering. Ingen fabrikkert prosent. |
+| RAP-42 | Rapporttype separat fra faktisk mottaker og kanonisk arkiveier; advarsel ved depotrapport til annen mottaker. |
+| RAP-43 | Entall/flertall i register og statuslinje; enheter og etiketter tydeliggjort. |
+| RAP-44 | Regresjon: profil, logo, modulvalg, alle mottakere, manifest, navigasjon, kildeoverlapp og uendret frosset eksport. |
+| RAP-45 | Valgfri depotlogo fra lokal PNG/JPEG, metadata renset og bytes frosset i HTML/PDF/DOCX/ODT. Ikke automatisk innhenting av logo. |
+| RAP-46 | Lego: felles modulkontrakt og eksplisitte rapportdeler i eksisterende rapportprosess; fullstendig register obligatorisk. Se REPORT-OUTPUT. |
+
+| RAP-47 | Redigerbar ODT via lokal LibreOffice Writer, avgrenset mottaker, logo, moduler og manifest; rett relative lenker etter konvertering. |
+
+RAP-13/15 fra a7 må fortsatt verifiseres på faktisk intern pakke.
+Kildeoverlapp er ikke dokumentasjon på objektidentitet, ny normativ regel
+eller automatisk vurdering. Ingen private workshopdata i tester eller repo.
+
 ## v0.3.2-a7 – RAP-13–27
 
 a6 praktisk eksport: alle tre pakker lest, 56/56 hovedmanifestfiler og

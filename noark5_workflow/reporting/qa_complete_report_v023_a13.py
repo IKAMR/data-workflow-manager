@@ -296,10 +296,12 @@ class _ScopeWriter:
         severity_labels = {'ERROR':'Feil','WARNING':'Advarsel','REVIEW':'Må vurderes','NOTE':'Merknad','INFORMATION':'Informasjon'}
         comment = '<b>' + _h(status_labels.get(row['professional_status'],row['professional_status'])) + '</b>'
         if row.get('review_group_id'):
-            comment += '<p><a href="../' + self.scope + '-rapport-utkast.html#' + _group_anchor(event) + '">Samlet vurdering – se felles merknad</a></p>'
+            from .report_layout_v032_a6 import note_reference
+            ref=note_reference(row['review_group_id'],row['professional_status'],row['review_comment'],row['reviewed_by'])
+            comment += '<p><a href="../' + self.scope + '-rapport-utkast.html#' + _group_anchor(event) + '">Samlet vurdering – se felles merknad '+ref+'</a></p>'
         elif row['review_comment']:
             comment += '<p>' + _h(row['review_comment']) + '</p><p class="small">' + _h(row['reviewed_by']) + ' · ' + _h(row['reviewed_at']) + '</p>'
-        self.page_fp.write('<tr><td>' + str(ordinal) + '</td><td><b>'
+        self.page_fp.write('<tr id="funn-'+str(ordinal)+'"><td>' + str(ordinal) + '</td><td><b>'
                            + _h(row.get('test_id')) + '</b><p>' + _h(row.get('source'))
                            + '</p></td><td>' + _h(severity_labels.get(row.get('severity'),row.get('severity'))) + '</td><td>'
                            + _h(row.get('message')) + '<p>' + _h(row.get('context'))
@@ -376,8 +378,8 @@ def _overview_page(scope: str, snapshot: dict, index: dict, *, stats: dict,
             ('INFORMATION', stats['severity'].get('INFORMATION', 0)),
             ('NOTE', stats['severity'].get('NOTE', 0)),
             ('Øvrige kildestatuskoder', sum(n for k,n in stats['severity'].items() if k not in ('ERROR','WARNING','REVIEW','INFORMATION','NOTE'))),
-            ('KS-innstilling (ikke depotvedtak)', RECOMMENDATION_NAMES[recommendation]),
-            ('Begrunnelse for KS-innstilling', note or 'Ikke registrert')))]
+            *((('KS-innstilling (ikke depotvedtak)', RECOMMENDATION_NAMES[recommendation]),
+               ('Begrunnelse for KS-innstilling', note or 'Ikke registrert')) if scope=='ks' or recommendation!='pending' or note else ())))]
     if 'summary' in sections:
         html += ['<h2>Funn fordelt på kildefamilie</h2>',
                  '<table><thead><tr><th>Kilde</th><th>Funn</th></tr></thead><tbody>'
@@ -399,7 +401,7 @@ def _overview_page(scope: str, snapshot: dict, index: dict, *, stats: dict,
                  '<p><b>Ingen funn er utelatt fra det tekniske registeret.</b> '
                  'Bare kommentarer valgt til denne rapporttypen vises.</p>',
                  '<p><a href="' + scope + '-detaljer/side-000001.html">'
-                 'Åpne sidevis, fullstendig HTML-register (' + str(pages) + ' sider)</a></p>',
+                 'Åpne sidevis, fullstendig HTML-register (' + str(pages) + (' side' if pages==1 else ' sider') + ')</a></p>',
                  '<p><a href="' + scope + '-funn.csv">Alle funn i CSV</a> · '
                  '<a href="' + scope + '-funn.jsonl">Alle funn i JSONL</a></p>',
                  '<details><summary>Vis lenker til alle HTML-sider</summary><p>'

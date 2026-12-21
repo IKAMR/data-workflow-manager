@@ -1,5 +1,22 @@
 # DWM – løpende GUI-ToDo
 
+- a8: Valgfri redigerbar LibreOffice Writer-rapport (.odt) for KS/depot/intern pakke, identiske moduler og frosset filmanifest. Krever lokal LibreOffice Writer; ingen ny Python-avhengighet.
+
+## v0.3.2-a8 – praktisk rapportakseptanse
+
+- Test søk på ID, delnavn og leverandør med flere profiler; hent tidligere
+  full-ID én gang, fyll inn manglende navn/leverandør, Husk. Lokal historikk
+  må ikke endres ved profilvalg.
+- Velg autorisert lokal depotlogo (PNG/JPEG); sjekk HTML, PDF og native
+  Word, frosset eksport og at annen depotidentitet ikke arver logo.
+- Test skjul/vis av parametere, mindre vindu og fullskjerm, modulvalg,
+  alle tre headernivåer, kvittering med åpnehandlinger.
+- Kontroller 2 samlevurderinger, 55 kildeposter og 1 uttrekksvurdering
+  separat; gjenstående Arkade-sammendrag skal foreslås – ingen automatisk
+  endring. Bekreft via eksisterende samlevurderingseditor.
+- Retest KS, depot og intern, private markører, manifest og PDF E/G-lenker.
+  Native Word/F9, sideflyt, logo og full test.bat står som akseptanse.
+
 ## v0.3.2-a7 – praktisk akseptanse RAP-13–27
 
 - [ ] Eksporter KS, depot og intern pakke med og uten PDF E/Word; sjekk

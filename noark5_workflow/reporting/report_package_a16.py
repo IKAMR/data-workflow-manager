@@ -345,14 +345,14 @@ def safe_prefix(value):
     return value if value.endswith(('-', '_')) else value+'_'
 
 
-def _pdf_bytes(html_text, *, consolidated=False, author=""):
+def _pdf_bytes(html_text, *, consolidated=False, author="", logo=b""):
     """Produce a real, printable PDF with wrapped text and repeated table headings."""
     try:
         if consolidated:
             from lxml import html as lh
         else:
             from bs4 import BeautifulSoup
-        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle, KeepTogether, PageBreak, BaseDocTemplate, PageTemplate, Frame, NextPageTemplate
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle, KeepTogether, PageBreak, BaseDocTemplate, PageTemplate, Frame, NextPageTemplate, Image
         from reportlab.lib import colors
         from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
         from reportlab.lib.enums import TA_LEFT
@@ -384,6 +384,11 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
 
     buffer=BytesIO()
     class ReportDoc(BaseDocTemplate):
+        def beforeDocument(self):
+            self.dwm_total_pages=getattr(self,'dwm_current_pages',0)
+            self.dwm_current_pages=0
+        def afterPage(self):
+            self.dwm_current_pages=self.page
         def afterFlowable(self, flowable):
             anchor=getattr(flowable,'dwm_anchor',None)
             if anchor:
@@ -404,11 +409,13 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
         def footer(canvas, document):
             canvas.saveState()
             canvas.setFont('Helvetica',8)
-            canvas.drawString(14*mm,8*mm,report_id[0] if report_id else 'DWM – rapportutkast')
-            canvas.drawRightString(canvas._pagesize[0]-14*mm,8*mm,'Side '+str(document.page))
+            canvas.drawString(14*mm,8*mm,(report_id[0] if report_id else 'DWM')+' · UTKAST')
+            canvas.drawRightString(canvas._pagesize[0]-14*mm,8*mm,'Side '+str(document.page)+(' av '+str(document.dwm_total_pages) if getattr(document,'dwm_total_pages',0) else ''))
             canvas.restoreState()
         for name,size in (('portrait',A4),('landscape',landscape(A4))):
             doc.addPageTemplates(PageTemplate(id=name,pagesize=size,frames=[Frame(14*mm,15*mm,size[0]-28*mm,size[1]-30*mm,leftPadding=0,rightPadding=0)],onPage=footer))
+        import re
+        group_refs=set(re.findall(r'Merknadsreferanse: (G-[0-9a-f]{16})',html_text))
         heading_count=0
         in_annex=False
         toc_added=False
@@ -418,7 +425,14 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
     subheading=ParagraphStyle('SubheadingN',parent=heading,fontSize=10,leading=13,spaceBefore=8,spaceAfter=4)
     item=ParagraphStyle('ItemN',parent=styles['Normal'],fontName='Helvetica',fontSize=9,leading=12,spaceAfter=5,wordWrap=None if consolidated else 'CJK')
     cell=ParagraphStyle('CellN',parent=styles['Normal'],fontName='Helvetica',fontSize=9 if consolidated else 7,leading=11 if consolidated else 9,wordWrap=None if consolidated else 'CJK')
+    annex_cell=ParagraphStyle('AnnexCell',parent=cell,fontSize=8.5,leading=10)
     story=[]
+    if consolidated and logo:
+        from PIL import Image as PILImage
+        with PILImage.open(BytesIO(logo)) as im:
+            w,h=im.size
+        ratio=min(44*mm/w,18*mm/h)
+        story.append(Image(BytesIO(logo),width=w*ratio,height=h*ratio,hAlign='LEFT'))
     for elem in elements:
         if consolidated and tag(elem):
             if ancestors(elem, ['nav','table']) and tag(elem)!='table':
@@ -448,7 +462,7 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
             story.append(flow)
         elif tag(elem)=='p' or (consolidated and tag(elem)=='li'):
             para=Paragraph((escape if consolidated else esc)(txt(elem)),item)
-            if consolidated and elem.getnext() is not None and tag(elem.getnext())=='table':
+            if consolidated and not in_annex and elem.getnext() is not None and tag(elem.getnext())=='table':
                 para.keepWithNext=True
             story.append(para)
         elif tag(elem)=='div' and 'year-chart' in (elem.get('class') or []):
@@ -456,7 +470,7 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
                 volume=json.loads(elem.get('data-yearly') or '{}')
                 if volume:
                     years=sorted(volume,key=int)
-                    chart_width=740 if not consolidated or in_annex else 480; chart_height=149 if consolidated else 125
+                    chart_width=740 if not consolidated or in_annex else 480; chart_height=135 if consolidated else 125
                     max_v=max((int(v) for row in volume.values() for v in row),default=1) or 1
                     group_width=(chart_width-45)/len(years)
                     drawing=Drawing(chart_width,chart_height)
@@ -478,8 +492,8 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
                     if consolidated:
                         for k,(_,label) in enumerate(_chart_metrics({} if len(volume[years[0]])==5 else None)):
                             x=38+k*((chart_width-38)/5)
-                            drawing.add(Rect(x,132,9,9,fillColor=colors.HexColor(_COLORS[k]),strokeColor=None))
-                            drawing.add(String(x+13,133,label,fontSize=9))
+                            drawing.add(Rect(x,123,9,9,fillColor=colors.HexColor(_COLORS[k]),strokeColor=None))
+                            drawing.add(String(x+13,124,label,fontSize=9))
                     story.append(drawing)
             except (ValueError,TypeError,KeyError,ZeroDivisionError):
                 pass
@@ -488,8 +502,19 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
             for tr in rows(elem):
                 # Keep separately listed archive parts on separate lines in PDF,
                 # not only in HTML. Escape text BEFORE restoring safe ReportLab br.
-                row=[Paragraph((escape if consolidated else esc)(txt(td,'\n' if has(td,'br') else ' ')).replace('\n','<br/>'),cell)
-                     for td in cells(tr)]
+                row=[]
+                for td in cells(tr):
+                    value=(escape if consolidated else esc)(txt(td,'\n' if has(td,'br') else ' ')).replace('\n','<br/>')
+                    if consolidated:
+                        import re
+                        # G references are generated, fixed-format identifiers, never raw markup.
+                        if tr.get('id','').startswith('gruppe-'):
+                            value=re.sub(r'(Merknadsreferanse: )(G-[0-9a-f]{16})',
+                                lambda m:m[1]+'<a name="'+m[2]+'"/>'+m[2],value)
+                        elif 'Se merknad G-' in value:
+                            value=re.sub(r'(Se merknad )(G-[0-9a-f]{16})',
+                                lambda m:m[1]+'<link href="#'+m[2]+'" color="#17477a">'+m[2]+'</link>' if m[2] in group_refs else m[0],value)
+                    row.append(Paragraph(value,annex_cell if consolidated and in_annex else cell))
                 if row:raw.append(row)
             if raw:
                 width=((landscape(A4) if not consolidated or in_annex else A4)[0]-28*mm)/max(map(len,raw))
@@ -512,8 +537,8 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
                 tab.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor('#e9eff5')),
                             ('GRID',(0,0),(-1,-1),0.25,colors.HexColor('#cbd1dc')),
                             ('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),4),
-                            ('RIGHTPADDING',(0,0),(-1,-1),4),('TOPPADDING',(0,0),(-1,-1),4),
-                            ('BOTTOMPADDING',(0,0),(-1,-1),4)]))
+                            ('RIGHTPADDING',(0,0),(-1,-1),4),('TOPPADDING',(0,0),(-1,-1),(1.5 if in_annex else 2) if consolidated else 4),
+                            ('BOTTOMPADDING',(0,0),(-1,-1),(1.5 if in_annex else 2) if consolidated else 4)]))
                 story.append(tab)
     if consolidated:
         if not toc_added:story[1:1]=[Paragraph('Innholdsfortegnelse',heading),toc]

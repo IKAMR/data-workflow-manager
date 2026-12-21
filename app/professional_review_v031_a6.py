@@ -266,6 +266,8 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
                     if r['coordinated']:
                         ark=r['source_states'].get(themes.ARK,{})
                         r['sources']+=' · '+('ikke vurdert' if ark.get('unreviewed') else 'avklaring' if ark.get('clarification') else 'vurdert')
+                        if ark.get('unreviewed')==1 and not display.get('unreviewed') and display.get('done',0)+display.get('clarification',0)==linked_groups[r['key']]['count']:
+                            r['basis']+=' Kun Arkade-kildeposten gjenstår; åpne samlet vurdering for å kontrollere om tidligere merknad kan videreføres.'
         else:
             rows=conn.execute('SELECT finding_key,payload FROM findings'+where+' ORDER BY '+order_sql+
                               ' LIMIT ? OFFSET ?',(*args,page_size,page*page_size)).fetchall()

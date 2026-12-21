@@ -80,8 +80,8 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
                 scope+'-faglige-vurderinger.html']
     # In an internal package the shared manifest is not a recipient file.
     if not (folder/'index.html').is_file():companions.append('evidensmanifest.json')
-    sections.append('<h2>Filer som følger rapporten</h2><p>Komplett teknisk register, fagregister og integritet:</p>'+
-                    ''.join('<p><a class="dwm-companion" href="'+name+'">'+name+'</a></p>' for name in companions))
+    sections.append('<p class="dwm-companions"><b>Filer som følger rapporten:</b> '+
+                    ' · '.join('<a class="dwm-companion" href="'+name+'">'+name+'</a>' for name in companions)+'</p>')
     for template in ANNEXES:
         _check_cancel(cancelled)
         name = template.replace('depot-',scope+'-',1)
@@ -125,7 +125,7 @@ def _finding_note(row):
                       ('Se merknad '+ref) if ref else comment)))
 
 
-def _word_bytes(html, *, depot_name=''):
+def _word_bytes(html, *, depot_name='', logo=b''):
     from lxml import html as lh
     from docx import Document
     from docx.enum.section import WD_ORIENT, WD_SECTION
@@ -140,8 +140,8 @@ def _word_bytes(html, *, depot_name=''):
     sec.left_margin=sec.right_margin=Mm(15)
     sec.top_margin=sec.bottom_margin=Mm(15)
     doc.styles['Normal'].font.size=Pt(10)
-    doc.styles['Normal'].paragraph_format.space_after=Pt(4)
-    doc.styles['Normal'].paragraph_format.line_spacing=1.05
+    doc.styles['Normal'].paragraph_format.space_after=Pt(3)
+    doc.styles['Normal'].paragraph_format.line_spacing=1.0
     footer=sec.footer.paragraphs[0]
     footer.text='DWM – rapportutkast · Side '
     def field(paragraph, instruction, cached=()):
@@ -155,7 +155,17 @@ def _word_bytes(html, *, depot_name=''):
     soup=lh.document_fromstring(html)
     report_id=soup.xpath('//meta[@name="dwm-report-id"]/@content')
     if report_id:
-        footer.runs[0].text=report_id[0]+' · Side '
+        footer.runs[0].text=report_id[0]+' · UTKAST · Side '
+    footer.add_run(' av ')
+    field(footer,'NUMPAGES')
+    if logo:
+        logo_par=doc.add_paragraph()
+        from PIL import Image
+        with Image.open(BytesIO(logo)) as im:
+            w,h=im.size
+        ratio=min(42/w,18/h)
+        logo_par.add_run().add_picture(BytesIO(logo), width=Mm(w*ratio), height=Mm(h*ratio))
+        logo_par.paragraph_format.keep_with_next=True
     doc.core_properties.title=soup.findtext('head/title') or 'DWM – rapportutkast'
     doc.core_properties.author=depot_name or 'Data Workflow Manager'
     doc.core_properties.subject='Mottakeravgrenset rapportutkast'
@@ -177,16 +187,19 @@ def _word_bytes(html, *, depot_name=''):
         name=e.tag
         if not isinstance(name,str) or any(a.tag=='table' for a in e.iterancestors()):continue
         if name in ('h1','h2','h3','h4'):
+            continuing_annex=annex and name=='h1' and not first
             if name=='h1' and not first:
                 if not annex:
                     sec=doc.add_section(WD_SECTION.NEW_PAGE)
                     sec.orientation=WD_ORIENT.LANDSCAPE
                     sec.page_width=Mm(297);sec.page_height=Mm(210)
-                else:doc.add_page_break()
+                else:pass  # page_break_before on the heading avoids a trailing blank paragraph
                 annex=True
             level=0 if first else (1 if name=='h1' or (name=='h2' and not annex) else 2)
             heading=doc.add_heading(' '.join(t.strip() for t in e.itertext() if t.strip()),level=level)
             heading.paragraph_format.keep_with_next=True
+            if continuing_annex:
+                heading.paragraph_format.page_break_before=True
             if first:
                 first=False
                 if not soup.xpath('//*[@class="dwm-toc-marker"]'):
@@ -203,13 +216,16 @@ def _word_bytes(html, *, depot_name=''):
         elif name in ('p','li'):
             # Only the fixed companion filenames above can become document
             # hyperlinks; arbitrary source or review text is plain text.
-            link=e.find('a')
-            if link is not None and link.get('class')=='dwm-companion':
+            links=e.xpath('./a[@class="dwm-companion"]')
+            if links:
                 par=doc.add_paragraph()
-                rel=par.part.relate_to(link.get('href'), RT.HYPERLINK, is_external=True)
-                node=OxmlElement('w:hyperlink');node.set(qn('r:id'),rel)
-                run=par.add_run(link.text_content());run.font.color.rgb=RGBColor(31,80,140);run.underline=True
-                node.append(run._r);par._p.append(node)
+                for text in e.xpath('./b/text()'):par.add_run(text+' ').bold=True
+                for i,link in enumerate(links):
+                    if i:par.add_run(' · ')
+                    rel=par.part.relate_to(link.get('href'), RT.HYPERLINK, is_external=True)
+                    node=OxmlElement('w:hyperlink');node.set(qn('r:id'),rel)
+                    run=par.add_run(link.text_content());run.font.color.rgb=RGBColor(31,80,140);run.underline=True
+                    node.append(run._r);par._p.append(node)
             else:doc.add_paragraph(' '.join(t.strip() for t in e.itertext() if t.strip()))
         elif name=='table':
             data=[[' '.join(t.strip() for t in td.itertext() if t.strip()) for td in tr if td.tag in ('td','th')] for tr in e.iter('tr')]
@@ -237,18 +253,26 @@ def _word_bytes(html, *, depot_name=''):
     out=BytesIO();doc.save(out);return out.getvalue()
 
 
-def write_documents(folder, scopes, formats, cancelled=None, *, full_findings=False, depot_name=''):
+def write_documents(folder, scopes, formats, cancelled=None, *, full_findings=False, depot_name='', logo=b''):
     from .qa_complete_report_v023_a13 import _check_cancel
     from .report_package_a16 import _pdf_bytes
     formats=frozenset(formats)
-    if not formats <= {'pdf','docx'}:raise ValueError('Ukjent rapportformat')
+    if not formats <= {'pdf','docx','odt'}:raise ValueError('Ukjent rapportformat')
     if not formats:return
     for scope in scopes:
+        editable=None
         for fmt in sorted(formats):
             _check_cancel(cancelled)
             try:
                 html=_document_html(Path(folder),scope,cancelled,full_findings=full_findings and fmt=='pdf')
-                content=_pdf_bytes(html,consolidated=True,author=depot_name) if fmt=='pdf' else _word_bytes(html,depot_name=depot_name)
+                if fmt=='pdf':
+                    content=_pdf_bytes(html,consolidated=True,author=depot_name,logo=logo)
+                else:
+                    if editable is None:editable=_word_bytes(html,depot_name=depot_name,logo=logo)
+                    if fmt=='odt':
+                        from .report_odt_v032_a8 import odt_bytes
+                        content=odt_bytes(editable,cancelled=cancelled,private_parent=Path(folder).parent)
+                    else:content=editable
             except ImportError as exc:
-                raise RuntimeError('PDF/Word krever install.bat (reportlab, python-docx).') from exc
+                raise RuntimeError('PDF/Word/ODT krever install.bat (reportlab, python-docx).') from exc
             (Path(folder)/(scope+'-rapport-utkast.'+fmt)).write_bytes(content)

@@ -13,13 +13,15 @@ def enhance_main(html, scope, formats, *, internal=False):
         nonlocal n
         n+=1
         anchor='dwm-section-'+str(n)
-        links.append('<a href="#'+anchor+'">'+m.group(1)+'</a>')
-        return '<h2 id="'+anchor+'">'+m.group(1)+'</h2>'
-    html=re.sub(r'<h2>([^<]+)</h2>',heading,html)
+        links.append('<a href="#'+anchor+'">'+m.group(2)+'</a>')
+        return '<'+m.group(1)+' id="'+anchor+'">'+m.group(2)+'</'+m.group(1)+'>'
+    html=re.sub(r'<(h[23])>([^<]+)</\1>',heading,html)
     # The print render uses a native TOC. The HTML links stay on screen.
     links_fmt=['<a href="'+scope+'-rapport-utkast.'+fmt+'">'+label+'</a>'
-               for fmt,label in (('pdf','Åpne PDF'),('docx','Åpne Word')) if fmt in formats]
-    nav='<div class="dwm-report-nav dwm-screen-only">'+(' · '.join(links_fmt)+'<br>' if links_fmt else '')+'<b>Innhold:</b> '+' · '.join(links)+'</div>'
+               for fmt,label in (('pdf','Åpne PDF'),('docx','Åpne Word'),('odt','Åpne LibreOffice (ODT)')) if fmt in formats]
+    nav='<div class="dwm-report-nav dwm-screen-only">'+('<b>Rapportformater:</b> '+' · '.join(links_fmt)+'<br>' if links_fmt else '')+'<b>Innhold:</b> '+' · '.join(links)+'</div>'
+    if not internal:
+        nav=nav.replace('</div>','<br><b>Datagrunnlag:</b> <a href="'+scope+'-funn.csv">CSV</a> · <a href="'+scope+'-funn.jsonl">JSONL</a> · <a href="evidensmanifest.json">Manifest</a></div>')
     html=html.replace('<div class="dwm-toc-marker"></div>',nav+'<div class="dwm-toc-marker"></div>',1)
     if internal:
         html=html.replace('<a href="evidensmanifest.json">Fullt evidensmanifest med SHA-256</a>',
@@ -48,7 +50,7 @@ def internal_index(folder, identity, snapshot):
                     decision=str(row.get('status') or 'Ikke dokumentert')
                     break
         txt.append('<section><h2>'+title+'</h2><p>Vurderte kildeposter valgt: '+str(data['reviews_in_'+scope])+'</p><p>Valgt samlet uttrekksvurdering: '+escape(decision)+'</p><p>')
-        txt.append(' · '.join(link(scope+'-rapport-utkast.'+ext,label) for ext,label in (('html','HTML'),('pdf','PDF'),('docx','Word')) if (folder/(scope+'-rapport-utkast.'+ext)).is_file()))
+        txt.append(' · '.join(link(scope+'-rapport-utkast.'+ext,label) for ext,label in (('html','HTML'),('pdf','PDF'),('docx','Word'),('odt','LibreOffice (ODT)')) if (folder/(scope+'-rapport-utkast.'+ext)).is_file()))
         txt.append('</p><p>'+' · '.join(link(n.replace('depot-',scope+'-',1),label) for n,label in ANNEXES.items() if (folder/n.replace('depot-',scope+'-',1)).is_file())+'</p>')
         txt.append('<p>'+' · '.join(link(scope+suffix,label) for suffix,label in (('-faglige-vurderinger.html','Faglig register'),('-detaljer/side-000001.html','Funnregister'),('-delingsoversikt.json','Delingsoversikt (lokal)')))+'</p></section>')
     return ''.join(txt)+'<section><h2>Kontrollgrunnlag</h2><p>'+link('rapportgrunnlag.json','Rapportgrunnlag')+' · '+link('evidensmanifest.json','SHA-256-evidensmanifest')+'</p></section></body></html>'

@@ -1,5 +1,9 @@
 # Noark 5 – faglig kontroll, vurderinger, kvalitetssikring og bevaring
 
+- a8: Valgfri redigerbar LibreOffice Writer-rapport (.odt) for KS/depot/intern pakke, identiske moduler og frosset filmanifest. Krever lokal LibreOffice Writer; ingen ny Python-avhengighet.
+
+Fra a8: [legoprinsippet og rapportavgrensning](../reporting/REPORT-OUTPUT.md) er den varige kontrakten for begge mottakerrapporter. Samsvarende Arkade/DWM-kildeposter kan foreslås for eksplisitt videreføring av eksisterende samlevurdering; ingen ny kontroll, automatisk statusendring eller objektidentitet.
+
 ## a7 – faglig hovedoppsummering og mottakerintegritet
 
 Rapporten viser antall samlevurderinger, valgte kildeposter i samlepuljene,

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.2-a8
+
+- a8: Valgfri redigerbar LibreOffice Writer-rapport (.odt) for KS/depot/intern pakke, identiske moduler og frosset filmanifest. Krever lokal LibreOffice Writer; ingen ny Python-avhengighet.
+
+- Søkbare systemprofiler, komplett metadataoppslag, eldre profilkomplettering og valgfri lokal depotlogo i alle hovedformater.
+- Modulvalg etter legoprinsippet, samlet arkivdelvolum, restpunkter med funnlenker og dokumentert forslag til videreføring av samlevurdering.
+- Felles rapportidentitet, tydeligere beslutnings- og mottakerskille, PDF/Word-sideflyt, G-referanser og utvidet forhåndsvisning.
+- Uendret frosset eksport, faglig historikk og mottakeravgrensning; utvidede syntetiske regresjoner.
+
 ## v0.3.2-a7
 
 - Endelige SHA-256-delingsoversikter for begge mottakere, verifisert mot alle ferdige filer før eksport av intern pakke.

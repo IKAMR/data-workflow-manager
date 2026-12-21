@@ -1,5 +1,7 @@
 # ToDo og videre plan
 
+- a8: Valgfri redigerbar LibreOffice Writer-rapport (.odt) for KS/depot/intern pakke, identiske moduler og frosset filmanifest. Krever lokal LibreOffice Writer; ingen ny Python-avhengighet.
+
 ## Gjeldende roadmap – 2026-12-21 (v0.3.2, workshop)
 
 Utgangspunkt: ferdig v0.3.1 på `dev-0.3.2-alpha`. Mål: faglig
@@ -16,6 +18,7 @@ fungerer godt ved workshop; behold og retest.
 | v0.3.2-a5 | P0 / QA-06/09 | Implementert: begge mottakerrapporter med faglig hovedstruktur, A–D, kildepostavstemming, PDF/Word og valgfritt E. Syntetiske regresjoner; native rapportakseptanse åpen. |
 | v0.3.2-a6 | P0 / RAP-01–12 | Praktisk eksport av KS, depot og intern pakke med alle formater observert; 56 manifestførte filer og 394 HTML-lenker avstemt, 4 PDF og 4 DOCX lest. Delingsoversikter utdatert; native Word, varierte valg og test.bat fortsatt åpen. |
 | v0.3.2-a7 | P0/P1 / RAP-13–27 | Implementert i delta: endelige mottakerinventarer og kontroll, intern startside, header, sideoppsett, systemprofil/lokal historikk, rådgivende varsel, faglige og tekniske hovedtall, navigasjon og eksport. Syntetisk regresjonsmatrise; native Windows/Word og full test.bat gjenstår. |
+| v0.3.2-a8 | P0/P1 / RAP-28–47 | Implementert: søkbare systemprofiler, restpunkter og forslag til samlevurdering, depotlogo, rapportmoduler og frosset eksport. a7 depot/Middels avstemt: 13/13 hash, 108/108 lenker, 98/55/43 kildeposter. Native a8 og intern pakke, full test.bat gjenstår. |
 | Neste inkrement | P1 / QA-03/04/05/12, EW | Retest KS, A265/A29, journal, PUID og indeksgrunnlag; P0 ved faktisk blokkering. |
 | Påfølgende inkrement | P1 / QA-10/09 | Avstem IKA Rogaland v2.0 (20.11.2026, 30 punkter) mot A15, med versjon/anvendelighet; ikke erstatte Noark-validering eller automatisk besvare. |
 | Deretter | P2 / QA-01/02, QA-07 | Native GUI, tegnforklaring, kolonnebredde og sluttakseptanse. |

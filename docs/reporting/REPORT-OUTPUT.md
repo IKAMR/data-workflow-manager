@@ -1,5 +1,39 @@
 # Rapport-output
 
+## Legoprinsippet – mottakertilpasset rapportkomposisjon
+
+Én felles kildebundet rapportmotor, ikke én ny rapportmodell per format.
+Bruk eksisterende frosset A23-pakke, A13-funn og A32 valgt faginnhold.
+Rapporttype og faktisk mottaker er forskjellige felt. Depotlogo er lokal,
+frivillig PNG/JPEG; renset raster frosset i hoved-HTML, PDF, Word og ODT, hash
+i manifest. Ingen ekstern URL eller filsti i rapporten.
+
+| Byggekloss | Hovedrapport | Detaljplassering |
+| --- | --- | --- |
+| Identitet, depot, mottaker, arkiveier, dato, versjon, status | Alltid | ID i alle HTML-sider og dokumentbunntekst |
+| Samlet faglig vurdering | Før tekniske detaljer | Valgt A32-vurdering, ikke nytt vedtak |
+| Systembeskrivelse, lokal historikk | Hvis oppgitt | Generell profiltekst kan gjenbrukes; lokal historie er uttrekksspesifikk |
+| Uttrekk, volum og inventar | Hovedtall når valgt | A – statistikk, årsserie og diagram |
+| Arkivdeler og perioder | Samlet volumsammenligning og periodestatus når valgt | B – hver arkivdel; D – datoer, periodegrunnlag |
+| Samlevurderinger og restpunkter | Valgte merknader og åpne kildeposter | C – kontroller og full formatoversikt |
+| Teknisk validering | Status alltid; detaljer når valgt | C – kontrollgrunnlag |
+| Fullstendig kildepostregister | Lenke, alltid uavkortet | HTML/CSV/JSONL; E valgfritt i PDF |
+| Fagregister | Valgte merknader og vurderinger | HTML/CSV/JSONL |
+| Integritet | Rapportidentitet og ev. kildebelegg | Manifest med SHA-256, alltid |
+| Intern samleside | Kun komplett intern pakke | Separate mottakerinventarer, aldri samlet ekstern sending |
+
+Modulvalg i eksisterende dialog: `summary` (A), `parts` (B/D),
+`findings` og `tests` (C dersom minst ett er valgt), `sources`
+(kildeseksjon). E er et separat PDF-valg. ODT og DOCX benytter samme redigerbare innhold. ODT genereres lokalt via LibreOffice Writer med separat midlertidig profil; install.bat installerer ikke LibreOffice. Automatisk søk i PATH og vanlige Windows-installasjonsmapper; DWM_LIBREOFFICE kan angi full sti til soffice. Kontroller innholdsfortegnelse og layout i Writer. Detaljregistre, utkaststatus,
+valgt faglig vurdering og manifest fjernes ikke av presentasjonsvalg.
+Kort/middels/full styrer identitetsdetaljer, ikke tilgang eller faglig
+innhold. KS viser KS-innstilling separat fra lagret depotbeslutning;
+depot viser KS-innstilling bare når faktisk registrert. PDF har stående
+hovedrapport og liggende utvalgte vedlegg; Word er redigerbart og native
+TOC oppdateres med F9, ikke antatte sidetall. HTML er komplett navigerbart.
+Intern pakke er ikke anonymisert; faktisk mottaker og skjerming må
+kontrolleres før deling. Ingen modul endrer Source, Work eller teststatus.
+
 ## v0.3.2-a7 – endelig mottakerinventar og lesbarhet
 
 A23 fryser ferdige HTML-, A–D-, PDF- og DOCX-filer før de interne

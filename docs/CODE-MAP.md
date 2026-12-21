@@ -1,5 +1,24 @@
 # Code map og samspill mellom kilder
 
+- a8: Valgfri redigerbar LibreOffice Writer-rapport (.odt) for KS/depot/intern pakke, identiske moduler og frosset filmanifest. Krever lokal LibreOffice Writer; ingen ny Python-avhengighet.
+
+## v0.3.2-a8 – RAP-28–46
+
+- GUI: `gui_qt/report_process_v030_a23.py` – gjenbruk FrozenReportDialog,
+  lokal profilindeks i QSettings, depotlogo, modulvalg og kompakt preview.
+- `report_composition_v032_a8.py` – logo-raster, profiltreff, modulkatalog,
+  strømmende mottakerrestpunktprojeksjon (begrenset eksakt XML-samsvar).
+- `report_process_v030_a23.py` – frys, manifest, mottakersett, rapportidentitet.
+- `qa_complete_report_v023_a13.py`, `report_context_v031_a25.py` og
+  `report_presentation_v032_a7.py` – stabile funnankere, G-referanser,
+  hovedvurdering, arkivdelvolum og mottakertilpasset innhold.
+- `report_package_a16.py`, `report_documents_v032_a4.py`,
+  `report_word_chart_v032_a6.py` – logo, sideflyt, bunntekst og dokumentlenker.
+- `app/professional_review_v031_a6.py` – eksisterende A12/A13 samlevurdering,
+  lesende restpunktshjelp; ingen ny vurderingsledger.
+- Regresjon: `test_v032_a8_report_composition.py`, a7 kombinasjonsmatrise,
+  a1 temasamordning og A13/A23/A32/A51.
+
 ## v0.3.2-a7 – RAP-13–27
 
 - A32 export_professional_reports, A23 prepare_report og

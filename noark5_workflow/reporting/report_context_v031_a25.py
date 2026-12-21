@@ -197,7 +197,9 @@ def summary_html(catalog, rows, *, sections, scope='depot', compact=False, stati
                          ident.get('archive_period_end_date'), ident.get('created_date'), ident.get('closed_date'), ident.get('status'), years(candidate.get('dwm_observed_years')),
                          _status(catalog, selected, 'Arkivdelvurdering', 'part:'+sid) if valid else 'Uentydig arkivdel',
                          _period_status(catalog, selected, 'part:'+sid) if valid else 'Uentydig arkivdel'))
-        out += ['<h3>Arkivdeler og perioder</h3>', table(('Arkivdel', 'Deklarert start', 'Deklarert slutt', 'OpprettetDato', 'AvsluttetDato', 'Arkivdelstatus', 'Observerte år',
+        out += ['<h3>Arkivdeler – volum</h3>', table(('Arkivdel','Mapper','Journalposter','Dok.beskr.','Dok.obj.'),[
+            (_identity(part).get('title'),*(count(part.get(k)) for k in ('folder_count','journalpost_count','document_description_count','document_object_count'))) for part in entries]),
+                '<h3>Arkivdeler og perioder</h3>', table(('Arkivdel', 'Deklarert start', 'Deklarert slutt', 'OpprettetDato', 'AvsluttetDato', 'Arkivdelstatus', 'Observerte år',
                        'Depotvurdering', 'Periodevurdering'), data) if data else '<p>Arkivdelgrunnlag mangler.</p>']
     if scope == 'ks':
         return ''.join(out)
@@ -253,9 +255,9 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
     decisions = [r for r in rows if r['family']=='Depotvurdering' and r['scope_id']=='extract']
     if len(decisions)==1:
         r=decisions[0];ev=r['evidence'];formal=ev.get('formal_decision') or {}
-        main += '<p><b>'+h(r['status'])+'</b></p><p>'+h(r['text']).replace('\n','<br>')+'</p>'
+        main += '<p><b>'+('Registrert formell beslutning: ' if formal else 'Registrert faglig konklusjon: ')+h(r['status'])+'</b></p><h3>Faglig begrunnelse</h3><p>'+h(r['text']).replace('\n','<br>')+'</p>'
         if formal:
-            main += table(('Myndighet / fullmakt','Journalreferanse','Vilkår / restavvik'),
+            main += '<h3>Vilkår og beslutningsgrunnlag</h3>'+table(('Myndighet / fullmakt','Journalreferanse','Vilkår / restavvik'),
                           [(formal.get('authority'),formal.get('journal_reference'),formal.get('conditions'))])
         from .professional_report_v027_a32 import decision_text_warning
         if decision_text_warning(r):
@@ -347,9 +349,9 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
                             format_rows[record.get('message','')]+=1
             content = '<div class="dwm-screen-only">'+complete._group_summary_html(groups or {})+'</div>' + '<h2>Tekniske kildeposter per kontroll</h2>' + table(
                 ('Kilde','Kontroll','Kildestatus','Kildeposter','Uten vurdering','Vurdering valgt'),[(*key,n,open_counts[key],selected_counts[key]) for key,n in sorted(technical.items())]) + ('<p>Tekniske avvik og vurderte enkeltfunn holdes adskilt.</p>'
-                       '<p><a href="'+scope+'-detaljer/side-000001.html">Fullt funnregister med valgte vurderinger</a> · '
+                       '<p class="dwm-screen-only"><a href="'+scope+'-detaljer/side-000001.html">Fullt funnregister med valgte vurderinger</a> · '
                        '<a href="'+scope+'-funn.csv">CSV</a> · <a href="'+scope+'-funn.jsonl">JSONL</a></p>'+
-                       '<p><a href="'+scope+'-faglige-vurderinger.html">Valgte øvrige faglige vurderinger</a></p>')
+                       '<p class="dwm-screen-only"><a href="'+scope+'-faglige-vurderinger.html">Valgte øvrige faglige vurderinger</a></p>')
             if direct_count:
                 content += '<h2>Individuelle faglige funnvurderinger</h2><p>Viser '+str(len(direct_preview))+' av '+str(direct_count)+' valgte individuelle vurderinger. Hele registeret følger rapportpakken; vedlegg E kan velges for komplett PDF-register.</p>'+table(
                     ('Kilde','Kontroll','Melding','Faglig status','Merknad','Registrert av','Tidspunkt'),direct_preview)
@@ -371,7 +373,7 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
                               for p in entries])+
                        '<p>Valgte vurderte år og begrunnelser er ikke erstatning for oppgitt eller observert periode.</p>'+
                        '<div class="dwm-screen-only">'+section_renderer([r for r in rows if r['family']=='Periodevurdering'],language,preview=True)+'</div>'+
-                       '<p><a href="'+scope+'-faglige-vurderinger.html">Fullstendig valgt fagregister</a></p>')
+                       '<p class="dwm-screen-only"><a href="'+scope+'-faglige-vurderinger.html">Fullstendig valgt fagregister</a></p>')
         html=complete._html_start(annexes[name])+navigation+'<h1>'+h(annexes[name])+'</h1>'+content+'</body></html>\n'
         (folder/name).write_text(html,encoding='utf-8')
     return [overview.name, *available]

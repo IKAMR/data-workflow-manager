@@ -83,7 +83,7 @@ def professional_context_files():
     return ANNEXES.keys()
 
 def _belongs(rel, scope):
-    return rel in {scope+'-rapport-utkast.html',scope+'-rapport-utkast.pdf',scope+'-rapport-utkast.docx',scope+'-funn.csv',scope+'-funn.jsonl',
+    return rel in {scope+'-rapport-utkast.html',scope+'-rapport-utkast.pdf',scope+'-rapport-utkast.docx',scope+'-rapport-utkast.odt',scope+'-funn.csv',scope+'-funn.jsonl',
                    scope+'-faglige-vurderinger.html',scope+'-faglige-vurderinger.csv',scope+'-faglige-vurderinger.jsonl'} or bool(
                        re.fullmatch(scope+r'-(?:detaljer|faglige-sider)/side-[0-9]{6,}\.html',rel)) or (
                        rel in {n.replace('depot-',scope+'-',1) for n in professional_context_files()})
@@ -182,7 +182,7 @@ class PreparedReport:
         shutil.rmtree(self.stage)
 
 def prepare_report(work,snapshot,index,target,*,selection,recipient,
-                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',**options):
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',**options):
     if recipient not in RECIPIENTS:
         raise ValueError('Velg eksplisitt rapportmottaker')
     if header not in ('small','medium','full'):
@@ -194,6 +194,8 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
     system_vendor=clean_text(system_vendor,'systemleverandør',limit=250)
     depot_name=clean_text(depot_name,'depotnavn',limit=250)
     recipient_name=clean_text(recipient_name,'mottakernavn',limit=250)
+    from .report_composition_v032_a8 import logo_png, logo_html, identity_banner, report_counts, restpoint_html, MODULES
+    logo=logo_png(logo_path)
     root,_=complete._check_binding(work,snapshot,index)
     target=complete._safe_destination(root,target)
     stage=Path(tempfile.mkdtemp(prefix='.dwm-a23-private-',dir=target.parent))
@@ -234,6 +236,7 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
         if header in ('medium','full'):
             ident=snapshot.get('reported_identity') or {}
             fragment+='<p>Arkiveier (kanonisk kilde, ikke bekreftet): '+escape(str(ident.get('archive_owner_from_canonical') or 'Ikke oppgitt'))+'</p>'
+        fragment+='<p>Teknisk status (lagret): '+escape(str((snapshot.get('dwm_technical') or {}).get('status') or 'Ikke dokumentert'))+'</p>'
         system_fragment=''
         if header in ('medium','full'):
             ident=snapshot.get('reported_identity') or {}
@@ -252,6 +255,7 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
         if local_system_history:
             system_fragment+='<h3>Lokal systemhistorikk for dette uttrekket</h3><p>'+escape(local_system_history).replace('\n','<br>')+'</p>'
         system_fragment+='<p>Kontroller tekniske rådata, personopplysninger, journalføring og skjerming før deling. Dette er ikke en automatisk anonymisert pakke.</p>'
+        scope_counts={}
         for scope in scopes:
             p=folder/(scope+'-rapport-utkast.html')
             html=p.read_text(encoding='utf-8')
@@ -262,18 +266,29 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
                 html=html.replace(context_marker,system_fragment+context_marker,1)
             else:
                 html=professional._insert(html,fragment+system_fragment)
+            counts=report_counts(folder,scope,cancelled)
+            scope_counts[scope]={k:counts[k] for k in ('group_count','grouped_source_posts','whole_assessments','other_professional_records')}
+            rest=restpoint_html(counts,scope,options.get('page_rows',complete.DEFAULT_PAGE_ROWS))
+            for marker in ('<h2>Komplett funnstatus</h2>','<h2>Alle funn og faglige vurderinger</h2>','<h2>Fullstendig funnregister</h2>','</body>'):
+                if marker in html:
+                    html=html.replace(marker,rest+marker,1);break
+            html=html.replace('<body>','<body>'+logo_html(logo,depot_name),1)
+            html=html.replace('<h2>Rapportmottaker og avsender</h2>','<h2>Rapportmottaker og avsender</h2><p>Rapporttype: '+escape('KS-rapport' if scope=='ks' else 'Depotrapport')+'</p>',1)
             from .report_presentation_v032_a7 import enhance_main
             html=enhance_main(html,scope,formats,internal=recipient=='internal')
             p.write_text(html,encoding='utf-8')
-            for annex in sorted(folder.glob(scope+'-vedlegg-*.html')):
-                a=annex.read_text(encoding='utf-8')
-                a=a.replace('<body>','<body><p class="dwm-screen-only">Rapport-ID: '+escape(target.name)+' · DWM '+escape(VERSION)+' · '+escape(created.isoformat())+'</p>',1)
-                annex.write_text(a,encoding='utf-8')
+            pages=[*folder.glob(scope+'-vedlegg-*.html'),folder/(scope+'-faglige-vurderinger.html'),
+                   *folder.glob(scope+'-detaljer/*.html'),*folder.glob(scope+'-faglige-sider/*.html')]
+            for page in sorted(pages):
+                complete._check_cancel(cancelled)
+                a=page.read_text(encoding='utf-8')
+                a=a.replace('<body>','<body>'+identity_banner(report_identity),1)
+                page.write_text(a,encoding='utf-8')
         from .report_documents_v032_a4 import write_documents
-        write_documents(folder,scopes,formats,cancelled,full_findings=pdf_full_findings,depot_name=depot_name)
+        write_documents(folder,scopes,formats,cancelled,full_findings=pdf_full_findings,depot_name=depot_name,logo=logo)
         if recipient=='internal':
             from .report_presentation_v032_a7 import internal_index
-            (folder/'index.html').write_text(internal_index(folder,report_identity,snapshot),encoding='utf-8')
+            (folder/'index.html').write_text(internal_index(folder,report_identity,snapshot).replace('<body>','<body>'+logo_html(logo,depot_name),1),encoding='utf-8')
             _refresh_guides(folder,report_identity)
         statistics_sources=manifest.get('report_statistics_sources',{})
         if recipient=='internal':
@@ -291,7 +306,12 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
             'reviewed_count':overview['reviewed_count'],
             'unreviewed_count':overview['unreviewed_count'],
             'selected':{scope:{'reviewed_source_posts':overview['reviews_in_'+scope],
-                               'professional_records':overview['professional_supplement']['scope_counts'][scope]} for scope in scopes}}
+                               'professional_records':overview['professional_supplement']['scope_counts'][scope],**scope_counts[scope]} for scope in scopes}}
+        manifest['report_modules']={'selected': sorted(set(options.get('sections',complete.SECTION_IDS)) & set(MODULES)),
+                                    'mandatory':['identity','draft_status','selected_professional_assessment','complete_findings','manifest'],
+                                    'pdf_full_findings':bool(pdf_full_findings and 'pdf' in formats)}
+        if logo:manifest['depot_logo']={'sha256':sha256(logo).hexdigest(),'format':'PNG','embedded':True}
+        manifest['report_formats']=['html',*sorted(set(formats))]
         manifest['report_identity']=report_identity
         manifest['report_statistics_sources']=statistics_sources
         _json(folder/'evidensmanifest.json',manifest)
