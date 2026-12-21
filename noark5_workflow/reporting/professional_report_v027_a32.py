@@ -729,7 +729,8 @@ def preview_professional_summary(work, snapshot, index, selection, *, scope='ks'
         stats={'severity': dict(index.get('severity_counts') or {})},
         reviews_in_scope=catalog.qa_counts[scope], total_reviews=len(reviews), sections=options,
         recommendation=recommendation, note=recommendation_note,
-        page_rows=complete.DEFAULT_PAGE_ROWS, preview_only=True)
+        page_rows=complete.DEFAULT_PAGE_ROWS, preview_only=True,
+        group_reviews=complete.selected_group_reviews(reviews, scope))
     fragment = _section(rows, selection.language, preview=True)
     if scope == 'depot':
         from .report_context_v031_a25 import summary_html

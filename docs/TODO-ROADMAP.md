@@ -1,8 +1,30 @@
 # ToDo og videre plan
 
-## Gjeldende roadmap – 2026-12-17 (revidert med indeksretting før release)
+## Gjeldende roadmap – 2026-12-21 (v0.3.2, workshop)
 
-Denne tabellen er autoritativ for videre prioritering i v0.3.1-serien.
+Utgangspunkt: ferdig v0.3.1 på `dev-0.3.2-alpha`. Mål: faglig
+linje → depotvurdering → mottakeravgrenset rapport, uten ny kontrollmotor.
+Behold tidligere praktiske QA-07/08/09/12-akseptansekrav. Finn uttrekk
+fungerer godt ved workshop; behold og retest.
+
+| Inkrement | Prioritet | Status og leveransemål |
+| --- | --- | --- |
+| v0.3.2-a1 | P0 / QA-06 | Implementert i delta: samlet vurdering av uvurderte funn, også ferdig faglig status; heluttrekk eller valgt arkivdel, direkte binding og bekreftet pulje maks. 100. Én HTML-merknad per valgt pulje og mottaker, individuelle A13-hendelser beholdes. r02: lesbare faglige temaer og samordning M052/N5.15, M053/N5.22, M054/N5.25 ved verifisert samsvar. r03 korrigerer fortsatt dobbeltføring: verifisert felles tema uten krav om objektidentitet; 19 DWM-forekomster og Arkade som kilde. r04: felles vinduspolicy for vurderingsdialoger, justerbare innholdsfelt og norsk Lagre/Avbryt. Native praktisk akseptanse av workshoputtrekket og vindusoppførsel før a2. |
+| v0.3.2-a2 | P0 / MP-10/11, QA-08/09 | Planlagt: «Vurdert – ingen merknad» for egnete beskrivende målerader; eksplisitt nivå og valgte uvurderte rader, ingen automatisk arv. |
+| v0.3.2-a3 | P0 / QA-05, MP-06 | Planlagt: arkivdelens deklarerte start/slutt, opprettet/avsluttet, status og separat vurdert periode i trinn 5–7 og rapport. |
+| v0.3.2-a4 | P0 / QA-08/09/10/07 | Planlagt: ende-til-ende fra arbeidsveiene A–D; felles status, vurderinger, perioder, merknader og depotbeslutning til frosset rapport; harmoniser trinn 6/7 som sammenhengende vindus-/navigasjonsløype i Enkel Modus. |
+| v0.3.2-a5 | P1 / QA-03/04/05/12, EW | Retest eksisterende KS, A265/A29, journaler, PUID og indeksgrunnlag; P0 ved faktisk blokkering. |
+| v0.3.2-a6 | P1 / QA-10/09 | Avstem IKA Rogaland v2.0 (20.11.2026, 30 punkter) mot A15, med versjon/anvendelighet; ikke erstatte Noark-validering eller automatisk besvare. |
+| v0.3.2-a7 | P2 / QA-01/02, QA-07 | Native GUI, tegnforklaring, kolonnebredde og sluttakseptanse. |
+| v0.3.2 | Releaseport | P0 og avtalte praktiske QA-krav akseptert, full test.bat og release_gate på siste alpha og ferdig release; øvrige restpunkter eksplisitt. |
+
+Alpha-inndeling er foreløpig. Faktisk evidensblokkering prioriteres før
+berørt faglig arbeid. QA-11 (stikkprøver, Unknown-underinndeling,
+analysator og rapportmoduler) er ikke foran P0.
+
+## Historisk roadmap – 2026-12-17 (v0.3.1)
+
+Denne tabellen dokumenterer v0.3.1-serien; aktiv prioritering er v0.3.2 ovenfor.
 Eldre milepælsplaner nedenfor beholdes som historikk, ikke som konkurrerende
 gjennomføringsplaner. Se [konsolidert backlog](plans/DWM-BACKLOG-CONSOLIDATED.md)
 for oppgaver og [etterkontroll og evidensavhengigheter](workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md)

@@ -244,6 +244,7 @@ def finding_detail(row, status_labels):
         'Avleveringsverdi: '+readable(row.get('delivery_value')),
         'Faglig vurdering: '+status_labels.get(row.get('review_status'), row.get('review_status') or 'Ikke vurdert'),
         'Merknad: '+str(row.get('review_comment') or 'Ingen registrert her'),
+        *([f"Samlet vurdering: {row['review_group']['id']} (planlagt pulje: {row['review_group']['planned_count']} funn)"] if isinstance(row.get('review_group'), dict) and {'id','planned_count'} <= row['review_group'].keys() else []),
         'Arkivdelkobling: '+str(row.get('_validation_scope_kind') or 'Ikke kartlagt'),
         'Kontekst: '+str(row.get('context') or ''), 'Fil: '+str(row.get('file') or ''),
         'Linjer: '+', '.join(str(n) for n in row.get('lines') or ()),

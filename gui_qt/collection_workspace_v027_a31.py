@@ -24,6 +24,8 @@ from app.knowledge_v027_a27 import KnowledgeError, analysis_target, format_targe
 from .knowledge_v027_a27 import _insert_into, _label
 from .workshop_analysis_v027_a29 import AnalysisWorkspaceDialogV29, Noark5ControlWorkspaceV29
 
+from .window_layout_v030_a17 import exec_guided
+
 
 class CollectionDialog(QDialog):
     """A bounded page browser; checkmarks survive pagination and search.
@@ -143,6 +145,7 @@ class CollectionDialog(QDialog):
         split.setStretchFactor(1, 2)
         layout.addWidget(split, 1)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel, parent=self)
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Avbryt")
         buttons.rejected.connect(self.reject)
         self.save = buttons.addButton('Lagre én samlingsmerknad…', QDialogButtonBox.ButtonRole.AcceptRole)
         self.save.clicked.connect(self._validate)
@@ -372,7 +375,7 @@ class Noark5ControlWorkspaceV31(Noark5ControlWorkspaceV29):
         except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
             QMessageBox.warning(self, 'Samlingsmerknad', str(exc))
             return
-        if editor.exec() != QDialog.DialogCode.Accepted:
+        if exec_guided(editor,"review_collection",owner=self) != QDialog.DialogCode.Accepted:
             return
         from app.identity_provider import LocalUserProfileIdentityProvider
         user = LocalUserProfileIdentityProvider().current_identity()
@@ -464,7 +467,7 @@ class AnalysisWorkspaceDialogV31(AnalysisWorkspaceDialogV29):
         except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
             QMessageBox.warning(self, 'Samlingsmerknad', str(exc))
             return
-        if editor.exec() != QDialog.DialogCode.Accepted:
+        if exec_guided(editor,"review_collection",owner=self) != QDialog.DialogCode.Accepted:
             return
         user = self._identity()
         if user is None:

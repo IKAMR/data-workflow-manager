@@ -26,6 +26,8 @@ from .knowledge_v027_a27 import (
     _label, save_format_annotation,
 )
 
+from .window_layout_v030_a17 import exec_guided
+
 
 def _combo(parent, options):
     combo = QComboBox(parent)
@@ -284,7 +286,7 @@ def _reuse(parent, view, source, candidates, scope_text, user_provider, writer):
         return False
     try:
         editor = ReuseDialog(view, source, candidates, scope_text, parent)
-        if editor.exec() != QDialog.DialogCode.Accepted:
+        if exec_guided(editor,"review_reuse_note",owner=parent) != QDialog.DialogCode.Accepted:
             return False
         choice, targets, text = editor.values()
         user = user_provider()

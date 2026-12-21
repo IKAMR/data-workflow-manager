@@ -22,6 +22,8 @@ from noark5_workflow.reporting.professional_report_v027_a32 import (
 
 PAGE = 100
 
+from .window_layout_v030_a17 import exec_guided
+
 
 def _label(text, parent=None):
     widget = QLabel(text, parent)
@@ -408,7 +410,7 @@ def extend_ks_workshop(base):
                 return False
             dialog = ReportSelectionDialog(self.work, self.snapshot, self._a12_info,
                                            self._a32_selection, self)
-            if dialog.exec() != QDialog.DialogCode.Accepted:
+            if exec_guided(dialog,'report_selection',owner=self) != QDialog.DialogCode.Accepted:
                 return False
             self._a32_selection = dialog.selection
             counts = {scope: len(select_rows(dialog.catalog, dialog.selection, scope)) for scope in ('ks', 'depot')}
@@ -427,14 +429,14 @@ def extend_ks_workshop(base):
             from .report_process_v030_a23 import OwnerExchangeDialog
             user = LocalUserProfileIdentityProvider().current_identity()
             if user is None:
-                if ReviewUserProfileDialog(self).exec() != QDialog.DialogCode.Accepted:
+                if ReviewUserProfileDialog(self).exec_policy() != QDialog.DialogCode.Accepted:
                     return
                 user = LocalUserProfileIdentityProvider().current_identity()
             if user is None:
                 return
             try:
                 dialog = OwnerExchangeDialog(self, self.work, self.snapshot, self._a12_info, user)
-                if dialog.exec() == QDialog.DialogCode.Accepted:
+                if exec_guided(dialog,'review_owner_exchange',owner=self) == QDialog.DialogCode.Accepted:
                     self._a32_selection = None
                     self.a32_choices.setText('Arkiveierregistrering lagret – velg rapportinnhold på nytt')
             except (OSError, ValueError, RuntimeError) as exc:
@@ -452,7 +454,7 @@ def extend_ks_workshop(base):
             from .report_process_v030_a23 import FrozenReportDialog
             dialog = FrozenReportDialog(self, self.work, self.snapshot, self._a12_info,
                 self._a32_selection, self._a32_options(), self.a32_scope.currentData(), self._a23_last_folder)
-            dialog.exec()
+            exec_guided(dialog,'report_preview',owner=self)
             self._a23_last_folder = dialog.last_folder
             if dialog.published:
                 self.a13_export_status.setText('Frosset rapportutkast eksportert: ' + str(dialog.published))

@@ -67,7 +67,7 @@ class A2LayoutFix2Tests(unittest.TestCase):
         self.assertIn("self.detail_button.clicked.connect(self._open_large_details)", panel)
         self.assertIn("self.detail_button.setEnabled(bool(row))",
                       self._method_source("DepotReviewPanel", "_selection_changed"))
-        self.assertIn("ReviewEvidenceDialog(row, self).exec()",
+        self.assertIn('exec_guided(ReviewEvidenceDialog(row,self),"review_depot_evidence",owner=self)',
                       self._method_source("DepotReviewPanel", "_open_large_details"))
 
     def test_decision_dialog_keeps_reason_visible_without_changing_save_logic(self):

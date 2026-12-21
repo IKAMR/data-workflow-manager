@@ -12,6 +12,9 @@ from app.user_profile import load_user_profile
 from noark5_workflow.reporting.qa_workflow_v022_a3 import build_review_snapshot_v022_a3
 
 
+from .window_layout_v030_a17 import exec_guided
+
+
 class ReferenceDialog(QDialog):
     def __init__(self, parent, session, part, meta, db, *, counts=None, controls=None, issues=(), prepare=None, return_label='← Tilbake', initial_category=''):
         super().__init__(parent, Qt.WindowType.Window)
@@ -162,13 +165,14 @@ class ReferenceDialog(QDialog):
         evidence=QPlainTextEdit(dialog);evidence.setReadOnly(True);evidence.setPlainText(message+'\n'+context)
         form.addRow('Kontekst / observasjon',evidence);form.addRow('Kommentar',comment)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel,dialog)
+        buttons.button(QDialogButtonBox.StandardButton.Save).setText("Lagre");buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Avbryt")
         form.addRow(buttons);buttons.rejected.connect(dialog.reject)
         def save():
             try:
                 profile=load_user_profile()
                 if profile is None or not profile.is_complete:
                     from gui_qt.depot_review_v019_a2 import ReviewUserProfileDialog
-                    if ReviewUserProfileDialog(dialog).exec()!=QDialog.DialogCode.Accepted:return
+                    if ReviewUserProfileDialog(dialog).exec_policy()!=QDialog.DialogCode.Accepted:return
                     profile=load_user_profile()
                 actor=actor_from_profile(profile)
                 from .portable_insight_v027_a52 import _run
@@ -190,4 +194,4 @@ class ReferenceDialog(QDialog):
             self.saved=True;dialog.accept()
             QMessageBox.information(self,'KS-funn','Registrert i eksisterende KS-avviksregister for hele uttrekket.')
         buttons.accepted.connect(save)
-        dialog.exec()
+        exec_guided(dialog,"review_manual_finding",owner=self)

@@ -725,31 +725,34 @@ class ValidationDialog(QDialog):
         from app.user_profile import load_user_profile
         from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES
         dialog=QDialog(self);dialog.setWindowTitle('Faglig vurdering av eksisterende KS-funn')
-        dialog.resize(680,360);layout=QVBoxLayout(dialog)
+        dialog.resize(900,650);layout=QVBoxLayout(dialog)
         layout.addWidget(label('Vurder samme KS-funn – ingen ny funnpost opprettes.',dialog))
         evidence=QPlainTextEdit(dialog);evidence.setReadOnly(True)
         evidence.setPlainText(str(row.get('source'))+' | '+str(row.get('test_id'))+'\n'+str(row.get('message')))
-        layout.addWidget(evidence)
+        split=QSplitter(Qt.Orientation.Vertical,dialog);split.setChildrenCollapsible(False);split.addWidget(evidence)
+        form=QWidget(split);fields=QVBoxLayout(form);fields.setContentsMargins(0,0,0,0)
         status=QComboBox(dialog);status.addItem('Velg faglig vurdering','')
         for code,title in STATUSES.items():status.addItem(title,code)
-        status.setCurrentIndex(max(0,status.findData(row.get('review_status',''))));layout.addWidget(status)
+        status.setCurrentIndex(max(0,status.findData(row.get('review_status',''))));fields.addWidget(status)
         comment=QPlainTextEdit(dialog);comment.setPlainText(row.get('review_comment') or '')
-        comment.setPlaceholderText('Faglig kommentar / begrunnelse (påkrevd)');layout.addWidget(comment)
+        comment.setPlaceholderText('Faglig kommentar / begrunnelse (påkrevd)');fields.addWidget(comment,1)
+        split.addWidget(form);split.setSizes([300,180]);layout.addWidget(split,1)
         ks=QCheckBox('Ta med i KS-rapport',dialog);ks.setChecked(row.get('include_in_ks',True));layout.addWidget(ks)
         depot=QCheckBox('Ta med i depotrapport',dialog);depot.setChecked(row.get('include_in_depot',True));layout.addWidget(depot)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel,dialog)
+        buttons.button(QDialogButtonBox.StandardButton.Save).setText("Lagre");buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Avbryt")
         layout.addWidget(buttons);buttons.rejected.connect(dialog.reject)
         def confirmed():
             if not status.currentData() or not comment.toPlainText().strip():
                 QMessageBox.warning(dialog,'Faglig vurdering','Velg status og skriv begrunnelse.');return
             dialog.accept()
         buttons.accepted.connect(confirmed)
-        if dialog.exec()!=QDialog.DialogCode.Accepted:return
+        if exec_guided(dialog,"review_finding_editor",owner=self)!=QDialog.DialogCode.Accepted:return
         try:
             profile=load_user_profile()
             if profile is None or not profile.is_complete:
                 from gui_qt.depot_review_v019_a2 import ReviewUserProfileDialog
-                if ReviewUserProfileDialog(self).exec()!=QDialog.DialogCode.Accepted:return
+                if ReviewUserProfileDialog(self).exec_policy()!=QDialog.DialogCode.Accepted:return
                 profile=load_user_profile()
             actor=actor_from_profile(profile)
         except (OSError,ValueError,RuntimeError) as exc:

@@ -24,6 +24,8 @@ from .noark5_format_overview_v027_a8 import (
 
 _COMPACT_KEY = 'analysis/v027_a9/compact'
 
+from .window_layout_v030_a17 import exec_guided
+
 
 class Noark5ControlWorkspaceV9(Noark5ControlWorkspaceV8):
     """All PUIDs first, detailed files on demand; compact view is reversible."""
@@ -268,7 +270,7 @@ class Noark5ControlWorkspaceV9(Noark5ControlWorkspaceV8):
         close.clicked.connect(dialog.accept)
         controls.addWidget(close)
         layout.addLayout(controls)
-        dialog.exec()
+        exec_guided(dialog,"review_format_evidence",owner=self)
 
 
 class AnalysisWorkspaceDialogV9(AnalysisWorkspaceDialogV8):

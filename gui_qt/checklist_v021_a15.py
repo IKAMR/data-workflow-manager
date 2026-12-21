@@ -412,7 +412,7 @@ def open_bound_checklist(parent, session, part, verify):
                 provider = LocalUserProfileIdentityProvider()
                 user = provider.current_identity()
                 if user is None:
-                    if ReviewUserProfileDialog(parent).exec() != QDialog.DialogCode.Accepted:
+                    if ReviewUserProfileDialog(parent).exec_policy() != QDialog.DialogCode.Accepted:
                         return None
                     user = provider.current_identity()
                 verify()

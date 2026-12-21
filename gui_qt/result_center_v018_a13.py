@@ -35,6 +35,8 @@ from .annual_controls_v031_a30 import AnnualControlLayout
 DETAIL_ROLE = Qt.ItemDataRole.UserRole
 PATH_ROLE = Qt.ItemDataRole.UserRole + 1
 
+from .window_layout_v030_a17 import exec_guided
+
 
 def _val(value: Any) -> str:
     return "Ukjent" if value is None or value == "" else str(value)
@@ -409,11 +411,12 @@ class PeriodReviewDialog(QDialog):
         self.comment = QPlainTextEdit()
         self.comment.setPlaceholderText("Kildegrunnlag, eventuelle avvik og faglig begrunnelse")
         self.comment.setPlainText(str(saved.get("comment") or ""))
-        self.comment.setMaximumHeight(90)
+        self.comment.setMinimumHeight(70)
         fields.addRow("Begrunnelse", self.comment)
         container.addLayout(fields)
         actions = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
         actions.button(QDialogButtonBox.StandardButton.Save).setText("Lagre faglig vurdering")
+        actions.button(QDialogButtonBox.StandardButton.Cancel).setText("Avbryt")
         actions.accepted.connect(self._save)
         actions.rejected.connect(self.reject)
         container.addWidget(actions)
@@ -1040,7 +1043,7 @@ class ResultCenterWindow(QDialog):
                         QMessageBox.warning(self, "Periode", str(exc));return
                     super()._save()
             dialog = GuardedPeriod(job, report, native_id=record["native_id"], parent=self)
-            if dialog.exec() == QDialog.DialogCode.Accepted:
+            if exec_guided(dialog,"period",owner=self) == QDialog.DialogCode.Accepted:
                 self.refresh()
         except (ValueError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, "Periode", str(exc))

@@ -7,6 +7,33 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.2-a1
+
+- r04: Samlet og individuell KS-vurdering, struktur, merknader og
+  tilsvarende fagdialoger bruker felles eierforankret vinduspolicy:
+  dra størrelse, maksimer manuelt, gjenbruk normal størrelse per rolle/skjerm,
+  justerbare innholdsfelt i KS/struktur, norske handlinger. Ingen endring
+  av vurderingslogikk eller navigasjon mellom hovedtrinn.
+
+- r03: Workshop viste fortsatt dobbeltføring i r02. Samordning på
+  faglig temanivå i verifisert heluttrekks-KS, også eldre inline-evidens,
+  uavhengig av individuelle arkivdel-/linjereferanser. Ingen avledning
+  av objektidentitet. Antall objekter fra DWM (19), Arkade som kilde,
+  én bekreftet handling for begge. Ulike verdier/antall separate.
+
+- r02: Lesbare vurderingstemaer, kravforklaring, separate kontrollfunntall
+  og tydelig handling. Samordner M052/N5.15, M053/N5.22 og M054/N5.25
+  ved samsvarende kildegrunnlag, verdi og antall i heluttrekket.
+  Én eksplisitt vurdering og rapportmerknad, to bevarte kildeutfall;
+  ingen påstått objektidentitet ved aggregert evidens.
+
+- Samlet faglig vurdering av uvurderte funn i en bekreftet gruppe,
+  hele uttrekket eller valgt arkivdel; maks. 100 per pulje, tidligere
+  vurderinger beholdes. Eksisterende A13-historikk og fagstatuser.
+- Felles merknad i mottakerens HTML-rapport med sporbare detaljrader;
+  gruppe-ID i CSV/JSONL. Teknisk status og depotvedtak uendret.
+- Prioritert v0.3.2-roadmap etter workshop; native akseptanse åpen.
+
 ## v0.3.1
 
 - Sammenhengende depotarbeidsflyt i trinn 5–7: uttrekksoversikt,

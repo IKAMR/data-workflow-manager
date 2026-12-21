@@ -23,6 +23,8 @@ from typing import Callable, Iterable
 
 from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 
+from .qa_review_v021_a13 import group_report_key, STATUSES
+
 from .qa_paged_review_v023_a12 import (
     MODEL as PAGED_MODEL, PagedReviewError, _identity, _open_index,
     finding_key, load_review_events,
@@ -45,7 +47,7 @@ CSV_FIELDS = ('finding_uid', 'finding_key', 'source', 'test_id', 'severity',
               'message', 'context', 'file', 'lines', 'source_ref', 'metadata_id',
               'xpath', 'object_id', 'archive_part_id', 'technical_status',
               'professional_status', 'review_comment', 'reviewed_by',
-              'reviewed_at', 'review_selected_for_report')
+              'reviewed_at', 'review_selected_for_report', 'review_group_id', 'review_group_planned_count')
 STYLE = '''<style>
 body{font:14px/1.55 'Segoe UI',Arial,sans-serif;max-width:1350px;margin:24px auto;padding:0 22px;color:#1a2c3b}
 h1{font-size:27px}h2{margin-top:27px;font-size:19px}a{color:#15608f}
@@ -138,7 +140,7 @@ def _review_fields(original: dict, event: dict | None, scope: str) -> dict:
     row = dict(original)
     for stale in ('review_status', 'review_comment', 'professional_status',
                   'reviewed_by', 'reviewed_at', 'include_in_ks', 'include_in_depot',
-                  'review_selected_for_report'):
+                  'review_selected_for_report', 'review_group_id', 'review_group_planned_count'):
         row.pop(stale, None)
     selected = bool(event and event.get('include_in_' + scope) is True)
     if not event:
@@ -153,7 +155,50 @@ def _review_fields(original: dict, event: dict | None, scope: str) -> dict:
                reviewed_by=str((event.get('author') or {}).get('display_name') or '') if selected else '',
                reviewed_at=str(event.get('created_utc') or '') if selected else '',
                review_selected_for_report=selected)
+    if selected and event.get('group_review'):
+        row.update(review_group_id=event['group_review']['id'],
+                   review_group_planned_count=event['group_review']['planned_count'])
     return row
+
+
+def _group_anchor(event):
+    return 'gruppe-' + sha256(json.dumps(group_report_key(event),ensure_ascii=False).encode('utf-8')).hexdigest()
+
+
+def selected_group_reviews(reviews, scope):
+    """Current membership only, independently filtered for the report recipient."""
+    groups = {}
+    for event in reviews.values():
+        if event.get('group_review') and event.get('include_in_' + scope) is True:
+            anchor = _group_anchor(event)
+            if anchor not in groups:
+                groups[anchor] = [dict(event, _group_sources=set()), 0]
+            elif (event.get('recorded_ns', 0), event.get('event_id', '')) < (groups[anchor][0].get('recorded_ns', 0), groups[anchor][0].get('event_id', '')):
+                groups[anchor][0] = dict(event, _group_sources=groups[anchor][0]['_group_sources'])
+            groups[anchor][0]['_group_sources'].add((event.get('finding_source') or '',event.get('test_id') or ''))
+            groups[anchor][1] += 1
+    for event,_ in groups.values():event['_group_sources']=sorted(event['_group_sources'])
+    return groups
+
+
+def _group_summary_html(groups):
+    if not groups:
+        return ''
+    html = ['<h2>Samlede avviksvurderinger</h2><p>Hver begrunnelse vises én gang per bekreftet pulje. '
+            'Antallet gjelder gjeldende medlemmer valgt til denne mottakeren; historikk og enkeltfunn beholdes. '
+            'En faglig vurdering er ikke et depotvedtak.</p>',
+            '<table><thead><tr><th>Kilde / test</th><th>Faglig status</th><th>Kildeposter</th><th>Merknad / registrert</th></tr></thead><tbody>']
+    for anchor, (event, count) in sorted(groups.items()):
+        planned = event['group_review']['planned_count']
+        coordination=event['group_review'].get('coordination')
+        topic=('<b>'+_h(coordination['title'])+'</b><p class="small">'+_h(coordination['basis'])+'</p>') if coordination else ''
+        actor = (event.get('author') or {}).get('display_name') or (event.get('author') or {}).get('user_id')
+        html.append('<tr id="' + anchor + '"><td>' + topic + _h(' / '.join(source+' | '+test for source,test in sorted(event['_group_sources'])))
+                    + '</td><td>' + _h(STATUSES[event['status']]) + '</td><td>' + str(count) + ' av ' + str(planned)
+                    + ' valgte i puljen<p class="small">' + _h(event['group_review']['part'] or 'Hele uttrekket') + '</p></td><td>' + _h(event['comment']) + '<p class="small">'
+                    + _h(actor) + ' · ' + _h(event['created_utc']) + '</p></td></tr>')
+    html.append('</tbody></table>')
+    return ''.join(html)
 
 
 def _html_start(title: str) -> str:
@@ -239,7 +284,9 @@ class _ScopeWriter:
                          'not_relevant':'Ikke relevant – begrunnet'}
         severity_labels = {'ERROR':'Feil','WARNING':'Advarsel','REVIEW':'Må vurderes','NOTE':'Merknad','INFORMATION':'Informasjon'}
         comment = '<b>' + _h(status_labels.get(row['professional_status'],row['professional_status'])) + '</b>'
-        if row['review_comment']:
+        if row.get('review_group_id'):
+            comment += '<p><a href="../' + self.scope + '-rapport-utkast.html#' + _group_anchor(event) + '">Samlet vurdering – se felles merknad</a></p>'
+        elif row['review_comment']:
             comment += '<p>' + _h(row['review_comment']) + '</p><p class="small">' + _h(row['reviewed_by']) + ' · ' + _h(row['reviewed_at']) + '</p>'
         self.page_fp.write('<tr><td>' + str(ordinal) + '</td><td><b>'
                            + _h(row.get('test_id')) + '</b><p>' + _h(row.get('source'))
@@ -287,7 +334,7 @@ def _section_for_parts(snapshot: dict) -> str:
 def _overview_page(scope: str, snapshot: dict, index: dict, *, stats: dict,
                    reviews_in_scope: int, total_reviews: int,
                    sections: frozenset[str], recommendation: str,
-                   note: str, page_rows: int, preview_only: bool = False) -> str:
+                   note: str, page_rows: int, preview_only: bool = False, group_reviews=None) -> str:
     total = index['finding_count']
     pages = max(1, (total + page_rows - 1) // page_rows)
     ident = snapshot.get('work_identity') or {}
@@ -346,6 +393,8 @@ def _overview_page(scope: str, snapshot: dict, index: dict, *, stats: dict,
                  '<p><a href="' + scope + '-funn.csv">CSV – alle funn</a> · '
                  '<a href="' + scope + '-funn.jsonl">JSONL – alle funn</a> · '
                  '<a href="' + scope + '-detaljer/side-000001.html">HTML – alle funn</a></p>']
+    if group_reviews:
+        html.append(_group_summary_html(group_reviews))
     if 'parts' in sections:
         html += ['<h2>Arkivdeler og perioder (lagret kildegrunnlag)</h2>', _section_for_parts(snapshot)]
     if 'tests' in sections:
@@ -418,7 +467,7 @@ def preview_complete_summary(work: str | Path, snapshot: dict, index: dict, *,
                           total_reviews=len(reviews), sections=options,
                           recommendation=recommendation,
                           note=recommendation_note, page_rows=DEFAULT_PAGE_ROWS,
-                          preview_only=True)
+                          preview_only=True, group_reviews=selected_group_reviews(reviews, 'ks'))
 
 
 def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
@@ -502,7 +551,8 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
                                       reviews_in_scope=writer.selected_reviews,
                                       total_reviews=len(reviews), sections=options,
                                       recommendation=recommendation,
-                                      note=recommendation_note, page_rows=page_rows)
+                                      note=recommendation_note, page_rows=page_rows,
+                                      group_reviews=selected_group_reviews(reviews, scope))
             (stage / (scope + '-rapport-utkast.html')).write_text(overview, encoding='utf-8')
         generated = datetime.now(timezone.utc).isoformat(timespec='seconds')
         overview_json = {'model_id': MODEL, 'complete': True,

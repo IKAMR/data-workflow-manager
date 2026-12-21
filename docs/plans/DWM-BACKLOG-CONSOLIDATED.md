@@ -1,5 +1,65 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2 – workshopoppfølging (21.12.2026)
+
+P0/r04 før a2: felles vinduspolicy på sentrale faglige editorer
+(KS samlet/individuell, struktur, periode, depot, merknad, objekt,
+metadata/format og relevante rapportdialoger). Implementert resizable
+modal og innholdssplittere; norsk knappetekst. Native Windows-akseptanse
+inkludert maksimer/gjenopprett, skjermbytte og husket normal størrelse
+gjenstår. Ingen endring i trinn 5–7-navigasjon.
+
+QA-06 / GROUP-01–03: **a1 implementert i delta**, utvidelse av a32s
+bekreftede avklaringspuljer, ikke parallell KS. Bruker bekrefter én
+status, begrunnelse og to separate rapportvalg for inntil 100
+uvurderte direkte arkivdelbundne medlemmer i kilde-/test-/M-ID-/
+verdi-/alvorlighetsgruppen. Heluttrekk tillates ved direkte binding
+for alle valgte medlemmer, ellers individuell vurdering. Bekreftet
+plan binder medlemsnøkler, statusfordeling, omfang og rapport/indeks;
+ny preflight under eksisterende A13-lås. Alle fire eksisterende
+fagstatuser tilgjengelige; akseptabelt avvik er ikke depotvedtak.
+Tidligere vurderte/avklarte medlemmer overskrives ikke; avbrudd
+beholder faktisk lagrede, neste pulje krever ny bekreftelse.
+Additiv gruppeidentitet per A13-hendelse, ingen ny ledger. HTML
+viser felles merknad én gang per gjeldende pulje/mottaker; detaljrader
+lenker dit, CSV/JSONL beholder enkeltfunn og gruppe-ID. Ved senere
+individuell vurdering oppdateres gjeldende medlemstall, historikk
+beholdes. Ingen sammenslåing av DWM-/Arkade-evidens eller normativ endring.
+
+r03/P0 før a2 (erstatter r02s for strenge vilkår): M052/N5.15,
+M053/N5.22 og M054/N5.25 samordnes ved eksakt statusverdi og antall
+i komplett verifisert KS for heluttrekket. Eldre inline-evidens
+inkludert. Verken felles XML-linjer eller direkte arkivdelbinding kreves
+for et felles faglig tema i heluttrekket; ingen objektidentitet eller
+arkivdelsfordeling utledes. Originale kildeposter og referanser beholdes.
+Ulike antall/verdier og flere tvetydige aggregater holdes separat.
+Bekreftet handling gjelder eksakt valgt medlemskap og begge kilder.
+Vis antall 19 DWM-saksmapper, ikke 20 objekter; Arkade som kilde med
+egen status, 20 kildeposter i sporbarhet og rapport. Workshopregresjon
+35/19/10/9/5 -> fem temaer; native akseptanse på faktisk Work før a2.
+
+P0/a4: trinn 6 og 7 skal oppleves som én sammenhengende arbeidsløype
+i Enkel Modus; harmoniser vindusstørrelse, plassering og neste/tilbake
+med verifisert kontekst og beholdt arbeidsposisjon. Ingen endring i r02.
+
+Akseptanse: 20 syntetiske treff med én tidligere individuell
+vurdering → 19 samlet; uendret tidligere event, 20 faglig ferdige,
+original ERROR uendret, én HTML-merknad og 19 sporbare detaljrader.
+Test heluttrekk/arkivdel, uentydig binding, avbrudd, store grupper,
+samlet revisjon, mottakervalg, individuell etterfølgende endring.
+Native Windows/Qt og virkelig Work, frosset A23-rapport og samlet
+faglig linje → depotvedtak gjenstår. Eldre DWM skal ikke skrive samme
+Work samtidig. Mer enn 100 krever nye eksplisitte puljer; avklaring
+er ikke ferdig vurdering. P0 ved faktisk blokkering i QA-03/04.
+
+Videre plan (åpent): a2 MP-10/11 og QA-08/09 status uten merknad og
+eksplisitt nivå-/radvurdering; a3 QA-05/MP-06 skille deklarert
+arkivperiode fra avsluttetDato i oversikt og rapport; a4 QA-08/09/10
+felles status og rapport fra fire veier; a5 QA-03/04/05/12 retest;
+a6 QA-10 avstem Rogaland v2.0s 30 punkter mot A15, behold
+Noark-spesifikke avgrensninger og depot/sjekkliste-separasjon; a7
+QA-01/02 GUI og QA-07 akseptanse. Tidligere oppgaver beholdes.
+
 ## a36 – hovedtall og vurdering i trinn 5
 
 r02: praktisk observerte layout-/statusfeil korrigert: full bredde,

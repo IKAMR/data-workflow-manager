@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Any, Iterator
@@ -93,6 +94,24 @@ def _event_order(event: dict) -> tuple[int, str]:
     return event["recorded_ns"], str(event.get("event_id") or "")
 
 
+def _validate_group_review(group):
+    if not isinstance(group, dict) or set(group)-{'coordination'} != {'id','planned_count','group_key','part','level','severity'}:
+        raise ReviewError('Ugyldig samlet vurderingsidentitet')
+    if (not isinstance(group['id'],str) or not re.fullmatch(r'[0-9a-f]{32}',group['id'])
+            or not isinstance(group['group_key'],str) or not re.fullmatch(r'[0-9a-f]{64}',group['group_key'])
+            or type(group['planned_count']) is not int or not 1<=group['planned_count']<=100
+            or not isinstance(group['part'],str) or type(group['level']) is not int
+            or not -1<=group['level']<=9 or not isinstance(group['severity'],str)):
+        raise ReviewError('Ugyldig samlet vurderingsbinding')
+    if 'coordination' in group:
+        c=group['coordination']
+        if (not isinstance(c,dict) or set(c)!={'count','test_id','basis','title'}
+                or type(c['count']) is not int or c['count']<1 or group['part']
+                or c['test_id'] not in ('N5.15','N5.22','N5.25')
+                or any(not isinstance(c[k],str) or not 0<len(c[k])<=1024 for k in ('basis','title'))):
+            raise ReviewError('Ugyldig samordningsgrunnlag')
+
+
 def _iter_events(work: str | Path) -> Iterator[dict]:
     """Validate every historic event in O(1) enumeration memory.
 
@@ -127,6 +146,8 @@ def _iter_events(work: str | Path) -> Iterator[dict]:
                     raise ReviewError("Ugyldig kommentar i vurderingshistorikken")
                 if not all(type(event.get(flag)) is bool for flag in ("include_in_ks", "include_in_depot")):
                     raise ReviewError("Ukjent rapportvalg i vurderingshistorikken")
+                if 'group_review' in event:
+                    _validate_group_review(event['group_review'])
                 yield event
     except OSError as exc:
         raise ReviewError("Kan ikke lese komplett vurderingshistorikk") from exc
@@ -213,7 +234,7 @@ def record_review(work: str | Path, snapshot: dict, finding: dict, *,
 def _record_review_locked(work: str | Path, snapshot: dict, finding: dict, *,
                   status: str, comment: str, user: Any,
                   include_in_ks: bool = True, include_in_depot: bool = True,
-                  recorded_at: str | None = None) -> dict:
+                  recorded_at: str | None = None, group_review: dict | None = None) -> dict:
     """Persist one immutable JSON event, with no arbitrary event-count ceiling."""
     if status not in STATUSES:
         raise ReviewError("Ukjent faglig vurderingsstatus")
@@ -258,6 +279,9 @@ def _record_review_locked(work: str | Path, snapshot: dict, finding: dict, *,
     if finding.get("source") == "Arkade 5" and finding.get("source_ref") == arkade.get("source_relative_path"):
         if arkade.get("source_sha256"):
             event["finding_source_sha256"] = arkade["source_sha256"]
+    if group_review is not None:
+        _validate_group_review(group_review)
+        event['group_review'] = dict(group_review)
     event["event_sha256"] = sha256(json.dumps(event, ensure_ascii=False, sort_keys=True,
                                             separators=(",", ":")).encode("utf-8")).hexdigest()
     raw = json.dumps(event, ensure_ascii=False, indent=2) + "\n"
@@ -301,6 +325,7 @@ def with_selected_reviews(work: str | Path, snapshot: dict) -> dict:
                 "include_in_ks": event["include_in_ks"],
                 "include_in_depot": event["include_in_depot"],
                 "event_id": event["event_id"],
+                **({"group_review": event["group_review"]} if event.get("group_review") else {}),
             })
     result = deepcopy(snapshot)
     result["a13_review_rows"] = rows
@@ -312,6 +337,13 @@ def with_selected_reviews(work: str | Path, snapshot: dict) -> dict:
         "policy": "Faglig merknad er ikke teknisk pass, arkivskaperaksept eller formelt depotvedtak.",
     }
     return result
+
+
+def group_report_key(event):
+    """Group only identical explicitly linked review events, not coincident text."""
+    return (json.dumps(event['group_review'], sort_keys=True, ensure_ascii=False),
+            event.get('status'), event.get('comment'),
+            json.dumps(event.get('author'), sort_keys=True, ensure_ascii=False))
 
 
 def review_html(snapshot: dict, *, for_depot: bool) -> str:
@@ -330,11 +362,27 @@ def review_html(snapshot: dict, *, for_depot: bool) -> str:
     else:
         body.append("<div class='table-wrap'><table><thead><tr><th>Test / kilde</th>"
                     "<th>Faglig vurdering</th><th>Kommentar</th><th>Registrert</th></tr></thead><tbody>")
+        # Consolidate only events explicitly created together; never infer by identical text.
+        batches = {}
         for item in chosen:
+            if item.get('group_review'):
+                batches.setdefault(group_report_key(item), []).append(item)
+        seen = set()
+        for item in chosen:
+            key = group_report_key(item) if item.get('group_review') else None
+            if key is not None and key in seen:
+                continue
+            if key is not None:
+                seen.add(key)
             author = item.get("author") or {}
             actor = str(author.get("name") or author.get("display_name") or author.get("username") or author.get("user_id") or "Bruker")
-            cells = (str(item["test_id"]) + " / " + str(item["finding_source"]),
-                     STATUSES.get(item["status"], "Ukjent"), item["comment"],
+            comment = item["comment"]
+            if key is not None:
+                batch = batches[key]
+                comment += "\nSamlet vurdering: " + str(len(batch)) + " av " + str(item["group_review"]["planned_count"]) + " valgte funn. Funn-ID-er: " + ", ".join(r["finding_key"] for r in batch)
+            source_label = " / ".join(sorted({str(r["finding_source"]) + " | " + str(r["test_id"]) for r in batches[key]})) if key is not None else str(item["test_id"]) + " / " + str(item["finding_source"])
+            cells = (source_label,
+                     STATUSES.get(item["status"], "Ukjent"), comment,
                      actor + " · " + str(item["created_utc"]))
             body.append("<tr>" + "".join("<td>"+escape(str(x),quote=True)+"</td>" for x in cells)+"</tr>")
         body.append("</tbody></table></div>")

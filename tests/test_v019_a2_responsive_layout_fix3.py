@@ -212,7 +212,7 @@ class ResponsiveLayoutTests(unittest.TestCase):
         self.assertNotIn('showMaximized', result)
         self.assertNotIn('setWindowState(', result)
         self.assertIn('record_depot_review(self.row, status=code, reason=note, user=self.user)', depot)
-        self.assertIn('ReviewEvidenceDialog(row, self).exec()', depot)
+        self.assertIn('exec_guided(ReviewEvidenceDialog(row,self),"review_depot_evidence",owner=self)', depot)
         self.assertNotIn('customtkinter', result)
         self.assertNotIn('customtkinter', depot)
 

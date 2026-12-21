@@ -4,6 +4,8 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QLabel,QComboBox,QPlainTextEd
                                QDialogButtonBox,QMessageBox)
 from app.extraction_review_v031_a36 import note_target
 
+from .window_layout_v030_a17 import exec_guided
+
 
 def _scope(snap,part):
     from app.validation_workspace_v030_a1 import part_choices
@@ -16,7 +18,7 @@ def open_note(parent,snap,sha,part,guard):
     from noark5_workflow.analysis.depot_annotations import record_depot_annotation
     provider=LocalUserProfileIdentityProvider();user=provider.current_identity()
     if user is None:
-        if ReviewUserProfileDialog(parent).exec()!=QDialog.DialogCode.Accepted:return
+        if ReviewUserProfileDialog(parent).exec_policy()!=QDialog.DialogCode.Accepted:return
         user=provider.current_identity()
     if user is None:return
     scope=_scope(snap,part)
@@ -29,6 +31,7 @@ def open_note(parent,snap,sha,part,guard):
     layout.addWidget(kind)
     body=QPlainTextEdit(dialog);body.setPlaceholderText('Faglig merknad (ikke depotgodkjenning)');layout.addWidget(body)
     box=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel,dialog)
+    box.button(QDialogButtonBox.StandardButton.Save).setText("Lagre");box.button(QDialogButtonBox.StandardButton.Cancel).setText("Avbryt")
     layout.addWidget(box);box.rejected.connect(dialog.reject)
     def save():
         try:
@@ -40,7 +43,7 @@ def open_note(parent,snap,sha,part,guard):
             QMessageBox.warning(dialog,'Merknad',str(exc));return
         dialog.accept()
     box.accepted.connect(save);body.setFocus()
-    try:return dialog.exec()
+    try:return exec_guided(dialog,"review_note",owner=parent)
     finally:dialog.deleteLater()
 
 
@@ -75,5 +78,6 @@ def open_history(parent,snap,part):
     body.setPlainText('\n\n'.join(rows) if rows else 'Ingen lagrede hendelser i valgt omfang.')
     layout.addWidget(body)
     buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Close,dialog);buttons.rejected.connect(dialog.reject);layout.addWidget(buttons)
-    try:return dialog.exec()
+    buttons.button(QDialogButtonBox.StandardButton.Close).setText("Lukk")
+    try:return exec_guided(dialog,"review_note_history",owner=parent)
     finally:dialog.deleteLater()

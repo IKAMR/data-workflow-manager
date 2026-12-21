@@ -38,6 +38,8 @@ LEVEL_LABELS = (
     ('Verdigruppe', 'group'), ('Enkeltforekomst', 'item'),
 )
 
+from .window_layout_v030_a17 import exec_guided
+
 
 def _label_for(kind, payload):
     if kind == 'metadata':
@@ -132,6 +134,7 @@ class AnalyseCommentDialog(QDialog):
         self.target_hint.setWordWrap(True)
         layout.addWidget(self.target_hint)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel, parent=self)
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText('Avbryt')
         save = buttons.addButton('Lagre kommentar', QDialogButtonBox.ButtonRole.AcceptRole)
         save.clicked.connect(self._validate)
         buttons.rejected.connect(self.reject)
@@ -436,7 +439,7 @@ class AnalysisWorkspaceDialogV4(AnalysisWorkspaceDialogV3):
         if answer != QMessageBox.StandardButton.Yes:
             return None
         from .depot_review_v019_a2 import ReviewUserProfileDialog
-        if ReviewUserProfileDialog(self).exec() != QDialog.DialogCode.Accepted:
+        if ReviewUserProfileDialog(self).exec_policy() != QDialog.DialogCode.Accepted:
             return None
         return LocalUserProfileIdentityProvider().current_identity()
 
@@ -456,7 +459,7 @@ class AnalysisWorkspaceDialogV4(AnalysisWorkspaceDialogV3):
         except ValueError as exc:
             QMessageBox.warning(self, 'Kommentarer', str(exc))
             return
-        if editor.exec() != QDialog.DialogCode.Accepted:
+        if exec_guided(editor,'review_analysis_comment',owner=self) != QDialog.DialogCode.Accepted:
             return
         user = self._identity()
         if user is None:

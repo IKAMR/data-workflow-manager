@@ -25,7 +25,7 @@ def open_scope_decision(parent,snap,report_sha,part,guard):
     provider=LocalUserProfileIdentityProvider()
     user=provider.current_identity()
     if user is None:
-        if ReviewUserProfileDialog(parent).exec()!=QDialog.DialogCode.Accepted:return
+        if ReviewUserProfileDialog(parent).exec_policy()!=QDialog.DialogCode.Accepted:return
         user=provider.current_identity()
     if user is None:return
     class GuardedDecision(DepotDecisionDialog):

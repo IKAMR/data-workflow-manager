@@ -431,7 +431,7 @@ class KsWorkshopDialog(QDialog):
         if profile is None or not profile.is_complete:
             from gui_qt.depot_review_v019_a2 import ReviewUserProfileDialog
             dialog = ReviewUserProfileDialog(self)
-            if dialog.exec() != QDialog.DialogCode.Accepted:
+            if dialog.exec_policy() != QDialog.DialogCode.Accepted:
                 raise WorkshopError('Opprett en brukerprofil før du lagrer faglig vurdering')
             profile = load_user_profile()
         return actor_from_profile(profile)

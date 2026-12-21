@@ -35,6 +35,8 @@ from app.standard_value_findings_v0114_a2 import (
     findings_from_snapshots, source_location_present,
 )
 
+from .window_layout_v030_a17 import exec_guided
+
 
 class StandardValuesDialog(QDialog):
     def __init__(self, parent, findings):
@@ -279,7 +281,7 @@ class StandardValuesDialog(QDialog):
             QMessageBox.information(self, 'Erfaringsvurdering', 'Ingen dokumentert metadata-ID for denne kontrollen.')
             return
         dialog = ExperienceAssessmentDialog(self, finding, self._version_for(finding), record['metadata_id'])
-        dialog.exec()
+        exec_guided(dialog,'review_experience',owner=self)
 
     def _open_report(self):
         item = self._current()

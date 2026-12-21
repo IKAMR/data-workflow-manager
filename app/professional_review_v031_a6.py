@@ -8,6 +8,7 @@ import sqlite3
 from app import validation_workspace_v030_a1 as validation
 from app import validation_presentation_v030_a2 as presentation
 from app.validation_findings_v031_a4 import levels, context
+from app import professional_review_themes_v032_a1 as themes
 
 PAGE_SIZE = 50
 GROUP_BATCH_SIZE = 100
@@ -114,10 +115,11 @@ def is_a33_unassigned(row, known):
 
 
 def query(db, *, parts, mapping, version, reviews, part='', level=0, status='open',
-          severity='all', order='severity', group='', grouped=True, page=0, anchor='', priorities=(), cancelled=None, unassigned=False, page_size=PAGE_SIZE):
+          severity='all', order='severity', group='', grouped=True, page=0, anchor='', priorities=(), cancelled=None, unassigned=False, page_size=PAGE_SIZE, metadata=None):
     """Read-only full-scope counts and bounded pages, not a list of all objects.
 
-    Groups are source-specific, and group counts count original KS rows, not
+    Groups default to source-specific; verified aggregate status themes may
+    coordinate two sources. Counts always count original KS rows, not
     unique objects. Multi-level routing never duplicates rows in whole scope.
     """
     if part and part not in parts: raise ValueError('Ikke entydig arkivdel')
@@ -136,8 +138,10 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
     def at_level(raw):
         targets=route(raw)
         return int(targets==(0,) if level==-1 else level in targets)
+    linked={}
     def group_json(raw):
-        return json.dumps(presentation.finding_group(json.loads(raw)),ensure_ascii=False,separators=(',', ':'))
+        row=json.loads(raw)
+        return json.dumps(linked.get(row.get('finding_key'),{}).get('group') or presentation.finding_group(row),ensure_ascii=False,separators=(',', ':'))
     def part_rank(raw):
         return part_order.get(presentation.scope_binding(json.loads(raw),known)[0],len(parts))
     conditions=[];args=[]
@@ -158,6 +162,10 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
                  'original':'min(ordinal),g','priority':'min(user_rank(payload)),min(priority),count(*) DESC,g'}[order]
     with closing(sqlite3.connect(Path(db).resolve().as_uri()+'?mode=ro',uri=True)) as conn:
         conn.execute('PRAGMA query_only=ON')
+        conn.set_progress_handler(lambda:int(bool(cancelled and cancelled())),1000)
+        if not part and not unassigned and severity in ('all','ERROR') and level in (0,5,6,7):
+            linked=themes.connections(conn,metadata,known,version)
+        linked_groups={group_id(v['group']):v for v in linked.values()}
         for name,n,fn in (
             ('part_id',1,lambda r:presentation.scope_binding(json.loads(r),known)[0]),
             ('a33_unassigned',1,lambda r:int(is_a33_unassigned(json.loads(r),known))),
@@ -172,6 +180,11 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
         codes=dict(conn.execute('SELECT severity,count(*) FROM findings'+base+' GROUP BY severity',args))
         base_args=tuple(args)
         group_total=conn.execute('SELECT count(*) FROM (SELECT group_json(payload) FROM findings'+base+' GROUP BY 1)',base_args).fetchone()[0]
+        group_counts = {}
+        if group and not grouped:
+            clause = ' AND ' if base else ' WHERE '
+            group_counts = dict(conn.execute('SELECT review_status(finding_key),count(*) FROM findings'+base+
+                clause+'group_hash(payload)=? GROUP BY 1', (*base_args, group)))
         conditions.append('matches_status(finding_key)=1')
         if group and not grouped: conditions.append('group_hash(payload)=?');args.append(group)
         where=' WHERE '+' AND '.join(conditions)
@@ -193,19 +206,32 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
                     if k==anchor:page=pos//page_size;break
         page=min(page,max(0,(total-1)//page_size))
         if grouped:
-            rows=conn.execute('SELECT group_json(payload) AS g,count(*) FROM findings'+where+
+            rows=conn.execute('SELECT group_json(payload) AS g,count(*),min(ordinal) FROM findings'+where+
                               ' GROUP BY g ORDER BY '+group_order+' LIMIT ? OFFSET ?',(*args,page_size,page*page_size)).fetchall()
             output=[dict(group=json.loads(g),key=group_id(json.loads(g)),count=n,
-                         scope_total=0,unreviewed=0,clarification=0,done=0,severity=json.loads(g)[4]) for g,n in rows]
+                         scope_total=0,unreviewed=0,clarification=0,done=0,severity=json.loads(g)[4]) for g,n,_ in rows]
             if rows:
-                lookup={g:r for (g,_),r in zip(rows,output)}
+                lookup={g:r for (g,_,_),r in zip(rows,output)}
                 clause=' AND ' if base else ' WHERE '
                 placeholders=','.join('?' for _ in rows)
-                for g,state,n in conn.execute('SELECT group_json(payload),review_status(finding_key),count(*) FROM findings'+
-                    base+clause+'group_json(payload) IN ('+placeholders+') GROUP BY 1,2',
+                for g,state,source,n in conn.execute('SELECT group_json(payload),review_status(finding_key),source,count(*) FROM findings'+
+                    base+clause+'group_json(payload) IN ('+placeholders+') GROUP BY 1,2,3',
                     (*base_args,*lookup)):
                     r=lookup[g];r['scope_total']+=n
-                    r['unreviewed' if not state else 'clarification' if state=='requires_clarification' else 'done']+=n
+                    field='unreviewed' if not state else 'clarification' if state=='requires_clarification' else 'done'
+                    r[field]+=n
+                    by_source=r.setdefault('source_states',{}).setdefault(source,{'done':0,'clarification':0,'unreviewed':0})
+                    by_source[field]+=n
+                for r,(_,_,ordinal) in zip(output,rows):
+                    sample=conn.execute('SELECT payload FROM findings WHERE ordinal=?',(ordinal,)).fetchone()
+                    r.update(themes.describe(r['group'],r['scope_total'],version,linked_groups.get(r['key']),json.loads(sample[0]).get('message','') if sample else ''))
+                    r['coordinated']=r['key'] in linked_groups
+                    display=r['source_states'].get(themes.DWM,{}) if r['coordinated'] else r
+                    r['display_counts']={k:display.get(k,0) for k in ('done','clarification','unreviewed')}
+                    r['display_total']=sum(r['display_counts'].values())
+                    if r['coordinated']:
+                        ark=r['source_states'].get(themes.ARK,{})
+                        r['sources']+=' · '+('ikke vurdert' if ark.get('unreviewed') else 'avklaring' if ark.get('clarification') else 'vurdert')
         else:
             rows=conn.execute('SELECT finding_key,payload FROM findings'+where+' ORDER BY '+order_sql+
                               ' LIMIT ? OFFSET ?',(*args,page_size,page*page_size)).fetchall()
@@ -217,15 +243,19 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
                     raise ValueError('KS-funnets identitet stemmer ikke')
                 event=reviews.get(key) or {}
                 row.update(review_status=rv(key),review_comment=event.get('comment') or '',
-                           include_in_ks=event.get('include_in_ks',True),include_in_depot=event.get('include_in_depot',True))
+                           include_in_ks=event.get('include_in_ks',True),include_in_depot=event.get('include_in_depot',True),
+                           review_group=event.get('group_review'))
                 row['_a4_context']=context(row,version,mapping)
+                mapped_group=group_id(linked[key]['group']) if key in linked else group_id(presentation.finding_group(row))
+                if mapped_group in linked_groups:row['_coordinated_group']=mapped_group
                 row['_validation_part_id'],row['_validation_scope_kind']=presentation.scope_binding(row,known)
                 output.append(row)
     return dict(page=page,total=total,rows=output,grouped=grouped,scope_total=sum(totals.values()),
                 unreviewed=totals.get('',0), clarification=totals.get('requires_clarification',0),
                 reviewed=sum(totals.values())-totals.get('',0),
                 done=sum(totals.values())-totals.get('',0)-totals.get('requires_clarification',0),
-                scope_group_total=group_total,severity=codes)
+                scope_group_total=group_total,severity=codes,group_counts=group_counts,
+                coordination=linked_groups.get(group) if group else None)
 
 
 def page(session, *, cancelled=None, **params):
@@ -235,7 +265,7 @@ def page(session, *, cancelled=None, **params):
     root,db=_open_index(session.snapshot.work,session.qa_index)
     reviews=load_review_events(root,session.qa_index)
     return query(db,parts=dict(session.choices),mapping=session.mapping,version=session.version,
-                 reviews=reviews,cancelled=cancelled,**params)
+                 reviews=reviews,cancelled=cancelled,metadata=session.qa_index,**params)
 
 
 def structure_summary(session, part, level):
@@ -249,9 +279,9 @@ def specialist_actions(level):
     return (1 <= level <= 8, level in (0,8,9), level == 9)
 
 
-def preview_group_batch(session, *, part, level, severity, group, cancelled=None):
+def preview_group_batch(session, *, part, level, severity, group, cancelled=None, collective=False):
     """Select the next bounded batch, never an implicit entire large group."""
-    if not part or not group:
+    if not group or (not part and not collective):
         raise ValueError('Velg én entydig arkivdel og én funngruppe.')
     result=page(session,part=part,level=level,severity=severity,group=group,
                 grouped=False,status='new',page_size=GROUP_BATCH_SIZE,cancelled=cancelled)
@@ -259,9 +289,10 @@ def preview_group_batch(session, *, part, level, severity, group, cancelled=None
     total=result['total']
     if not total or len(rows)!=min(total,GROUP_BATCH_SIZE):
         raise ValueError('Ingen komplett forhåndsvisning av uvurderte funn.')
-    if any(r['_validation_part_id']!=part or r['_validation_scope_kind']!='direct' for r in rows):
+    if any(((part and r['_validation_part_id']!=part) or not r['_validation_part_id']
+           or r['_validation_scope_kind']!='direct') and not (collective and not part and r.get('_coordinated_group')==group) for r in rows):
         raise ValueError('Alle valgte funn må ha direkte dokumentert arkivdelkobling. Vurder enkeltvis.')
-    if any(group_id(presentation.finding_group(r))!=group or r.get('review_status') for r in rows):
+    if any((r.get('_coordinated_group') or group_id(presentation.finding_group(r)))!=group or r.get('review_status') for r in rows):
         raise ValueError('Uentydig funngruppe eller endret vurderingsstatus.')
     keys=[r['finding_key'] for r in rows]
     if len(set(keys))!=len(keys):
@@ -269,7 +300,13 @@ def preview_group_batch(session, *, part, level, severity, group, cancelled=None
     meta=session.qa_index
     binding=dict(job_uid=meta['job_uid'],report_sha=session.report_sha,
                  index_sha=meta['index_sha256'],fingerprint=meta['snapshot_fingerprint'],arkade_sha=meta.get('arkade_source_sha256'),
-                 part=part,level=level,severity=severity,group=group)
+                 part=part,level=level,severity=severity,group=group,collective=collective)
+    if collective:
+        binding['group_counts']=result['group_counts']
+        if result.get('coordination'):
+            c=result['coordination']
+            binding['coordination']={**{k:c[k] for k in ('count','test_id','basis')},
+                'title':themes.describe(c['group'],c['count']+1,session.version,c)['title']}
     return dict(rows=rows,keys=keys,total=total,binding=binding)
 
 
@@ -280,17 +317,21 @@ def group_preview(session, *, part, level, severity, group, cancelled=None):
 
 
 def save_group(session, expected_keys, *, part, level, severity, group, values,
-               expected_plan=None, cancelled=None, progress=None):
-    """Same A13 individual clarification; no new decision or group ledger."""
+               expected_plan=None, cancelled=None, progress=None, collective=False):
+    """Explicit batch confirmation; same A13 individual events and optional group identity."""
     from noark5_workflow.reporting.qa_review_v021_a13 import review_writer
-    from noark5_workflow.reporting.qa_paged_review_v023_a12 import _save_clarification_batch_locked
-    if values.get('status')!='requires_clarification':
+    from noark5_workflow.reporting.qa_paged_review_v023_a12 import _save_group_batch_locked
+    from noark5_workflow.reporting.qa_review_labels import STATUSES
+    from uuid import uuid4
+    if collective and (expected_plan is None or values.get('status') not in STATUSES):
+        raise ValueError('Samlet vurdering krever bekreftet forhåndsvisning og gyldig status.')
+    if not collective and values.get('status')!='requires_clarification':
         raise ValueError('Gruppebehandling kan bare markere behov for avklaring.')
     expected_keys=list(expected_keys)
     def stopped():
         return dict(saved=0,total=len(expected_keys),error='Avbrutt før lagring.')
     if cancelled and cancelled():return stopped()
-    params=dict(part=part,level=level,severity=severity,group=group)
+    params=dict(part=part,level=level,severity=severity,group=group,collective=collective)
     with review_writer(session.snapshot.work):
         if progress:progress('Verifiserer valgt pulje og vurderingshistorikk …')
         try:
@@ -305,6 +346,10 @@ def save_group(session, expected_keys, *, part, level, severity, group, values,
         snapshot={'model_id':'ikamr.dwm.noark5.qa-decision.a12.v1',
                   'work_identity':{'job_uid':meta['job_uid']},
                   'evidence_manifest':[{'kind':'dwm_depot','path':session.report_rel,'sha256':session.report_sha}]}
-        return _save_clarification_batch_locked(session.snapshot.work,snapshot,meta,plan['rows'],
-                    values=values,cancelled=cancelled,progress=progress,
+        group_review = dict(id=uuid4().hex, planned_count=len(plan['rows']),
+                            group_key=group, part=part, level=level, severity=severity) if collective else None
+        if group_review and plan['binding'].get('coordination'):
+            group_review['coordination']=plan['binding']['coordination']
+        return _save_group_batch_locked(session.snapshot.work,snapshot,meta,plan['rows'],
+                    values=values,group_review=group_review,cancelled=cancelled,progress=progress,
                     verify_revision=lambda:validation.check_revision(session))

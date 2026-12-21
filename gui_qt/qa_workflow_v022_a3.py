@@ -25,6 +25,8 @@ from noark5_workflow.reporting.qa_workflow_v022_a3 import (
 )
 from noark5_workflow.reporting.qa_export_v022_a3 import export_review_bundle_v022_a3
 
+from .window_layout_v030_a17 import exec_guided
+
 
 class QaFindingReviewDialogV022A3(_ExistingDialog):
     """Expanded a13 GUI: no new evidence store or report rendering engine."""
@@ -169,6 +171,7 @@ class QaFindingReviewDialogV022A3(_ExistingDialog):
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel, dialog)
         buttons.button(QDialogButtonBox.StandardButton.Save).setText("Registrer funn")
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Avbryt")
         buttons.rejected.connect(dialog.reject)
         layout.addRow(buttons)
 
@@ -187,7 +190,7 @@ class QaFindingReviewDialogV022A3(_ExistingDialog):
             dialog.accept()
 
         buttons.accepted.connect(save)
-        if dialog.exec() == QDialog.DialogCode.Accepted:
+        if exec_guided(dialog,"review_manual_finding",owner=self) == QDialog.DialogCode.Accepted:
             self._reload()
 
     def _choose_destination(self):
@@ -224,7 +227,7 @@ def launch_review_for_panel(panel, viewer, *, format_source=None):
     except (OSError, ValueError, TypeError) as error:
         QMessageBox.warning(panel, "KS og depot", str(error))
         return
-    dialog.exec()
+    exec_guided(dialog,"review_qa_workspace",owner=viewer)
 
 
 def install_qa_review_panel(viewer) -> None:

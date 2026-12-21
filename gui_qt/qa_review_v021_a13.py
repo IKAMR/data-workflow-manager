@@ -27,6 +27,8 @@ from noark5_workflow.reporting.qa_review_v021_a13 import (
     STATUSES, finding_key, latest_reviews, record_review,
 )
 
+from .window_layout_v030_a17 import exec_guided
+
 
 class QaFindingReviewDialog(QDialog):
     """One-job human review, with explicit recipient selection for comments."""
@@ -225,7 +227,7 @@ class QaFindingReviewDialog(QDialog):
         close.setDefault(True)
         footer.addWidget(close)
         layout.addLayout(footer)
-        dialog.exec()
+        exec_guided(dialog,"review_qa_evidence",owner=self)
 
     def _mark_dirty(self, *_args):
         if not self._loading_form:
@@ -478,7 +480,7 @@ def install_qa_review_panel(viewer) -> None:
         except (OSError, ValueError, ReportInputError) as exc:
             QMessageBox.warning(panel, "KS og depot", str(exc))
             return
-        dialog.exec()
+        exec_guided(dialog,"review_qa_workspace",owner=viewer)
 
     button.clicked.connect(launch)
     panel.layout().addWidget(button)

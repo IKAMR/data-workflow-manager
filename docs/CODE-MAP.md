@@ -1,5 +1,38 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a1 – samlet avviksvurdering
+
+- r04: Faglige editorer bruker `gui_qt/window_layout_v030_a17.py:exec_guided`
+  med egne roller, felles normalgeometri, maksimeringsknapp og størrelsesgrep.
+  KS-editoren og struktur-editoren har vertikale splittere. Tilhørende
+  note-, objekt-/evidens-, periode-, depot-, profil- og rapportdialoger
+  bruker samme policy fra struktur-/avviksvei og relevante legacy-innganger.
+
+- r03 (revidert r02): `app/professional_review_themes_v032_a1.py`: lesbar tittel,
+  eksisterende versjonerte statusregler og avgrenset samordning av
+  M052/N5.15, M053/N5.22, M054/N5.25 fra komplett verifisert A12-indeks.
+  Lesbar Qt-tabell; kildeposter og DWM-objektantall skilles. Heluttrekkstema uten utledet objektidentitet, også eldre inline-evidens. Valgt samordnings-
+  grunnlag inngår i A13s additive group_review, begge kilder i rapporten.
+
+- `app/professional_review_v031_a6.py`: eksisterende sidevise KS,
+  preview_group_batch/save_group med eksplisitt collective-argument.
+  Bekreftet binding inkluderer statusfordeling, eksakt scope og
+  medlemsnøkler. Gjenbruk gammel avklaringskontrakt for tidligere kall.
+- `gui_qt/professional_review_v031_a6.py`: samme trinn 6/editor/arbeider,
+  eksplisitt samlet handling. `app/validation_presentation_v030_a2.py`
+  viser gruppeproveniens i eksisterende funndetalj.
+- `qa_paged_review_v023_a12` og `qa_review_v021_a13` (reporting):
+  låst re-preflight, per-funn append-only-event med additiv group_review
+  (ID, opprinnelig antall, gruppe/omfang/nivå/kildestatus); verifiseres
+  med eksisterende SHA. Ingen ny persistent samling eller statusmodell.
+- `qa_complete_report_v023_a13`: mottakerfiltrert gruppeoversikt og
+  anker fra detaljrad; JSONL/CSV har gruppe-ID og planlagt antall.
+  `professional_report_v027_a32` bruker samme oversikt; frosset A23 og
+  eksisterende A33-status leser per-funn hendelser. Legacy review_html
+  samler eksplisitt linkede eventer, ikke lik tekst.
+- Regresjon: test_v032_a1_collective_review; behold test_v031_a32,
+  test_v031_a14, test_v023_a13 og A32/A23. Native akseptanse åpen.
+
 ## a36 – kompakte søyler og merknader/depot
 
 - r02: `compact_widths` fordeler hele viewporten, `column_width` skalerer

@@ -20,6 +20,8 @@ from app.depot_review_v019_a2 import (
     STATUS_LABELS, DepotReviewRow, build_depot_review_rows, record_depot_review,
 )
 
+from .window_layout_v030_a17 import exec_guided
+
 
 def _render(data, *, limit=100_000) -> str:
     try:
@@ -84,9 +86,13 @@ class ReviewUserProfileDialog(QDialog):
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
                                    QDialogButtonBox.StandardButton.Cancel)
         buttons.button(QDialogButtonBox.StandardButton.Save).setText("Lagre brukerprofil")
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Avbryt")
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
+
+    def exec_policy(self):
+        return exec_guided(self,"review_profile",owner=self.parentWidget())
 
     def _save(self):
         from app.user_profile import save_user_profile
@@ -193,6 +199,7 @@ class DepotDecisionDialog(QDialog):
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
                                    QDialogButtonBox.StandardButton.Cancel)
         buttons.button(QDialogButtonBox.StandardButton.Save).setText("Lagre faglig beslutning")
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Avbryt")
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
@@ -480,7 +487,7 @@ class DepotReviewPanel(QWidget):
     def _open_large_details(self):
         row = self.current_row()
         if row is not None:
-            ReviewEvidenceDialog(row, self).exec()
+            exec_guided(ReviewEvidenceDialog(row,self),"review_depot_evidence",owner=self)
 
     def _identity(self):
         from app.identity_provider import LocalUserProfileIdentityProvider
@@ -495,12 +502,12 @@ class DepotReviewPanel(QWidget):
         )
         if reply != QMessageBox.StandardButton.Yes:
             return None
-        if ReviewUserProfileDialog(self).exec() != QDialog.DialogCode.Accepted:
+        if ReviewUserProfileDialog(self).exec_policy() != QDialog.DialogCode.Accepted:
             return None
         return LocalUserProfileIdentityProvider().current_identity()
 
     def _edit_profile(self):
-        ReviewUserProfileDialog(self).exec()
+        ReviewUserProfileDialog(self).exec_policy()
 
     def _review_selected(self):
         row = self.current_row()
@@ -511,7 +518,7 @@ class DepotReviewPanel(QWidget):
         if user is None or self.current_row() is not row:
             return
         dialog = DepotDecisionDialog(row, user, self)
-        if dialog.exec() == QDialog.DialogCode.Accepted:
+        if exec_guided(dialog,"decision",owner=self) == QDialog.DialogCode.Accepted:
             self._center.refresh()
 
     def _period_selected(self):

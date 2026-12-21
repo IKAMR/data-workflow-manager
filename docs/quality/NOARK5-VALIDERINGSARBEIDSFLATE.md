@@ -1,5 +1,57 @@
 # Faglig valideringsarbeidsflate
 
+## v0.3.2-a1 – samlet avviksvurdering (QA-06)
+
+r04: Samme vurderingskontrakt og datagrunnlag; kun dialogpresentasjon.
+Samlet/individuell KS-editor og struktur-editor åpnes med felles
+eierforankret vinduspolicy, manuell maksimering og gjenbruk av
+normalstørrelse per rolle/skjerm/DPI. Vertikale splittere gir plass til
+grunnlag og merknad uten å endre hvilke poster som lagres.
+
+Bruker kan velge «Vurder avvik samlet (n)» i eksisterende trinn 6
+med heluttrekk eller én entydig arkivdel, og eksplisitt status og
+begrunnelse for neste inntil 100 uvurderte funn i gruppen. Alle fire
+eksisterende KS-statuser er tillatt (akseptabelt avvik er ingen formell
+godkjenning). Preflight viser total/ferdig/avklaring/ny, eksakt
+kilde/revisjon/scope og valgte ID-er; revalideres under A13-skrivelås.
+Individuelle DWM-medlemmer må ha direkte arkivdelkobling; ingen scope-fallback,
+automatisk arv, overskriving av tidligere direkte vurdering eller
+fordeling av uentydige funn. Ved avbrudd/delvis feil må ny pulje
+bekreftes. En stor gruppe kan kreve flere puljer.
+
+r03 (erstatter r02): Den komplette, verifiserte A12-indeksen kobler
+ett entydig Arkade-sammendrag (N5.15/N5.22/N5.25) til samme
+DWM-statusgruppe (M052/M053/M054) når versjonert regel, eksakt
+statusverdi og antall samsvarer. Eldre inline-evidens inngår.
+Dette er et eksplisitt faglig tema, ikke deduplisering av kontrollfunn
+eller bekreftelse av samme objekter. Felles arkivdel- eller XML-linje-
+binding er ikke nødvendig i heluttrekket, og ingen utledes. Ingen
+arkivdelsfordeling. Ulike antall/verdier eller flere tvetydige aggregater
+holdes separat. 19 DWM-forekomster og ett Arkade-sammendrag vises som
+19 objekter, med Arkades status separat. Lagring og rapportsporbarhet
+beholder 20 kildeposter. Valgt samordningsgrunnlag inngår i samme
+SHA-verifiserte gruppehendelse; rapporten viser én merknad og begge
+kilder. Tidligere individuelle hendelser overskrives ikke.
+
+A13s eksisterende uforanderlige hendelser får additivt `group_review`
+med felles pulje-ID, opprinnelig valgt antall, eksakt opprinnelig
+gruppenøkkel, part (tom betyr heluttrekk), nivå og alvorlighetsfilter.
+Hver hendelse er fortsatt bundet til eksakt funnnøkkel, rapport og
+eventuelt Arkade-SHA, med eget historikk-/mottakervalg. En nyere
+individuell vurdering av et medlem endrer bare gjeldende status for
+det medlemmet; original puljehistorikk beholdes. Ingen ny database.
+
+A13/A32s HTML-oversikt viser felles begrunnelse én gang per gjeldende
+pulje valgt til mottakeren; alle detaljrader beholder teknisk funn og
+lenke til felles merknad. CSV/JSONL inneholder fullstendige per-funn
+data med gruppe-ID og opprinnelig puljeantall; kommentar gjentas der
+for maskinlesbarhet. Aktuelt medlemstall kan være mindre ved avbrudd,
+individuell endring eller mottakervalg. Ingen privat gruppekommentar
+eller gruppe-ID i den andre mottakerens register. A33 og fremdrift
+fortsatt per funn, ingen automatisk kravdekning eller depotvedtak.
+Denne beslutningskontrakten erstatter a32s begrensning for eksplisitt
+samlet handling; gammel avklarings-API beholdes. Native akseptanse åpen.
+
 ## a28 – avvik som arbeidsvei (QA-10)
 
 - Trinn 5: velg arkivdel eller «Hele uttrekket»; Kvalitet og avvik,

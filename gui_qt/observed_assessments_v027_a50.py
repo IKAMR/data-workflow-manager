@@ -8,6 +8,8 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QMessage
 
 from app import observed_assessments_v027_a50 as review
 
+from .window_layout_v030_a17 import exec_guided
+
 
 def label(text,parent):
     result=QLabel(text,parent)
@@ -46,7 +48,7 @@ def _identity(parent):
            QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:
         return None
     from .depot_review_v019_a2 import ReviewUserProfileDialog
-    if ReviewUserProfileDialog(parent).exec()!=QDialog.DialogCode.Accepted: return None
+    if ReviewUserProfileDialog(parent).exec_policy()!=QDialog.DialogCode.Accepted: return None
     return LocalUserProfileIdentityProvider().current_identity()
 
 
@@ -166,9 +168,9 @@ class ReviewDialog(QDialog):
 
 def open_group(parent,index,kind,field_id,part_id,state,sample,metadata_id=''):
     dialog=ReviewDialog(index,lambda c:review.group_target(index,kind,field_id,part_id,state,sample,c),parent,metadata_id=metadata_id)
-    dialog.exec(); return dialog.changed
+    exec_guided(dialog,"review_observed_group",owner=parent); return dialog.changed
 
 
 def open_owner(parent,index,kind,owner_id,metadata_id=''):
     dialog=ReviewDialog(index,lambda c:review.owner_target(index,kind,owner_id,c),parent,metadata_id=metadata_id)
-    dialog.exec(); return dialog.changed
+    exec_guided(dialog,"review_observed_owner",owner=parent); return dialog.changed

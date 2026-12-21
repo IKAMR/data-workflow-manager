@@ -1,5 +1,40 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a1 – samlet avviksvurdering (QA-06)
+
+r04: vurderingsdialoger følger felles vinduspolicy (se nedenfor).
+Samlet/individuell KS og struktur har justerbar splitter mellom evidens,
+begrunnelse og eventuell historikk; lagring/avbryt på norsk.
+- [ ] Native test: dra kant/hjørne, maksimer/gjenopprett, lukk/åpne med
+  husket normal størrelse per rolle, laptop/ultrabred og blandet DPI.
+  Kontroller eier uendret, tilgjengelige knapper og uendret KS-historikk.
+  Gjenta for struktur, merknad, periode, depot og avanserte innganger.
+  Korte bekreftelses-/feilmeldinger og fremdriftsdialoger er unntatt.
+
+Implementert i delta i eksisterende trinn 6: «Vurder avvik samlet (n)»
+med filter Ikke vurdert / Ikke ferdig vurdert / Alle, valgt arkivdel
+eller hele uttrekket. Forhåndsvisning viser verifiserte totalsummer,
+ferdige/avklaring/valgt/rest, eksakt revisjon og alle valgte medlems-ID-er
+(maks 100). Samme editor og eksisterende statusvalg, obligatorisk merknad,
+separate rapportvalg. Valgte hendelser lagres med felles pulje-ID;
+ikke depotgodkjenning. Uentydig arkivdelkobling sperres for ordinære individuelle grupper; r03 samordner eksakt kildeavgrenset status-tema i heluttrekk uten å tilordne arkivdel. Behold tidligere
+vurderinger, stopp og bekreft neste pulje. Mottakeravgrenset rapport
+viser én merknad med medlemsantall og lenker fra enkeltfunn.
+
+- [ ] r03: heluttrekk, 19 saksmapper + Arkade som kilde i ett tema;
+  antall 19, én vurdering og rapportmerknad, 20 sporbare kildeposter.
+  Fem workshoppar skal gi fem temaer. Ulike antall/verdier og flere
+  tvetydige aggregater forblir separate; ikke utled objektidentitet.
+- [ ] Native Qt: åpne gruppen med 20 treff / én vurdert, bekreft 19
+  på én gang i heluttrekk, sjekk status/fremdrift etter retur og omstart.
+- [ ] Retest valgt arkivdel, blandet status, filter, uentydig binding,
+  >100, avbrudd, feil og restpulje, tema/DPI og begge arbeidsveier.
+- [ ] Verifiser depot- og KS-rapport med ulike mottakervalg og
+  A23-forhåndsvisning/eksport; tidligere individuell vurdering beholdes.
+- [ ] a2 status uten kommentar og nivå/rader; a3 periodedatoer;
+  a4 komplett vurderingslinje og harmonisert trinn 6/7-vindusopplevelse i Enkel Modus (neste/tilbake); a5 eldre Work; a6 sjekkliste; a7
+  fast tegnforklaring og justerbare kolonner (eksisterende QA-01/02).
+
 ## a36 – kompakt diagram og merknadsarbeidsflate
 
 Praktisk a36: søylene samlet seg til venstre, merknadspanelet arvet

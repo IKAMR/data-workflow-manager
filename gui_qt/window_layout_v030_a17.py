@@ -404,6 +404,7 @@ def exec_guided(dialog, role, *, owner=None, scroll=True):
                     else dialog.parentWidget())
     if owner is None:owner=dialog
     dialog.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
+    dialog.setSizeGripEnabled(True)
     open_guided_geometry(dialog,owner,role,scroll=scroll)
     # Save while normalGeometry still describes the previous manually chosen
     # size; never persist native maximized state as a future opening default.

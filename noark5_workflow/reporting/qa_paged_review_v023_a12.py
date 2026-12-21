@@ -569,6 +569,7 @@ def review_page(work: str | Path, metadata: dict, *, page: int = 0,
         event = rev.get(item['finding_key'])
         item['review_status'] = str(event.get('status') or '') if event else ''
         item['review_comment'] = str(event.get('comment') or '') if event else ''
+        item['review_group'] = event.get('group_review') if event else None
         item['include_in_ks'] = bool(event.get('include_in_ks')) if event else True
         item['include_in_depot'] = bool(event.get('include_in_depot')) if event else True
         result.append(item)
@@ -622,7 +623,7 @@ def save_review_for_page(work: str | Path, snapshot: dict, metadata: dict,
                     user=user,include_in_ks=include_in_ks,include_in_depot=include_in_depot)
 
 
-def _save_clarification_batch_locked(work, snapshot, metadata, rows, *, values,
+def _save_group_batch_locked(work, snapshot, metadata, rows, *, values, group_review=None,
                                       cancelled=None, progress=None, verify_revision=None):
     """Caller holds A13 Work writer lock. Only exact, novel A13 events.
 
@@ -631,9 +632,14 @@ def _save_clarification_batch_locked(work, snapshot, metadata, rows, *, values,
     Reverify full evidence after the batch. A failure is explicitly partial;
     completed events are never rolled back or repeated.
     """
-    from .qa_review_v021_a13 import _record_review_locked
-    if values.get('status')!='requires_clarification' or not 1<=len(rows)<=MAX_PAGE:
-        raise PagedReviewError('Ugyldig avklaringspulje')
+    from .qa_review_v021_a13 import _record_review_locked, _validate_group_review, STATUSES
+    if group_review is not None:
+        _validate_group_review(group_review)
+        if group_review['planned_count'] != len(rows):
+            raise PagedReviewError('Ugyldig medlemsantall i samlet vurdering')
+    if (values.get('status') not in STATUSES or not 1<=len(rows)<=MAX_PAGE
+            or (group_review is None and values.get('status')!='requires_clarification')):
+        raise PagedReviewError('Ugyldig vurderingspulje')
     root,db=_open_index(work,metadata,digest=True)
     _checked_review_context(root,snapshot,metadata)
     reviews=load_review_events(root,metadata)
@@ -656,7 +662,7 @@ def _save_clarification_batch_locked(work, snapshot, metadata, rows, *, values,
                 break
             if verify_revision:verify_revision()
             _open_index(root,metadata)
-            _record_review_locked(root,narrow,original,**values)
+            _record_review_locked(root,narrow,original,group_review=group_review,**values)
             saved+=1
             if progress:progress(f'{saved} av {len(rows)} vurderinger lagret')
         if verify_revision:verify_revision()
@@ -664,3 +670,7 @@ def _save_clarification_batch_locked(work, snapshot, metadata, rows, *, values,
     except (OSError,ValueError,RuntimeError,sqlite3.Error,KeyError,TypeError) as exc:
         return dict(saved=saved,total=len(rows),error=str(exc))
     return dict(saved=saved,total=len(rows),error='Avbrutt mellom lagringer.' if stopped else '')
+
+
+def _save_clarification_batch_locked(work, snapshot, metadata, rows, *, values, **kwargs):
+    return _save_group_batch_locked(work, snapshot, metadata, rows, values=values, **kwargs)

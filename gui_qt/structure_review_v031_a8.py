@@ -8,6 +8,8 @@ from .structure_assessment_v031_a19 import edit
 from .validation_workspace_v030_a1 import Rows,button,label,LoadTask
 from .workshop_v027_a37 import ObjectBrowserV37
 
+from .window_layout_v030_a17 import exec_guided
+
 
 def matrix_dialog(parent, result, version, scope):
     rows,issues=result
@@ -47,7 +49,7 @@ def matrix_dialog(parent, result, version, scope):
     filt.currentIndexChanged.connect(fill);t.currentItemChanged.connect(selection)
     for i,w in enumerate((155,260,410,230)):t.header().resizeSection(i,w)
     t.header().setSectionResizeMode(2,QHeaderView.ResizeMode.Stretch)
-    button('Lukk',l,d,d.reject);fill();d.exec()
+    button('Lukk',l,d,d.reject);fill();exec_guided(d,'review_requirements',owner=parent)
 
 
 class ObjectBrowserA8(ObjectBrowserV37):
@@ -68,7 +70,7 @@ class ObjectBrowserA8(ObjectBrowserV37):
         if not self.meta or not self._chosen() or not self.guard():return
         try:
             d=ObjectReview(self,self.session,self.meta,self._chosen()['id'],self.guard)
-            d.exec();self._selected()
+            exec_guided(d,'review_object',owner=self);self._selected()
         except (OSError,ValueError,RuntimeError,KeyError) as exc:
             QMessageBox.warning(self,'Objektvurdering',str(exc))
 
@@ -209,7 +211,7 @@ class ObjectReview(QDialog):
             d=QDialog(self);d.setWindowTitle('Dokumentobjekt – deklarert og observert');d.resize(1000,420)
             l=QVBoxLayout(d);t=Rows(('Egenskap','Deklarert XML','Observert','Utfall'),d)
             t.fill([(r,r) for r in rows]);l.addWidget(t,1)
-            button('Lukk',l,d,d.reject);d.exec()
+            button('Lukk',l,d,d.reject);exec_guided(d,'review_document_evidence',owner=self)
             self.status.setText('Dokumentgrunnlag lest – ikke en dokumentgodkjenning.')
         self.start(lambda c,p:model.document_evidence(self.session,self.meta,self.obj,verify_hash=hash_file,cancelled=c,progress=p),done)
 

@@ -23,6 +23,8 @@ from .noark5_format_overview_v027_a9 import (
     AnalysisWorkspaceDialogV9, Noark5ControlWorkspaceV9,
 )
 
+from .window_layout_v030_a17 import exec_guided
+
 
 def _label(text, parent=None):
     label = QLabel(text, parent)
@@ -211,6 +213,7 @@ class FormatReviewDialog(QDialog):
         button.clicked.connect(lambda: _insert_into(self, format_target(puid), self.text,
                                                      self._knowledge_sources))
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel, parent=self)
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText('Avbryt')
         buttons.rejected.connect(self.reject)
         save = buttons.addButton('Lagre vurdering', QDialogButtonBox.ButtonRole.AcceptRole)
         save.clicked.connect(self._validate)
@@ -258,7 +261,7 @@ class Noark5ControlWorkspaceV27(Noark5ControlWorkspaceV9):
                                     'Registrer brukerprofil i Depotvurdering før du vurderer filformat.')
             return
         editor = FormatReviewDialog(puid, self)
-        if editor.exec() != QDialog.DialogCode.Accepted:
+        if exec_guided(editor,'review_format',owner=self) != QDialog.DialogCode.Accepted:
             return
         assessment, kind, text = editor.values()
         try:
