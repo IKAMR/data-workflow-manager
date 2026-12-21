@@ -1,5 +1,22 @@
 # Faglig valideringsarbeidsflate
 
+## v0.3.2-a10 – faglig status i Uttrekksoversikt
+
+Når Merknader/depot er synlig, les eksisterende jobb-, rapport- og
+profilbundet A12-indeks i den eide arbeideren. Velg bare én entydig
+verifiserbar lagret revisjon: A12 validerer indeksen og dens kildehash,
+A13 gir gjeldende per-funn-vurderinger. Les igjen ved kontekstbytte/
+oppdatering og verifiser revisjonen før visning. Ved fravær eller flere
+gyldige revisjoner vis ukjent og henvis til Faglige registreringer, som
+fortsatt har eksplisitt arbeidsflyt. Ingen automatisk bygging.
+
+Hele uttrekket inkluderer alle kildeposter; arkivdel har bare eksakt
+system-ID-tilordnede poster. Separate A32-merknader, A13-grupper,
+direkte vurderte kildeposter, mottakervalg, uvurderte restpunkter og
+informasjon holdes adskilt. A24 formell depot-/periodevurdering arves
+ikke til arkivdeler. Gruppemedlemmer vises inntil 100 i lesende detalj,
+med eksisterende faglig arbeidsflate for full gjennomgang.
+
 ## v0.3.2-a1 – samlet avviksvurdering (QA-06)
 
 r04: Samme vurderingskontrakt og datagrunnlag; kun dialogpresentasjon.

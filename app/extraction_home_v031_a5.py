@@ -90,10 +90,11 @@ def load(work,job_id,name,uid,profile,*,cancelled=None,progress=None,include_rev
         a46.check_cancel(cancelled)
         model['assessment_status']={}
     if include_review:
-        from app.extraction_review_v031_a36 import read_panel
+        from app.extraction_review_v031_a36 import read_panel, add_saved_ks
         try:model['review_panel']=read_panel(ctx.work,ctx.report_rel,model['report_sha'],job_id,uid,cancelled=cancelled)
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             a46.check_cancel(cancelled);model['review_panel']={'error':str(exc)}
+        add_saved_ks(model,ctx.work,ctx.report_rel,model['report_sha'],uid,profile,cancelled=cancelled)
     return model
 
 

@@ -1,5 +1,20 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a10 – faglige registreringer og rapportlesing
+
+- `app/extraction_review_v031_a36.py`: lesende projeksjon av eksisterende
+  verifisert A12-indeks og gjeldende A13-hendelser; ingen ny datakilde eller
+  indeksbygging. Gruppert med A13 `group_report_key` og samme G-referanse
+  som rapportmotoren. `app/extraction_home_v031_a5.py` og
+  `gui_qt/extraction_home_v031_a5.py`: gjenbruk eid lesearbeider, scope og
+  spesialistdialog; direkte, avgrenset gruppedetalj.
+- `report_presentation_v032_a7.py` og `report_documents_v032_a4.py`:
+  HTML-kapittelliste etter konklusjon, dokumentreferanse før trykk-TOC.
+  `report_process_v030_a23.py` (Core/Qt): manglende metadata, norsk eksplisitt
+  bekreftelse; samme frosne eksport, profil og logo.
+- Regresjon: `test_v032_a10_report_overview.py` med syntetiske poster;
+  viderefør a36 og a5–a9 rapportmatriser. Windows native akseptanse åpen.
+
 - a8: Valgfri redigerbar LibreOffice Writer-rapport (.odt) for KS/depot/intern pakke, identiske moduler og frosset filmanifest. Krever lokal LibreOffice Writer; ingen ny Python-avhengighet.
 
 ## v0.3.2-a8 – RAP-28–46

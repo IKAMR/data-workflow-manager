@@ -3,7 +3,7 @@ from html import escape
 from PySide6.QtGui import QShortcut, QKeySequence, QPainter, QPixmap, QIcon, QPen, QColor
 from PySide6.QtCore import Qt, Slot, Signal, QEvent, QSettings, QSignalBlocker, QSize, QTimer, QRect
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QGridLayout,
-    QPushButton,QGroupBox,QSplitter,QHeaderView,QMenu,QToolButton,QTableWidgetItem,QMessageBox, QWidget, QSizePolicy, QLabel, QStyle, QCheckBox, QComboBox, QScrollArea, QFrame, QLineEdit, QButtonGroup)
+    QPushButton,QGroupBox,QSplitter,QHeaderView,QMenu,QToolButton,QTableWidgetItem,QMessageBox, QWidget, QSizePolicy, QLabel, QStyle, QCheckBox, QComboBox, QScrollArea, QFrame, QLineEdit, QButtonGroup,QPlainTextEdit)
 from .analysis_overview_v030_a22 import table,fill,selected,plain
 from .validation_workspace_v030_a1 import LoadTask
 from app import extraction_home_v031_a5 as data
@@ -192,6 +192,7 @@ class ExtractionHomePanel(QWidget):
             view.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.ResizeToContents)
             view.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
             view.horizontalHeader().setSectionResizeMode(2,QHeaderView.ResizeMode.ResizeToContents)
+            if key=='assessments':view.itemDoubleClicked.connect(self._review_row_open)
             view.setMinimumHeight(105);layout.addWidget(view)
             self._bar_delegates[key]=BarDelegate(view);view.setItemDelegateForColumn(2,self._bar_delegates[key])
             self._charts[key]=AdaptiveBarChart(box);self._charts[key].setAccessibleName(label+' – diagram');layout.addWidget(self._charts[key],1)
@@ -414,7 +415,7 @@ class ExtractionHomePanel(QWidget):
         include='assessments' in dashboard.visible_panels(self._chosen,self._preset,self._focus)
         if not m.get('report_rel') or not m.get('report_sha'):return
         self._assessment_only=True;self._worker_generation=self._generation
-        self.worker=LoadTask(lambda c,p:read_bundle(t.work,m['report_rel'],m['report_sha'],t.job_id,t.uid,include=include,cancelled=c),self)
+        self.worker=LoadTask(lambda c,p:read_bundle(t.work,m['report_rel'],m['report_sha'],t.job_id,t.uid,include=include,profile=self.profile,cancelled=c),self)
         self.worker.finished.connect(self._loaded,Qt.ConnectionType.QueuedConnection)
         self._set_actions();self.worker.start()
 
@@ -452,7 +453,8 @@ class ExtractionHomePanel(QWidget):
         assessment_only=self._assessment_only;self._assessment_only=False
         if current and assessment_only and self.model is not None:
             self.model.pop('review_panel',None)
-            if model is None:self.model.pop('review_ks_snapshot',None)
+            if model is None or 'review_ks_error' in model:self.model.pop('review_ks_snapshot',None)
+            self.model.pop('review_ks_error',None)
             self.model.update(model or {'assessment_status':{},'review_panel':{'error':error or 'Ikke tilgjengelig'}})
             self.show_assessment_status()
             self.part_detail()
@@ -815,7 +817,7 @@ class ExtractionHomePanel(QWidget):
                         body=' '.join(record['text'].split())
                         lines.append(title+': '+body[:90]+('…' if len(body)>90 else ''))
             if records is not None:
-                lines.append(f'{len(records)} gjeldende merknadsregistreringer (inkl. arkivdeler)' if not part_id else f'{len(records)} direkte eller eksplisitt koblede merknadsregistreringer')
+                lines.append(f'{len(records)} separate merknadsregistreringer (ikke KS-funn eller samlevurderinger)' if not part_id else f'{len(records)} direkte eller eksplisitt koblede merknadsregistreringer')
                 for record in sorted(records,key=lambda r:r.get('recorded_at',''),reverse=True)[:2]:
                     body=' '.join(record.get('text','').split())
                     lines.append(record.get('status','')+': '+body[:90]+('…' if len(body)>90 else ''))
@@ -823,16 +825,51 @@ class ExtractionHomePanel(QWidget):
                 lines.append(self.model.get('review_panel',{}).get('error','Leser lagrede merknader …'))
             if self.model and (index is None or part_id):
                 lines.append(ks_status_text(self.model,part_id))
+                from app.extraction_review_v031_a36 import verified_ks_scope
+                ks=verified_ks_scope(self.model,part_id) or {}
+                if ks.get('groups'):
+                    lines.append('Dobbeltklikk samlevurdering for begrunnelse og kildeposter.')
             if mode=='chart' and not chartrows and self.model:
                 lines.append('Ingen dokumenterte tall å tegne for valgt måling. Se status over.')
             note.setText('\n'.join(lines))
-            note.setToolTip('\n'.join(lines)+'\nFull tekst og historikk via knappene.')
+            note.setToolTip('\n'.join(lines)+'\nDobbeltklikk en samlevurdering for begrunnelse og kildeposter. Full historikk via knappene.')
 
         if key=='values':note.setText('Grønn: referanseliste · Blå: historisk/semantisk · Gul: annen verdi · Grå: ikke dokumentert. Ikke godkjenning.')
         title=dict(dashboard.PANELS)[key]
         if self.model is not None and type(index) is int and 0<=index<len(self.model['parts']):
             title+=' – '+self.model['parts'][index]['title']
         self.extra_boxes[key].setTitle(title)
+
+    def _review_row_open(self,item):
+        if not self.model or self.worker is not None:return
+        view=self.extra_tables['assessments']
+        category=view.item(item.row(),0).text()
+        if category!='Samlevurdering':
+            if category in ('Vurderingsstatus','Depotvurdering'):self.choose('review_decision')
+            elif category.startswith('KS-funn') or category=='Samlevurderinger':self.choose('review_records')
+            return
+        from app.extraction_review_v031_a36 import verified_ks_scope
+        index=selected(self.parts)
+        part=self.model['parts'][index]['id'] if type(index) is int else ''
+        if type(index) is int and (not part or sum(p.get('id')==part for p in self.model['parts'])!=1):return
+        ks=verified_ks_scope(self.model,part) or {}
+        label=view.item(item.row(),1).text()
+        matches=[g for g in ks.get('groups',[]) if label.startswith(g['ref']+' · ')]
+        if len(matches)!=1:return self.choose('review_records')
+        g=matches[0];dlg=QDialog(self);dlg.setWindowTitle('Samlevurdering – '+g['ref']);dlg.resize(850,560)
+        layout=QVBoxLayout(dlg);body=QPlainTextEdit(dlg);body.setReadOnly(True)
+        lines=[g['status'],g['comment'],g['author']+' · '+g['created'],
+               f"Gjeldende kildeposter: {g['count']} · KS: {g['ks']} · Depot: {g['depot']}",
+               'Kilder: '+', '.join(f'{s}: {n}' for s,n in sorted(g['sources'].items())), '']
+        for r in g['members']:
+            lines.append(f"{r['source']} | {r['test_id']} | {r['severity']} | {r['message']} | {r['file'] or ''} | {r['lines'] or ''}")
+        if g['count']>len(g['members']):lines.append('Viser de første 100 kildepostene. Åpne Faglige registreringer for alle.')
+        body.setPlainText('\n'.join(lines));layout.addWidget(body)
+        buttons=QHBoxLayout();open_btn=QPushButton('Faglige registreringer …',dlg);close_btn=QPushButton('Lukk',dlg)
+        open_btn.clicked.connect(dlg.accept);close_btn.clicked.connect(dlg.reject);buttons.addWidget(open_btn);buttons.addWidget(close_btn);layout.addLayout(buttons)
+        try:accepted=dlg.exec()==QDialog.DialogCode.Accepted
+        finally:dlg.deleteLater()
+        if accepted:self.choose('review_records')
 
     def _ensure_review_panel(self):
         if (self.model is not None and 'review_panel' not in self.model and

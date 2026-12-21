@@ -1,5 +1,21 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a10 – RAP-60–66
+
+| ID | Inkrement / akseptanse |
+| --- | --- |
+| RAP-60 | Merknader/depot: separat antall tekniske kildeposter, direkte vurderte, rapportvalg, åpne restpunkter og eksplisitt informasjon; ikke forveksle separat A32-merknad med A13-vurdering. |
+| RAP-61 | Gjeldende samlevurderinger per entydig omfang, G-referanse, test-ID, status, kildefordeling; dobbeltklikk gir begrunnelse, registrering og maksimalt 100 medlemmer med rute til eksisterende faglig arbeidsflate. |
+| RAP-62 | Gjenbruk unik verifisert lagret A12-indeks for jobb, depot-SHA og profil; les A13-hendelser, verifiser revisjon igjen, intet automatisk indeksbygg eller teknisk kontroll. Ukjent ved fravær/tvetydighet. |
+| RAP-63 | Depotvurdering per eksakt omfang synlig separat; ingen automatisk arving til arkivdel. |
+| RAP-64 | KS/depot: kort format-/datalenkeområde, konklusjon før kapittelliste; behold alle ankere og native dokument-TOC. |
+| RAP-65 | Flytt dokumentenes ledsagerfilreferanser til rapportidentiteten før TOC; unngå isolert side foran vedlegg. Synlig manglende navn/leverandør uten gjetning. |
+| RAP-66 | Norske eksplisitte dialogvalg, Avbryt som sikker standard. Behold mottakersperrer, modulvalg, logo, frosset pakke og alle råposter. |
+
+Implementert i felles kodebane. Faktisk a9 medium depot verifisert med
+manifest, lesbare dokumenter og komplette registre; praktisk a10-akseptanse
+på Windows (inkludert native testport og begge mottakere) åpen.
+
 ## v0.3.2-a9 – RAP-48–59
 
 a8 medium depot: 12 filer, 11 manifestposter og 145 HTML-lenker avstemt.

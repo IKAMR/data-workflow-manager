@@ -204,6 +204,13 @@ class FrozenReportDialog(QDialog):
             except (ValueError,OSError,ImportError,RuntimeError) as exc:
                 QMessageBox.warning(self,'Depotlogo',str(exc))
 
+    def confirm_report(self,title,prompt,accept):
+        box=QMessageBox(QMessageBox.Icon.Question,title,prompt,parent=self)
+        yes=box.addButton(accept,QMessageBox.ButtonRole.AcceptRole)
+        no=box.addButton('Avbryt',QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(no);box.setEscapeButton(no);box.exec()
+        return box.clickedButton()==yes
+
     def profile_index(self):
         try:
             rows=json.loads(str(self.settings.value('a8/system_profile_labels','{}')))
@@ -240,7 +247,7 @@ class FrozenReportDialog(QDialog):
                     if not ok:return
                 value=self.settings.value(core.system_description_key(profile))
             data=core.read_system_profile(str(value))
-            if QMessageBox.question(self,'Systembeskrivelse','Hent '+profile+' og erstatt generell profiltekst, navn og leverandør? Lokal historikk beholdes. Kontroller at eldre tekst ikke inneholder kommuneopplysninger.')!=QMessageBox.StandardButton.Yes:
+            if not self.confirm_report('Systembeskrivelse','Hent '+profile+' og erstatt generell profiltekst, navn og leverandør? Lokal historikk beholdes. Kontroller at eldre tekst ikke inneholder kommuneopplysninger.','Hent profil'):
                 return
             self.system_profile.setText(profile)
             self.system_description.setPlainText(data['description'])
@@ -255,9 +262,9 @@ class FrozenReportDialog(QDialog):
             key=core.system_description_key(self.system_profile.text())
             value=json.dumps({'model':'dwm.report-system-profile.v1',**core.system_profile_payload(self.system_description.toPlainText(),self.system_name.text(),self.system_vendor.text())},ensure_ascii=False)
             if self.settings.contains(key) and self.settings.value(key)!=value:
-                if QMessageBox.question(self,'Systembeskrivelse','Erstatte lagret beskrivelse for denne systemprofilen?')!=QMessageBox.StandardButton.Yes:
+                if not self.confirm_report('Systembeskrivelse','Erstatte lagret beskrivelse for denne systemprofilen?','Erstatt'):
                     return
-            if QMessageBox.question(self,'Systembeskrivelse','Lagre kun generell systemtekst for gjenbruk? Lokal systemhistorikk blir ikke lagret.')!=QMessageBox.StandardButton.Yes:
+            if not self.confirm_report('Systembeskrivelse','Lagre kun generell systemtekst for gjenbruk? Lokal systemhistorikk blir ikke lagret.','Lagre'):
                 return
             self.settings.setValue(key,value)
             labels=self.profile_index();profile=self.system_profile.text().strip()
@@ -321,7 +328,7 @@ class FrozenReportDialog(QDialog):
         logo_path=self.logo.text()
         options=dict(self.options,sections=frozenset(k for k,w in self.modules.items() if w.isChecked()),detail_modules=frozenset(k for k,w in self.detail_modules.items() if w.isChecked()))
         if scope=='depot' and recipient.strip() and recipient.strip().casefold()!=depot.strip().casefold():
-            if QMessageBox.question(self,'Rapporttype og mottaker','Depotrapport med annen oppgitt mottaker enn depot. Det kan omfatte internt faginnhold. Fortsette med privat utkast?')!=QMessageBox.StandardButton.Yes:return
+            if not self.confirm_report('Rapporttype og mottaker','Depotrapport med annen oppgitt mottaker enn depot. Det kan omfatte internt faginnhold. Fortsette med privat utkast?','Fortsett med privat utkast'):return
         self.status.setText('Bygger kontrollert, privat rapportutkast …')
         self.run_task(lambda cancelled,progress:core.prepare_report(self.work,self.snapshot,self.index,target,
             selection=self.selection,recipient=scope,depot_name=depot,recipient_name=recipient,header=header,

@@ -29,17 +29,29 @@ def enhance_main(html, scope, formats, *, internal=False):
             else:
                 minor+=1
                 title=str(major)+'.'+str(minor)+' '+title
-        links.append('<div style="margin-left:'+('20px' if level=='h3' else '0')+'"><a href="#'+anchor+'">'+title+'</a></div>')
+        links.append((level,'<a href="#'+anchor+'">'+title+'</a>'))
         return '<'+level+' id="'+anchor+'">'+title+'</'+level+'>'
     html=re.sub(r'<(h[23])>([^<]+)</\1>',heading,html)
     # The print render uses a native TOC. The HTML links stay on screen.
     links_fmt=['<a href="'+scope+'-rapport-utkast.'+fmt+'">'+label+'</a>'
                for fmt,label in (('pdf','Åpne PDF'),('docx','Åpne Word'),('odt','Åpne LibreOffice (ODT)')) if fmt in formats]
-    nav='<div class="dwm-report-nav dwm-screen-only">'+('<b>Rapportformater:</b> '+' · '.join(links_fmt)+'<br>' if links_fmt else '')+'<b>Innhold:</b> '+''.join(links)
+    nav='<div class="dwm-report-nav dwm-screen-only">'+('<b>Rapportformater:</b> '+' · '.join(links_fmt)+'<br>' if links_fmt else '')
     if not internal:
         nav+='<br><b>Datagrunnlag:</b> <a href="'+scope+'-funn.csv">CSV</a> · <a href="'+scope+'-funn.jsonl">JSONL</a> · <a href="evidensmanifest.json">Manifest</a>'
     nav+='</div>'
-    html=html.replace('<div class="dwm-toc-marker"></div>',nav+'<div class="dwm-toc-marker"></div>',1)
+    marker='<div class="dwm-toc-marker"></div>'
+    html=html.replace(marker,nav+marker,1)
+    # For screen reading show the assessment before the full index. Keep a
+    # compact paragraph per chapter, with the same stable subsection links.
+    chunks=[];current=[]
+    for level,link in links:
+        if level=='h2' and current:chunks.append(' · '.join(current));current=[]
+        current.append(link)
+    if current:chunks.append(' · '.join(current))
+    contents='<div class="dwm-report-nav dwm-screen-only"><b>Innhold:</b><p>'+'</p><p>'.join(chunks)+'</p></div>'
+    next_chapter=re.search(r'<h2 id="dwm-section-\d+">2\. ',html)
+    if next_chapter:html=html[:next_chapter.start()]+contents+html[next_chapter.start():]
+    else:html=html.replace(marker,contents+marker,1)
     if internal:
         html=html.replace('<a href="evidensmanifest.json">Fullt evidensmanifest med SHA-256</a>',
                           'Felles evidensmanifest finnes i den interne pakken; ikke del dette automatisk.')

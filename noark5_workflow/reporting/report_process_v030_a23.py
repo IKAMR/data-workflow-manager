@@ -252,8 +252,11 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
             system_fragment+='<h3>Kontrollgrunnlag og leveransebinding</h3><p>Depotgrunnlag SHA-256: '+escape(str(index.get('depot_sha256') or 'Ikke dokumentert'))+'</p><p>Faglig katalogrevisjon SHA-256: '+escape(selection.revision)+'</p>'
         if system_profile:
             system_fragment+='<p>Systemprofil (oppgitt): '+escape(system_profile)+'</p>'
-        if system_name:system_fragment+='<p>Systemnavn (oppgitt): '+escape(system_name)+'</p>'
-        if system_vendor:system_fragment+='<p>Leverandør (oppgitt): '+escape(system_vendor)+'</p>'
+        if system_profile or system_name or system_vendor or header in ('medium','full'):
+            system_fragment+='<p>Systemnavn (oppgitt): '+escape(system_name or 'Ikke oppgitt')+'</p>'
+            system_fragment+='<p>Leverandør (oppgitt): '+escape(system_vendor or 'Ikke oppgitt')+'</p>'
+            if system_profile and not (system_name and system_vendor):
+                system_fragment+='<p class="notice">Systemprofilen er ufullstendig. Kontroller systemnavn og leverandør før ferdigstilling.</p>'
         if system_description:
             system_fragment+='<h3>Systembeskrivelse (registrert for dette utkastet)</h3><p>'+escape(system_description).replace('\n','<br>')+'</p>'
         if local_system_history:

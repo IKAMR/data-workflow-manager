@@ -81,8 +81,12 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
                 scope+'-faglige-vurderinger.html']
     # In an internal package the shared manifest is not a recipient file.
     if not (folder/'index.html').is_file():companions.append('evidensmanifest.json')
-    sections.append('<p class="dwm-companions"><b>Filer som følger rapporten:</b> '+
-                    ' · '.join('<a class="dwm-companion" href="'+name+'">'+name+'</a>' for name in companions)+'</p>')
+    companion_html='<p class="dwm-companions"><b>Filer som følger rapporten:</b> '+ ' · '.join('<a class="dwm-companion" href="'+name+'">'+name+'</a>' for name in companions)+'</p>'
+    # Put the reference with report metadata instead of orphaning it on
+    # a final portrait page just before the landscape annexes.
+    marker='<div class="dwm-toc-marker"></div>'
+    if marker in sections[0]:sections[0]=sections[0].replace(marker,companion_html+marker,1)
+    else:sections.append(companion_html)
     for template in ANNEXES:
         _check_cancel(cancelled)
         name = template.replace('depot-',scope+'-',1)

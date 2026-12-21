@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.2-a10
+
+- Merknader/depot viser eksisterende verifisert KS-grunnlag, samlevurderinger,
+  mottakervalg og restpunkter separat fra ordinære merknader og depotvedtak.
+  Dobbeltklikk gir begrunnelse og kildeposter; ingen ny kontroll eller indeks.
+- KS/depot: konklusjon foran hierarkisk HTML-innholdsoversikt, bedre sideflyt
+  for registerreferanser, synlig ufullstendig systemprofil og norske dialogvalg.
+
 ## v0.3.2-a9
 
 - r02: rettet standard test.bat-kall, norske statusetiketter med kildekode

@@ -1,5 +1,16 @@
 # ToDo og videre plan
 
+## a10 – rapportakseptanse og faglige registreringer
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| v0.3.2-a10 | P0/P1 / RAP-60–66 | Gjenbruk lagret A12/A13 i Merknader/depot, synliggjør separate vurderingsenheter og mottakervalg; kompakt hovedrapport og korrigert dokumentflyt. Implementert, syntetiske tester. Retest Windows, begge mottakere og intern pakke. |
+
+a9 medium depot: 15 faktiske filer, 14/14 manifestposter bekreftet,
+158 HTML-lenker uten brudd. 98 kildeposter, 55 vurdert, 42 restpunkter
+og 1 informasjonsfunn, PDF/DOCX/ODT kunne leses. Tidligere native
+testport og praktisk verifikasjon av a10 i klient gjenstår.
+
 ## a9 – praktisk releaseport
 
 | Inkrement | Prioritet | Status |

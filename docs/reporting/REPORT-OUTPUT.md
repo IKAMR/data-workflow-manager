@@ -1,5 +1,23 @@
 # Rapport-output
 
+## a10 – lesbar hovedrapport og samlet faglig status
+
+HTML-format/datalenker følger identiteten; hovedvurdering før innholdslisten.
+Nummererte kapittel- og underkapittelankere beholdes. PDF, Word og Writer
+beholder egen dokumentinnholdsfortegnelse; ledsagerfilreferanser står før
+trykk-TOC i stedet for som avslutning på hovedrapporten. Manglende oppgitt
+systemnavn/leverandør markeres eksplisitt, uten å utlede dem fra fritekst.
+
+Merknader/depot viser nå samme A12/A13-kildeenheter som rapportene. Flere
+kilder i én samlevurdering er ikke ekstra arkivobjekter; aktuell medlems-
+og mottakertelling kan avvike fra opprinnelig pulje. Råregistre og manifest
+beholdes uendret. Ingen automatisk teknisk eller faglig godkjenning.
+
+Praktisk a9 medium depot: HTML/PDF/DOCX/ODT med logo, alle 14 manifest-
+oppføringer og lokale HTML-ankere verifisert. Dokumenter er lesbare.
+Funn om sideflyt og manglende profilmetadata adressert i a10; native
+Windows-visning og ny eksport fra faktisk Work må prøves på nytt.
+
 ## a9 – detaljmoduler, restpunkter og avstemming
 
 Funnstatus i hovedrapporten viser norsk etikett og opprinnelig statuskode i parentes. Datagrunnlagslenker vises én gang under innholdslisten.

@@ -1,5 +1,22 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a10 – faglig overview og rapportflyt
+
+- [ ] Velg Merknader/depot for jobb med tidligere KS-vurdering, både hele
+  uttrekket og entydig arkivdel: grupper, direkte vurderte, rapportvalg,
+  separate ordinære merknader, formell depotvurdering og restpunkter.
+- [ ] Dobbeltklikk samlevurdering for status, full begrunnelse og kildeposter;
+  åpne eksisterende Faglige registreringer for videre arbeid. Test tilbake,
+  bytt jobb/profil og oppdater etter ny merknad. Ingen feilaktig arvet vedtak.
+- [ ] Manglende / flerfoldig lagret indeks skal gi ukjent, ikke 0 eller
+  automatisk indeksbygging. Eksplisitt faglig arbeidsflate beholder tidligere
+  verifisert oppstart/klargjøring.
+- [ ] KS, depot og intern: konklusjon før innholdsoversikt, alle kapitler
+  klikkbare; rapportformater, norsk Avbryt, ufullstendig profil, logo og
+  normal PDF/Writer/Word-sideflyt. Retest avkryssingsmatrise og frosset eksport.
+- [ ] Ordinær og native test.bat, inkludert åpne/lukke/bytte kontekst under
+  lesing. Ingen ny godkjenning fra rapportgenerering.
+
 ## v0.3.2-a9 – praktisk rapportakseptanse og native test
 
 - [ ] Dra vannrett håndtak, vis/skjul parametere, endre størrelse, avslutt og
