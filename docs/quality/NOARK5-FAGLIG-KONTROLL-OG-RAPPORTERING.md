@@ -1,5 +1,15 @@
 # Noark 5 – faglig kontroll, vurderinger, kvalitetssikring og bevaring
 
+## v0.3.2-a4
+
+DWM-forekomster og Arkade-sammendrag er ulike kildeposter. Samordning i
+arkivdel forutsetter entydig direkte DWM-binding og eksplisitt Arkade-kontekst
+for samme komplette gruppe; likt antall alene er ikke tilstrekkelig. En
+tidligere delvis behandlet gruppe kan kompletteres bare med bekreftelse av
+gjenstående kildepost. Tidligere historikk og mottakervalg beholdes. Ingen
+automatisk faglig godkjenning. Rapporter skiller hovedvurdering, tekniske
+kontrollresultater, valgte merknader og periodevurderinger.
+
 ## QA-09 – felles rapportgrunnlag og modulbasert presentasjon (plan 2026-12-16)
 
 Behold eksisterende HTML med hovedtall, arkivdeler, årlige stolpediagram

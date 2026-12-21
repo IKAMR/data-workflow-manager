@@ -97,7 +97,46 @@ class CoordinatedThemes(TestCase):
     def test_scoped_source_preserved_in_whole_extraction_theme(self):
         self.prepare(context='Arkivdel (systemID, tittel): AD-1, Synthetic')
         self.assertTrue(any(r['coordinated'] for r in review.page(self.session)['rows']))
-        self.assertFalse(any(r['coordinated'] for r in review.page(self.session,part='AD-1')['rows']))
+        row=next(r for r in review.page(self.session,part='AD-1')['rows'] if r['coordinated'])
+        self.assertEqual(row['display_total'],19)
+        params=dict(part='AD-1',level=0,severity='all',group=row['key'],collective=True)
+        plan=review.preview_group_batch(self.session,**params)
+        self.assertEqual(len(plan['keys']),20)
+        values=dict(status='acceptable_deviation',comment='Syntetisk merknad',
+                     user=SimpleNamespace(user_id='synthetic',as_dict=lambda:{'user_id':'synthetic'}),
+                     include_in_ks=True,include_in_depot=True)
+        self.assertEqual(review.save_group(self.session,plan['keys'],expected_plan=plan,values=values,**params)['saved'],20)
+        row=next(r for r in review.page(self.session,part='AD-1',status='commented')['rows'] if r['coordinated'])
+        self.assertEqual(row['notes'][0]['count'],20)
+        self.assertEqual(row['display_counts']['done'],19)
+
+    def test_old_scoped_dwm_batch_can_explicitly_attach_arkade(self):
+        self.prepare(context='Arkivdel (systemID, tittel): AD-1, Synthetic')
+        values=dict(status='acceptable_deviation',comment='Eksisterende syntetisk merknad',
+                     user=SimpleNamespace(user_id='synthetic',as_dict=lambda:{'user_id':'synthetic'}),
+                     include_in_ks=True,include_in_depot=True)
+        params=dict(part='AD-1',level=0,severity='all',collective=True)
+        # Reproduce a3's separate scoped batch, without rewriting history.
+        with patch.object(review.themes,'connections',return_value={}):
+            row=next(r for r in review.page(self.session,part='AD-1')['rows'] if r['group'][0]==review.themes.DWM)
+            params['group']=row['key']
+            plan=review.preview_group_batch(self.session,**params)
+            self.assertEqual(review.save_group(self.session,plan['keys'],expected_plan=plan,values=values,**params)['saved'],19)
+        before=load_review_events(self.work,self.index)
+        row=next(r for r in review.page(self.session,part='AD-1')['rows'] if r['coordinated'])
+        params['group']=row['key']
+        plan=review.preview_group_batch(self.session,**params)
+        self.assertEqual(len(plan['keys']),1)
+        self.assertEqual(plan['binding']['prior_review']['comment'],values['comment'])
+        self.assertEqual(review.save_group(self.session,plan['keys'],expected_plan=plan,values=values,**params)['saved'],1)
+        after=load_review_events(self.work,self.index)
+        self.assertEqual({k:after[k] for k in before},before)
+        self.assertEqual(len({e['group_review']['id'] for e in after.values()}),1)
+        out=self.root/'continued'
+        export_complete_reports(self.work,self.snap,self.index,out,page_rows=5)
+        html=(out/'depot-rapport-utkast.html').read_text(encoding='utf-8')
+        self.assertEqual(html.count(values['comment']),1)
+        self.assertIn('20 valgte kildeposter (opprinnelig pulje: 19)',html)
 
     def test_different_lines_do_not_prevent_common_theme(self):
         self.prepare(lines=[9876])

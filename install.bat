@@ -109,7 +109,7 @@ echo.
 echo Installerer det eksisterende CustomTkinter-GUI-et med standard Python...
 py -m pip install --disable-pip-version-check --user "customtkinter>=5.2.2"
 if errorlevel 1 exit /b 1
-py -m pip install --disable-pip-version-check --user reportlab beautifulsoup4
+py -m pip install --disable-pip-version-check --user reportlab beautifulsoup4 python-docx
 if errorlevel 1 exit /b 1
 
 echo.
@@ -124,7 +124,7 @@ if errorlevel 1 exit /b 1
 
 echo.
 echo Installerer PDF-avhengigheter for nytt GUI...
-py %QT_PY_FLAG% -m pip install --disable-pip-version-check --user reportlab beautifulsoup4
+py %QT_PY_FLAG% -m pip install --disable-pip-version-check --user reportlab beautifulsoup4 python-docx
 if errorlevel 1 exit /b 1
 
 py %QT_PY_FLAG% -c "from PySide6.QtWidgets import QApplication" >nul 2>&1

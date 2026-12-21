@@ -311,6 +311,7 @@ def build_depot_review_rows(snapshots: Iterable[Any], *, sources=()) -> tuple[De
             "teknisk_fullf\u00f8ring_er_ikke_godkjenning": True,
             "opprinnelig_automatisk_vurdering": (model or {}).get("assessment"),
             "rapportert_oversikt": (model or {}).get("summary"),
+            "arkivdeler_lesegrunnlag": (model or {}).get("archive_parts", []),
             "periode_oppgitt": _years(reconciliation.get("declared_period")),
             "periode_observert": reconciliation.get("observed_series"),
             "vurderingspunkter": overall_deviations,

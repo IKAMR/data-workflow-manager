@@ -1,5 +1,20 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a4 – praktisk Windows-akseptanse
+
+- [ ] Trinn 6: marker ferdig gruppe, les fellesmerknaden direkte, dra vertikal splitter,
+  filter Alle / kommenterte / ikke ferdig; standard strukturrekkefølge 1–9.
+- [ ] Gjenta 19+1 og 35+1 for hele uttrekket og entydig arkivdel; lagre gjenstående
+  Arkade-sammendrag med uendret tidligere vurdering og sjekk tellinger.
+- [ ] Dialog foran faktisk eier, fokus tilbake etter lagring/avbryt; trinn 6/7
+  felles vindusgeometri. Maksimering og flerskjermstest.
+- [ ] Depotdialog: les arkivdel uten å miste begrunnelse; kontroller varsel ved
+  motstridende status/tekst og behold historikk.
+- [ ] Rapportvalg: depotvurdering og fellesmerknader i samme liste, separate KS/depot-valg.
+- [ ] Lys rapportflate også med mørkt tema; PDF/Word valgfritt; alle HTML-vedlegg
+  lenket øverst; eksportindikasjon, ferdigmelding og åpne eksportert rapport.
+- [ ] Full test.bat og rapportgjennomgang i nettleser/PDF/Word for begge mottakere.
+
 ## v0.3.2-a2/a3 – struktur og perioder
 
 - [ ] Trinn 6: velg nivå 2 og «Vurdert – ingen merknad …»; ingen

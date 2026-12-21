@@ -1,5 +1,19 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a4 – faglig flyt og rapport
+
+- `app/professional_review_themes_v032_a1.py`, `app/professional_review_v031_a6.py`:
+  avgrenset kildesamordning, filter, gruppekommentar og bekreftet restbehandling.
+- `qa_paged_review_v023_a12.py`, `qa_review_v021_a13.py`: append-only kobling til
+  tidligere gruppe ved identisk vurdering, uten å overskrive historikk.
+- `gui_qt/professional_review_v031_a6.py`, `window_layout_v030_a17.py`,
+  `depot_review_v019_a2.py`: splittere, eier/fokus, lesbar arkivdelkontekst.
+- `professional_report_v027_a32.py`, `report_context_v031_a25.py`,
+  `qa_complete_report_v023_a13.py`: valgt depotbeslutning, fellesmerknader,
+  kildeposter, vedlegg og mottakeravgrensning.
+- `report_documents_v032_a4.py`, `report_process_v030_a23.py`: valgfrie
+  PDF/DOCX fra eksisterende HTML, før manifest/frysing; ingen ny kontroll.
+
 ## v0.3.2-a1 – samlet avviksvurdering
 
 - r04: Faglige editorer bruker `gui_qt/window_layout_v030_a17.py:exec_guided`

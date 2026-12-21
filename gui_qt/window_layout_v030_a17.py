@@ -403,10 +403,24 @@ def exec_guided(dialog, role, *, owner=None, scroll=True):
     owner=owner or (modal if modal is not dialog and modal is not None and modal.isVisible()
                     else dialog.parentWidget())
     if owner is None:owner=dialog
+    # Native ownership must follow the actual front-most originating dialog,
+    # not the root main window. Never make a child globally always-on-top.
+    if owner is not dialog and dialog.parentWidget() is not owner:
+        dialog.setParent(owner, dialog.windowFlags())
     dialog.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
     dialog.setSizeGripEnabled(True)
-    open_guided_geometry(dialog,owner,role,scroll=scroll)
+    geometry_role = 'review' if role=='combined' else role
+    open_guided_geometry(dialog,owner,geometry_role,scroll=scroll)
     # Save while normalGeometry still describes the previous manually chosen
     # size; never persist native maximized state as a future opening default.
-    dialog.finished.connect(lambda *_:remember_guided_size(dialog,role) if qt_valid(dialog) else None)
-    return dialog.exec()
+    dialog.finished.connect(lambda *_:remember_guided_size(dialog,geometry_role) if qt_valid(dialog) else None)
+    from PySide6.QtCore import QTimer
+    focus=QTimer(dialog);focus.setSingleShot(True)
+    def foreground():
+        if qt_valid(dialog) and dialog.isVisible():
+            dialog.raise_();dialog.activateWindow()
+    focus.timeout.connect(foreground);focus.start(0)
+    try:return dialog.exec()
+    finally:
+        if owner is not dialog and qt_valid(owner) and owner.isVisible():
+            owner.raise_();owner.activateWindow()

@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.2-a4
+
+- r02: Oppdater eldre dialogregresjon til justerbar vertikal splitter uten fast maksimalhøyde.
+
+- Samordnet avvik i entydig arkivdel, gjenstående kildepost og direkte fellesmerknad.
+- Filtrering, strukturrekkefølge, justerbart detaljfelt og forbedret dialogfokus.
+- Lesbart depotgrunnlag med arkivdeloppslag; status og begrunnelse i hovedrapport.
+- Rapportvalg med faglige avviksmerknader, HTML-vedlegg øverst, valgfrie samlede
+  PDF/Word-filer, lesbar forhåndsvisning og tydelig eksport.
+
 Endringslogg for Data Workflow Manager (DWM), tidligere Noark 5 Workflow Manager.
 Nyeste versjon først. Ordinære releaser beskriver samlede endringer siden forrige release; alpha-oppføringer beskriver utviklingstrinn.
 

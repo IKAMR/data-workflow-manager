@@ -77,8 +77,19 @@ class A2LayoutFix2Tests(unittest.TestCase):
         self.assertIn("self.resize(*_dialog_size(parent, 1180, 900))", init)
         self.assertIn("evidence.setMinimumHeight(170)", init)
         self.assertIn("self.reason.setMinimumHeight(100)", init)
-        self.assertIn("self.reason.setMaximumHeight(180)", init)
-        self.assertNotIn("body = QSplitter", init)
+        # a4 replaces the fixed-height editor with a user-adjustable
+        # vertical splitter. Keep the form visible without capping its height.
+        self.assertNotIn("self.reason.setMaximumHeight", init)
+        self.assertNotIn("self.conditions.setMaximumHeight", init)
+        self.assertIn("QSplitter(Qt.Orientation.Vertical,self)", init)
+        self.assertIn("split.setChildrenCollapsible(False)", init)
+        self.assertIn("panel.setLayout(form)", init)
+        self.assertIn("split.addWidget(tabs)", init)
+        self.assertIn("split.addWidget(panel)", init)
+        self.assertIn("layout.addWidget(split,1)", init)
+        self.assertIn("layout.addWidget(buttons)", init)
+        self.assertIn("readable.setReadOnly(True)", init)
+        self.assertIn("evidence.setReadOnly(True)", init)
         for marker in ("record_depot_review", "STATUS_LABELS", "self.reason.toPlainText().strip()",
                        "QMessageBox.question"):
             self.assertIn(marker, save)

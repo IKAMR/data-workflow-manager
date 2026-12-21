@@ -117,7 +117,7 @@ class PreparedReport:
         shutil.rmtree(self.stage)
 
 def prepare_report(work,snapshot,index,target,*,selection,recipient,
-                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,**options):
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),**options):
     if recipient not in RECIPIENTS:
         raise ValueError('Velg eksplisitt rapportmottaker')
     if header not in ('small','medium','full'):
@@ -159,7 +159,9 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
         if header in ('medium','full'):
             ident=snapshot.get('reported_identity') or {}
             fragment+='<p>Arkiveier (kanonisk kilde, ikke bekreftet): '+escape(str(ident.get('archive_owner_from_canonical') or 'Ikke oppgitt'))+'</p>'
-        if header=='full':
+        if header=='full' or recipient=='depot':
+            ident=snapshot.get('reported_identity') or {}
+            fragment+='<h3>System og leveranseidentitet</h3>'
             fragment+='<p>Noark-versjon (kanonisk kilde): '+escape(str(ident.get('noark_version_from_canonical') or 'Ikke oppgitt'))+'</p>'
             fragment+='<p>System (Arkade, ikke verifisert): '+escape(str(ident.get('system_from_arkade_not_verified') or 'Ikke oppgitt'))+'</p>'
             fragment+='<p>Periode (Arkade, ikke verifisert): '+escape(str(ident.get('period_from_arkade_not_verified') or 'Ikke oppgitt'))+'</p>'
@@ -167,7 +169,15 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
             fragment+='<p>Kontroller tekniske rådata, personopplysninger, journalføring og skjerming før deling. Dette er ikke en automatisk anonymisert pakke.</p>'
         for scope in scopes:
             p=folder/(scope+'-rapport-utkast.html')
-            p.write_text(professional._insert(p.read_text(encoding='utf-8'),fragment),encoding='utf-8')
+            html=p.read_text(encoding='utf-8')
+            marker='<h2>Samlet faglig vurdering av uttrekket</h2>'
+            # Keep the conclusion before technical material, not in a hidden appendix.
+            if scope=='depot' and marker in html:
+                html=html.replace('<h2>Depotets aktuelle rapportgrunnlag</h2>',fragment+'<h2>Depotets aktuelle rapportgrunnlag</h2>',1)
+            else:html=professional._insert(html,fragment)
+            p.write_text(html,encoding='utf-8')
+        from .report_documents_v032_a4 import write_documents
+        write_documents(folder,scopes,formats,cancelled)
         if recipient=='internal':
             manifest['published_files']={k:v for k,v in _inventory(folder).items() if k!='evidensmanifest.json'}
             manifest['a23_process']={'recipient':recipient,'depot_name':depot_name,'recipient_name':recipient_name,'header':header}

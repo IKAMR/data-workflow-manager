@@ -37,7 +37,7 @@ def arkade_status(row):
     return None
 
 
-def connections(conn, metadata, known, version):
+def connections(conn, metadata, known, version, part=""):
     """Coordinate a common professional theme, not object identity.
 
     The complete, verified index binds the actual source posts to the same
@@ -47,7 +47,7 @@ def connections(conn, metadata, known, version):
     a common whole-extraction *assessment*: preserve them for inspection.
     No archive-part inference, deduplication of evidence or automatic review.
     """
-    from app.validation_presentation_v030_a2 import finding_group
+    from app.validation_presentation_v030_a2 import finding_group, scope_binding
     if not metadata or not metadata.get('complete') or not metadata.get('index_sha256'):
         return {}
     candidates = {}
@@ -68,7 +68,8 @@ def connections(conn, metadata, known, version):
         row=json.loads(raw)
         k=(row.get('metadata_id'),row.get('value'))
         if k not in candidates:continue
-        s=stats.setdefault(k,{'count':0,'group':finding_group(row),'valid':True})
+        s=stats.setdefault(k,{'count':0,'group':finding_group(row),'valid':True,'parts':set()})
+        s['parts'].add(scope_binding(row,known))
         s['count']+=1
         # Canonical rule identity, exact value and recorded source outcome.
         # The index has already been revision/hash-verified by page().
@@ -80,11 +81,18 @@ def connections(conn, metadata, known, version):
     for k,(key,row,count,_) in candidates.items():
         s=stats.get(k)
         if not s or not s['valid'] or s['count']!=count:continue
+        # A scoped common theme requires the entire matched population to
+        # have one direct DWM part and the aggregate to explicitly name it.
+        ark_part,ark_kind=scope_binding(row,known)
+        scoped=bool(ark_part and ark_kind in ('direct','arkade_context')
+                    and s['parts']=={(ark_part,'direct')})
+        if part and (not scoped or ark_part!=part):continue
         linked[key]=dict(group=s['group'],count=count,test_id=row['test_id'],
             basis='Samme kontrolltema, statusverdi og antall i valgt KS-grunnlag. '
                   'Begge kilder vurderes samlet etter uttrykkelig bekreftelse. '
-                  'Arkades sammendrag er ikke et ekstra objekt. '
-                  'Objektidentitet og arkivdelkobling er ikke utledet; se original kildeevidens.')
+                  'Arkades sammendrag er ikke et ekstra objekt. ' +
+                  ('Arkivdelen er dokumentert i begge kilder; objektidentitet er ikke utledet.' if scoped else
+                   'Objektidentitet og arkivdelkobling er ikke utledet; se original kildeevidens.'))
     return linked
 
 

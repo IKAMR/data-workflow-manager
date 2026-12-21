@@ -106,7 +106,7 @@ def _validate_group_review(group):
     if 'coordination' in group:
         c=group['coordination']
         if (not isinstance(c,dict) or set(c)!={'count','test_id','basis','title'}
-                or type(c['count']) is not int or c['count']<1 or group['part']
+                or type(c['count']) is not int or c['count']<1
                 or c['test_id'] not in ('N5.15','N5.22','N5.25')
                 or any(not isinstance(c[k],str) or not 0<len(c[k])<=1024 for k in ('basis','title'))):
             raise ReviewError('Ugyldig samordningsgrunnlag')

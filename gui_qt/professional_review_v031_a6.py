@@ -29,7 +29,7 @@ def review_values(parent,row,group_rows=None,group_summary=""):
     d=QDialog(parent);d.setWindowTitle('Samlet faglig vurdering' if group_rows is not None else 'Faglig vurdering av eksisterende KS-funn');d.resize(900,650)
     l=QVBoxLayout(d);info=QPlainTextEdit(d);info.setReadOnly(True)
     info.setPlainText(finding_detail(row,STATUSES) if group_rows is None else
-        group_summary+'\n\n'+f'{len(group_rows)} uvurderte kontrollfunn. Én felles begrunnelse bindes til alle valgte kildeposter. '
+        group_summary+'\n\n'+f'{len(group_rows)} kildeposter i lagringen (ikke nødvendigvis like mange arkivobjekter). Én felles begrunnelse bindes til alle valgte kildeposter. '
         'Tidligere vurderinger beholdes. Faglig vurdering, ikke depotgodkjenning.\n\n'+
         '\n\n'.join(finding_detail(r,STATUSES)[:4096]+'\nFunn-ID: '+r['finding_key'] for r in group_rows))
     split=QSplitter(Qt.Orientation.Vertical,d);split.setChildrenCollapsible(False)
@@ -88,7 +88,7 @@ def review_operation(parent, operation, *, saving=False, title='KS-vurdering', i
     task.progress.connect(message.setText,Qt.ConnectionType.QueuedConnection)
     task.finished.connect(dialog.accept,Qt.ConnectionType.QueuedConnection)
     task.start()
-    dialog.exec()
+    exec_guided(dialog,'review_progress',owner=parent)
     task.wait()
     if task.error or task.cancelled or task.result is None:
         raise ValueError(task.error or 'Operasjon avbrutt eller ikke bekreftet')
@@ -135,6 +135,7 @@ class GuidedReview(QDialog):
         root=QVBoxLayout(self)
         self.identity=label(f'{target.job_id} · {target.name}',self);root.addWidget(self.identity)
         self.status=label('Leser lagret rapport og KS-grunnlag …',self);root.addWidget(self.status)
+        self.save_feedback=label('',self);root.addWidget(self.save_feedback);self.save_feedback.hide()
         from .index_activity_v030_a32 import ActivityPanel
         self.activity=ActivityPanel(self);root.addWidget(self.activity)
         self.cancel_task=button('Avbryt pågående lesing',root,self,self.cancel_current)
@@ -259,14 +260,15 @@ class GuidedReview(QDialog):
             shortcut=QShortcut(QKeySequence(key),self.table)
             shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
             shortcut.activated.connect(self.open_selected)
-        fl.addWidget(self.table,1)
+        finding_split=QSplitter(Qt.Orientation.Vertical,findings);finding_split.setChildrenCollapsible(False)
+        fl.addWidget(finding_split,1);finding_split.addWidget(self.table)
         self.progress=label('',self);fl.addWidget(self.progress)
         self.progress_bar=QProgressBar(findings);self.progress_bar.setTextVisible(True)
         self.progress_bar.hide();fl.addWidget(self.progress_bar)
         self.auto_advance=QCheckBox('Gå automatisk videre etter bekreftet lagring',findings)
         self.auto_advance.toggled.connect(lambda _:self.remember());fl.addWidget(self.auto_advance)
-        self.detail=QPlainTextEdit(self);self.detail.setReadOnly(True);self.detail.setMaximumHeight(155)
-        self.detail.hide();fl.addWidget(self.detail)
+        self.detail=QPlainTextEdit(self);self.detail.setReadOnly(True);self.detail.setMinimumHeight(90)
+        finding_split.addWidget(self.detail);finding_split.setStretchFactor(0,3);finding_split.setStretchFactor(1,1);finding_split.setSizes([450,180])
         nav=QGridLayout();fl.addLayout(nav)
         self.back_groups=self.nav_button(nav,0,0,'← Funngrupper',self.back_to_groups)
         self.prev=self.nav_button(nav,0,1,'← Forrige',lambda:self.move_finding(-1))
@@ -543,7 +545,7 @@ class GuidedReview(QDialog):
         if sender is self.mode:
             with QSignalBlocker(self.level):self.level.setCurrentIndex(self.level.findData(0))
         self.group='';self._last_group_key='';self._group_page=0;self._group_index=0
-        self.detail.hide();self.show_summary()
+        self.detail.show();self.show_summary()
         if sender in (self.mode,self.part,self.level):
             if self.content_tabs.currentIndex()!=2 or self.mode.currentData()!='structure':
                 self.content_tabs.setCurrentIndex(0)
@@ -751,7 +753,7 @@ class GuidedReview(QDialog):
         if index>=len(rows) and rows and (self.page+1)*data.PAGE_SIZE<result['total']:
             self.refresh(self.page+1);return
         if advance_after and self.group and (not rows or index>=len(rows)):
-            self.group='';self.detail.hide()
+            self.group='';self.detail.show()
             self.refresh(self._group_page,key=self._last_group_key,index=self._group_index,advance_after=self._last_group_key);return
         if rows:self.table.setCurrentItem(self.table.topLevelItem(min(max(0,index),len(rows)-1)))
         self.views.setTabText(1,f"Funn og vurderinger ({result['scope_total']})")
@@ -900,10 +902,15 @@ class GuidedReview(QDialog):
                 '\nHovedområde: '+', '.join(validation.LEVELS[n] for n in ctx.get('levels',[]))+
                 '\nM-ID: '+str(ctx.get('source_metadata_id') or ctx.get('field_metadata_id') or 'Ikke oppgitt'))
         elif row:
+            self.detail.show()
             self.heading.setText(row['requirement']+' · '+row['evidence']+(' · '+row['basis'] if row['coordinated'] else ''))
             self.detail.setPlainText(row['title']+'\n'+row['requirement']+'\n'+row['evidence']+'\n'+row['basis']+'\nKilde/test: '+' | '.join(row['group'][:2])+'\nKildestatus: '+row['group'][4]+
-                f"\n{row['scope_total']} funnposter i valgt omfang; {row['count']} treff i filter. "
-                f"{row['done']} ferdig vurdert, {row['clarification']} krever avklaring, {row['unreviewed']} ikke vurdert.")
+                f"\n{row['scope_total']} kildeposter i valgt omfang; {row['count']} treff i filter. "
+                f"{row['done']} ferdig vurdert, {row['clarification']} krever avklaring, {row['unreviewed']} ikke vurdert."+
+                '\n\nFaglige merknader:\n'+ ('\n\n'.join(
+                    STATUSES.get(n['status'],n['status'])+f" ({n['count']} kildeposter):\n"+n['comment']
+                    for n in row.get('notes',[])) or 'Ingen registrert merknad.')+
+                ('\nFlere merknader finnes i enkeltfunn.' if row.get('notes_truncated') else ''))
         else:self.detail.clear()
         self.remember();self._actions()
 
@@ -935,7 +942,7 @@ class GuidedReview(QDialog):
         else:self.toggle_details()
 
     def back_to_groups(self):
-        self.group='';self.detail.hide();self.show_summary()
+        self.group='';self.detail.show();self.show_summary()
         self.refresh(self._group_page,key=self._last_group_key,index=self._group_index)
 
     def toggle_details(self):
@@ -966,7 +973,7 @@ class GuidedReview(QDialog):
             summary=(f"Omfang: {self.part.currentText()} · {params['part'] or 'Hele uttrekket'}\n"
                      f"{row['title']}\n{row['requirement']}\n{row['evidence']}\n{row['basis']}\n"
                      f"Gruppen: {sum(counts.values())} kildeposter totalt · {finished} ferdig · {counts.get('requires_clarification',0)} avklaring.\n"
-                     f"Valgt pulje: {len(rows)} av {plan['total']} uvurderte kildeposter i temaet. "
+                     f"Valgt pulje: {sum(r.get('source') != 'Arkade 5' for r in rows) if binding.get('coordination') else len(rows)} forekomster; {len(rows)} av {plan['total']} uvurderte kildeposter lagres. "
                      f"{plan['total']-len(rows)} uvurderte er ikke valgt.\n"
                      f"Område: {self.level.currentText()} · {self.severity.currentText()}\n"
                      f"Rapport: {session.report_rel}\nSHA-256: {binding['report_sha']}\n"
@@ -974,16 +981,24 @@ class GuidedReview(QDialog):
                      f"KS-revisjon: {binding['fingerprint']}\n"
                      f"Arkade SHA-256: {binding['arkade_sha'] or 'Ikke dokumentert / ikke relevant'}\n"
                      "Viser alle valgte funn-ID-er. Lange detaljtekster kan være avkortet; åpne enkeltfunn ved behov.")
-            values=review_values(self,rows[0],group_rows=rows,group_summary=summary)
+            editor_row=rows[0]
+            prior=binding.get('prior_review')
+            if prior:
+                summary+='\n\nKun Arkade-sammendraget gjenstår. Tidligere felles merknad er foreslått; bekreft kildeposten uten å vurdere objektene på nytt.'
+                editor_row=dict(editor_row,review_status=prior['status'],review_comment=prior['comment'],
+                                include_in_ks=prior['include_in_ks'],include_in_depot=prior['include_in_depot'])
+            values=review_values(self,editor_row,group_rows=rows,group_summary=summary)
             if values is None or not self.guard():return
         except (ValueError,OSError,RuntimeError,sqlite3.Error) as exc:
             QMessageBox.warning(self,'Gruppebehandling',str(exc));return
         pos=self.position()
         def done(result):
             self.content_cache.clear()
-            message=f"{result['saved']} av {result['total']} lagringer bekreftet."
+            message=f"{result['saved']} av {result['total']} kildeposter lagret. {row['title']}."
             if result['error']:QMessageBox.warning(self,'Gruppebehandling',message+' '+result['error']+' Oppdater og kontroller før nytt forsøk.')
-            else:QMessageBox.information(self,'Gruppebehandling',message+' Eventuelle resterende uvurderte funn krever ny forhåndsvisning.')
+            else:
+                self.save_feedback.setText(message+' Eventuelle resterende uvurderte funn krever ny forhåndsvisning.')
+                self.save_feedback.show()
             page,index=divmod(pos,data.PAGE_SIZE)
             self.refresh(page,key=row['key'],index=index,refresh_status=True)
         stop=Event()

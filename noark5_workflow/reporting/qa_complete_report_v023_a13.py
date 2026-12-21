@@ -49,7 +49,7 @@ CSV_FIELDS = ('finding_uid', 'finding_key', 'source', 'test_id', 'severity',
               'professional_status', 'review_comment', 'reviewed_by',
               'reviewed_at', 'review_selected_for_report', 'review_group_id', 'review_group_planned_count')
 STYLE = '''<style>
-body{font:14px/1.55 'Segoe UI',Arial,sans-serif;max-width:1350px;margin:24px auto;padding:0 22px;color:#1a2c3b}
+body{font:14px/1.55 'Segoe UI',Arial,sans-serif;max-width:1350px;margin:24px auto;padding:0 22px;color:#1a2c3b;background:#fff}
 h1{font-size:27px}h2{margin-top:27px;font-size:19px}a{color:#15608f}
 .notice{border-left:4px solid #ae7924;background:#fff4d7;padding:12px 16px}
 table{width:100%;border-collapse:collapse;margin:12px 0 18px;table-layout:fixed}
@@ -194,8 +194,8 @@ def _group_summary_html(groups):
         topic=('<b>'+_h(coordination['title'])+'</b><p class="small">'+_h(coordination['basis'])+'</p>') if coordination else ''
         actor = (event.get('author') or {}).get('display_name') or (event.get('author') or {}).get('user_id')
         html.append('<tr id="' + anchor + '"><td>' + topic + _h(' / '.join(source+' | '+test for source,test in sorted(event['_group_sources'])))
-                    + '</td><td>' + _h(STATUSES[event['status']]) + '</td><td>' + str(count) + ' av ' + str(planned)
-                    + ' valgte i puljen<p class="small">' + _h(event['group_review']['part'] or 'Hele uttrekket') + '</p></td><td>' + _h(event['comment']) + '<p class="small">'
+                    + '</td><td>' + _h(STATUSES[event['status']]) + '</td><td>' + (str(count) + ' av ' + str(planned) + ' valgte i puljen' if count<=planned else str(count)+' valgte kildeposter (opprinnelig pulje: '+str(planned)+')')
+                    + '<p class="small">' + _h(event['group_review']['part'] or 'Hele uttrekket') + '</p></td><td>' + _h(event['comment']) + '<p class="small">'
                     + _h(actor) + ' · ' + _h(event['created_utc']) + '</p></td></tr>')
     html.append('</tbody></table>')
     return ''.join(html)
@@ -352,15 +352,15 @@ def _overview_page(scope: str, snapshot: dict, index: dict, *, stats: dict,
                  '. Historiske RAF-observasjoner er ikke gjeldende formatvurdering med Nasjonalarkivet valgt.</p>']
     if 'summary' in sections:
         html += ['<h2>Komplett funnstatus</h2>', _summary_table((
-            ('Alle funn (ingen avkorting)', total),
-            ('Faglig vurdert totalt', total_reviews),
-            ('Faglige vurderinger valgt til denne rapporten', reviews_in_scope),
+            ('Alle funn (kildeposter, ingen avkorting)', total),
+            ('Faglig vurderte kildeposter totalt', total_reviews),
+            ('Vurderte kildeposter valgt til denne rapporten', reviews_in_scope),
             ('Gjenstående uten faglig vurdering', total - total_reviews),
             ('Teknisk FEIL', stats['severity'].get('ERROR', 0)),
             ('Teknisk WARNING', stats['severity'].get('WARNING', 0)),
             ('REVIEW', stats['severity'].get('REVIEW', 0)),
-            ('Innstilling (ikke vedtak)', RECOMMENDATION_NAMES[recommendation]),
-            ('Begrunnelse for innstilling', note or 'Ikke registrert')))]
+            ('KS-innstilling (ikke depotvedtak)', RECOMMENDATION_NAMES[recommendation]),
+            ('Begrunnelse for KS-innstilling', note or 'Ikke registrert')))]
     if 'summary' in sections:
         html += ['<h2>Funn fordelt på kildefamilie</h2>',
                  '<table><thead><tr><th>Kilde</th><th>Funn</th></tr></thead><tbody>'

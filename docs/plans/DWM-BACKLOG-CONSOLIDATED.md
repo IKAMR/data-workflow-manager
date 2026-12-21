@@ -1,5 +1,24 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a4 – tilbakemeldinger 21.12.2026
+
+| Prioritet | Oppgave | Status |
+| --- | --- | --- |
+| P0 | Samordne DWM/Arkade også innen verifisert arkivdel; samme gruppemerknad og historikk | Implementert, regresjonstest |
+| P0 | Gjenstående Arkade-kildepost kan kvitteres med bekreftet gjenbruk av tidligere merknad, uten å endre tidligere funn | Implementert |
+| P0 | Hovedvurdering av uttrekk tydelig først; samlet oversikt over avviksmerknader og depotbeslutninger, separat mottakervalg | Implementert |
+| P0 | Rapportpakke med eksakt frosset forhåndsvisning, lesbar i mørkt tema, synlig fremdrift og ferdigmelding | Implementert; native test åpen |
+| P1 | Filter Alle / kommenterte / ikke ferdig; direkte fellesmerknad; strukturrekkefølge 1–9 | Implementert |
+| P1 | Vertikal splitter, dialog foran eier, lesebasert arkivdeloppslag i beslutningseditor | Implementert; native test åpen |
+| P1 | HTML-vedlegg A–D øverst i ny fane; valgfrie samlede PDF og Word | Implementert; avhengigheter og native eksport må retestes |
+| P1 | Rapportens arkivdel-, avviks- og periodevedlegg med etterprøvbare data | Implementert, videre lesbarhet testes |
+| P0 | Full Windows test.bat; praktisk A–D, 19+1 og 35+1, faktisk rapport for begge mottakere | Åpen akseptanse |
+
+Rå kildeposter beholdes. Antall objekter og kildeposter må ikke blandes; ingen
+automatisk objektidentitet eller godkjenning. Eksisterende KS-mottakervalg beholdes.
+Separate lesetilgang i editor, ikke generell opplåsing av skrivearbeidsflater.
+Versjon a3 er committet/pushet ifølge bruker. Ingen ny kontrollmotor.
+
 ## v0.3.2 – workshopoppfølging (21.12.2026)
 
 a1-r04 fungerer ifølge bruker; a1 pushet (dd115fdc9a).

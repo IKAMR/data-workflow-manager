@@ -624,7 +624,7 @@ def save_review_for_page(work: str | Path, snapshot: dict, metadata: dict,
 
 
 def _save_group_batch_locked(work, snapshot, metadata, rows, *, values, group_review=None,
-                                      cancelled=None, progress=None, verify_revision=None):
+                                      cancelled=None, progress=None, verify_revision=None, extend_existing=False):
     """Caller holds A13 Work writer lock. Only exact, novel A13 events.
 
     Verify complete source/index/ledger and all selected payloads before
@@ -635,7 +635,7 @@ def _save_group_batch_locked(work, snapshot, metadata, rows, *, values, group_re
     from .qa_review_v021_a13 import _record_review_locked, _validate_group_review, STATUSES
     if group_review is not None:
         _validate_group_review(group_review)
-        if group_review['planned_count'] != len(rows):
+        if group_review['planned_count'] != len(rows) and not extend_existing:
             raise PagedReviewError('Ugyldig medlemsantall i samlet vurdering')
     if (values.get('status') not in STATUSES or not 1<=len(rows)<=MAX_PAGE
             or (group_review is None and values.get('status')!='requires_clarification')):
@@ -643,6 +643,12 @@ def _save_group_batch_locked(work, snapshot, metadata, rows, *, values, group_re
     root,db=_open_index(work,metadata,digest=True)
     _checked_review_context(root,snapshot,metadata)
     reviews=load_review_events(root,metadata)
+    if extend_existing and (not group_review or len(rows)!=1 or rows[0].get('source')!='Arkade 5'
+            or not any(ev.get('group_review')==group_review and ev.get('finding_source')=='DWM avleveringskontroll'
+                       and ev.get('author')==values['user'].as_dict()
+                       and all(ev.get(k)==values.get(k) for k in ('status','comment','include_in_ks','include_in_depot'))
+                       for ev in reviews.values())):
+        raise PagedReviewError('Tidligere felles vurdering kunne ikke bekreftes')
     verified=[]
     keys=set()
     with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True)) as conn:

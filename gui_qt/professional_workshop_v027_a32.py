@@ -65,16 +65,16 @@ class ReportSelectionDialog(QDialog):
         self.chosen = {'ks': set(), 'depot': set()}
         self._page = 0
         self._visible = []
-        self.setWindowTitle('Velg faglige tillegg til rapporten')
+        self.setWindowTitle('Velg faglige vurderinger og merknader til rapporten')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         self.setSizeGripEnabled(True)
         self.resize(1150, 750)
         self.setMinimumSize(720, 490)
         outer = QVBoxLayout(self)
-        outer.addWidget(_label('Dette er valg av faglige tillegg, ikke hele rapporten. Teknisk kontrollgrunnlag og komplett funnregister følger rapporten separat. Depotrapporten har også arkivstatistikk, arkivdeler og periodevedlegg der grunnlaget finnes.\n\n'
+        outer.addWidget(_label('Her vises lagrede faglige vurderinger, inklusive avviksvurderinger. Teknisk kontrollgrunnlag og komplett funnregister følger rapporten separat. Depotrapporten har også arkivstatistikk, arkivdeler og periodevedlegg der grunnlaget finnes.\n\n'
                                'Velg hvilke lagrede merknader og vurderinger som skal følge KS-rapporten '
                                'til arkivskaper, depotrapporten eller begge. Nye rapportvalg foreslår alle verifiserte '
-                               'faglige tillegg for depot; ingen for arkivskaper. KS og sjekklisten beholder sine mottakervalg.', self))
+                               'valgfrie fagposter for depot; ingen for arkivskaper. KS-avvik og sjekklisten beholder sine mottakervalg.', self))
         self.status = _label('Kontrollerer valgt rapport, faglige registre og samlingsgrunnlag…', self)
         outer.addWidget(self.status)
         controls = QHBoxLayout()
@@ -131,6 +131,7 @@ class ReportSelectionDialog(QDialog):
         emphasize(self.prev,'navigation'); emphasize(self.next,'navigation'); emphasize(self.use,'primary')
         self.use.setEnabled(False)
         self.use.clicked.connect(self._accept)
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText('Avbryt')
         buttons.rejected.connect(self.reject)
         outer.addWidget(buttons)
         self.family.currentIndexChanged.connect(self._reset)
@@ -149,11 +150,11 @@ class ReportSelectionDialog(QDialog):
         else:
             self.chosen = {'ks': set(), 'depot': set(default_depot_choices(catalog))}
         with QSignalBlocker(self.family):
-            for name in sorted({r['family'] for r in catalog.rows}):
+            for name in sorted({r['family'] for r in (*catalog.rows,*catalog.qa_review_rows)}):
                 self.family.addItem(name, name)
         blocked = sum(bool(r['blocked']) for r in catalog.rows)
         self.status.setText(f'{len(catalog.rows)} faglige registreringer · {blocked} uten verifiserbart grunnlag (sperret). '
-                            'KS-enkeltfunn beholdes separat. '
+                            f'{len(catalog.qa_review_rows)} avviksvurderinger vises med lagrede mottakervalg. '
                             + ('Grunnlaget er endret; depotforslaget er fornyet. KS-valg er nullstilt.' if changed else
                                'Avkryssing gjelder alle sider; målform endrer bare overskrifter i den nye seksjonen.'))
         self.use.setEnabled(True)
@@ -167,7 +168,7 @@ class ReportSelectionDialog(QDialog):
         if self.catalog is None:
             return []
         family, text = self.family.currentData(), self.search.text().strip().casefold()
-        return [r for r in self.catalog.rows if (not family or r['family'] == family)
+        return [r for r in sorted((*self.catalog.rows,*self.catalog.qa_review_rows),key=lambda r: {'Depotvurdering':0,'Arkivdelvurdering':1,'Avviksvurdering':2}.get(r['family'],3)) if (not family or r['family'] == family)
                 and (not text or text in ' '.join(str(r[k]) for k in
                      ('target', 'text', 'scope', 'family', 'status', 'author')).casefold())]
 
@@ -199,7 +200,7 @@ class ReportSelectionDialog(QDialog):
                     item.setFlags(flags)
                     checked = scope in fixed if fixed is not None else row['id'] in self.chosen[scope]
                     item.setCheckState(Qt.CheckState.Checked if checked and not row['blocked'] else Qt.CheckState.Unchecked)
-                    item.setToolTip(row['blocked'] or ('Valg fra sjekklisten; endres der' if fixed is not None else 'Velg mottaker'))
+                    item.setToolTip(row['blocked'] or ('Lagret mottakervalg; endres i opprinnelig vurdering' if fixed is not None else 'Velg mottaker'))
                     self.table.setItem(i, col, item)
                 for col, text in enumerate((row['family'], row['target'], row['scope'],
                     '–' if row['member_count'] is None else str(row['member_count']),
@@ -257,8 +258,8 @@ class ReportSelectionDialog(QDialog):
             return
         totals = {scope: len(self.chosen[scope]) + sum(scope in (r['fixed_recipients'] or ()) and not r['blocked']
                     for r in self.catalog.rows) for scope in ('ks', 'depot')}
-        self.counts.setText(f'KS: {totals["ks"]} faglige tillegg + {self.catalog.qa_counts["ks"]} enkeltfunnsvurderinger · '
-                            f'Depot: {totals["depot"]} faglige tillegg + {self.catalog.qa_counts["depot"]} enkeltfunnsvurderinger. '
+        self.counts.setText(f'KS: {totals["ks"]} øvrige faglige registreringer + {self.catalog.qa_counts["ks"]} vurderte kildeposter · '
+                            f'Depot: {totals["depot"]} øvrige faglige registreringer + {self.catalog.qa_counts["depot"]} vurderte kildeposter. '
                             'Medlemstall summeres ikke.')
 
     def _mark_depot(self):

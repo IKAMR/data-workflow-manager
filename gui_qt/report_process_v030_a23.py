@@ -5,7 +5,7 @@ from datetime import datetime, date
 from PySide6.QtCore import Qt, QThread, Signal, QUrl, QSettings
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QComboBox,
-    QLineEdit,QPlainTextEdit,QTextBrowser,QPushButton,QFileDialog,QMessageBox,QDialogButtonBox)
+    QLineEdit,QPlainTextEdit,QTextBrowser,QPushButton,QFileDialog,QMessageBox,QDialogButtonBox,QCheckBox,QStackedWidget,QProgressBar)
 from noark5_workflow.reporting import report_process_v030_a23 as core
 
 
@@ -60,7 +60,11 @@ class FrozenReportDialog(QDialog):
         pathrow=QHBoxLayout();pathrow.addWidget(self.folder,1);pathrow.addWidget(browse)
         form.addRow('Mottakertype',self.scope);form.addRow('Avsender / depot',self.depot)
         form.addRow('Mottakernavn',self.recipient);form.addRow('Rapportheader',self.header);form.addRow('Overordnet målmappe',pathrow)
-        self.inputs=[self.scope,self.depot,self.recipient,self.header,self.folder,browse]
+        self.pdf=QCheckBox('Samlet PDF med vedlegg',self);self.word=QCheckBox('Redigerbar Word-rapport',self)
+        formats=QHBoxLayout();formats.addWidget(label('HTML-pakke (alltid)',self));formats.addWidget(self.pdf);formats.addWidget(self.word)
+        form.addRow('Rapportformater',formats)
+        self.inputs=[self.scope,self.depot,self.recipient,self.header,self.folder,browse,self.pdf,self.word]
+        self.pdf.toggled.connect(self.invalidate);self.word.toggled.connect(self.invalidate)
         self.status=label('Alle tekniske funn inngår. Faglige kommentarer følger valgte mottakervalg. Rådata kan inneholde skjermingsverdig informasjon.',self);layout.addWidget(self.status)
         bar=QHBoxLayout();layout.addLayout(bar)
         self.build=QPushButton('Generer full forhåndsvisning',self);self.build.clicked.connect(self.prepare);bar.addWidget(self.build)
@@ -68,7 +72,18 @@ class FrozenReportDialog(QDialog):
         for title,fn in (('Zoom +',lambda:self.browser.zoomIn(1)),('Zoom −',lambda:self.browser.zoomOut(1))):
             b=QPushButton(title,self);b.clicked.connect(fn);bar.addWidget(b)
         self.browser=QTextBrowser(self);self.browser.setOpenLinks(False);self.browser.setOpenExternalLinks(False)
-        self.browser.anchorClicked.connect(self.follow);layout.addWidget(self.browser,1)
+        self.browser.anchorClicked.connect(self.follow)
+        self.browser.setStyleSheet('QTextBrowser { background-color: white; color: #1a2c3b; }')
+        self.preview_stack=QStackedWidget(self);self.preview_stack.addWidget(self.browser);layout.addWidget(self.preview_stack,1)
+        self.pdf_document=None
+        try:
+            from PySide6.QtPdf import QPdfDocument
+            from PySide6.QtPdfWidgets import QPdfView
+            self.pdf_document=QPdfDocument(self);self.pdf_view=QPdfView(self)
+            self.pdf_view.setDocument(self.pdf_document);self.pdf_view.setPageMode(QPdfView.PageMode.MultiPage)
+            self.preview_stack.addWidget(self.pdf_view)
+        except ImportError:pass
+        self.activity=QProgressBar(self);self.activity.setRange(0,0);self.activity.hide();layout.addWidget(self.activity)
         rawrow=QHBoxLayout();layout.addLayout(rawrow)
         self.raw_prev=QPushButton('Forrige tekstblokk',self);self.raw_next=QPushButton('Neste tekstblokk',self)
         self.raw_prev.clicked.connect(lambda:self.raw_step(-1));self.raw_next.clicked.connect(lambda:self.raw_step(1))
@@ -77,6 +92,10 @@ class FrozenReportDialog(QDialog):
         bottom=QHBoxLayout();layout.addLayout(bottom)
         self.export=QPushButton('Eksporter vist pakke …',self);self.export.setEnabled(False);self.export.clicked.connect(self.publish);bottom.addWidget(self.export)
         self.cancel=QPushButton('Avbryt arbeid',self);self.cancel.setEnabled(False);self.cancel.clicked.connect(self.cancel_work);bottom.addWidget(self.cancel)
+        self.open_report=QPushButton('Åpne hovedrapport',self);self.open_report.setEnabled(False)
+        self.open_report.clicked.connect(lambda:self.open_local(self.published/self.published_entry) if self.published else None);bottom.addWidget(self.open_report)
+        self.open_file=QPushButton('Åpne valgt fil i ekstern leser',self);self.open_file.setEnabled(False)
+        self.open_file.clicked.connect(self.open_current);bottom.addWidget(self.open_file)
         self.open_folder=QPushButton('Åpne rapportmappe',self);self.open_folder.setEnabled(False);self.open_folder.clicked.connect(lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.published))));bottom.addWidget(self.open_folder)
         bottom.addStretch(1);close=QPushButton('← Tilbake',self);close.clicked.connect(self.reject);bottom.addWidget(close)
         from .action_priority_v031_a20 import emphasize
@@ -89,13 +108,17 @@ class FrozenReportDialog(QDialog):
         if value:self.folder.setText(value)
     def invalidate(self,*_):
         if self.worker is not None:return
-        self.export.setEnabled(False);self.files.clear();self.browser.clear()
+        self.export.setEnabled(False);self.files.clear();self.browser.clear();self.open_file.setEnabled(False)
+        if self.pdf_document:self.pdf_document.close()
         if self.prepared:
             try:self.prepared.close()
             except OSError as exc:self.status.setText('Midlertidig rapport må ryddes manuelt: '+str(exc))
             self.prepared=None
         self.status.setText('Valg endret – generer ny full forhåndsvisning.')
     def busy(self,state):
+        self.activity.setVisible(state)
+        if state:self.open_file.setEnabled(False)
+        elif self._current:self.open_file.setEnabled(Path(self._current).suffix in ('.html','.pdf','.docx'))
         for w in self.inputs:w.setEnabled(not state)
         self.build.setEnabled(not state);self.cancel.setEnabled(state);self.files.setEnabled(not state)
         self.export.setEnabled(not state and self.prepared is not None and not self.prepared.published)
@@ -113,6 +136,7 @@ class FrozenReportDialog(QDialog):
         if self.worker is not None:return
         self.invalidate()
         scope=self.scope.currentData()
+        formats=tuple(fmt for fmt,w in (('pdf',self.pdf),('docx',self.word)) if w.isChecked())
         base=Path(self.folder.text())
         if not base.is_absolute():
             QMessageBox.warning(self,'Rapportmål','Velg en absolutt målmappe.');return
@@ -122,7 +146,7 @@ class FrozenReportDialog(QDialog):
         self.status.setText('Bygger kontrollert, privat rapportutkast …')
         self.run_task(lambda cancelled,progress:core.prepare_report(self.work,self.snapshot,self.index,target,
             selection=self.selection,recipient=scope,depot_name=depot,recipient_name=recipient,header=header,
-            cancelled=cancelled,progress=progress,**self.options),self.prepared_ready)
+            cancelled=cancelled,progress=progress,formats=formats,**self.options),self.prepared_ready)
     def prepared_ready(self,prepared):
         self.prepared=prepared
         paths=[prepared.entry]+[p for p in sorted(prepared.files) if p!=prepared.entry]
@@ -135,12 +159,24 @@ class FrozenReportDialog(QDialog):
         self._current=self.files.currentData();self.offsets=[0];self.raw_page=0
         self.render()
     def render(self):
-        if not self.prepared or not self._current:return
+        if not self._current or not (self.prepared or self.published):return
+        root=self.prepared.folder if self.prepared else self.published
         try:
-            path=core._file(self.prepared.folder,self._current)
+            path=core._file(root,self._current)
         except (OSError,ValueError) as exc:
             self.export.setEnabled(False);self.status.setText(str(exc));return
-        if path.suffix=='.html':
+        self.preview_stack.setCurrentWidget(self.browser)
+        self.open_file.setEnabled(path.suffix in ('.html','.pdf','.docx'))
+        if self.pdf_document:self.pdf_document.close()
+        if path.suffix=='.pdf':
+            if self.pdf_document:
+                self.pdf_document.load(str(path));self.preview_stack.setCurrentWidget(self.pdf_view)
+            else:self.browser.setPlainText('Åpne den faktiske PDF-filen i ekstern leser.')
+            self.raw_prev.setEnabled(False);self.raw_next.setEnabled(False)
+        elif path.suffix=='.docx':
+            self.browser.setPlainText('Åpne den faktiske Word-filen i ekstern leser for visuell kontroll. Endringer i frosset utkast sperrer eksport.')
+            self.raw_prev.setEnabled(False);self.raw_next.setEnabled(False)
+        elif path.suffix=='.html':
             self.browser.document().setBaseUrl(QUrl.fromLocalFile(str(path)))
             self.browser.setHtml(path.read_text(encoding='utf-8'))
             self.raw_prev.setEnabled(False);self.raw_next.setEnabled(False)
@@ -157,33 +193,53 @@ class FrozenReportDialog(QDialog):
         n=self.raw_page+delta
         if 0<=n<len(self.offsets):self.raw_page=n;self.render()
     def follow(self,url):
-        if not self.prepared or not self._current:return
-        source=self.prepared.folder/self._current
+        if not self._current or not (self.prepared or self.published):return
+        root=self.prepared.folder if self.prepared else self.published
+        source=root/self._current
         resolved=QUrl.fromLocalFile(str(source)).resolved(url)
         if not resolved.isLocalFile():return
         path=Path(resolved.toLocalFile()).resolve()
-        if not path.is_relative_to(self.prepared.folder.resolve()):return
-        rel=path.relative_to(self.prepared.folder.resolve()).as_posix()
+        if not path.is_relative_to(root.resolve()):return
+        rel=path.relative_to(root.resolve()).as_posix()
         i=self.files.findData(rel)
         if i>=0:self.files.setCurrentIndex(i)
+    def open_local(self,path):
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+            QMessageBox.warning(self,'Åpne rapport','Filen kunne ikke åpnes.')
+    def open_current(self):
+        if not self._current or not (self.prepared or self.published):return
+        root=self.prepared.folder if self.prepared else self.published
+        try:
+            path=core._file(root,self._current)
+            if path.suffix not in ('.html','.pdf','.docx'):return
+            if self.prepared and core._fingerprint(path)!=self.prepared.files[self._current]:
+                raise ValueError('Forhåndsvisningen er endret; generer på nytt.')
+            self.open_local(path)
+        except (OSError,ValueError,KeyError) as exc:QMessageBox.warning(self,'Åpne rapport',str(exc))
     def publish(self):
         if not self.prepared or self.worker is not None:return
         prompt='Eksportere nøyaktig vist pakke til '+str(self.prepared.target)+'?\nKontroller mottaker og skjermingsbehov. Ingen automatisk sending.'
         if QMessageBox.question(self,'Bekreft rapporteksport',prompt,QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:return
+        if self.pdf_document:self.pdf_document.close()
+        self.status.setText('Verifiserer og eksporterer frosset rapportpakke …')
         self.run_task(lambda cancelled,_progress:self.prepared.publish(cancelled=cancelled),self.published_ready)
     def published_ready(self,path):
         self.published=path;self.last_folder=path.parent;self.open_folder.setEnabled(True)
         self.settings.setValue(self.pref_key,str(path.parent));self.settings.setValue('a23/depot_name',self.depot.text())
-        self.files.clear();self.browser.clear();self.status.setText('Eksportert uendret: '+str(path))
+        self.published_entry=self.prepared.entry;self.open_report.setEnabled(True)
+        self.status.setText('Eksport fullført – '+str(path))
         try:self.prepared.close()
         except OSError as exc:self.status.setText('Eksportert; midlertidig mappe kunne ikke ryddes: '+str(exc))
         self.prepared=None
+        self.files.setCurrentIndex(max(0,self.files.findData(self.published_entry)));self.show_file()
+        QMessageBox.information(self,'Rapport eksportert','Rapportpakken er lagret. Åpne hovedrapport eller rapportmappe nederst.')
     def cancel_work(self):
         if self.worker:self.worker.requestInterruption();self.status.setText('Avventer sikker avbrytelse …')
     def done(self,result):
         if self.worker is not None:
             self.cancel_work()
             return
+        if self.pdf_document:self.pdf_document.close()
         if self.prepared:
             try:self.prepared.close()
             except OSError as exc:QMessageBox.warning(self,'Opprydding',str(exc))

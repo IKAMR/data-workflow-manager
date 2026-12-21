@@ -1,5 +1,18 @@
 # Rapport-output
 
+## v0.3.2-a4 – mottakerrapport
+
+HTML-hovedrapporten har vedlegg A–D øverst, åpnet i ny fane, valgt
+uttrekksvurdering før kontrollstatistikk og fellesmerknader med kildeproveniens.
+Vedlegg C viser tekniske kildeposter per kontroll, ikke unike objekter.
+Valgfrie samlede PDF og DOCX inneholder hovedrapport og tilgjengelige vedlegg
+samt valgt fagregister, med sideskift; komplette detaljer og CSV/JSONL
+beholdes separat. Word benytter tabeller, ikke HTML-diagrammer.
+PDF krever reportlab og BeautifulSoup; DOCX krever python-docx og BeautifulSoup.
+Filene genereres før manifest og verifisering, og eksporten kopierer nøyaktig
+forhåndsvisningspakken. Ingen automatisk sending. Native PDF-visning må testes
+på Windows; Word åpnes eksternt etter eksplisitt valg.
+
 A15 etablerer en felles retning for rapport-output i Data Workflow Manager.
 
 ## Bruk

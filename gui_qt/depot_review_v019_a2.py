@@ -13,7 +13,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
     QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPlainTextEdit,
-    QPushButton, QSizePolicy, QSplitter, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QPushButton, QSizePolicy, QSplitter, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QTabWidget,
 )
 
 from app.depot_review_v019_a2 import (
@@ -157,7 +157,37 @@ class DepotDecisionDialog(QDialog):
         evidence.setMinimumHeight(170)
         evidence.setPlainText(_render(_review_payload(row), limit=250_000))
         evidence.setPlaceholderText("Lagret Work-evidens")
-        layout.addWidget(evidence, 1)
+        tabs=QTabWidget(self)
+        readable=QPlainTextEdit(tabs);readable.setReadOnly(True)
+        details=row.details
+        labels=(('archive_count','Arkiv'),('archive_part_count','Arkivdeler'),
+                ('classification_system_count','Klassifikasjonssystemer'),('class_count','Klasser'),
+                ('folder_count','Mapper'),('registration_count','Registreringer'),
+                ('journalpost_count','Journalposter'),('document_description_count','Dokumentbeskrivelser'),
+                ('document_object_count','Dokumentobjekter'))
+        summary=details.get('rapportert_oversikt') or {}
+        readable.setPlainText('Teknisk status: '+row.technical_status+'\nGjeldende depotvurdering: '+row.professional_status+
+            '\nPeriodevurdering: '+row.period_status+'\nOppgitt periode: '+str(details.get('periode_oppgitt') or 'Ikke dokumentert')+
+            '\n\n'+'\n'.join(label+': '+str(summary.get(k) if summary.get(k) is not None else 'Ikke dokumentert') for k,label in labels)+
+            '\n\nLagret rapportgrunnlag – ingen ny kontroll. Arkivdeler kan leses i neste fane mens begrunnelsen beholdes.')
+        tabs.addTab(readable,'Oversikt')
+        part_table=QTreeWidget(tabs);part_table.setRootIsDecorated(False)
+        part_table.setHeaderLabels(('Arkivdel','Status','Deklarert start','Deklarert slutt','Opprettet','Avsluttet','Mapper','Journalposter','Dok.beskr.','Dok.obj.'))
+        parts=details.get('arkivdeler_lesegrunnlag') or []
+        if row.scope=='arkivdel':parts=[details.get('arkivdel') or {}]
+        for part in parts:
+            if not isinstance(part,dict):continue
+            ident=part.get('archive_part') or {}
+            vals=[ident.get(k) for k in ('title','status','archive_period_start_date','archive_period_end_date','created_date','closed_date')]
+            vals += [part.get(k) for k in ('folder_count','journalpost_count','document_description_count','document_object_count')]
+            item=QTreeWidgetItem([str(v if v is not None and v!='' else 'Ikke dokumentert') for v in vals])
+            for col,v in enumerate(vals):item.setToolTip(col,str(v if v is not None else 'Ikke dokumentert'))
+            part_table.addTopLevelItem(item)
+        part_table.header().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        part_table.header().resizeSection(0,230)
+        tabs.addTab(part_table,'Arkivdeler (lesetilgang)')
+        tabs.addTab(evidence,'Teknisk kildegrunnlag (JSON)')
+        layout.addWidget(tabs, 1)
         form = QFormLayout()
         self.status = QComboBox()
         self.status.addItem("Velg faglig vurdering", "")
@@ -168,7 +198,7 @@ class DepotDecisionDialog(QDialog):
         self.reason = QPlainTextEdit()
         self.reason.setPlaceholderText("Dokumenter grunnlaget, avvik, manglende evidens og begrunnelse for beslutningen")
         self.reason.setMinimumHeight(100)
-        self.reason.setMaximumHeight(180)
+        
         form.addRow("Begrunnelse (p\u00e5krevd)", self.reason)
         self.formal = None
         if row.scope == "uttrekk":
@@ -180,7 +210,7 @@ class DepotDecisionDialog(QDialog):
             self.authority = QLineEdit(self)
             self.journal = QLineEdit(self)
             self.conditions = QPlainTextEdit(self)
-            self.conditions.setMaximumHeight(85)
+            self.conditions.setMinimumHeight(65)
             form.addRow("Formell beslutning (valgfri)", self.formal)
             form.addRow("Myndighet / fullmakt", self.authority)
             form.addRow("Journalreferanse", self.journal)
@@ -195,7 +225,9 @@ class DepotDecisionDialog(QDialog):
             self.formal.currentIndexChanged.connect(sync_formal)
             sync_formal()
 
-        layout.addLayout(form)
+        panel=QWidget(self);panel.setLayout(form)
+        split=QSplitter(Qt.Orientation.Vertical,self);split.setChildrenCollapsible(False)
+        layout.removeWidget(tabs);split.addWidget(tabs);split.addWidget(panel);split.setSizes([320,350]);layout.addWidget(split,1)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
                                    QDialogButtonBox.StandardButton.Cancel)
         buttons.button(QDialogButtonBox.StandardButton.Save).setText("Lagre faglig beslutning")
@@ -223,11 +255,13 @@ class DepotDecisionDialog(QDialog):
             except ValueError as exc:
                 QMessageBox.warning(self, "Formell beslutning", str(exc))
                 return
+        contradiction = ("godkjennes" in note.casefold() or "aksepteres" in note.casefold()) and code == "requires_clarification"
+        warning = "\n\nBegrunnelsen omtaler aksept, mens status krever avklaring. Kontroller at teksten og beslutningen samsvarer." if contradiction else ""
         reply = QMessageBox.question(
             self, "Bekreft faglig beslutning",
             f"Registrere {self.formal.currentText() if formal else STATUS_LABELS[code]} for {self.row.title}?\n\n"
             "Beslutningen lagres med tidspunkt, bruker og historikk. "
-            "Eksisterende vurderinger blir ikke slettet.",
+            "Eksisterende vurderinger blir ikke slettet." + warning,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )

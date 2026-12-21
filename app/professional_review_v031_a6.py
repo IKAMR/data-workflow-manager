@@ -17,10 +17,10 @@ GROUP_LIMIT = GROUP_BATCH_SIZE
 PRIORITY_LIMIT = 100
 REVIEW_FILTERS = (
     ('Ikke ferdig vurdert', 'open'), ('Alle', 'all'),
-    ('Ikke vurdert', 'new'), ('Vurdert (inkl. avklaring)', 'reviewed'),
+    ('Ikke vurdert', 'new'), ('Vurdert (inkl. avklaring)', 'reviewed'), ('Med merknad', 'commented'),
     ('Krever avklaring', 'clarification'), ('Ferdig vurdert', 'done'),
 )
-ORDERS = (('Alvorligste først', 'severity'), ('Hovedområde', 'level'),
+ORDERS = (('Alvorligste først', 'severity'), ('Arkivstruktur (1–9)', 'level'),
           ('Arkivdel', 'part'), ('Kilde / test-ID', 'source'), ('Kilderekkefølge', 'original'), ('Egen prioritert rekkefølge', 'priority'))
 SEVERITIES = (('Alle kildestatuskoder', 'all'), ('Feil', 'ERROR'), ('Advarsel', 'WARNING'),
               ('Krever vurdering', 'REVIEW'), ('Merknad / info', 'note'), ('Andre / ukjente', 'other'))
@@ -29,7 +29,7 @@ SEVERITIES = (('Alle kildestatuskoder', 'all'), ('Feil', 'ERROR'), ('Advarsel', 
 def review_matches(status, selected):
     return {'all': True, 'open': not status or status == 'requires_clarification',
             'new': not status, 'reviewed': bool(status),
-            'clarification': status == 'requires_clarification',
+            'clarification': status == 'requires_clarification', 'commented': bool(status),
             'done': bool(status) and status != 'requires_clarification'}[selected]
 
 
@@ -81,7 +81,7 @@ def safe_cursor(raw, parts):
                 level=integer('level',-1,9,0),
                 status=choice('status',dict((v,k) for k,v in REVIEW_FILTERS),'open'),
                 severity=choice('severity',dict((v,k) for k,v in SEVERITIES),'all'),
-                order=choice('order',dict((v,k) for k,v in ORDERS),'severity'),
+                order=choice('order',dict((v,k) for k,v in ORDERS),'level'),
                 group=digest('group'), key=digest('key'), page=integer('page',0,10**9,0),
                 index=integer('index',0,PAGE_SIZE-1,0),
                 priorities=priority_keys(raw.get('priorities')),auto_advance=raw.get('auto_advance') is True,
@@ -163,15 +163,15 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
     with closing(sqlite3.connect(Path(db).resolve().as_uri()+'?mode=ro',uri=True)) as conn:
         conn.execute('PRAGMA query_only=ON')
         conn.set_progress_handler(lambda:int(bool(cancelled and cancelled())),1000)
-        if not part and not unassigned and severity in ('all','ERROR') and level in (0,5,6,7):
-            linked=themes.connections(conn,metadata,known,version)
+        if not unassigned and severity in ('all','ERROR') and level in (0,5,6,7):
+            linked=themes.connections(conn,metadata,known,version,part)
         linked_groups={group_id(v['group']):v for v in linked.values()}
         for name,n,fn in (
             ('part_id',1,lambda r:presentation.scope_binding(json.loads(r),known)[0]),
             ('a33_unassigned',1,lambda r:int(is_a33_unassigned(json.loads(r),known))),
             ('part_rank',1,part_rank),('level_rank',1,lambda r:min(route(r))),
             ('at_level',1,at_level),('review_status',1,rv),
-            ('matches_status',1,lambda k:int(review_matches(rv(k),status))),
+            ('matches_status',1,lambda k:int(bool((reviews.get(k) or {}).get('comment','').strip()) if status=='commented' else review_matches(rv(k),status))),
             ('user_rank',1,lambda r:ranks.get(group_id(json.loads(group_json(r))),PRIORITY_LIMIT)),
             ('group_json',1,group_json),('group_hash',1,lambda r:group_id(json.loads(group_json(r))))):
             conn.create_function(name,n,fn,deterministic=True)
@@ -181,10 +181,29 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
         base_args=tuple(args)
         group_total=conn.execute('SELECT count(*) FROM (SELECT group_json(payload) FROM findings'+base+' GROUP BY 1)',base_args).fetchone()[0]
         group_counts = {}
+        prior_review = None
         if group and not grouped:
             clause = ' AND ' if base else ' WHERE '
             group_counts = dict(conn.execute('SELECT review_status(finding_key),count(*) FROM findings'+base+
                 clause+'group_hash(payload)=? GROUP BY 1', (*base_args, group)))
+            if group in linked_groups:
+                # Reuse a previous complete, uniform DWM batch if only the
+                # explicitly coordinated Arkade source is still unreviewed.
+                prior=None; seen=0; valid=True; ark_new=0
+                for key,source in conn.execute('SELECT finding_key,source FROM findings'+base+
+                        clause+'group_hash(payload)=?',(*base_args,group)):
+                    ev=reviews.get(key) or {}
+                    if source==themes.ARK:
+                        ark_new+=int(not ev);continue
+                    if source!=themes.DWM or not ev.get('group_review'):
+                        valid=False;break
+                    cur={k:ev.get(k) for k in ('group_review','status','comment','author','include_in_ks','include_in_depot')}
+                    if prior is None:prior=cur
+                    elif prior!=cur:valid=False;break
+                    seen+=1
+                if valid and prior and seen==linked_groups[group]['count'] and ark_new==1:
+                    prior_review=prior
+
         conditions.append('matches_status(finding_key)=1')
         if group and not grouped: conditions.append('group_hash(payload)=?');args.append(group)
         where=' WHERE '+' AND '.join(conditions)
@@ -222,6 +241,21 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
                     r[field]+=n
                     by_source=r.setdefault('source_states',{}).setdefault(source,{'done':0,'clarification':0,'unreviewed':0})
                     by_source[field]+=n
+                # Aggregate only distinct current notes for visible groups; do not
+                # copy one common note for every member. Include mixed assessments.
+                notes={g:{} for g in lookup}
+                for g,k in conn.execute('SELECT group_json(payload),finding_key FROM findings'+base+clause+
+                        'group_json(payload) IN ('+placeholders+')',(*base_args,*lookup)):
+                    ev=reviews.get(k) or {}
+                    comment=ev.get('comment') or ''
+                    if not comment:continue
+                    note_key=(ev.get('status',''),comment)
+                    bucket=notes[g]
+                    if note_key in bucket:bucket[note_key]+=1
+                    elif len(bucket)<50:bucket[note_key]=1
+                    else:lookup[g]['notes_truncated']=True
+                for g,r in lookup.items():
+                    r['notes']=[dict(status=k[0],comment=k[1],count=n) for k,n in notes[g].items()]
                 for r,(_,_,ordinal) in zip(output,rows):
                     sample=conn.execute('SELECT payload FROM findings WHERE ordinal=?',(ordinal,)).fetchone()
                     r.update(themes.describe(r['group'],r['scope_total'],version,linked_groups.get(r['key']),json.loads(sample[0]).get('message','') if sample else ''))
@@ -255,7 +289,7 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
                 reviewed=sum(totals.values())-totals.get('',0),
                 done=sum(totals.values())-totals.get('',0)-totals.get('requires_clarification',0),
                 scope_group_total=group_total,severity=codes,group_counts=group_counts,
-                coordination=linked_groups.get(group) if group else None)
+                coordination=linked_groups.get(group) if group else None, prior_review=prior_review)
 
 
 def page(session, *, cancelled=None, **params):
@@ -290,7 +324,7 @@ def preview_group_batch(session, *, part, level, severity, group, cancelled=None
     if not total or len(rows)!=min(total,GROUP_BATCH_SIZE):
         raise ValueError('Ingen komplett forhåndsvisning av uvurderte funn.')
     if any(((part and r['_validation_part_id']!=part) or not r['_validation_part_id']
-           or r['_validation_scope_kind']!='direct') and not (collective and not part and r.get('_coordinated_group')==group) for r in rows):
+           or r['_validation_scope_kind']!='direct') and not (collective and r.get('_coordinated_group')==group and (not part or r['_validation_part_id']==part)) for r in rows):
         raise ValueError('Alle valgte funn må ha direkte dokumentert arkivdelkobling. Vurder enkeltvis.')
     if any((r.get('_coordinated_group') or group_id(presentation.finding_group(r)))!=group or r.get('review_status') for r in rows):
         raise ValueError('Uentydig funngruppe eller endret vurderingsstatus.')
@@ -303,6 +337,7 @@ def preview_group_batch(session, *, part, level, severity, group, cancelled=None
                  part=part,level=level,severity=severity,group=group,collective=collective)
     if collective:
         binding['group_counts']=result['group_counts']
+        if result.get('prior_review'):binding['prior_review']=result['prior_review']
         if result.get('coordination'):
             c=result['coordination']
             binding['coordination']={**{k:c[k] for k in ('count','test_id','basis')},
@@ -348,8 +383,17 @@ def save_group(session, expected_keys, *, part, level, severity, group, values,
                   'evidence_manifest':[{'kind':'dwm_depot','path':session.report_rel,'sha256':session.report_sha}]}
         group_review = dict(id=uuid4().hex, planned_count=len(plan['rows']),
                             group_key=group, part=part, level=level, severity=severity) if collective else None
-        if group_review and plan['binding'].get('coordination'):
+        prior=plan['binding'].get('prior_review')
+        reuse=bool(group_review and prior and len(plan['rows'])==1
+                   and plan['rows'][0]['source']==themes.ARK
+                   and values['user'].as_dict()==prior['author']
+                   and all(values.get(k)==prior[k] for k in ('status','comment','include_in_ks','include_in_depot')))
+        if reuse:
+            # The original batch metadata remains immutable. A new source
+            # event explicitly joins its identical prior assessment.
+            group_review=prior['group_review']
+        if group_review and not reuse and plan['binding'].get('coordination'):
             group_review['coordination']=plan['binding']['coordination']
         return _save_group_batch_locked(session.snapshot.work,snapshot,meta,plan['rows'],
-                    values=values,group_review=group_review,cancelled=cancelled,progress=progress,
+                    values=values,group_review=group_review,extend_existing=reuse,cancelled=cancelled,progress=progress,
                     verify_revision=lambda:validation.check_revision(session))

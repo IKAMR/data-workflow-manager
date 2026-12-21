@@ -575,6 +575,7 @@ class Catalog:
     depot_sha256: str
     # Already SHA-verified in load_catalog; no newest-report lookup.
     report_model: dict = field(default_factory=dict, compare=False, repr=False)
+    qa_review_rows: tuple = field(default=(), compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -614,7 +615,34 @@ def load_catalog(work, snapshot, index, *, cancelled=None):
                         'job_uid': index['job_uid'], 'depot_sha256': index['depot_sha256']})
     _cancel(cancelled)
     return Catalog(tuple(rows), revision, dict(sources.hashes), qa_revision, qa_counts,
-                   index['job_uid'], index['depot_sha256'], model)
+                   index['job_uid'], index['depot_sha256'], model, _qa_review_rows(reviews))
+
+
+def _qa_review_rows(reviews):
+    # Display existing KS recipient choices, without changing the ledger or
+    # adding duplicate A32 rows. Group by actual batch/comment/recipient.
+    from .qa_review_labels import STATUSES
+    groups={}
+    for key,event in reviews.items():
+        group=event.get('group_review') or {}
+        recipients=tuple(scope for scope in SCOPES if event.get('include_in_'+scope) is True)
+        identity=(group.get('id') or key,event.get('status'),event.get('comment'),recipients,(event.get('author') or {}).get('user_id') or (event.get('author') or {}).get('display_name'))
+        if identity not in groups:
+            coordination=group.get('coordination') or {}
+            groups[identity]=dict(id='ks-view:'+str(len(groups)),family='Avviksvurdering',
+                target=coordination.get('title') or event.get('test_id') or 'Enkeltfunn',
+                scope=group.get('part') or 'Hele uttrekket / se kilde',
+                status=STATUSES.get(event.get('status'),event.get('status') or ''),
+                text=event.get('comment') or '',member_count=0,
+                author=(event.get('author') or {}).get('display_name') or '',
+                recorded_at=event.get('created_utc') or '',source=event.get('finding_source') or '',
+                reference='',evidence={'note':'Kildeposter. Mottakervalg endres i Funn og vurderinger.'},
+                blocked='',fixed_recipients=recipients)
+        groups[identity]['member_count']+=1
+        sources=set(filter(None,groups[identity]['source'].split(' + ')))
+        sources.add(event.get('finding_source') or '')
+        groups[identity]['source']=' + '.join(sorted(filter(None,sources)))
+    return tuple(groups.values())
 
 
 def default_depot_choices(catalog):
@@ -832,7 +860,8 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
             _cancel(cancelled)
         from .report_context_v031_a25 import write_depot_context
         changes += write_depot_context(inner, catalog, chosen['depot'], selection.language,
-                                       sections=sections, section_renderer=_section, cancelled=cancelled)
+                                       sections=sections, section_renderer=_section, cancelled=cancelled,
+                                       groups=complete.selected_group_reviews(complete.load_review_events(root,index),'depot'))
         projection = {'model_id': MODEL, 'catalog_revision_sha256': catalog.revision,
                       'scope_counts': counts, 'language': selection.language,
                       'counts_are_annotations_not_findings': True,

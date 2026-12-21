@@ -416,8 +416,6 @@ class CombinedReview(ProfessionalStatusDialog):
             self.checked_part(expected='')
             # Report generation already validates catalogue/review revisions.
             # This entry does not set a new recommendation or formal decision.
-            QMessageBox.information(self,'Rapportinnstilling',
-                'Dette er et rapportutkast uten ny KS-innstilling. Lagrede observasjoner og beslutninger følger det eksisterende rapportgrunnlaget. Bruk KS-arbeidsflaten for å registrere en ny innstilling.')
             exec_guided(FrozenReportDialog(self,work,qa,index,choose.selection,dict(recommendation='pending'),
                                initial_scope='depot'),'report_preview',owner=self)
             self._start()

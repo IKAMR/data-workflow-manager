@@ -2,7 +2,8 @@
 from hashlib import sha256
 import json
 from pathlib import Path
-from unittest import TestCase
+from unittest import TestCase, skipUnless
+from importlib.util import find_spec
 from unittest.mock import patch
 
 import test_v030_a23_report_process as fixture_process
@@ -55,6 +56,11 @@ class DepotReportTests(TestCase):
         p=self.draft('depot')
         main=(p.folder/p.entry).read_text(encoding='utf-8')
         self.assertIn('BEGRUNNELSE &lt;DEPOT&gt;',main)
+        self.assertLess(main.index('Vedlegg:</b>'),main.index('Samlet faglig vurdering av uttrekket'))
+        self.assertLess(main.index('Samlet faglig vurdering av uttrekket'),main.index('BEGRUNNELSE &lt;DEPOT&gt;'))
+        for name in context.ANNEXES:
+            self.assertIn('target="_blank" rel="noopener" href="'+name+'"',main)
+        self.assertIn('Tekniske kildeposter per kontroll',(p.folder/'depot-vedlegg-c-avvik.html').read_text(encoding='utf-8'))
         self.assertIn('Akseptert med avvik',main)
         self.assertIn('INTERNAL-REVIEW',main)
         self.assertIn('Part &lt;A&gt;',main)
@@ -68,6 +74,25 @@ class DepotReportTests(TestCase):
         before={f:(p.folder/f).read_bytes() for f in p.files}
         target=p.publish()
         self.assertEqual(before,{f:(target/f).read_bytes() for f in p.files})
+
+    @skipUnless(all(find_spec(x) for x in ('bs4','docx','reportlab','pypdf')), 'PDF/Word dependencies')
+    def test_a4_consolidated_pdf_word_selected_frozen(self):
+        from pypdf import PdfReader
+        from docx import Document
+        self.model_with_parts()
+        record_depot_assessment(self.report,status='accepted_with_deviation',reason='A4 UNIQUE CONCLUSION',
+                                user=self.user,render_html=False)
+        p=self.draft('depot',formats=('pdf','docx'))
+        pdf=p.folder/'depot-rapport-utkast.pdf'
+        word=p.folder/'depot-rapport-utkast.docx'
+        self.assertTrue(pdf.is_file() and word.is_file())
+        pdftext=' '.join(page.extract_text() for page in PdfReader(pdf).pages)
+        self.assertIn('A4 UNIQUE CONCLUSION',pdftext)
+        self.assertIn('Vedlegg B',pdftext)
+        self.assertIn('A4 UNIQUE CONCLUSION',' '.join(x.text for x in Document(word).paragraphs))
+        before=pdf.read_bytes(),word.read_bytes()
+        target=p.publish()
+        self.assertEqual(before,((target/pdf.name).read_bytes(),(target/word.name).read_bytes()))
 
     def test_ks_has_no_depot_notes_or_annexes(self):
         self.model_with_parts()

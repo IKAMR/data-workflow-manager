@@ -345,11 +345,11 @@ def safe_prefix(value):
     return value if value.endswith(('-', '_')) else value+'_'
 
 
-def _pdf_bytes(html_text):
+def _pdf_bytes(html_text, *, consolidated=False):
     """Produce a real, printable PDF with wrapped text and repeated table headings."""
     try:
         from bs4 import BeautifulSoup, NavigableString
-        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle, KeepTogether
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle, KeepTogether, PageBreak
         from reportlab.lib import colors
         from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
         from reportlab.lib.enums import TA_LEFT
@@ -372,10 +372,15 @@ def _pdf_bytes(html_text):
     cell=ParagraphStyle('CellN',parent=styles['Normal'],fontName='Helvetica',fontSize=7,leading=9,wordWrap='CJK')
     story=[]
     for elem in soup.body.descendants:
+        if consolidated and getattr(elem,'name',None):
+            if elem.find_parent(['nav','table']) and elem.name!='table':
+                continue
+            if elem.name=='div' and 'dwm-page-break' in (elem.get('class') or []):
+                story.append(PageBreak());continue
         if getattr(elem,'name',None) in ('h1','h2','h3','h4'):
-            story.append(Paragraph(esc(elem.get_text(' ',strip=True)), title if elem.name=='h1' else (subheading if elem.name=='h4' else heading)))
+            story.append(Paragraph((escape if consolidated else esc)(elem.get_text(' ',strip=True)), title if elem.name=='h1' else (subheading if elem.name=='h4' else heading)))
         elif getattr(elem,'name',None)=='p':
-            story.append(Paragraph(esc(elem.get_text(' ',strip=True)),item))
+            story.append(Paragraph((escape if consolidated else esc)(elem.get_text(' ',strip=True)),item))
         elif getattr(elem,'name',None)=='div' and 'year-chart' in (elem.get('class') or []):
             try:
                 volume=json.loads(elem.get('data-yearly') or '{}')
@@ -408,7 +413,7 @@ def _pdf_bytes(html_text):
             for tr in elem.find_all('tr'):
                 # Keep separately listed archive parts on separate lines in PDF,
                 # not only in HTML. Escape text BEFORE restoring safe ReportLab br.
-                row=[Paragraph(esc(td.get_text('\n' if td.find('br') else ' ',strip=True)).replace('\n','<br/>'),cell)
+                row=[Paragraph((escape if consolidated else esc)(td.get_text('\n' if td.find('br') else ' ',strip=True)).replace('\n','<br/>'),cell)
                      for td in tr.find_all(['th','td'],recursive=False)]
                 if row:raw.append(row)
             if raw:
@@ -423,12 +428,20 @@ def _pdf_bytes(html_text):
                     widths=[first]+[(total_width-first)*w/sum(weights) for w in weights]
                 else:
                     widths=[width]*n
-                tab=LongTable(raw,colWidths=widths,repeatRows=1,hAlign='LEFT')
+                tab=LongTable(raw,colWidths=widths,repeatRows=1,hAlign='LEFT',**({'splitInRow':1} if consolidated else {}))
                 tab.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor('#e9eff5')),
                             ('GRID',(0,0),(-1,-1),0.25,colors.HexColor('#cbd1dc')),
                             ('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),4),
                             ('RIGHTPADDING',(0,0),(-1,-1),4),('TOPPADDING',(0,0),(-1,-1),4),
                             ('BOTTOMPADDING',(0,0),(-1,-1),4)]))
                 story.append(tab)
-    doc.build(story)
+    if consolidated:
+        def footer(canvas, document):
+            canvas.saveState()
+            canvas.setFont('Helvetica',8)
+            canvas.drawString(14*mm,8*mm,'DWM – rapportutkast')
+            canvas.drawRightString(landscape(A4)[0]-14*mm,8*mm,'Side '+str(document.page))
+            canvas.restoreState()
+        doc.build(story,onFirstPage=footer,onLaterPages=footer)
+    else:doc.build(story)
     return buffer.getvalue()
