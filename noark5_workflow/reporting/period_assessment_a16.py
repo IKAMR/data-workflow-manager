@@ -250,3 +250,21 @@ def assessment_binding_error(model, document, item, native_id=''):
     except (ValueError, KeyError, TypeError):
         return 'Periodegrunnlaget kan ikke avstemmes'
     return ''
+
+
+
+def period_record_label(record):
+    """Label a verified A32 period record without replacing declared dates."""
+    if record is None:
+        return 'Ikke registrert'
+    if record.get('blocked'):
+        return 'Ikke verifisert'
+    title = record.get('status') or 'Ukjent status'
+    try:
+        years = _normalize_years((record.get('evidence') or {}).get('selected_years'))
+    except (ValueError,TypeError):
+        return 'Ikke verifisert'
+    if years and record.get('status_code') in ('godkjent','undersokes','ikke_vurdert'):
+        prefix = 'vurderte år' if record.get('status_code') == 'godkjent' else 'valgte år – ikke godkjent'
+        title += ' · '+prefix+': '+str(years[0])+' – '+str(years[1])
+    return title

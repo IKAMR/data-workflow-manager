@@ -73,8 +73,7 @@ def load_depot_annotations(report_path: str | Path) -> dict[str, Any]:
     return store
 
 
-def record_depot_annotation(
-    report_path: str | Path,
+def _annotation(
     *,
     annotation_type: str,
     text: str,
@@ -85,11 +84,8 @@ def record_depot_annotation(
     target_label: str = "",
     status: str = "active",
     collection: dict[str, Any] | None = None,
-    expected_report_sha256: str | None = None,
     assessment: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Append one structured annotation without mutating the depot report."""
-    report_path = Path(report_path)
     annotation_type = str(annotation_type or "").strip()
     text = str(text or "").strip()
     view_id = str(view_id or "").strip()
@@ -109,23 +105,6 @@ def record_depot_annotation(
     if not isinstance(user, UserIdentity):
         raise ValueError("Kommentar krever gyldig brukeridentitet.")
 
-    path = _annotations_path(report_path)
-    if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
-        raise ValueError("Kommentarlager kan ikke vaere en lenke.")
-    def ledger_revision():
-        if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
-            raise ValueError("Kommentarlager kan ikke vaere en lenke.")
-        try:
-            return _report_hash(path)
-        except FileNotFoundError:
-            return None
-
-    original_revision = ledger_revision()
-    store = load_depot_annotations(report_path)
-    if ledger_revision() != original_revision:
-        raise ValueError("Kommentarlager er endret under lesing.")
-    if expected_report_sha256 is not None and store["report_sha256"] != expected_report_sha256:
-        raise ValueError("Rapportgrunnlaget er endret. Aapne vurderingen paa nytt.")
     annotation = {
         "annotation_id": str(uuid.uuid4()),
         "annotation_type": annotation_type,
@@ -150,7 +129,76 @@ def record_depot_annotation(
             raise ValueError("Ugyldig faglig vurderingsgrunnlag.")
         # Additive data, not the A31 collection contract or a new ledger.
         annotation["assessment"] = json.loads(json.dumps(assessment, ensure_ascii=False, allow_nan=False))
-    store["annotations"].append(annotation)
+    return annotation
+
+
+def record_depot_annotation(
+    report_path: str | Path,
+    *,
+    annotation_type: str,
+    text: str,
+    user: UserIdentity,
+    view_id: str,
+    target_type: str = "view",
+    target_id: str = "",
+    target_label: str = "",
+    status: str = "active",
+    collection: dict[str, Any] | None = None,
+    expected_report_sha256: str | None = None,
+    assessment: dict[str, Any] | None = None,
+    expected_latest: str | None = None,
+) -> dict[str, Any]:
+    """Append one structured annotation without mutating the depot report."""
+    annotation = _annotation(annotation_type=annotation_type, text=text, user=user,
+        view_id=view_id, target_type=target_type, target_id=target_id,
+        target_label=target_label, status=status, collection=collection, assessment=assessment)
+    target = annotation["target"]
+    key = (target["view_id"], target["target_type"], target["target_id"])
+    return _append_annotations(Path(report_path), [annotation], expected_report_sha256,
+                               {key: expected_latest} if expected_latest is not None else None)[0]
+
+
+def record_depot_annotations(report_path, *, entries, user, expected_report_sha256):
+    """Atomically append explicitly selected, previously unreviewed targets."""
+    annotations = [_annotation(user=user, **entry) for entry in entries]
+    keys = [(a["target"]["view_id"], a["target"]["target_type"], a["target"]["target_id"])
+            for a in annotations]
+    if not keys or len(set(keys)) != len(keys):
+        raise ValueError("Tomt eller duplisert vurderingsutvalg")
+    return _append_annotations(Path(report_path), annotations, expected_report_sha256,
+                               {key: "" for key in keys})
+
+
+def _append_annotations(report_path, annotations, expected_report_sha256, expected_latest):
+    path = _annotations_path(report_path)
+    if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
+        raise ValueError("Kommentarlager kan ikke vaere en lenke.")
+    def ledger_revision():
+        if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
+            raise ValueError("Kommentarlager kan ikke vaere en lenke.")
+        try:
+            return _report_hash(path)
+        except FileNotFoundError:
+            return None
+
+    original_revision = ledger_revision()
+    store = load_depot_annotations(report_path)
+    if ledger_revision() != original_revision:
+        raise ValueError("Kommentarlager er endret under lesing.")
+    if expected_report_sha256 is not None and store["report_sha256"] != expected_report_sha256:
+        raise ValueError("Rapportgrunnlaget er endret. Aapne vurderingen paa nytt.")
+    # Validate the exact expected latest event against the same ledger revision
+    # which will be published. No replacement or inheritance of decisions.
+    if expected_latest is not None:
+        latest = {}
+        for event in store["annotations"]:
+            t = event.get("target") or {}
+            key = (t.get("view_id"), t.get("target_type"), t.get("target_id"))
+            latest[key] = event.get("annotation_id")
+        for key, expected in expected_latest.items():
+            if latest.get(key, "") != expected:
+                raise ValueError("Vurderingen er endret. Oppdater grunnlaget.")
+    store["annotations"].extend(annotations)
     # Publish complete ledger bytes at once. Never leave a truncated register
     # if writing fails; concurrent writers are still not a supported workflow.
     fd, temporary = tempfile.mkstemp(prefix=".depot-annotations-", suffix=".tmp", dir=path.parent)
@@ -166,7 +214,7 @@ def record_depot_annotation(
         publish_atomic(Path(temporary), path, before_attempt=verify_revision)
     finally:
         Path(temporary).unlink(missing_ok=True)
-    return annotation
+    return annotations
 
 
 def list_depot_annotations(

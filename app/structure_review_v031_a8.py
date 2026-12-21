@@ -140,11 +140,15 @@ def content_from_report(session, part, level):
             for key, name, _ in validation.COUNT_FIELDS:
                 if type(entry.get(key)) is int and key not in ('archive_count','archive_part_count'):
                     details.append(name+': '+validation.text(entry[key]))
+            details += ['Deklarert arkivperiode: '+details[2],
+                        'OpprettetDato: '+validation.text(identity.get('created_date')),
+                        'AvsluttetDato: '+validation.text(identity.get('closed_date'))]
             add('Arkivdeler',title,' · '.join(details[:3]),
                 '\n'.join(details)+'\n'+validation.text(identity))
             if part:
                 for key,label in (('system_id','System-ID'),('status','Arkivdelstatus'),
-                    ('archive_period_start_date','Deklarert fra'),('archive_period_end_date','Deklarert til')):
+                    ('archive_period_start_date','Deklarert fra'),('archive_period_end_date','Deklarert til'),
+                    ('created_date','OpprettetDato (objektdato)'),('closed_date','AvsluttetDato (objektdato)')):
                     add('Arkivdel',label,identity.get(key))
     return rows
 
@@ -303,8 +307,8 @@ def save(session,meta,obj,key,kind,text,user,*,state=None,expected_event=None):
     if kind not in STATES or key not in {r['key'] for r in property_rows(session.version,fresh)}:
         raise ValueError('Ugyldig egenskap eller vurdering')
     if state is not None:
-        from app.structure_assessment_v031_a19 import TYPES
-        if TYPES.get(state)!=kind:raise ValueError('Ugyldig faglig status')
+        from app.structure_assessment_v031_a19 import TYPES, NO_REMARK
+        if state == NO_REMARK or TYPES.get(state)!=kind:raise ValueError('Ugyldig faglig status')
     if expected_event is not None:
         events=annotations(session,meta,fresh,history=True).get(target(meta,fresh,key),[])
         if (events[-1]['annotation_id'] if events else '')!=expected_event:

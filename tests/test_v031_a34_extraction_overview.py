@@ -158,7 +158,8 @@ class NativeOverviewTests(unittest.TestCase):
                 model['parts'][0]['period_start']='2004-01-01';model['parts'][0]['period_end']='2009-12-31'
                 panel._show_model(model)
                 app.processEvents()
-                self.assertEqual(panel.parts.columnCount(),7)
+                self.assertEqual(panel.parts.columnCount(),11)
+                self.assertEqual(panel.parts.horizontalHeaderItem(10).text(),'Periodevurdering')
                 self.assertEqual(panel.parts.horizontalHeaderItem(3).text(),'Mapper')
                 self.assertEqual(panel.parts.horizontalHeaderItem(5).text(),'Dok.beskr.')
                 from PySide6.QtCore import Qt

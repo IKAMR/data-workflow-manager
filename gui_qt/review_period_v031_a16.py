@@ -78,13 +78,13 @@ class PeriodMatrix(QTreeWidget):
     def __init__(self,parent=None):
         super().__init__(parent)
         self.setHeaderLabels(('Omfang / datofelt','Oppgitt fra','Oppgitt til',
-                              'Observert fra','Observert til','År utenfor','Avstemming','Periodevurdering'))
+                              'Observert fra','Observert til','År utenfor','Avstemming','Periodevurdering','Opprettet','Avsluttet','Arkivdelstatus'))
         self.setAlternatingRowColors(True)
         self.setRootIsDecorated(True)
         self.setToolTip('Dobbeltklikk et entydig omfang for å åpne dets årsdiagrammer. Vurdering gjelder valgt omfang øverst.')
         self.setUniformRowHeights(True)
-        for i in range(8):self.header().setSectionResizeMode(i,QHeaderView.ResizeMode.Interactive)
-        for i,w in enumerate((260,110,110,125,125,115,310,240)):self.header().resizeSection(i,w)
+        for i in range(11):self.header().setSectionResizeMode(i,QHeaderView.ResizeMode.Interactive)
+        for i,w in enumerate((260,110,110,125,125,115,310,300,130,130,180)):self.header().resizeSection(i,w)
         self.header().setStretchLastSection(True)
 
     def set_comparisons(self,comparisons):
@@ -94,7 +94,8 @@ class PeriodMatrix(QTreeWidget):
         def years(row):return '–' if row.get('exact') else ', '.join(row['outside']) or ('–' if not row['first'] else 'Ingen' if row['status'].startswith(('Innenfor','Samme')) else '–')
         for n,row in enumerate(comparisons):
             root=QTreeWidgetItem([row['title'],fmt(row['start']),fmt(row['end']),fmt(row['first']),fmt(row['last']),
-                                  years(row),row['status'],period_assessment_label(row)])
+                                  years(row),row['status'],period_assessment_label(row),
+                                  fmt(row.get('created')),fmt(row.get('closed')),fmt(row.get('archive_part_status'))])
             root.setData(0,Qt.ItemDataRole.UserRole,row['scope'])
             root.setToolTip(0,row['scope'])
             for i in range(root.columnCount()):root.setToolTip(i,root.text(i) if i else row['title']+' · '+row['scope'])

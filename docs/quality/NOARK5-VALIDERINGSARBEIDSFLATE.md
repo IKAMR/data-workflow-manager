@@ -871,3 +871,28 @@ av trinn 6 før videre periodisering og faglig rapportering:
 
 **Videre plan (oppdatert):** Se [gjeldende roadmap](../TODO-ROADMAP.md).
 Native Windows-akseptanse gjenstår. Ingen automatisk depotgodkjenning.
+
+### a2/a3 – direkte strukturvurdering og periodeseparasjon
+
+Ingen merknad er en eksplisitt faglig status for nivå, rapporterte
+hovedtall og utvalgte beskrivende, kildeverifiserte telle-/fordelingsmål
+med lagret OK/indeksstatus. Avvik, kontrollresultater, dokumentreferanser,
+status-/formatobservasjoner og uentydig/manglende grunnlag er ikke
+batchmål. Valg av nivå innebærer ingen vurdering av rader. Batch binder
+valgte uvurderte mål til samme rapport og målidentitet, validerer
+kilde-SHA og publiserer atomisk i eksisterende annotasjonsregister.
+Ingen ny teknisk status, kravdekning eller depotgodkjenning.
+Historisk KDRS-grunnlag i IKAMR/KDRS_Query/doc/
+(xml-queries_noark5_2026-05-26.txt, _U1.txt, _U2.txt; blob-ID-er
+f629b073c48ecf19ece748117f91277947303ed5,
+0233fb5c9b1a9c28454c3ba93ebf745f80f81dfd,
+051d3da8d247bca7d1629b08254116609778423a): ingen endring i XPath eller testkatalog.
+
+Arkivdelens `arkivperiodeStartDato`, `arkivperiodeSluttDato`,
+`opprettetDato`, `avsluttetDato` og `arkivdelstatus` er separate
+felt (Noark 5 XSD 3.1, 4.0 og 5.0, kilderepo
+IKAMR/digital-archive-workflow, 8d28e312e1e38af8cb93bfe05cecef11e09af34f).
+Visning fra lagret rapport, ikke ny normativ regel. Observerte år
+stammer fra egne serier; valgte faglige år vises fra eksakt verifisert
+perioderegister, uten arv. Mottakerrapport viser vurderte år bare for
+valgt, verifisert fagpost. Manglende dato erstattes ikke av en annen.

@@ -319,7 +319,7 @@ def _section_for_parts(snapshot: dict) -> str:
     parts = snapshot.get('archive_parts') or []
     if not parts:
         return '<p>Ingen arkivdelsopplysninger tilgjengelige i rapportgrunnlaget.</p>'
-    rows = ['<table><tr><th>systemID</th><th>Arkivdel</th><th>Status</th><th>Start</th><th>Slutt</th></tr>']
+    rows = ['<table><tr><th>systemID</th><th>Arkivdel</th><th>Arkivdelstatus</th><th>Deklarert start</th><th>Deklarert slutt</th><th>OpprettetDato</th><th>AvsluttetDato</th></tr>']
     for part in parts:
         if not isinstance(part, dict):
             continue
@@ -327,7 +327,8 @@ def _section_for_parts(snapshot: dict) -> str:
                     + '</td><td>' + _h(part.get('title')) + '</td><td>' + _h(part.get('status'))
                     + '</td><td>' + _h(part.get('period_start') or part.get('archive_period_start_date'))
                     + '</td><td>' + _h(part.get('period_end') or part.get('archive_period_end_date'))
-                    + '</td></tr>')
+                    + '</td><td>' + _h(part.get('created_date'))
+                    + '</td><td>' + _h(part.get('closed_date')) + '</td></tr>')
     return ''.join(rows) + '</table>'
 
 

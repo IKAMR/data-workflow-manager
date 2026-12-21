@@ -40,6 +40,7 @@ def project(snapshot, version, inventory=None, size=None, profile='', inventory_
         members.append(dict(id=uid,title=title,medium=ident.get('document_medium'),
             period_start=ident.get('archive_period_start_date'),
             period_end=ident.get('archive_period_end_date'),
+            created_date=ident.get('created_date'),closed_date=ident.get('closed_date'),
             observed_start=observed['first'],observed_end=observed['last'],
             status=ident.get('status'),folders=count(p.get('folder_count')),
             registrations=count(p.get('registration_count')),
@@ -199,3 +200,12 @@ def annual_overview(parts):
                         if entries and all(v is not None and total is not None and
                            sum(v.values())<=total for v,total,_ in entries) else None)
     return rows,remainder
+
+
+
+def part_period_label(model, part):
+    from noark5_workflow.reporting.period_assessment_a16 import period_record_label
+    if not part.get('id'):
+        return 'Uten entydig system-ID'
+    bucket = (model.get('assessment_status') or {}).get('part:'+part['id'])
+    return period_record_label(bucket.get('period_assessment')) if bucket is not None else 'Ikke verifisert'

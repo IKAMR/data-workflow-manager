@@ -8,7 +8,7 @@ from collections import Counter
 from html import escape
 
 from . import qa_complete_report_v023_a13 as complete
-from .period_assessment_a16 import review_candidate, part_review_candidate
+from .period_assessment_a16 import review_candidate, part_review_candidate, period_record_label
 from .report_package_a16 import _yearly_section
 from .yearly_volume_a16 import METRICS
 
@@ -78,6 +78,13 @@ def _status(catalog, selected, family, scope):
     return matches[0]['status']
 
 
+def _period_status(catalog, selected, scope):
+    matches = [r for r in catalog.rows if r['family'] == 'Periodevurdering' and r['scope_id'] == scope]
+    if len(matches) == 1 and not matches[0]['blocked'] and matches[0]['id'] in selected:
+        return period_record_label(matches[0])
+    return _status(catalog, selected, 'Periodevurdering', scope)
+
+
 def summary_html(catalog, rows, *, sections):
     selected = {r['id'] for r in rows}
     model = catalog.report_model
@@ -86,7 +93,7 @@ def summary_html(catalog, rows, *, sections):
            '<p>Lagrede vurderinger og tekniske observasjoner vises separat. '
            'Rapportutkastet registrerer ikke et nytt vedtak.</p>',
            '<p><b>Uttrekksvurdering:</b> ' + h(_status(catalog, selected, 'Depotvurdering', 'extract')) + '</p>',
-           '<p><b>Periodevurdering:</b> ' + h(_status(catalog, selected, 'Periodevurdering', 'extract')) + '</p>']
+           '<p><b>Periodevurdering:</b> ' + h(_period_status(catalog, selected, 'extract')) + '</p>']
     if 'summary' in sections:
         out += [table(('Objekttype', 'Lagret antall'), [(label, count(summary.get(k))) for k,label in COUNTS]),
                 '<h3>Årsvolum</h3>', _annual(model, compact=True)]
@@ -99,10 +106,10 @@ def summary_html(catalog, rows, *, sections):
             valid = bool(sid and ids[sid] == 1)
             candidate = part_review_candidate(model, sid) if valid else {}
             data.append((ident.get('title'), sid, ident.get('archive_period_start_date'),
-                         ident.get('archive_period_end_date'), years(candidate.get('dwm_observed_years')),
+                         ident.get('archive_period_end_date'), ident.get('created_date'), ident.get('closed_date'), ident.get('status'), years(candidate.get('dwm_observed_years')),
                          _status(catalog, selected, 'Arkivdelvurdering', 'part:'+sid) if valid else 'Uentydig arkivdel',
-                         _status(catalog, selected, 'Periodevurdering', 'part:'+sid) if valid else 'Uentydig arkivdel'))
-        out += [table(('Arkivdel', 'systemID', 'Oppgitt start', 'Oppgitt slutt', 'Observerte år',
+                         _period_status(catalog, selected, 'part:'+sid) if valid else 'Uentydig arkivdel'))
+        out += [table(('Arkivdel', 'systemID', 'Deklarert start', 'Deklarert slutt', 'OpprettetDato', 'AvsluttetDato', 'Arkivdelstatus', 'Observerte år',
                        'Depotvurdering', 'Periodevurdering'), data) if data else '<p>Arkivdelgrunnlag mangler.</p>']
     excluded = Counter(r['family'] for r in catalog.rows if not r['blocked'] and r['id'] not in selected)
     blocked = Counter(r['family'] for r in catalog.rows if r['blocked'])
@@ -167,6 +174,10 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
                 valid = bool(sid and ids[sid]==1)
                 out += ['<h2>'+h(ident.get('title'))+' · '+h(sid)+'</h2>',
                         table(('Objekttype','Lagret antall'), [(label,count(part.get(k))) for k,label in COUNTS[2:]]),
+                        table(('Deklarert start','Deklarert slutt','OpprettetDato','AvsluttetDato','Arkivdelstatus','Periodevurdering'),
+                              [(ident.get('archive_period_start_date'),ident.get('archive_period_end_date'),
+                                ident.get('created_date'),ident.get('closed_date'),ident.get('status'),
+                                _period_status(catalog,chosen,'part:'+sid) if valid else 'Uentydig arkivdel')]),
                         '<p>Depotvurdering: '+h(_status(catalog,chosen,'Arkivdelvurdering','part:'+sid)
                                                if valid else 'Uentydig arkivdel')+'</p>',
                         _annual({'archive_parts':[part]})]
@@ -183,10 +194,13 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
             content = (table(('Oppgitt start','Oppgitt slutt','Observerte ytterår'),
                              [(declared.get('start_date'),declared.get('end_date'),years(period.get('observed_years')))])+
                        table(('Datofelt','Observerte år'),[(k,years(v)) for k,v in period['source_years'].items()])+
-                       table(('Arkivdel','Oppgitt start','Oppgitt slutt','Observerte år'),
+                       table(('Arkivdel','Deklarert start','Deklarert slutt','OpprettetDato','AvsluttetDato','Arkivdelstatus','Observerte år','Periodevurdering'),
                              [(str(_identity(p).get('title') or '')+' · '+str(_identity(p).get('system_id') or ''),
                                _identity(p).get('archive_period_start_date'),_identity(p).get('archive_period_end_date'),
+                               _identity(p).get('created_date'),_identity(p).get('closed_date'),_identity(p).get('status'),
                                years(part_review_candidate(model,str(_identity(p).get('system_id')))['dwm_observed_years'])
+                               if _identity(p).get('system_id') and ids[str(_identity(p)['system_id'])]==1 else 'Uentydig',
+                               _period_status(catalog,chosen,'part:'+str(_identity(p)['system_id']))
                                if _identity(p).get('system_id') and ids[str(_identity(p)['system_id'])]==1 else 'Uentydig')
                               for p in entries])+
                        '<p>Valgte vurderte år og begrunnelser er ikke erstatning for oppgitt eller observert periode.</p>'+

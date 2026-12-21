@@ -21,8 +21,8 @@ class CollectiveReviewTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root=Path(tmp.name)
         self.work=self.root/'work';self.work.mkdir()
-        (self.work/'job.json').write_text(json.dumps({'file_type':'dwm-work-job','job_uid':'synthetic'}))
-        self.source=self.work/'report.json';self.source.write_text('{}')
+        (self.work/'job.json').write_text(json.dumps({'file_type':'dwm-work-job','job_uid':'synthetic'}),encoding='utf-8')
+        self.source=self.work/'report.json';self.source.write_text('{}',encoding='utf-8')
         self.digest=sha256(self.source.read_bytes()).hexdigest()
         self.user=SimpleNamespace(user_id='synthetic',as_dict=lambda:{'user_id':'synthetic'})
         self.values=dict(status='acceptable_deviation',comment='Syntetisk felles begrunnelse',
@@ -71,18 +71,18 @@ class CollectiveReviewTests(unittest.TestCase):
         self.assertEqual((self.work/ledger.REVIEW_DIR/(prior['event_id']+'.json')).read_bytes(),original)
         self.assertEqual(review.page(self.session,status='all')['done'],20)
         self.assertEqual(review.page(self.session,status='all')['unreviewed'],0)
-        self.assertEqual(self.source.read_text(),'{}')
+        self.assertEqual(self.source.read_text(encoding='utf-8'),'{}')
         target=self.root/'report'
         report.export_complete_reports(self.work,self.snapshot,self.index,target,page_rows=5)
-        depot=(target/'depot-rapport-utkast.html').read_text()
+        depot=(target/'depot-rapport-utkast.html').read_text(encoding='utf-8')
         self.assertEqual(depot.count(self.values['comment']),1)
         self.assertIn('19 av 19',depot)
-        self.assertNotIn(self.values['comment'],(target/'ks-rapport-utkast.html').read_text())
-        details=''.join(p.read_text() for p in (target/'depot-detaljer').glob('*.html'))
+        self.assertNotIn(self.values['comment'],(target/'ks-rapport-utkast.html').read_text(encoding='utf-8'))
+        details=''.join(p.read_text(encoding='utf-8') for p in (target/'depot-detaljer').glob('*.html'))
         self.assertNotIn(self.values['comment'],details)
         self.assertEqual(details.count('Samlet vurdering – se felles merknad'),19)
-        depot_rows=[json.loads(s) for s in (target/'depot-funn.jsonl').read_text().splitlines()]
-        ks_rows=[json.loads(s) for s in (target/'ks-funn.jsonl').read_text().splitlines()]
+        depot_rows=[json.loads(s) for s in (target/'depot-funn.jsonl').read_text(encoding='utf-8').splitlines()]
+        ks_rows=[json.loads(s) for s in (target/'ks-funn.jsonl').read_text(encoding='utf-8').splitlines()]
         self.assertEqual(sum('review_group_id' in r for r in depot_rows),19)
         self.assertFalse(any('review_group_id' in r or r['review_comment']==self.values['comment'] for r in ks_rows))
         self.assertEqual({r['severity'] for r in depot_rows},{'ERROR'})

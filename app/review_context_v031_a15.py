@@ -68,8 +68,11 @@ def period_rows(session, part_id=''):
         identity=_dict(part.get('archive_part'))
         declared('Valgt arkivdel – arkivperiode',identity.get('archive_period_start_date'),
                  identity.get('archive_period_end_date'),detail='Rapportert arkivdel med system-ID '+part_id)
-        declared('Valgt arkivdel – opprettet / avsluttet',identity.get('created_date'),
-                 identity.get('closed_date'),detail='Objektets datoer, ikke oppgitt arkivperiode.')
+        for key,title in (('created_date','OpprettetDato'),('closed_date','AvsluttetDato'),('status','Arkivdelstatus')):
+            value=identity.get(key)
+            add('Arkivdel – objektdatoer og status',title,text(value),
+                'Lagret arkivdelmetadata' if value else 'Ikke dokumentert',
+                'Rapportert verdi; ikke oppgitt arkivperiode eller faglig vedtak.',missing=not value)
         bounds=(identity.get('archive_period_start_date'),identity.get('archive_period_end_date'))
         matches=[p for p in (rec.get('archive_parts') or []) if isinstance(p,dict)
                  and _dict(p.get('archive_part')).get('system_id')==part_id]
@@ -163,7 +166,7 @@ def period_comparison(session, part_id=''):
     if part is None:
         declaration=_dict(_dict(report.get('period_reconciliation')).get('declared_period'))
         start,end=declaration.get('start_date'),declaration.get('end_date')
-        title='Hele uttrekket'
+        title='Hele uttrekket';ident={}
     else:
         ident=_dict(part.get('archive_part'))
         start,end=ident.get('archive_period_start_date'),ident.get('archive_period_end_date')
@@ -210,7 +213,8 @@ def period_comparison(session, part_id=''):
         assessment=buckets[0].get('period_assessment') if available else None
     from app.journal_period_v031_a31 import date_items
     items.extend(date_items(getattr(session,'journal_diagnostics',{}),part_id,start,end))
-    return dict(scope=scope,title=title,start=start,end=end,first=min(observed) if observed else None,
+    return dict(scope=scope,title=title,start=start,end=end,created=ident.get('created_date'),
+                closed=ident.get('closed_date'),archive_part_status=ident.get('status'),first=min(observed) if observed else None,
                 last=max(observed) if observed else None,outside=outside,status=status,items=items,
                 missing=missing,assessment=assessment,assessment_available=available)
 
@@ -233,6 +237,7 @@ def period_comparisons(session, part_id=''):
         else:
             rows.append(dict(scope='unresolved:'+str(i),title=str(ident.get('title') or 'Arkivdel '+str(i)),
                             start=ident.get('archive_period_start_date'),end=ident.get('archive_period_end_date'),
+                            created=ident.get('created_date'),closed=ident.get('closed_date'),archive_part_status=ident.get('status'),
                             first=None,last=None,outside=[],status='Uten entydig system-ID',items=[],missing=5,assessment=None))
     return rows
 
@@ -240,4 +245,5 @@ def period_comparisons(session, part_id=''):
 def period_assessment_label(row):
     val=row.get('assessment')
     if not row.get('assessment_available'):return 'Ikke verifisert'
-    return ('Ikke verifisert' if val.get('blocked') else val.get('status','Ikke registrert')) if val else 'Ikke registrert'
+    from noark5_workflow.reporting.period_assessment_a16 import period_record_label
+    return period_record_label(val)

@@ -218,7 +218,8 @@ class ExtractionHomePanel(QWidget):
         bar=QHBoxLayout();bar.addStretch(1);l.addLayout(bar)
         self._view_buttons['parts']=mode_buttons(right,bar,lambda mode:self._set_panel_mode('parts',mode),'Arkivdeler')
         self._add_orientation('parts',right,bar)
-        self.parts=table(('Arkivdel','Medium','Deklarert periode')+tuple(label for label,_ in data.PART_COUNT_COLUMNS),right)
+        self.parts=table(('Arkivdel','Medium','Deklarert periode')+tuple(label for label,_ in data.PART_COUNT_COLUMNS)+
+                         ('Arkivdelstatus','Opprettet','Avsluttet','Periodevurdering'),right)
         self._bar_delegates['parts']=BarDelegate(self.parts)
         for column in (3,4,5,6):self.parts.setItemDelegateForColumn(column,self._bar_delegates['parts'])
         self._parts_min_section=self.parts.horizontalHeader().minimumSectionSize()
@@ -226,7 +227,7 @@ class ExtractionHomePanel(QWidget):
         self.parts.horizontalHeaderItem(6).setToolTip('Dokumentobjekter')
         from .window_layout_v030_a17 import fit_table
         self.structure_fit=fit_table(self.structure,'extraction_structure_a34_r04',numeric=(1,),exact_numeric=True,limits={0:(100,480)},user_drag_only=True)
-        self.parts_fit=fit_table(self.parts,'extraction_parts_a34_r06',numeric=(3,4,5,6),exact_numeric=True,limits={0:(120,650),1:(100,300),2:(180,440)},user_drag_only=True)
+        self.parts_fit=fit_table(self.parts,'extraction_parts_a34_r06',numeric=(3,4,5,6),exact_numeric=True,limits={0:(120,650),1:(100,300),2:(180,440),7:(110,230),8:(120,220),9:(120,220),10:(180,500)},user_drag_only=True)
         self.parts.horizontalHeader().setSortIndicator(0,Qt.SortOrder.AscendingOrder)
         split.splitterMoved.connect(lambda *_:self._remember_split('inner',split))
         self.outer_split.splitterMoved.connect(lambda *_:self._remember_split('outer',self.outer_split))
@@ -489,7 +490,8 @@ class ExtractionHomePanel(QWidget):
             self.structure.setItem(i,1,item)
         self.structure.clearSelection()
         header=self.parts.horizontalHeader();sort_col=header.sortIndicatorSection();sort_order=header.sortIndicatorOrder()
-        fill(self.parts,[(i,(p['title'],p['medium'],period(p['period_start'],p['period_end']),*data.part_count_values(p))) for i,p in enumerate(model['parts'])])
+        fill(self.parts,[(i,(p['title'],p['medium'],period(p['period_start'],p['period_end']),*data.part_count_values(p),
+            p.get('status'),p.get('created_date'),p.get('closed_date'),data.part_period_label(model,p))) for i,p in enumerate(model['parts'])])
         self.parts.sortItems(sort_col if 0<=sort_col<self.parts.columnCount() else 0,sort_order)
         self.structure_fit.apply();self.parts_fit.apply()
         self._base_bars()
@@ -550,7 +552,10 @@ class ExtractionHomePanel(QWidget):
         p=self.model['parts'][i]
         self.action_scope_label.setText('Avvik, perioder og formater: '+str(p['title']) if p['id'] else 'Avgrensede handlinger sperret – mangler entydig system-ID')
         self.part_info.setText(f"{p['title']} · Mapper: {show_value(p['folders'])} · Registreringer: {show_value(p['registrations'])} · Dokumentbeskrivelser: {show_value(p['descriptions'])} · Dokumentobjekter: {show_value(p['objects'])}\n"
+                               f"Deklarert arkivperiode: {period(p['period_start'],p['period_end'])}\n"
+                               f"Opprettet / avsluttet (objektdatoer): {period(p.get('created_date'),p.get('closed_date'))}\n"
                                f"Observert journalperiode: {period(p['observed_start'],p['observed_end'])}\n"
+                               f"Periodevurdering: {data.part_period_label(self.model,p)}\n"
                                f"System-ID: {show_value(p['id'])} · Arkivdelstatus: {show_value(p['status'])}")
         from noark5_workflow.reporting.assessment_status_v031_a24 import scope_text
         if p['id']:

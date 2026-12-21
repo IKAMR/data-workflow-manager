@@ -1,5 +1,19 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a2/a3 – struktur og perioder
+
+- [ ] Trinn 6: velg nivå 2 og «Vurdert – ingen merknad …»; ingen
+  forhåndsvalg, nivå og rader separat. Velg noen, lagre, gjenåpne og
+  kontroller fremdrift, tidligere merknader og KS uendret.
+- [ ] Kontroller dialog ved små/større skjermer, endre størrelse og
+  maksimer/gjenopprett i samsvar med felles vinduspolicy.
+- [ ] Trinn 5–7: kontroller arkivdeler med manglende deklarert slutt,
+  nyere avsluttetDato og aktiv/avsluttet status; ikke utled datoer.
+  Registrer periode for én arkivdel og verifiser at andre deler ikke
+  arver år. Kontroller depotrapport/vedlegg B og D med/uten valgt
+  periodevurdering.
+- [ ] Test.bat på Windows og reelt workshopgrunnlag før a4.
+
 ## v0.3.2-a1 – samlet avviksvurdering (QA-06)
 
 r04: vurderingsdialoger følger felles vinduspolicy (se nedenfor).

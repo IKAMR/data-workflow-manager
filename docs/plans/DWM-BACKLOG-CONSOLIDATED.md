@@ -2,6 +2,17 @@
 
 ## v0.3.2 – workshopoppfølging (21.12.2026)
 
+a1-r04 fungerer ifølge bruker; a1 pushet (dd115fdc9a).
+**a2 + a3 implementert i samlet a3-delta:** MP-10/11, QA-08/09:
+direkte «Vurdert – ingen merknad» for nivå og egnede beskrivende
+målerader. Brukeren velger hvert mål eksplisitt, batch bare uvurderte,
+atomisk eksisterende strukturregister. Ingen KS-status, arv eller
+depotvedtak. QA-05/MP-06: deklarerte datoer, opprettet/avsluttet,
+arkivdelstatus, observerte år og eksakt periodevurdering i trinn 5–7
+og rapport. Sperrede eller ikke valgte perioderegistreringer formidles
+ikke som vurderte år i mottakerrapport.
+Native Windows-akseptanse og full test.bat åpne; a4 og senere uendret.
+
 P0/r04 før a2: felles vinduspolicy på sentrale faglige editorer
 (KS samlet/individuell, struktur, periode, depot, merknad, objekt,
 metadata/format og relevante rapportdialoger). Implementert resizable

@@ -8,7 +8,7 @@ import json
 import re
 from collections import Counter
 
-from app.structure_assessment_v031_a19 import MODEL, VIEW, STATES, TYPES, OPEN
+from app.structure_assessment_v031_a19 import MODEL, VIEW, STATES, TYPES, OPEN, NO_REMARK, NO_REMARK_TEXT
 from app.structure_review_v031_a8 import STATES as LEGACY_STATES
 from app.validation_workspace_v030_a1 import LEVELS
 
@@ -46,6 +46,9 @@ def _verify(record, model, index, sources):
                 or a.get('report_sha256') != index['depot_sha256']
                 or state not in STATES or TYPES[state] != record['annotation_type']):
             raise ValueError('Ugyldig strukturvurderingsidentitet')
+        if state == NO_REMARK and (record.get('text') != NO_REMARK_TEXT or
+                a.get('no_remark_basis') not in (('level',) if kind == 'level' else ('descriptive_count','descriptive_metric'))):
+            raise ValueError('Ugyldig vurdering uten merknad')
         ident = a['identity']
         if kind == 'level':
             if (type(ident) is not int or not 0 <= ident < len(LEVELS)
@@ -90,6 +93,8 @@ def _verify(record, model, index, sources):
             or tail[end:] != (':property:'+json.dumps(prop,ensure_ascii=False) if prop else '')
             or t['target_type'] != ('noark5_object_property' if prop else 'noark5_object')):
         raise ValueError('Ugyldig objekt-/egenskapsidentitet')
+    if state == NO_REMARK:
+        raise ValueError('Vurdering uten merknad gjelder ikke objekt/egenskap')
     if state in STATES:
         if TYPES[state] != record['annotation_type']:
             raise ValueError('Ugyldig objektstatus')

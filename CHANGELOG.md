@@ -7,6 +7,25 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.2-a3
+
+- r02: Rettet Windows-avhengig tegnkoding i regresjonstesten for
+  samlet avviksvurdering. UTF-8 ved lesing av HTML og JSONL;
+  rapportproduksjon og programversjon uendret.
+
+- Arkivdelens deklarerte start/slutt, opprettetDato, avsluttetDato og
+  arkivdelstatus vises separat fra observerte år og faglig periodevurdering
+  i trinn 5–7 og rapportgrunnlag. Manglende/utydelig grunnlag gir ingen
+  arvet periode. Rapporten viser vurderte år kun for valgt, verifisert fagpost.
+- Inkluderer a2 i samme leveranse; ingen endring i hovedvindunavigasjon.
+
+## v0.3.2-a2
+
+- «Vurdert – ingen merknad» for eksplisitt nivå og egnede, direkte
+  kildebundne beskrivende målerader. Velg uvurderte mål i egen dialog.
+  Atomisk lagring i eksisterende strukturregister; ingen arv, KS-endring,
+  automatisk godkjenning eller depotvedtak. Historikk og rapportvalg beholdes.
+
 ## v0.3.2-a1
 
 - r04: Samlet og individuell KS-vurdering, struktur, merknader og

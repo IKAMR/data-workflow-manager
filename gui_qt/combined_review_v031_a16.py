@@ -269,15 +269,21 @@ class CombinedReview(ProfessionalStatusDialog):
             lines.append('PUID-/identifikasjonsgrupper (lagret): '+str(len(self.session.inventory.get('groups',[]))))
         if theme in (4,6):lines.extend(label+': '+('Ikke dokumentert' if n is None else str(n))
                      for label,n in preservation_counts(self.session.snapshot.report,part))
-        if theme in (2,6):lines.extend(r.label+': '+r.value for r in period_rows(self.session,part) if r.group=='Deklarert / oppgitt')
-        if theme==2:
+        if theme in (2,6):lines.extend(r.label+': '+r.value for r in period_rows(self.session,part) if r.group in ('Deklarert / oppgitt','Arkivdel – objektdatoer og status'))
+        if theme in (2,6):
             from app.journal_period_v031_a31 import rows as journal_rows
             lines.extend(r.group+' · '+r.label+': '+r.value+' · '+r.status
                          for r in journal_rows(getattr(self.session,'journal_diagnostics',{}),part))
             from app.review_context_v031_a15 import period_comparisons,period_assessment_label
             for comparison in period_comparisons(self.session,part):
-                lines.append(comparison['title']+' · '+str(comparison['first'] or '–')+' – '+str(comparison['last'] or '–')+
-                             ' · '+comparison['status']+' · '+period_assessment_label(comparison))
+                lines.append(comparison['title']+' · deklarert: '+str(comparison['start'] or 'Ikke dokumentert')+
+                             ' – '+str(comparison['end'] or 'Ikke dokumentert')+
+                             ' · observerte år: '+str(comparison['first'] or '–')+' – '+str(comparison['last'] or '–')+
+                             ' · '+comparison['status']+' · Periodevurdering: '+period_assessment_label(comparison))
+                if comparison['scope']!='extract':
+                    lines.append('  OpprettetDato: '+str(comparison.get('created') or 'Ikke dokumentert')+
+                                 ' · AvsluttetDato: '+str(comparison.get('closed') or 'Ikke dokumentert')+
+                                 ' · Arkivdelstatus: '+str(comparison.get('archive_part_status') or 'Ikke dokumentert'))
                 for metric in comparison['items']:
                     lines.append('  '+metric['label']+': '+str(metric['first'] or '–')+' – '+str(metric['last'] or '–')+' · '+metric['status']+
                                  (' ('+', '.join(metric['outside'])+')' if metric['outside'] else ''))

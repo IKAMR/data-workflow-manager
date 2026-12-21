@@ -77,6 +77,24 @@ class StructureReport(unittest.TestCase):
         self.assertEqual(ledger.read_bytes(),original)
         self.assertEqual(len(load_depot_annotations(self.report)['annotations']),3)
 
+    def test_no_remark_is_direct_frozen_structure_not_ks(self):
+        self.context()
+        event=self.save(assessment.NO_REMARK,'',selected=False)
+        key='annotation:'+event['annotation_id']
+        cat=self.catalog()
+        row=next(r for r in cat.rows if r['id']==key)
+        self.assertFalse(row['blocked'])
+        self.assertEqual(row['status_code'],assessment.NO_REMARK)
+        self.assertEqual(projection.summarize(cat.rows)['done'],1)
+        p=self.prepare('depot',depot=(key,))
+        html=(p.folder/'depot-faglige-vurderinger.html').read_text(encoding='utf-8')
+        self.assertIn('Vurdert – ingen merknad',html)
+        self.assertIn('Ingen merknad.',html)
+        self.assertNotIn('Vurdert – ingen merknad',(self.prepare(ks=(),depot=(key,)).folder/'ks-faglige-vurderinger.html').read_text(encoding='utf-8'))
+        before={f:(p.folder/f).read_bytes() for f in p.files}
+        target=p.publish()
+        self.assertEqual(before,{f:(target/f).read_bytes() for f in p.files})
+
     def test_source_revision_invalidates_frozen_and_blocks_latest(self):
         self.context()
         old=self.save('context_documented','old')

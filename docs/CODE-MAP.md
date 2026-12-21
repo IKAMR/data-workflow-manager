@@ -573,3 +573,14 @@ Batchlaget skal orkestrere eksisterende operasjoner, ikke ha egne skjulte kopier
 ## SIARD-kode som referanse
 
 Før nye generiske komponenter lages, sjekk SIARD Workflow Manager. PREMIS er et konkret eksempel der SIARD eier referansemønsteret og Noark tilpasser objekt-/domeneinformasjon. Se `SHARED-DEVELOPMENT.md` for eierskap og portering.
+
+### v0.3.2-a2/a3
+
+- Direkte strukturvurdering: `app/structure_assessment_v031_a19.py`,
+  `gui_qt/structure_assessment_v031_a19.py`, eksisterende
+  `noark5_workflow/analysis/depot_annotations.py` (atomisk batch),
+  `noark5_workflow/reporting/structure_assessment_projection_v031_a20.py`.
+- Arkivdelens separate datoer og periode: `app/extraction_home_v031_a5.py`,
+  `app/review_context_v031_a15.py`, Qt trinn 5–7,
+  `noark5_workflow/reporting/period_assessment_a16.py` og
+  `report_context_v031_a25.py`. Ingen ny perioderegistrering eller kontroll.

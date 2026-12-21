@@ -182,6 +182,9 @@ class GuidedReview(QDialog):
         self.level_review_next=button('Nivå: lagre og neste …',review_actions,content,lambda:self.review_structure(True,True))
         self.row_review=button('Vurder valgt målerad …',review_actions,content,lambda:self.review_structure(False,False))
         self.row_review_next=button('Rad: lagre og neste …',review_actions,content,lambda:self.review_structure(False,True))
+        batch_actions=QHBoxLayout();content_layout.addLayout(batch_actions)
+        self.no_remark_review=button('Vurdert – ingen merknad …',batch_actions,content,self.review_no_remarks)
+        batch_actions.addStretch(1)
         self.content_tabs=QTabWidget(content);content_layout.addWidget(self.content_tabs)
         self.content_tabs.currentChanged.connect(lambda *_:self.structure_actions())
         overview_page=QWidget(self.content_tabs);ol=QVBoxLayout(overview_page)
@@ -1094,6 +1097,9 @@ class GuidedReview(QDialog):
         for btn in (self.row_review,self.row_review_next):
             btn.setEnabled(bool(ready and target))
             btn.setToolTip('Velg entydig kildebundet målerad i Helhetsoversikt eller Måleverdier (alle).')
+        self.no_remark_review.setEnabled(bool(ready and table is not None and assessment.no_remark_candidates(
+            self.structure_level,self.structure_targets,self.content_rows,self.structure_history)))
+        self.no_remark_review.setToolTip('Velg eksplisitt nivå og uvurderte, beskrivende målerader. Ingen automatisk arv.')
         if ready:
             self.level_review.setToolTip('Nivåstatus: '+assessment.label(self.structure_history.get(self.structure_level['id'],[])))
             self.level_review.setText('Vurder nivå …')
@@ -1105,7 +1111,7 @@ class GuidedReview(QDialog):
                 item=table.topLevelItem(i);item.setText(3,value);item.setToolTip(3,value)
                 target=self.structure_targets.get(assessment.signature(row))
                 state=assessment.status(self.structure_history.get(target['id'],[])) if target and self.structure_history is not None else ''
-                tone={'requires_clarification':'#d6a448','context_documented':'#5ba8df','acceptable_deviation':'#359b68','follow_up':'#dd706e'}.get(state)
+                tone={'requires_clarification':'#d6a448','context_documented':'#5ba8df','acceptable_deviation':'#359b68','follow_up':'#dd706e',assessment.NO_REMARK:'#359b68'}.get(state)
                 item.setForeground(3,QBrush(QColor(tone)) if tone else QBrush())
         if self.structure_level is not None and self.structure_history is not None:
             total,finished,open_count=assessment.progress(self.structure_level,self.structure_targets,self.structure_history)
@@ -1130,7 +1136,9 @@ class GuidedReview(QDialog):
         events=self.structure_history.get(target['id'],[])
         info=self.part.currentText()+' · '+target['label']+'\n'+target['source']+'\nSHA-256: '+target['source_sha256']
         if row is not None:info+='\n'+presentation.display_value(row)+'\n'+row.status+'\n'+row.detail
-        values=edit(self,target['label'],info,events,initial_state=assessment.status(events))
+        original=next((r for r in self.content_rows if row is not None and assessment.signature(r)==assessment.signature(row)),None)
+        values=edit(self,target['label'],info,events,initial_state=assessment.status(events),
+                    allow_no_remark=is_level or bool(original is not None and assessment.no_remark_basis(original)))
         if values is None or not self.guard():return
         session=self.session;part=self.part.currentData() or '';level=self.level.currentData()
         rows=list(self.content_rows);previous=events[-1]['annotation_id'] if events else ''
@@ -1148,6 +1156,33 @@ class GuidedReview(QDialog):
                         table.setCurrentItem(table.topLevelItem(pos));break
                 else:self.status.setText('Faglig strukturvurdering lagret. Siste vurderbare rad i denne visningen.')
         self.start(lambda c,p:assessment.save(session,part,level,rows,row,*values,user,previous),done,saving=True)
+
+    def review_no_remarks(self):
+        if (self.worker is not None or self.structure_history is None or self.structure_level is None
+                or self.structure_table() is None or not self.guard()):return
+        from app.identity_provider import LocalUserProfileIdentityProvider
+        from .structure_assessment_v031_a19 import choose_no_remarks
+        user=LocalUserProfileIdentityProvider().current_identity()
+        if user is None:
+            QMessageBox.information(self,'Brukerprofil','Registrer brukerprofil i Depotvurdering først.');return
+        session=self.session;part=self.part.currentData() or '';level=self.level.currentData()
+        rows=list(self.content_rows)
+        candidates=assessment.no_remark_candidates(self.structure_level,self.structure_targets,rows,self.structure_history)
+        if not candidates:
+            QMessageBox.information(self,'Strukturvurdering','Ingen uvurderte, egnede mål i dette omfanget.');return
+        keys=choose_no_remarks(self,self.part.currentText(),self.structure_level['label'],candidates)
+        if not keys or not self.guard():return
+        if (self.session is not session or (self.part.currentData() or '')!=part
+                or self.level.currentData()!=level):
+            QMessageBox.warning(self,'Strukturvurdering','Omfanget er endret. Åpne utvalget på nytt.');return
+        self.status.setText('Verifiserer og lagrer valgte strukturvurderinger …')
+        def done(events):
+            for event in events:
+                key=event['target']['target_id']
+                self.structure_history.setdefault(key,[]).append(event)
+            self.update_structure_status()
+            self.status.setText(f'{len(events)} direkte strukturvurderinger lagret – ingen merknad.')
+        self.start(lambda c,p:assessment.save_no_remarks(session,part,level,rows,keys,user),done,saving=True)
 
     def open_metrics(self):
         self.views.setCurrentIndex(0)
