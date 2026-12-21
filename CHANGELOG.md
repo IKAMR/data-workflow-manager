@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.2-a6
+
+- Felles rapportidentitet og lesbar hovedstruktur for KS og depot, samlet HTML-navigasjon.
+- PDF-innholdsfortegnelse foran faginnholdet, vektede kolonner og diagramforklaring; E refererer til fellesmerknader uten å endre funnregisteret.
+- Word med redigerbare diagrammer og innebygde data, kolonnebredder og bedre tabellflyt.
+- Full verifisert PUID-statistikk, separat fysisk A210-inventar og kildebevisst periodeoversikt; ukjent forblir ukjent.
+- Eksplisitt lokalt gjenbruk av systembeskrivelse, uendret mottakeravgrensning og frosset eksport.
+
 ## v0.3.2-a5
 
 - Faglig hovedvurdering, mottaker, systembeskrivelse, statistikk og A–D-vedlegg i begge mottakerrapporter.

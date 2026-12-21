@@ -865,10 +865,12 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
             _cancel(cancelled)
         from .report_context_v031_a25 import write_depot_context
         reviews = complete.load_review_events(root,index)
+        from .report_statistics_v032_a6 import collect
+        statistics = collect(root, snapshot, index, cancelled=cancelled)
         for scope in SCOPES:
             changes += write_depot_context(inner, catalog, chosen[scope], selection.language,
                                            sections=sections, section_renderer=_section, cancelled=cancelled,
-                                           groups=complete.selected_group_reviews(reviews,scope), scope=scope)
+                                           groups=complete.selected_group_reviews(reviews,scope), scope=scope, statistics=statistics)
         projection = {'model_id': MODEL, 'catalog_revision_sha256': catalog.revision,
                       'scope_counts': counts, 'language': selection.language,
                       'counts_are_annotations_not_findings': True,
@@ -889,6 +891,7 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
             '<a href="depot-faglige-vurderinger.html">Depot – faglig register</a></p>'), encoding='utf-8')
         changes.append(index_path.name)
         manifest['professional_supplement'] = projection
+        manifest['report_statistics_sources'] = statistics['source_hashes']
         # All pre-existing finding files and hashes are untouched; update only
         # modified overviews/summary and newly generated recipient registers.
         for rel in changes:

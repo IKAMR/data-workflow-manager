@@ -28,6 +28,11 @@ def clean_text(value, label, *, required=False, limit=5000):
         raise ValueError('Ugyldig eller manglende ' + label)
     return value.strip()
 
+def system_description_key(profile):
+    profile=clean_text(profile,'systemprofil',required=True,limit=250)
+    return 'a6/system_description/'+sha256(profile.casefold().encode('utf-8')).hexdigest()
+
+
 def _json(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)+'\n', encoding='utf-8')
 
@@ -98,6 +103,11 @@ class PreparedReport:
         if self.published or _inventory(self.folder) != self.files:
             raise ValueError('Forhåndsvisningens filer er endret eller allerede eksportert')
         catalog=professional.load_catalog(self.work,self.snapshot,self.index,cancelled=cancelled)
+        manifest=json.loads((self.folder/'evidensmanifest.json').read_text(encoding='utf-8'))
+        for rel,digest in manifest.get('report_statistics_sources',{}).items():
+            complete._check_cancel(cancelled)
+            if complete._hash_file(professional._safe_file(self.work,rel))!=digest:
+                raise ValueError('Rapportens statistikkgrunnlag er endret. Lag ny forhåndsvisning.')
         if catalog.revision != self.selection.revision:
             raise ValueError('Faglig grunnlag er endret. Lag ny forhåndsvisning.')
 
@@ -156,7 +166,11 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
                 raise ValueError('Mottakerrapport mangler')
             shutil.rmtree(full)
         # Labels are explicitly supplied; never infer depot identity from METS.
-        fragment='<h2>Rapportmottaker og avsender</h2><p>Depot: '+escape(depot_name or 'Ikke oppgitt')+'</p><p>Mottaker: '+escape(recipient_name or 'Ikke oppgitt')+'</p><p>Rapportdato: '+datetime.now().astimezone().strftime('%d.%m.%Y')+'</p>'
+        from version import VERSION
+        created=datetime.now().astimezone()
+        report_identity={'id':target.name,'generated_at':created.isoformat(),'dwm_version':VERSION,
+                         'report_revision':'a6','status':'UTKAST_IKKE_GODKJENT'}
+        fragment='<h2>Rapportmottaker og avsender</h2><p><b>Rapport-ID:</b> '+escape(target.name)+' · DWM '+escape(VERSION)+' · Rapportrevisjon a6</p><p>Depot: '+escape(depot_name or 'Ikke oppgitt')+'</p><p>Mottaker: '+escape(recipient_name or 'Ikke oppgitt')+'</p><p>Rapportdato: '+created.strftime('%d.%m.%Y %H:%M %z')+'</p>'
         if header in ('medium','full'):
             ident=snapshot.get('reported_identity') or {}
             fragment+='<p>Arkiveier (kanonisk kilde, ikke bekreftet): '+escape(str(ident.get('archive_owner_from_canonical') or 'Ikke oppgitt'))+'</p>'
@@ -176,14 +190,19 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
             html=p.read_text(encoding='utf-8')
             marker='<h2>Samlet faglig vurdering av uttrekket</h2>'
             if marker in html:
-                html=html.replace(marker,fragment+marker,1)
+                html=html.replace(marker,fragment+'<div class="dwm-toc-marker"></div>'+marker,1)
                 context_marker='<h2>Uttrekkets innhold og omfang</h2>'
                 html=html.replace(context_marker,system_fragment+context_marker,1)
             else:
                 html=professional._insert(html,fragment+system_fragment)
             p.write_text(html,encoding='utf-8')
+            for annex in sorted(folder.glob(scope+'-vedlegg-*.html')):
+                a=annex.read_text(encoding='utf-8')
+                a=a.replace('</body>','<p class="dwm-screen-only">Rapport-ID: '+escape(target.name)+' · DWM '+escape(VERSION)+' · '+escape(created.isoformat())+'</p></body>',1)
+                annex.write_text(a,encoding='utf-8')
         from .report_documents_v032_a4 import write_documents
         write_documents(folder,scopes,formats,cancelled,full_findings=pdf_full_findings,depot_name=depot_name)
+        statistics_sources=manifest.get('report_statistics_sources',{})
         if recipient=='internal':
             manifest['published_files']={k:v for k,v in _inventory(folder).items() if k!='evidensmanifest.json'}
             manifest['a23_process']={'recipient':recipient,'depot_name':depot_name,'recipient_name':recipient_name,'header':header,'pdf_full_findings':bool(pdf_full_findings and 'pdf' in formats)}
@@ -194,6 +213,8 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
                       'catalog_revision_sha256':selection.revision,
                       'published_files':_inventory(folder),
                       'note':'Mottakeravgrenset utkast; ikke anonymisert. Ingen journalføring eller sending utført.'}
+        manifest['report_identity']=report_identity
+        manifest['report_statistics_sources']=statistics_sources
         _json(folder/'evidensmanifest.json',manifest)
         prepared=PreparedReport(stage,folder,target,root,snapshot,index,selection,recipient,_inventory(folder),entry)
         prepared.verify(cancelled)

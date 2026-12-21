@@ -1,5 +1,25 @@
 # Rapport-output
 
+## v0.3.2-a6 – RAP-01–12
+
+Begge mottakerløp bruker felles presentasjon og rapport-ID (målmappens navn),
+genereringstidspunkt, DWM-versjon og rapportrevisjon. Identitet fryses i manifest.
+HTML har ett samlet navigasjonsfelt. PDF har TOC foran faginnholdet og
+årsdiagram med fargeforklaring; Word har native redigerbare diagrammer med
+innebygde XLSX-data, vektede kolonner og felt for innholdsfortegnelse (F9).
+PDF E viser alle kildeposter med G-referanse til fellesmerknad; individuelle merknader
+beholdes. Ingen kildeposter fjernes eller omklassifiseres.
+
+Fysisk dokumentinventar er bare et tidligere verifisert A210/Siegfried-omfang,
+ikke en ny opptelling. Valgt PRONOM-profil viser komplette observerte PUID-grupper
+separat, også aksepterte grupper, med hash og observasjonstall. Manglende grunnlag
+markeres. Jobbnavn og rapportert/observert periode vises separat fra vurderingen.
+
+Systembeskrivelsen kan hentes/huskes eksplisitt under selvvalgt lokal systemprofil.
+Beskrivelsen er ikke kanonisk metadata; den kopieres til utkastet etter brukerens valg.
+Ikke lagre sensitive opplysninger i lokale gjenbruksprofiler.
+Native Windows-akseptanse gjenstår.
+
 ## v0.3.2-a5 – begge mottakere
 
 Hovedrapporten viser mottaker/avsender, systemidentitet, valgfri

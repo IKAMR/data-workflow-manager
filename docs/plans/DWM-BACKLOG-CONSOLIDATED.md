@@ -1,5 +1,26 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a6 – RAP-01–12
+
+| ID | Leveranse / restakseptanse |
+| --- | --- |
+| RAP-01 | Felles faglig rapportstruktur, rapportidentitet og hovedvurdering før teknisk detalj. |
+| RAP-02 | PDF TOC foran faginnhold, bokmerker, vektede tabeller, overskriftsflyt. |
+| RAP-03 | E med alle kildeposter og G-referanse til fellesmerknad; råregistre uendret. |
+| RAP-04 | Alle PUID-grupper fra valgt verifisert PRONOM-profil, navn/versjon, antall, profilstatus. |
+| RAP-05 | Fysiske filer kun fra eksakt verifisert A210-inventar, separat fra dokumentobjekter og observasjoner. |
+| RAP-06 | Jobbnavn, Arkade-periode, deklarert periode, observerte år og separat faglig vurdering. |
+| RAP-07 | Én tydelig HTML-vedleggsnavigasjon, ny fane. |
+| RAP-08 | PDF-årsdiagram med tegnforklaring. |
+| RAP-09 | Word: vektede tabeller, radsplitting kontrollert, redigerbare diagrammer med innebygde data; TOC-felt. |
+| RAP-10 | Systembeskrivelse hentes og huskes eksplisitt etter lokal systemprofil, ikke i Work. |
+| RAP-11 | Rapport-ID, DWM-versjon, rapportrevisjon, tidspunkt og manifest. |
+| RAP-12 | Syntetiske regresjoner begge mottakere. Åpen: faktisk Windows-akseptanse, Word-oppdatering, PDF/HTML, test.bat og releaseport. |
+
+Ingen endret kontrollmotor, godkjenning eller arkivdata. Ingen ny pakkeavhengighet.
+Faglig motstrid skal avklares av bruker; ikke automatisk reklassifisering.
+Historisk eller manglende statistikk og omfang skal ikke tolkes som null.
+
 ## v0.3.2-a5 – rapportakseptanse
 
 | Prioritet | Oppgave | Status |

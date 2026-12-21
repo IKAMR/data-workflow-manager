@@ -202,9 +202,11 @@ def _group_summary_html(groups, part_names=None):
             breakdown += '</p>'
         part=event['group_review']['part']
         actor = (event.get('author') or {}).get('display_name') or (event.get('author') or {}).get('user_id')
+        from .report_layout_v032_a6 import note_reference
+        ref = note_reference(event['group_review']['id'], event['status'], event['comment'], (event.get('author') or {}).get('display_name'))
         html.append('<tr id="' + anchor + '"><td>' + topic + _h(' / '.join(source+' | '+test for source,test in sorted(event['_group_sources'])))
                     + '</td><td>' + _h(STATUSES[event['status']]) + '</td><td>' + (str(count) + ' av ' + str(planned) + ' valgte i puljen' if count<=planned else str(count)+' valgte kildeposter (opprinnelig pulje: '+str(planned)+')')
-                    + breakdown + '<p class="small">' + _h((part_names or {}).get(part,part) or 'Hele uttrekket') + '</p></td><td>' + _h(event['comment']) + '<p class="small">'
+                    + breakdown + '<p class="small">Merknadsreferanse: '+ref+'</p><p class="small">' + _h((part_names or {}).get(part,part) or 'Hele uttrekket') + '</p></td><td>' + _h(event['comment']) + '<p class="small">'
                     + _h(actor) + ' · ' + _h(event['created_utc']) + '</p></td></tr>')
     html.append('</tbody></table>')
     return ''.join(html)

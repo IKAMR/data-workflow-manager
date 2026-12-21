@@ -387,10 +387,10 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
         def afterFlowable(self, flowable):
             anchor=getattr(flowable,'dwm_anchor',None)
             if anchor:
-                label,level=flowable.dwm_heading
+                label,include_in_toc=flowable.dwm_heading
                 self.canv.bookmarkPage(anchor)
                 self.canv.addOutlineEntry(label,anchor,level=0)
-                self.notify('TOCEntry',(0,label,self.page,anchor))
+                if include_in_toc:self.notify('TOCEntry',(0,label,self.page,anchor))
     doc=(ReportDoc if consolidated else SimpleDocTemplate)(buffer,pagesize=landscape(A4),leftMargin=14*mm,rightMargin=14*mm,
                           topMargin=15*mm,bottomMargin=15*mm)
     if consolidated:
@@ -399,8 +399,9 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
         doc.subject='Mottakeravgrenset rapportutkast'
         from reportlab.platypus.tableofcontents import TableOfContents
         toc=TableOfContents()
-        toc.levelStyles=[ParagraphStyle('ContentsEntry',fontName='Helvetica',fontSize=9,leading=12)]
+        toc.levelStyles=[ParagraphStyle('ContentsEntry',fontName='Helvetica',fontSize=9,leading=10,spaceBefore=0,spaceAfter=0)]
         heading_count=0
+        in_annex=False
         toc_added=False
     styles=getSampleStyleSheet()
     title=ParagraphStyle('TitleN',parent=styles['Heading1'],fontName='Helvetica-Bold',fontSize=16,leading=20,spaceAfter=10)
@@ -415,16 +416,22 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
                 continue
             if tag(elem)=='div' and 'dwm-page-break' in (elem.get('class') or []):
                 story.append(PageBreak());continue
+            if tag(elem)=='div' and elem.get('class')=='dwm-toc-marker':
+                story.extend([Paragraph('Innholdsfortegnelse',heading),toc,PageBreak()])
+                toc_added=True;continue
         if tag(elem) in ('h1','h2','h3','h4'):
             label=txt(elem)
-            if consolidated and not toc_added and tag(elem)=='h1' and heading_count:
+            if consolidated and not toc_added and tag(elem)=='h1' and heading_count and not soup.xpath('//*[@class="dwm-toc-marker"]'):
                 story.extend([Paragraph('Innholdsfortegnelse',heading),toc])
                 toc_added=True
             flow=Paragraph((escape if consolidated else esc)(label), title if tag(elem)=='h1' else (subheading if tag(elem)=='h4' else heading))
             if consolidated and tag(elem) in ('h1','h2'):
+                include_in_toc=(tag(elem)=='h1' and heading_count>0) or (tag(elem)=='h2' and not in_annex and label!='Rapportmottaker og avsender')
+                if tag(elem)=='h1' and heading_count:in_annex=True
                 heading_count+=1
+                flow.keepWithNext=True
                 flow.dwm_anchor='section-'+str(heading_count)
-                flow.dwm_heading=(escape(label),0)
+                flow.dwm_heading=(escape(label),include_in_toc)
             story.append(flow)
         elif tag(elem)=='p' or (consolidated and tag(elem)=='li'):
             story.append(Paragraph((escape if consolidated else esc)(txt(elem)),item))
@@ -433,7 +440,7 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
                 volume=json.loads(elem.get('data-yearly') or '{}')
                 if volume:
                     years=sorted(volume,key=int)
-                    chart_width=740; chart_height=125
+                    chart_width=740; chart_height=149 if consolidated else 125
                     max_v=max((int(v) for row in volume.values() for v in row),default=1) or 1
                     group_width=(chart_width-45)/len(years)
                     drawing=Drawing(chart_width,chart_height)
@@ -452,6 +459,11 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
                             drawing.add(Rect(38+(index+0.4)*group_width-2,102,4,4,fillColor=colors.HexColor('#b84726'),strokeColor=None))
                             drawing.add(String(38+(index+0.4)*group_width,108,str(total),fontSize=8,textAnchor='middle',fillColor=colors.HexColor('#923c22')))
                     drawing.add(String(0,110,str(max_v),fontSize=7))
+                    if consolidated:
+                        for k,(_,label) in enumerate(_chart_metrics({} if len(volume[years[0]])==5 else None)):
+                            x=38+k*120
+                            drawing.add(Rect(x,132,9,9,fillColor=colors.HexColor(_COLORS[k]),strokeColor=None))
+                            drawing.add(String(x+13,133,label,fontSize=9))
                     story.append(drawing)
             except (ValueError,TypeError,KeyError,ZeroDivisionError):
                 pass
@@ -473,6 +485,11 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
                     first=67
                     weights=[2.3,2.6,1.3,2.0,0.7,0.72,0.9]
                     widths=[first]+[(total_width-first)*w/sum(weights) for w in weights]
+                elif consolidated:
+                    from .report_layout_v032_a6 import column_weights
+                    headers=[txt(td) for td in cells(next(iter(rows(elem))))]
+                    weights=column_weights(headers) if len(headers)==n else [1]*n
+                    widths=[width*n*w/sum(weights) for w in weights]
                 else:
                     widths=[width]*n
                 tab=LongTable(raw,colWidths=widths,repeatRows=(1 if not consolidated or has(elem,'thead') else 0),hAlign='LEFT',**({'splitInRow':1} if consolidated else {}))
@@ -489,7 +506,7 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
             canvas.drawString(14*mm,8*mm,'DWM – rapportutkast')
             canvas.drawRightString(landscape(A4)[0]-14*mm,8*mm,'Side '+str(document.page))
             canvas.restoreState()
-        if not toc_added:story.extend([Paragraph('Innholdsfortegnelse',heading),toc])
+        if not toc_added:story[1:1]=[Paragraph('Innholdsfortegnelse',heading),toc]
         doc.multiBuild(story,onFirstPage=footer,onLaterPages=footer)
     else:doc.build(story)
     return buffer.getvalue()

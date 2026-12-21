@@ -65,10 +65,17 @@ class FrozenReportDialog(QDialog):
         self.full_findings.setEnabled(False)
         self.system_description=QPlainTextEdit(self);self.system_description.setMaximumHeight(85);self.system_description.setPlaceholderText('Valgfri beskrivelse av system og bruk – kun denne rapporten')
         form.addRow('Systembeskrivelse',self.system_description)
+        self.system_profile=QLineEdit(self);self.system_profile.setPlaceholderText('Egen systemprofil, f.eks. system-ID / systemversjon')
+        profile_row=QHBoxLayout();profile_row.addWidget(self.system_profile,1)
+        self.load_profile=QPushButton('Hent',self);self.save_profile=QPushButton('Husk',self)
+        profile_row.addWidget(self.load_profile);profile_row.addWidget(self.save_profile)
+        form.addRow('Gjenbruk systembeskrivelse',profile_row)
+        self.load_profile.clicked.connect(self.load_system_description)
+        self.save_profile.clicked.connect(self.save_system_description)
         formats=QHBoxLayout();formats.addWidget(label('HTML-pakke (alltid)',self));formats.addWidget(self.pdf);formats.addWidget(self.word)
         form.addRow('Rapportformater',formats)
         form.addRow('',self.full_findings)
-        self.inputs=[self.scope,self.depot,self.recipient,self.header,self.folder,browse,self.pdf,self.word,self.full_findings,self.system_description]
+        self.inputs=[self.scope,self.depot,self.recipient,self.header,self.folder,browse,self.pdf,self.word,self.full_findings,self.system_description,self.system_profile,self.load_profile,self.save_profile]
         self.pdf.toggled.connect(self.invalidate);self.word.toggled.connect(self.invalidate)
         self.pdf.toggled.connect(self.full_findings.setEnabled);self.full_findings.toggled.connect(self.invalidate)
         self.system_description.textChanged.connect(self.invalidate)
@@ -110,6 +117,32 @@ class FrozenReportDialog(QDialog):
         for b in (self.raw_prev,self.raw_next,close):emphasize(b,'navigation')
         self.scope.currentIndexChanged.connect(self.invalidate);self.header.currentIndexChanged.connect(self.invalidate)
         for w in (self.depot,self.recipient,self.folder):w.textChanged.connect(self.invalidate)
+    def load_system_description(self):
+        try:
+            key=core.system_description_key(self.system_profile.text())
+            value=self.settings.value(key,None)
+            if value is None:
+                raise ValueError('Ingen lagret beskrivelse for denne systemprofilen.')
+            if self.system_description.toPlainText().strip() and self.system_description.toPlainText()!=str(value):
+                if QMessageBox.question(self,'Systembeskrivelse','Erstatte teksten i dette rapportutkastet?')!=QMessageBox.StandardButton.Yes:
+                    return
+            self.system_description.setPlainText(str(value))
+        except ValueError as exc:
+            QMessageBox.warning(self,'Systembeskrivelse',str(exc))
+
+    def save_system_description(self):
+        try:
+            key=core.system_description_key(self.system_profile.text())
+            value=core.clean_text(self.system_description.toPlainText(),'systembeskrivelse',required=True)
+            if self.settings.contains(key) and self.settings.value(key)!=value:
+                if QMessageBox.question(self,'Systembeskrivelse','Erstatte lagret beskrivelse for denne systemprofilen?')!=QMessageBox.StandardButton.Yes:
+                    return
+            self.settings.setValue(key,value)
+            self.settings.sync()
+            QMessageBox.information(self,'Systembeskrivelse','Lagret lokalt for eksplisitt gjenbruk. Ikke endret i Work.')
+        except ValueError as exc:
+            QMessageBox.warning(self,'Systembeskrivelse',str(exc))
+
     def choose(self):
         value=QFileDialog.getExistingDirectory(self,'Velg sikker overordnet rapportmappe',self.folder.text())
         if value:self.folder.setText(value)

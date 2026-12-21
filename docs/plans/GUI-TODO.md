@@ -1,5 +1,15 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a6 – RAP-akseptanse
+
+- [ ] Bruk samme Work og lag KS og depot med A–D, PDF med/uten E og Word.
+- [ ] Verifiser 98 kildeposter, 55 vurderinger dersom uendret, separat 19+1 og 35.
+- [ ] Samlet vurdering og faktisk status først, kontrollvarsel beholdt.
+- [ ] Kontroller PUID-grupper, fysisk inventar (dersom eksakt A210), perioder og aktiv arkivdel.
+- [ ] Hent/husk systembeskrivelse med eksplisitt profil; verifiser ingen automatisk kryssbruk.
+- [ ] PDF-sideflyt, TOC, G-referanser og diagramlegende; Word åpning, F9 og rediger diagramdata.
+- [ ] Sjekk HTML-lenker i ny fane, rapport-ID, manifest, eksakte eksportfiler, full test.bat.
+
 ## v0.3.2-a5 – praktisk rapporttest
 
 - [ ] Gjenta eldre 35-pulje: bekreft gjenstående Arkade-post, kontroller at

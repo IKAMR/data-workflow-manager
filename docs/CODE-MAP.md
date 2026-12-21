@@ -1,5 +1,18 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a6 – RAP-01–12
+
+- `report_statistics_v032_a6.collect`: gjenbruk av eksakt A210-inventar og
+  valgt PRONOM-evidens; ingen ny skanning.
+- `report_context_v031_a25`: separat inventar, full formatoversikt, periodekilder,
+  samlet vedleggsnav og arkivdelidentitet.
+- `report_layout_v032_a6`: delte kolonnevekter, G-referanser til fellesmerknad.
+- `report_word_chart_v032_a6`: native OOXML-diagram med innebygget arbeidsbok.
+- `report_documents_v032_a4`, `report_package_a16`: PDF/Word TOC og layout;
+  kompakt E. A13 råregister beholdt.
+- `report_process_v030_a23` (core/Qt): rapport-ID/revisjon, eksplisitt lokal
+  gjenbruk av systembeskrivelse. Test `test_v032_a6_report_quality`.
+
 ## v0.3.2-a5 – mottakeravgrenset fagrapport
 
 - `report_context_v031_a25.write_depot_context`: samme kildeverifiserte

@@ -14,9 +14,10 @@ fungerer godt ved workshop; behold og retest.
 | v0.3.2-a3 | P0 / QA-05, MP-06 | Implementert i a3-delta: arkivdelens deklarerte start/slutt, opprettet/avsluttet, status og separat vurdert periode i trinn 5–7 og rapport. a3 committet og pushet, bekreftet av bruker; praktisk rapporttest førte til a4. |
 | v0.3.2-a4 | P0 / QA-08/09/10/07 | Implementert i delta: samordning i verifisert arkivdel, gjenbruk av tidligere fellesmerknad for gjenstående kildepost, direkte merknadsvisning, filter/sortering, splitter/fokus, lesebasert oppslag i depotdialog, samlet rapportvalg, hovedvurdering først, HTML-vedlegg øverst, valgfrie samlede PDF/Word-filer og tydelig eksport. Native og A–D ende-til-ende gjenstår som akseptanse. |
 | v0.3.2-a5 | P0 / QA-06/09 | Implementert: begge mottakerrapporter med faglig hovedstruktur, A–D, kildepostavstemming, PDF/Word og valgfritt E. Syntetiske regresjoner; native rapportakseptanse åpen. |
-| v0.3.2-a6 | P1 / QA-03/04/05/12, EW | Retest KS, A265/A29, journal, PUID og indeksgrunnlag; P0 ved faktisk blokkering. |
-| v0.3.2-a7 | P1 / QA-10/09 | Avstem IKA Rogaland v2.0 (20.11.2026, 30 punkter) mot A15, med versjon/anvendelighet; ikke erstatte Noark-validering eller automatisk besvare. |
-| v0.3.2-a8 | P2 / QA-01/02, QA-07 | Native GUI, tegnforklaring, kolonnebredde og sluttakseptanse. |
+| v0.3.2-a6 | P0 / RAP-01–12 | Implementert rapportkvalitet for begge mottakere, felles layout, PDF/Word, A–E, kildeavgrenset inventar/format/perioder, systemprofil og rapport-ID. Native rapportakseptanse åpen. |
+| v0.3.2-a7 | P1 / QA-03/04/05/12, EW | Retest KS, A265/A29, journal, PUID og indeksgrunnlag; P0 ved faktisk blokkering. |
+| v0.3.2-a8 | P1 / QA-10/09 | Avstem IKA Rogaland v2.0 (20.11.2026, 30 punkter) mot A15, med versjon/anvendelighet; ikke erstatte Noark-validering eller automatisk besvare. |
+| v0.3.2-a9 | P2 / QA-01/02, QA-07 | Native GUI, tegnforklaring, kolonnebredde og sluttakseptanse. |
 | v0.3.2 | Releaseport | P0 og avtalte praktiske QA-krav akseptert, full test.bat og release_gate på siste alpha og ferdig release; øvrige restpunkter eksplisitt. |
 
 Alpha-inndeling er foreløpig. Faktisk evidensblokkering prioriteres før

@@ -29,7 +29,7 @@ COUNTS = (
     ('classification_system_count','Klassifikasjonssystemer'), ('class_count','Klasser'),
     ('folder_count', 'Mapper'), ('registration_count', 'Registreringer'),
     ('journalpost_count', 'Journalposter'), ('document_description_count', 'Dokumentbeskrivelser'),
-    ('document_object_count', 'Dokumentobjekter'), ('files_total','Fysiske dokumentfiler (rapportert)'),
+    ('document_object_count', 'Dokumentobjekter'),
 )
 
 
@@ -92,7 +92,64 @@ def _period_status(catalog, selected, scope):
     return _status(catalog, selected, 'Periodevurdering', scope)
 
 
-def summary_html(catalog, rows, *, sections, scope='depot', compact=False):
+
+def _short_control(value):
+    # Full profile hash remains in the exact machine-readable source register.
+    if isinstance(value,str) and value.startswith('FORMAT:') and value.count(':')==2:
+        return 'FORMAT: '+value.rsplit(':',1)[1]
+    return value
+
+
+def _period_html(model, stats):
+    stats=stats or {}
+    declared=(model.get('period_reconciliation') or {}).get('declared_period') or {}
+    period=review_candidate(model)
+    identity=stats.get('identity') or {}
+    active=[_identity(p).get('title') for p in parts(model)
+            if str(_identity(p).get('status') or '').casefold()=='aktiv periode']
+    state=('Vurdering kreves etter lagret periodegrunnlag' if period['needs_review'] is True else
+           'Ingen forskjell på sammenlignede ytterår' if period['needs_review'] is False else 'Ikke dokumentert')
+    return ('<h3>Periodegrunnlag – må avstemmes faglig</h3>'+table(
+        ('Kilde / betydning','Registrert opplysning'),[
+        ('Jobbnavn (registrert, ikke periodebevis)', stats.get('job_name')),
+        ('Arkade (rapportert, ikke verifisert)',identity.get('period_from_arkade_not_verified')),
+        ('Oppgitt periode i depotgrunnlaget',h(declared.get('start_date'))+' – '+h(declared.get('end_date'))),
+        ('DWM observerte ytterår',years(period.get('observed_years'))),
+        ('Avstemming i lagret periodegrunnlag',state),
+        ('Arkivdeler med registrert aktiv periode',', '.join(str(v) for v in active if v) if active else 'Ingen påvist i lagret grunnlag'),
+        ])+'<p>Ulike perioder og aktive arkivdeler må avstemmes mot arkivskaperens periodisering. '
+        'Valgt faglig beslutning og eventuell begrunnelse vises separat; ingen automatisk korrigering.</p>')
+
+
+def _inventory_html(stats, summary):
+    inv=(stats or {}).get('inventory')
+    if not inv:
+        return '<h3>Fysisk dokumentinventar</h3><p>Fysiske dokumentfiler: Ikke dokumentert med verifisert lagret A210-inventar. Dokumentobjekter og PRONOM-observasjoner er ikke fysiske filantall.</p>'
+    return ('<h3>Fysisk dokumentinventar</h3>'+table(('Måling','Lagret antall'),[
+        ('Fysiske dokumentfiler',inv['files']),
+        ('Dokumentobjekter',count(summary.get('document_object_count'))),
+        ('Dokumentbeskrivelser',count(summary.get('document_description_count')))])+
+        '<p>Omfang: '+h(inv['scope'])+' · Lagret Siegfried-kjøring: '+h(inv['run_id'])+
+        ' · SHA-256: '+h(inv['sha'])+'. Ingen ny filskanning. Differanser er ikke i seg selv avvik.</p>')
+
+
+def _formats_html(stats):
+    stats=stats or {}
+    rows=stats.get('format_rows') or []
+    if rows:
+        ev=stats['format_source']
+        return ('<h2>Komplett PRONOM-oversikt – valgt formatprofil</h2><p>'+h(stats['profile'])+
+                ' · '+str(len(rows))+' PUID-grupper · '+str(sum(r[2] for r in rows))+
+                ' observasjoner. Ikke fysisk filantall. Kilde: '+h(ev['path'])+' · SHA-256: '+h(ev['sha256'])+'</p>'+
+                table(('PUID','Filtype / formatversjon','Observasjoner','Profilstatus'),rows))
+    inv=stats.get('inventory')
+    if inv:
+        return ('<h2>Komplett lagret Siegfried-formatoversikt</h2><p>Ikke ny vurdering etter formatprofil.</p>'+
+                table(('PUID','Filtype','Formatversjon','Antall'),[(g.get('puid'),g.get('format'),g.get('version'),g.get('count')) for g in inv['groups']]))
+    return '<h2>Komplett PRONOM-oversikt</h2><p>Verifisert komplett statistikk ikke tilgjengelig i valgt grunnlag.</p>'
+
+
+def summary_html(catalog, rows, *, sections, scope='depot', compact=False, statistics=None):
     selected = {r['id'] for r in rows}
     model = catalog.report_model
     summary = model.get('summary') or {}
@@ -108,7 +165,7 @@ def summary_html(catalog, rows, *, sections, scope='depot', compact=False):
                 ' · Observerte ytterår: '+h(years(period.get('observed_years')))+
                 '. Jobbnavn og periodetekster er ikke i seg selv verifisering av uttrekkets innhold.</p>']
         out += [table(('Objekttype', 'Lagret antall'), [(label, count(summary.get(k))) for k,label in COUNTS]),
-                '<h3>Årsvolum</h3>', '<p>Se vedlegg A for årsfordeling.</p>' if compact else _annual(model, compact=True)]
+                _inventory_html(statistics, summary), _period_html(model, statistics), '<h3>Årsvolum</h3>', '<p>Se vedlegg A for årsfordeling.</p>' if compact else _annual(model, compact=True)]
     if 'parts' in sections:
         entries = parts(model)
         ids = Counter(str(_identity(p).get('system_id') or '') for p in entries)
@@ -150,7 +207,7 @@ def summary_html(catalog, rows, *, sections, scope='depot', compact=False):
     return ''.join(out)
 
 
-def write_depot_context(folder, catalog, rows, language, *, sections, section_renderer, cancelled=None, groups=None, scope='depot'):
+def write_depot_context(folder, catalog, rows, language, *, sections, section_renderer, cancelled=None, groups=None, scope='depot', statistics=None):
     """Add recipient-bound pages; no unselected comments or recipient data."""
     model = catalog.report_model
     chosen = {r['id'] for r in rows}
@@ -184,10 +241,10 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
         from .professional_report_v027_a32 import decision_text_warning
         if decision_text_warning(r):
             main += '<p class="notice"><b>Kontroller beslutning og begrunnelse:</b> Teksten omtaler aksept, mens registrert status krever avklaring eller nytt uttrekk. Vurderingen er ikke endret.</p>'
-        main += '<p>'+h(r['author'])+' · '+h(r['recorded_at'])+'</p><p class="small">'+h(ev.get('note'))+'</p>'
+        main += '<p>'+h(r['author'])+' · '+h(r['recorded_at'])+'</p><p class="small">'+h('Tidligere faglig vurdering. Rapporteksport er ikke et nytt vedtak.' if formal else ev.get('note'))+'</p>'
     else:
         main += '<p>'+h(_status(catalog,chosen,'Depotvurdering','extract'))+'</p>'
-    nav = '<nav><b>Vedlegg:</b> '+links+'</nav>' if links else ''
+    nav = '<nav><b>Vedlegg:</b> '+(links+' · ' if links else '')
     html = overview.read_text(encoding='utf-8')
     # Move the generated group overview ahead of technical details while
     # retaining its original IDs (detail links still resolve).
@@ -200,7 +257,7 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
     other=[r for r in rows if r not in decisions]
     if old_section in html:
         html=html.replace(old_section,section_renderer(other,language,preview=True) if other else '',1)
-    context=summary_html(catalog, rows, sections=sections, scope=scope, compact=True)
+    context=summary_html(catalog, rows, sections=sections, scope=scope, compact=True, statistics=statistics)
     # Main is the reader-facing summary; technical IDs and detailed years
     # remain in annexes. The base A13 section is redundant here.
     if 'parts' in sections:
@@ -210,7 +267,7 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
     other_section=section_renderer(other,language,preview=True) if other else ''
     if other_section and other_section in html:
         html=html.replace(other_section,'',1)
-    nav += '<nav><a target="_blank" rel="noopener" href="'+scope+'-faglige-vurderinger.html">Faglig register</a> · <a target="_blank" rel="noopener" href="'+scope+'-detaljer/side-000001.html">Komplett funnregister</a></nav>'
+    nav += '<a target="_blank" rel="noopener" href="'+scope+'-faglige-vurderinger.html">Faglig register</a> · <a target="_blank" rel="noopener" href="'+scope+'-detaljer/side-000001.html">Komplett funnregister</a></nav>'
 
     where=html.find('<h2>')  # generated first technical heading
     if where<0:where=html.index('</body>')
@@ -221,15 +278,15 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
         if name == names[0]:
             content = (table(('Objekttype','Lagret antall'),
                              [(label,count((model.get('summary') or {}).get(k))) for k,label in COUNTS]) +
-                       '<h2>Årsvolum</h2>'+_annual(model))
+                       _inventory_html(statistics, model.get('summary') or {})+'<h2>Årsvolum</h2>'+_annual(model))
         elif name == names[1]:
             out = []
             for part in entries:
                 complete._check_cancel(cancelled)
                 ident = _identity(part); sid = str(ident.get('system_id') or '')
                 valid = bool(sid and ids[sid]==1)
-                out += ['<h2>'+h(ident.get('title'))+' · '+h(sid)+'</h2>',
-                        table(('Objekttype','Lagret antall'), [(label,count(part.get(k))) for k,label in COUNTS[2:-1]]),
+                out += ['<h2>'+h(ident.get('title'))+'</h2><p class="small">System-ID: '+h(sid)+'</p>',
+                        table(('Objekttype','Lagret antall'), [(label,count(part.get(k))) for k,label in COUNTS[2:]]),
                         table(('Deklarert start','Deklarert slutt','OpprettetDato','AvsluttetDato','Arkivdelstatus','Periodevurdering'),
                               [(ident.get('archive_period_start_date'),ident.get('archive_period_end_date'),
                                 ident.get('created_date'),ident.get('closed_date'),ident.get('status'),
@@ -250,7 +307,7 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
                     complete._check_cancel(cancelled)
                     if line.strip():
                         record=json.loads(line)
-                        key=(record.get('source',''),record.get('test_id',''),record.get('severity',''))
+                        key=(record.get('source',''),_short_control(record.get('test_id','')),record.get('severity',''))
                         technical[key]+=1
                         if record.get('professional_status')=='Ikke vurdert':open_counts[key]+=1
                         if record.get('review_selected_for_report') is True:
@@ -271,14 +328,15 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
             if direct_count:
                 content += '<h2>Individuelle faglige funnvurderinger</h2><p>Viser '+str(len(direct_preview))+' av '+str(direct_count)+' valgte individuelle vurderinger. Hele registeret følger rapportpakken; vedlegg E kan velges for komplett PDF-register.</p>'+table(
                     ('Kilde','Kontroll','Melding','Faglig status','Merknad','Registrert av','Tidspunkt'),direct_preview)
+            content += _formats_html(statistics)
             if format_rows:
                 content += '<h2>Filformat – rapporterte merknader og observasjoner</h2>'+table(('Melding fra valgt formatprofil','Kildeposter'),sorted(format_rows.items()))
         else:
-            content = (table(('Oppgitt start','Oppgitt slutt','Observerte ytterår'),
+            content = (_period_html(model, statistics)+table(('Oppgitt start','Oppgitt slutt','Observerte ytterår'),
                              [(declared.get('start_date'),declared.get('end_date'),years(period.get('observed_years')))])+
                        table(('Datofelt','Observerte år'),[(DATE_LABELS.get(k,k),years(v)) for k,v in period['source_years'].items()])+
                        table(('Arkivdel','Deklarert start','Deklarert slutt','OpprettetDato','AvsluttetDato','Arkivdelstatus','Observerte år','Periodevurdering'),
-                             [(str(_identity(p).get('title') or '')+' · '+str(_identity(p).get('system_id') or ''),
+                             [(_identity(p).get('title'),
                                _identity(p).get('archive_period_start_date'),_identity(p).get('archive_period_end_date'),
                                _identity(p).get('created_date'),_identity(p).get('closed_date'),_identity(p).get('status'),
                                years(part_review_candidate(model,str(_identity(p).get('system_id')))['dwm_observed_years'])

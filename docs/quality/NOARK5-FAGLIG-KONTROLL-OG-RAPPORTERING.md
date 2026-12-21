@@ -1,5 +1,18 @@
 # Noark 5 – faglig kontroll, vurderinger, kvalitetssikring og bevaring
 
+## a6 – rapportkvalitet og verifisert statistikk
+
+RAP-01–12: Felles rapportstruktur i begge mottakerløp, med valgt beslutning,
+avviksmerknader, separate perioder og etterprøvbare statistikkilder. Kildetall
+og dokumentobjekter må ikke likestilles med fysiske dokumentfiler.
+Fysisk filantall gjenbruker eksakt A210-bundet Siegfried-inventar; valgt
+PRONOM-profil gjenbruker komplett kildestatistikk, også aksepterte formater.
+Kildehash kontrolleres før eksport. Uverifisert grunnlag markeres, ikke
+erstattes av andre tellinger eller ny skanning. PDF E bruker merknadsreferanser
+til de valgte fellesvurderingene; komplett kildepostregister og historikk
+beholdes uendret. Rapport-ID er ikke journalreferanse eller vedtak.
+Praktisk akseptanse for begge mottakere og native dokumentvisninger er åpen.
+
 ## a5 – faglig hovedrapport og teknisk underlag
 
 KS og depot bruker samme eksisterende rapportkjede og egne mottakervalg.

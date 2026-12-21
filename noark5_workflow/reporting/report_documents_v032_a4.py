@@ -10,7 +10,8 @@ from pathlib import Path
 from html import escape
 import json
 
-from .report_context_v031_a25 import ANNEXES
+from .report_context_v031_a25 import ANNEXES, _short_control
+from .report_layout_v032_a6 import column_weights, note_reference
 
 
 def _document_html(folder, scope, cancelled=None, *, full_findings=False):
@@ -74,7 +75,7 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
     if full_findings:
         sections.append('<h1>Vedlegg E – Komplett teknisk funnregister</h1>'
                         '<p>Alle kildeposter, med faglige vurderinger valgt til mottakeren. '
-                        'Full kildekontekst, XPath og identifikatorer finnes i de medfølgende registerfilene.</p>')
+                        'Fellesmerknader vises én gang i hovedrapporten; G-referanser viser til disse. Full kildekontekst, XPath og identifikatorer finnes i de medfølgende registerfilene.</p>')
         with (folder/(scope+'-funn.jsonl')).open(encoding='utf-8-sig') as stream:
             batch = []
             total_bytes=0
@@ -88,14 +89,23 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
                 if n>10000 or total_bytes>32*1024*1024:
                     raise ValueError('PDF-vedlegg E er for stort for enkelt PDF-utkast. Fjern E-valget; alle kildeposter følger fortsatt HTML/CSV/JSONL.')
                 r=json.loads(line)
-                batch.append((f"{n} · {r.get('source','')} · {r.get('test_id','')}",
+                batch.append((f"{n} · {r.get('source','')} · {_short_control(r.get('test_id',''))}",
                               f"{r.get('severity','')} · {r.get('message','')}",
                               f"{r.get('file','')} · {r.get('lines',[])}",
-                              f"{r.get('professional_status','')} · {r.get('review_comment','')}"))
+                              _finding_note(r)))
                 if len(batch)==100:
                     sections.append(table(batch));batch=[]
             if batch:sections.append(table(batch))
     return '<html><head><title>'+escape(main.findtext('head/title') or 'DWM – rapportutkast')+'</title></head><body>'+''.join(sections)+'</body></html>'
+
+
+def _finding_note(row):
+    from .qa_complete_report_v023_a13 import STATUSES
+    status = row.get('professional_status','')
+    comment = row.get('review_comment','')
+    ref = note_reference(row.get('review_group_id'), status, comment, row.get('reviewed_by'))
+    return ' · '.join(filter(None, (STATUSES.get(status,status),
+                      ('Se merknad '+ref) if ref else comment)))
 
 
 def _word_bytes(html, *, depot_name=''):
@@ -113,10 +123,16 @@ def _word_bytes(html, *, depot_name=''):
     sec.left_margin=sec.right_margin=Mm(15)
     sec.top_margin=sec.bottom_margin=Mm(15)
     doc.styles['Normal'].font.size=Pt(10)
+    doc.styles['Normal'].paragraph_format.space_after=Pt(4)
+    doc.styles['Normal'].paragraph_format.line_spacing=1.05
     footer=sec.footer.paragraphs[0]
     footer.text='DWM – rapportutkast · Side '
-    def field(paragraph, instruction):
+    def field(paragraph, instruction, cached=()):
         node=OxmlElement('w:fldSimple');node.set(qn('w:instr'),instruction)
+        for i,line in enumerate(cached):
+            run=OxmlElement('w:r')
+            if i:run.append(OxmlElement('w:br'))
+            t=OxmlElement('w:t');t.text=line;run.append(t);node.append(run)
         paragraph._p.append(node)
     field(footer,'PAGE')
     soup=lh.document_fromstring(html)
@@ -128,16 +144,34 @@ def _word_bytes(html, *, depot_name=''):
     # Word refreshes its native contents field on opening.
     update=OxmlElement('w:updateFields');update.set(qn('w:val'),'true')
     doc.settings.element.append(update)
+    contents=[]
+    annex=False
+    for e in soup.xpath('//body//h1|//body//h2')[1:]:
+        if any(a.tag=='table' for a in e.iterancestors()):continue
+        if e.tag=='h1':annex=True
+        if e.tag=='h1' or (not annex and e.text_content().strip()!='Rapportmottaker og avsender'):
+            contents.append(e.text_content().strip())
     first=True
+    annex=False
     for e in soup.find('body').iterdescendants():
         name=e.tag
         if not isinstance(name,str) or any(a.tag=='table' for a in e.iterancestors()):continue
         if name in ('h1','h2','h3','h4'):
-            doc.add_heading(' '.join(t.strip() for t in e.itertext() if t.strip()),level=min(3,int(name[1])-1) if first else max(1,min(3,int(name[1])-1)))
+            if name=='h1' and not first:annex=True
+            level=0 if first else (1 if name=='h1' or (name=='h2' and not annex) else 2)
+            doc.add_heading(' '.join(t.strip() for t in e.itertext() if t.strip()),level=level)
             if first:
                 first=False
-                doc.add_paragraph('Innholdsfortegnelse',style='Subtitle')
-                field(doc.add_paragraph(),r'TOC \o "1-3" \h \z \u')
+                if not soup.xpath('//*[@class="dwm-toc-marker"]'):
+                    doc.add_paragraph('Innholdsfortegnelse',style='Subtitle')
+                    field(doc.add_paragraph(),r'TOC \o "1-1" \h \z \u',contents)
+        elif name=='div' and e.get('class')=='dwm-toc-marker':
+            doc.add_paragraph('Innholdsfortegnelse',style='Subtitle')
+            field(doc.add_paragraph(),r'TOC \o "1-1" \h \z \u',contents)
+            doc.add_paragraph('Oppdater feltet i Word ved behov (F9).')
+        elif name=='div' and 'year-chart' in (e.get('class') or ''):
+            from .report_word_chart_v032_a6 import add_chart
+            add_chart(doc, json.loads(e.get('data-yearly') or '{}'))
         elif name in ('p','li'):
             # Only the fixed companion filenames above can become document
             # hyperlinks; arbitrary source or review text is plain text.
@@ -154,14 +188,24 @@ def _word_bytes(html, *, depot_name=''):
             data=[r for r in data if r]
             if not data:continue
             tab=doc.add_table(rows=0,cols=max(map(len,data)));tab.style='Table Grid'
+            tab.autofit=False
+            weights=column_weights(data[0]) if len(data[0])==len(tab.columns) else [1]*len(tab.columns)
+            widths=[int((sec.page_width-sec.left_margin-sec.right_margin)*w/sum(weights)) for w in weights]
+            for col,width in zip(tab.columns,widths):col.width=width
             for i,values in enumerate(data):
                 row=tab.add_row()
+                if max(map(len,values),default=0)<1200:
+                    row._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
+                for cell,width in zip(row.cells,widths):cell.width=width
                 if i==0 and e.find('thead') is not None:
                     prop=row._tr.get_or_add_trPr();prop.append(OxmlElement('w:tblHeader'))
                 for cell,value in zip(row.cells,values):
                     par=cell.paragraphs[0]
                     par.paragraph_format.keep_with_next=(i==0 and len(data)>1 and len(data)<100)
-                    run=par.add_run(value);run.bold=i==0
+                    par.paragraph_format.space_after=Pt(2)
+                    run=par.add_run(value);run.bold=i==0;run.font.size=Pt(9)
+                    if i==0:
+                        shade=OxmlElement('w:shd');shade.set(qn('w:fill'),'E9EFF5');cell._tc.get_or_add_tcPr().append(shade)
     out=BytesIO();doc.save(out);return out.getvalue()
 
 
