@@ -9,6 +9,17 @@ Versjonene v0.1.0–v0.1.3 ble utgitt under navnet **Noark 5 Workflow Manager**.
 Nyeste ferdige versjon står øverst. Alpha-trinn dokumenteres ikke som egne
 permanente releaseversjoner.
 
+## v0.3.1
+
+Sammenhengende Noark 5-produksjonslinje med dynamisk uttrekksoversikt,
+struktur- og avviksorientert faglig gjennomgang, merknader og
+depotvurderinger, periode-/journalavstemming, verifisert dokumentregister
+og PUID, komplett sidevis Arkade-/KS-grunnlag og mottakeravgrenset
+depotrapport. Behovsstyrt indeksering og forbedret vindus-/Work-håndtering.
+Eksisterende evidens og historikk beholdes. Teknisk fullføring er ikke
+depotgodkjenning. Se [releasenotat](RELEASE-v0.3.1.md).
+Sluttversjonstest og praktisk akseptanse kreves før publisering.
+
 ## v0.3.0
 
 Samlet faglig Noark 5-validering, supplerende filformatklassifisering,
