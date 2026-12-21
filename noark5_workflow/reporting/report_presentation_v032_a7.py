@@ -4,24 +4,41 @@ import json
 import re
 
 
+def status_label(value):
+    if not value:return 'Ikke dokumentert'
+    return {'error':'FEIL','warning':'ADVARSEL','ok':'OK','success':'OK','passed':'OK',
+            'review':'KREVER VURDERING','information':'INFORMASJON','not_run':'Ikke kjørt',
+            'skipped':'Hoppet over','unknown':'Ukjent','interrupted':'Avbrutt'}.get(str(value).casefold(),str(value))
+
+
 def enhance_main(html, scope, formats, *, internal=False):
     # Generated markup only. Preserve all previously generated stable anchors.
     html=html.replace('</head>', '<style>nav{padding:12px;background:#eef4f8;border:1px solid #cad9e5;border-radius:5px;line-height:2} .dwm-report-nav{margin:12px 0;padding:10px;border:1px solid #cad9e5} .dwm-report-nav a{margin-right:12px}</style></head>',1)
     links=[]
-    n=0
+    n=major=minor=0
     def heading(m):
-        nonlocal n
+        nonlocal n,major,minor
         n+=1
         anchor='dwm-section-'+str(n)
-        links.append('<a href="#'+anchor+'">'+m.group(2)+'</a>')
-        return '<'+m.group(1)+' id="'+anchor+'">'+m.group(2)+'</'+m.group(1)+'>'
+        level=m.group(1)
+        title=m.group(2)
+        if title!='Rapportmottaker og avsender':
+            if level=='h2':
+                major+=1;minor=0
+                title=str(major)+'. '+title
+            else:
+                minor+=1
+                title=str(major)+'.'+str(minor)+' '+title
+        links.append('<div style="margin-left:'+('20px' if level=='h3' else '0')+'"><a href="#'+anchor+'">'+title+'</a></div>')
+        return '<'+level+' id="'+anchor+'">'+title+'</'+level+'>'
     html=re.sub(r'<(h[23])>([^<]+)</\1>',heading,html)
     # The print render uses a native TOC. The HTML links stay on screen.
     links_fmt=['<a href="'+scope+'-rapport-utkast.'+fmt+'">'+label+'</a>'
                for fmt,label in (('pdf','Åpne PDF'),('docx','Åpne Word'),('odt','Åpne LibreOffice (ODT)')) if fmt in formats]
-    nav='<div class="dwm-report-nav dwm-screen-only">'+('<b>Rapportformater:</b> '+' · '.join(links_fmt)+'<br>' if links_fmt else '')+'<b>Innhold:</b> '+' · '.join(links)+'</div>'
+    nav='<div class="dwm-report-nav dwm-screen-only">'+('<b>Rapportformater:</b> '+' · '.join(links_fmt)+'<br>' if links_fmt else '')+'<b>Innhold:</b> '+''.join(links)
     if not internal:
-        nav=nav.replace('</div>','<br><b>Datagrunnlag:</b> <a href="'+scope+'-funn.csv">CSV</a> · <a href="'+scope+'-funn.jsonl">JSONL</a> · <a href="evidensmanifest.json">Manifest</a></div>')
+        nav+='<br><b>Datagrunnlag:</b> <a href="'+scope+'-funn.csv">CSV</a> · <a href="'+scope+'-funn.jsonl">JSONL</a> · <a href="evidensmanifest.json">Manifest</a>'
+    nav+='</div>'
     html=html.replace('<div class="dwm-toc-marker"></div>',nav+'<div class="dwm-toc-marker"></div>',1)
     if internal:
         html=html.replace('<a href="evidensmanifest.json">Fullt evidensmanifest med SHA-256</a>',
@@ -40,7 +57,7 @@ def internal_index(folder, identity, snapshot):
          '<p>'+escape(str(job.get('job_id','')))+' · '+escape(str(job.get('job_name','')) )+'</p>',
          '<p>Rapport-ID: '+escape(identity['id'])+' · DWM '+escape(identity['dwm_version'])+' · '+escape(identity['generated_at'])+'</p>',
          '<p class="notice">Rapportutkast – ikke godkjent som rapport. Intern pakke: skal ikke oversendes arkivskaper i sin helhet.</p>',
-         '<p><b>Teknisk status:</b> '+escape(str(data.get('technical_status_unchanged') or 'Ikke dokumentert'))+' · <b>Kildeposter:</b> '+str(data['finding_count'])+' · <b>Vurdert:</b> '+str(data['reviewed_count'])+' · <b>Uten vurdering:</b> '+str(data['unreviewed_count'])+'</p>']
+         '<p><b>Teknisk status:</b> '+escape(status_label(data.get('technical_status_unchanged')))+' · <b>Kildeposter:</b> '+str(data['finding_count'])+' · <b>Vurdert:</b> '+str(data['reviewed_count'])+' · <b>Uten vurdering:</b> '+str(data['unreviewed_count'])+'</p>']
     for scope,title in (('ks','KS-rapport til arkivskaper'),('depot','Depotets valideringsrapport')):
         decision='Ingen valgt samlet uttrekksvurdering'
         with (folder/(scope+'-faglige-vurderinger.jsonl')).open(encoding='utf-8') as stream:

@@ -96,7 +96,7 @@ def native():
     from gui_qt import insight_preparation_v027_a52 as prep
     from app import document_index_v027_a29 as document_index
     app=QApplication([]);app.setQuitOnLastWindowClosed(False)
-    errors=[];sys.excepthook=lambda typ,val,tb:errors.append(str(val))
+    errors=[];sys.excepthook=lambda typ,val,tb:(errors.append(str(val)),sys.__excepthook__(typ,val,tb))
     def until(pred):
         deadline=time.monotonic()+15
         while not pred():
@@ -111,10 +111,14 @@ def native():
              patch.object(QMessageBox,'warning'):
             window=QWidget()
             view=NS(job_id='JOB-001',name='Synthetic',job_uid='uid',effective_work_operations='Work')
-            window.api=NS(workspace=lambda:NS(jobs=(view,)),settings={})
-            request=NS(metadata=True,documents=True)
+            window.api=NS(workspace=lambda:NS(jobs=(view,)),settings={},planning_targets=lambda:(None,()))
+            request=NS(metadata=True,documents=True,selection=NS(job_id=view.job_id))
             approved=((request,NS(blocked=())),)
             d=ib.IndexBatchDialog(window);d.show()
+            window._a17_index_windows=[d]
+            d.mode.setCurrentIndex(d.mode.findData(ib.START_REVIEW))
+            d.table.item(0,1).setCheckState(Qt.CheckState.Checked)
+            d.table.item(0,2).setCheckState(Qt.CheckState.Checked)
             def successful(approved,**kwargs):
                 kwargs['on_status']('JOB-001',ib.A270,ib.status_data.Observation('Klargjort','Synthetic metadata',ib.status_data.now()))
                 kwargs['on_status']('JOB-001',ib.A280,ib.status_data.Observation('Klargjort','Synthetic documents',ib.status_data.now()))
@@ -151,7 +155,7 @@ def native():
                 if d.worker is not None:d.worker.requestInterruption();d.worker.wait();app.processEvents()
                 d.reject();d.deleteLater()
             # Fake only stored read data, not the actual Qt layout or worker.
-            session=v.Session(None,'report.json','a'*64,'5.0',[('p1','Synthetic part')],0,{})
+            session=v.Session(NS(work='.',job_id='JOB-001',job_uid='uid',report={},metadata={}),'report.json','a'*64,'5.0',[('p1','Synthetic part')],0,{})
             session.inventory={'files':3}
             def scope(s,*args,**kwargs):
                 valid=bool(s.document_meta)
@@ -162,7 +166,7 @@ def native():
                 kwargs['progress'](3)
                 return {'files_total':3,'linked_files':2,'complete':True}
             with patch.object(v,'load_session',return_value=session),patch.object(v,'load_scope',side_effect=scope), \
-                 patch.object(v,'check_revision'),patch.object(document_index,'build_document_index',side_effect=build):
+                 patch.object(v,'check_revision'),patch.object(v.Session,'refresh_assessments',return_value={}),patch.object(document_index,'build_document_index',side_effect=build):
                 val=ValidationDialog('.','JOB-001','Synthetic','uid');val.show()
                 try:
                     until(lambda:val.worker is None and val.surface_layout.ready)

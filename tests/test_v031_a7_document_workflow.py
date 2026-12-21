@@ -155,7 +155,8 @@ with patch.object(cls,'_start_index'),patch.object(cls,'_show_details'),patch.ob
         return [dict(row,review_status='context_documented',review_comment='Synthetic reason')]
     d.attach_guided_ks(rows,'',editor=edit)
     col=d._guided_ks_column
-    assert col==10
+    assert col==d.group_table.columnCount()-1
+    assert d.group_table.horizontalHeaderItem(col).text()=='KS-status (hele uttrekket)'
     assert d.group_table.item(0,col).text()=='Ikke vurdert'
     assert '12 filobservasjoner' in d.group_table.item(0,col).toolTip()
     assert d.group_table.item(0,5).text()=='10'

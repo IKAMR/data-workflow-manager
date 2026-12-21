@@ -1,5 +1,26 @@
 # Rapport-output
 
+## a9 – detaljmoduler, restpunkter og avstemming
+
+Funnstatus i hovedrapporten viser norsk etikett og opprinnelig statuskode i parentes. Datagrunnlagslenker vises én gang under innholdslisten.
+
+Detaljmoduler velges i tillegg til A–D: system/historikk, fysisk
+dokumentinventar, årsvolum, periodegrunnlag, filformat/PRONOM. De virker
+innenfor valgte hovedmoduler. Systemidentitet i den grunnleggende
+kildebindingen og tekniske kildeposter i registeret er fortsatt bevart.
+Manifestet dokumenterer både hoved- og detaljvalg. Vedlegg D utelates
+når periodegrunnlaget er fravalgt. Hovedrapportens konklusjon,
+samlevurderinger, fullstendige fag-/funnregistre og manifest følger alltid.
+
+Vis antall uvurderte og derav oppfølgingskrevende og eksplisitt
+ikke-oppfølgingskrevende separat. Samordning krever lik kildefil,
+kontrolltema, verdi, antall og eksakt linjepopulasjon. Vis også allerede
+vurderte og helt uvurderte samsvar; dette er kun et faglig arbeidsgrunnlag.
+G-referanser kobler til valgt samlemerknad; kopi av individuelle råposter
+beholdes. Avstem fire volum mot hovedtall; ufullstendige årsserier
+skal ikke omtolkes til null. HTML har nummerert kapittel-/understruktur.
+Utkaststatus, mottakeravgrensning og uendret frosset eksport består.
+
 ## Legoprinsippet – mottakertilpasset rapportkomposisjon
 
 Én felles kildebundet rapportmotor, ikke én ny rapportmodell per format.

@@ -303,13 +303,14 @@ class NativeButtonTests(unittest.TestCase):
                 def exercise():
                     try:
                         assert not dialog.has_selection()
+                        dialog.table.selectRow(0)
                         with patch.object(QInputDialog,'getItem',return_value=('',False)) as choose, patch.object(QMessageBox,'warning') as warn:
                             QTest.mouseClick(dialog.diagnostic_btn,Qt.MouseButton.LeftButton)
                             assert choose.call_count==1,dialog.status.text()
                             assert not warn.called
                         assert active(main) is dialog
                         dialog.table.item(0,2).setCheckState(Qt.CheckState.Checked)
-                        approved=((NS(metadata=False,documents=True),NS(blocked=())),)
+                        approved=((NS(metadata=False,documents=True,selection=NS(job_id=v.job_id)),NS(blocked=())),)
                         dialog.approved=approved
                         with patch.object(QInputDialog,'getItem',return_value=('',False)) as choose, patch.object(QMessageBox,'warning') as warn:
                             QTest.mouseClick(dialog.diagnostic_btn,Qt.MouseButton.LeftButton)
@@ -342,7 +343,7 @@ class NativeButtonTests(unittest.TestCase):
                                     QTest.mouseClick(dialog.diagnostic_btn,Qt.MouseButton.LeftButton)
                                     assert brought.called
                                     assert brought.call_args.args[0] is child
-                            except BaseException as exc: errors.append(repr(exc))
+                            except BaseException as exc: errors.append(__import__('traceback').format_exc())
                             finally: child.reject()
                         QTimer.singleShot(0,child,click_parent)
                         wait_dialog(child)
@@ -358,7 +359,7 @@ class NativeButtonTests(unittest.TestCase):
                         assert any('clicked' in r.message for r in rows)
                         assert any(r.status=='error' for r in rows)
                         assert any(r.status=='blocked' for r in rows)
-                    except BaseException as exc: errors.append(repr(exc))
+                    except BaseException as exc: errors.append(__import__('traceback').format_exc())
                     finally:
                         dialog.worker=None
                         dialog.reject()

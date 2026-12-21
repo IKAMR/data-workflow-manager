@@ -164,6 +164,7 @@ class ProfileNavigationTests(unittest.TestCase):
         with patch.object(home_data,'load',return_value=model):
             install_basic_home(win,overview,entry,open_home,launch,context=lambda:(binding,'Nasjonalarkivet'),route=route,review=review)
             app.processEvents()
+            win.resize(win.size().expandedTo(win.minimumSizeHint()));app.processEvents()
             ordinary=win.normalGeometry()
             win._a3_move_step(1)
             app.processEvents()

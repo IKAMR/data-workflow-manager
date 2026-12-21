@@ -194,7 +194,10 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
     system_vendor=clean_text(system_vendor,'systemleverandør',limit=250)
     depot_name=clean_text(depot_name,'depotnavn',limit=250)
     recipient_name=clean_text(recipient_name,'mottakernavn',limit=250)
-    from .report_composition_v032_a8 import logo_png, logo_html, identity_banner, report_counts, restpoint_html, MODULES
+    from .report_composition_v032_a8 import logo_png, logo_html, identity_banner, report_counts, restpoint_html, MODULES, DETAIL_MODULES
+    details=frozenset(options.get("detail_modules",DETAIL_MODULES))
+    if not details <= DETAIL_MODULES.keys():raise ValueError("Ukjent rapportmodul")
+    options["detail_modules"]=details
     logo=logo_png(logo_path)
     root,_=complete._check_binding(work,snapshot,index)
     target=complete._safe_destination(root,target)
@@ -236,7 +239,8 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
         if header in ('medium','full'):
             ident=snapshot.get('reported_identity') or {}
             fragment+='<p>Arkiveier (kanonisk kilde, ikke bekreftet): '+escape(str(ident.get('archive_owner_from_canonical') or 'Ikke oppgitt'))+'</p>'
-        fragment+='<p>Teknisk status (lagret): '+escape(str((snapshot.get('dwm_technical') or {}).get('status') or 'Ikke dokumentert'))+'</p>'
+        from .report_presentation_v032_a7 import status_label
+        fragment+='<p>Teknisk status (lagret): '+escape(status_label((snapshot.get('dwm_technical') or {}).get('status')) )+'</p>'
         system_fragment=''
         if header in ('medium','full'):
             ident=snapshot.get('reported_identity') or {}
@@ -254,6 +258,7 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
             system_fragment+='<h3>Systembeskrivelse (registrert for dette utkastet)</h3><p>'+escape(system_description).replace('\n','<br>')+'</p>'
         if local_system_history:
             system_fragment+='<h3>Lokal systemhistorikk for dette uttrekket</h3><p>'+escape(local_system_history).replace('\n','<br>')+'</p>'
+        system_fragment=('<h2>Systembeskrivelse og lokal historikk</h2>'+system_fragment) if system_fragment and 'system' in details else ''
         system_fragment+='<p>Kontroller tekniske rådata, personopplysninger, journalføring og skjerming før deling. Dette er ikke en automatisk anonymisert pakke.</p>'
         scope_counts={}
         for scope in scopes:
@@ -268,7 +273,14 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
                 html=professional._insert(html,fragment+system_fragment)
             counts=report_counts(folder,scope,cancelled)
             scope_counts[scope]={k:counts[k] for k in ('group_count','grouped_source_posts','whole_assessments','other_professional_records')}
-            rest=restpoint_html(counts,scope,options.get('page_rows',complete.DEFAULT_PAGE_ROWS))
+            scope_counts[scope].update(restpoints=sum(counts['rest'].values()),non_review_information=counts['information'],verified_coordination_populations=len(counts['matches']))
+            from lxml import html as lh
+            import re
+            group_anchors={}
+            for row in lh.fromstring(html).xpath('//tr[starts-with(@id,"gruppe-")]'):
+                refs=re.findall(r'G-[0-9a-f]{16}',row.text_content())
+                if len(set(refs))==1:group_anchors[refs[0]]=row.get('id')
+            rest=restpoint_html(counts,scope,options.get('page_rows',complete.DEFAULT_PAGE_ROWS),group_anchors)
             for marker in ('<h2>Komplett funnstatus</h2>','<h2>Alle funn og faglige vurderinger</h2>','<h2>Fullstendig funnregister</h2>','</body>'):
                 if marker in html:
                     html=html.replace(marker,rest+marker,1);break
@@ -308,6 +320,7 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
             'selected':{scope:{'reviewed_source_posts':overview['reviews_in_'+scope],
                                'professional_records':overview['professional_supplement']['scope_counts'][scope],**scope_counts[scope]} for scope in scopes}}
         manifest['report_modules']={'selected': sorted(set(options.get('sections',complete.SECTION_IDS)) & set(MODULES)),
+                                    'detail_selected':sorted(details),
                                     'mandatory':['identity','draft_status','selected_professional_assessment','complete_findings','manifest'],
                                     'pdf_full_findings':bool(pdf_full_findings and 'pdf' in formats)}
         if logo:manifest['depot_logo']={'sha256':sha256(logo).hexdigest(),'format':'PNG','embedded':True}

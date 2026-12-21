@@ -1,9 +1,25 @@
 @echo off
+setlocal
+cd /d "%~dp0"
+set "QT_QPA_PLATFORM=offscreen"
 chcp 65001 >nul
 
 set "PYTHON_GIL=1"
+set "QT_PY_FLAG="
+if /i "%~1"=="native" (
+ for %%V in (3.15 3.14 3.13 3.12 3.11 3.10) do (
+  if not defined QT_PY_FLAG (
+   py -%%V -c "import sys,sysconfig; from PySide6.QtWidgets import QApplication; sys.exit(1 if sysconfig.get_config_var('Py_GIL_DISABLED') else 0)" >nul 2>&1
+   if not errorlevel 1 set "QT_PY_FLAG=-%%V"
+  )
+ )
+ if not defined QT_PY_FLAG (
+  echo [FEIL] Vanlig Python med PySide6 ikke funnet.
+  exit /b 2
+ )
+)
 set "APP_VERSION=?"
-for /f "delims=" %%V in ('py -c "from version import VERSION; print(VERSION)"') do set "APP_VERSION=%%V"
+for /f "delims=" %%V in ('py %QT_PY_FLAG% -c "from version import VERSION; print(VERSION)"') do set "APP_VERSION=%%V"
 
 title Noark 5 Workflow Manager v%APP_VERSION% - Tester
 mode con: cols=140 lines=45
@@ -17,7 +33,11 @@ echo   Versjon: %APP_VERSION%
 echo ========================================
 echo.
 
-py tests\run_tests.py
+if defined QT_PY_FLAG (
+    py %QT_PY_FLAG% tests\run_tests.py
+) else (
+    py tests\run_tests.py
+)
 set "EXITCODE=%ERRORLEVEL%"
 
 echo.

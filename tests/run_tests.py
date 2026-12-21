@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import io
+import os
+import importlib.util
 import re
 import sys
 import unittest
@@ -59,6 +61,14 @@ def _test_sort_key(test) -> tuple[int, str]:
 
 
 
+class LiveTestStream(io.StringIO):
+    """Keep the complete report while showing the active test on the console."""
+    def write(self, text):
+        sys.stdout.write(text)
+        sys.stdout.flush()
+        return super().write(text)
+
+
 class CompactTextTestResult(unittest.TextTestResult):
     def getDescription(self, test):
         method = getattr(test, "_testMethodName", None)
@@ -66,6 +76,8 @@ class CompactTextTestResult(unittest.TextTestResult):
 
 
 def main() -> int:
+    os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
+    print(f"Python: {sys.executable} | PySide6: {importlib.util.find_spec('PySide6') is not None}",flush=True)
     discovered = unittest.defaultTestLoader.discover(
         str(ROOT / "tests"), pattern="test_*.py"
     )
@@ -79,7 +91,7 @@ def main() -> int:
         except Exception:
             test_ids.append(str(test))
 
-    stream = io.StringIO()
+    stream = LiveTestStream()
     runner = unittest.TextTestRunner(
         stream=stream,
         verbosity=2,
@@ -88,7 +100,6 @@ def main() -> int:
     result = runner.run(suite)
 
     output = stream.getvalue()
-    print(output, end="")
 
     status = "PASS" if result.wasSuccessful() else "FAIL"
     now = datetime.now().astimezone()

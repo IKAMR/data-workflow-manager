@@ -1,5 +1,18 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a9 – praktisk rapportakseptanse og native test
+
+- [ ] Dra vannrett håndtak, vis/skjul parametere, endre størrelse, avslutt og
+  åpne igjen; kontroller husket andel og synlige knapper på mindre skjerm.
+- [ ] Test detaljmoduler individuelt, KS/depot/intern og kort/middels/full.
+  Ingen valgte merknader eller kildeposter skal forsvinne fra råregister.
+- [ ] Avstem restpunkter mot informasjon, alle eksakte samsvarsgrupper og
+  klikkbare G-referanser; ingen automatisk lagring.
+- [ ] Test logo, profilsøk/gjenbruk, PDF med/uten E, Word og Writer.
+- [ ] Kjør `test.bat native`, kontroller de 15 tidligere native feilene;
+  ikke godta at de blir hoppet over som erstatning for faktisk test.
+- [ ] Kjør ordinær `test.bat` og releaseport før avslutning.
+
 - a8: Valgfri redigerbar LibreOffice Writer-rapport (.odt) for KS/depot/intern pakke, identiske moduler og frosset filmanifest. Krever lokal LibreOffice Writer; ingen ny Python-avhengighet.
 
 ## v0.3.2-a8 – praktisk rapportakseptanse

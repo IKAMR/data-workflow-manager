@@ -164,7 +164,7 @@ class NativeOverviewTests(unittest.TestCase):
                 self.assertEqual(panel.parts.horizontalHeaderItem(5).text(),'Dok.beskr.')
                 from PySide6.QtCore import Qt
                 r=next(i for i in range(panel.parts.rowCount()) if panel.parts.item(i,0).data(Qt.ItemDataRole.UserRole)==0)
-                self.assertEqual([panel.parts.item(r,c).data(Qt.ItemDataRole.DisplayRole) for c in range(3,7)],[0,2,3,4])
+                self.assertEqual([int(panel.parts.item(r,c).data(Qt.ItemDataRole.DisplayRole)) for c in range(3,7)],[0,2,3,4])
                 # Simulated automatic geometry changes may never lock widths.
                 panel.structure_fit.reset();panel.parts_fit.reset()
                 panel.structure.setColumnWidth(0,100)

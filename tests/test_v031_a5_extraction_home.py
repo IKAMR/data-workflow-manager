@@ -108,7 +108,7 @@ class HomeTests(unittest.TestCase):
 
     @unittest.skipUnless(find_spec('PySide6') is not None, 'PySide6 ikke installert')
     def test_embedded_context_replaces_old_worker_and_preserves_route(self):
-        import os, threading
+        import os, threading, time
         os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
         from PySide6.QtWidgets import QApplication, QWidget
         from PySide6.QtTest import QTest
@@ -119,7 +119,7 @@ class HomeTests(unittest.TestCase):
         b=SimpleNamespace(job_id='JOB-002',name='B',work='b',uid='uid-b')
         entered=threading.Event()
         m=project(snapshot(),'5.0',{'files':2,'scope':'DOKUMENTER'},123,'Chosen')
-        def load(work,*args,cancelled,progress):
+        def load(work,*args,cancelled,progress,include_review=True):
             if work=='a':
                 entered.set()
                 while not cancelled():threading.Event().wait(.005)
@@ -128,12 +128,15 @@ class HomeTests(unittest.TestCase):
         try:
             with patch('gui_qt.extraction_home_v031_a5.data.load',side_effect=load):
                 panel.set_context(('list',a),'Chosen');panel.set_active(True)
-                self.assertTrue(entered.wait(2))
+                deadline=time.monotonic()+5
+                while not entered.is_set() and time.monotonic()<deadline:
+                    app.processEvents();time.sleep(.01)
+                self.assertTrue(entered.is_set())
                 panel.set_context(('list',b),'Chosen')
                 self.assertIsNone(panel.model)
                 for _ in range(200):
                     if panel.worker is None:break
-                    QTest.qWait(10)
+                    app.processEvents();time.sleep(.01)
                 self.assertIsNone(panel.worker)
                 self.assertEqual(panel.model['job'],'JOB-002')
                 self.assertEqual(panel.cards['files'].text(),'2')

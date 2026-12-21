@@ -34,7 +34,7 @@ def native():
     from app import document_index_v027_a53 as ix
     from gui_qt.document_index_v027_a53 import DocumentIndexDialog
     app=QApplication([]); app.setQuitOnLastWindowClosed(False)
-    errors=[]; sys.excepthook=lambda typ,value,tb:errors.append(str(value))
+    errors=[]; sys.excepthook=lambda typ,value,tb:(errors.append(str(value)),sys.__excepthook__(typ,value,tb))
     def until(predicate):
         deadline=time.monotonic()+25
         while not predicate():
@@ -48,7 +48,7 @@ def native():
         (f.documents/'a.txt').write_text('Første styrehonorar',encoding='utf-8')
         (f.documents/'b.txt').write_text('Andre styrehonorar',encoding='utf-8')
         plan=ix.make_plan(ctx); calls=[]; slow=True
-        def fake(ctx,entry,cancel,heartbeat):
+        def fake(ctx,entry,cancel,heartbeat,*,limits=None):
             calls.append(entry.relative)
             if len(calls)>1 and slow:
                 while not cancel(): heartbeat(); time.sleep(.02)

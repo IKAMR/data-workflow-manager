@@ -3,10 +3,10 @@ from pathlib import Path
 from datetime import datetime, date
 import json
 
-from PySide6.QtCore import Qt, QThread, Signal, QUrl, QSettings
+from PySide6.QtCore import Qt, QThread, Signal, QUrl, QSettings, QTimer
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QComboBox,
-    QLineEdit,QPlainTextEdit,QTextBrowser,QPushButton,QFileDialog,QMessageBox,QDialogButtonBox,QCheckBox,QStackedWidget,QProgressBar,QWidget,QScrollArea,QInputDialog,QCompleter)
+    QLineEdit,QPlainTextEdit,QTextBrowser,QPushButton,QFileDialog,QMessageBox,QDialogButtonBox,QCheckBox,QStackedWidget,QProgressBar,QWidget,QScrollArea,QInputDialog,QCompleter,QSplitter,QGridLayout)
 from noark5_workflow.reporting import report_process_v030_a23 as core
 
 
@@ -36,9 +36,16 @@ class FrozenReportDialog(QDialog):
         layout.addWidget(label('1. Velg mottaker og mål. 2. Generer frosset utkast. 3. Les alle sider og vedlegg. 4. Eksporter nøyaktig samme filer. Ikke automatisk deling eller depotvedtak.',self))
         self.parameter_toggle=QPushButton('Skjul rapportparametere',self)
         self.parameter_toggle.setCheckable(True);self.parameter_toggle.setChecked(True);layout.addWidget(self.parameter_toggle)
-        self.parameter_area=QScrollArea(self);self.parameter_area.setWidgetResizable(True);self.parameter_area.setMaximumHeight(420)
+        self.parameter_area=QScrollArea(self);self.parameter_area.setWidgetResizable(True)
         parameter_body=QWidget(self.parameter_area);form=QFormLayout(parameter_body)
-        self.parameter_area.setWidget(parameter_body);layout.addWidget(self.parameter_area)
+        self.parameter_area.setWidget(parameter_body)
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        self.split=QSplitter(Qt.Orientation.Vertical,self)
+        self.split.setChildrenCollapsible(False);self.split.setHandleWidth(9)
+        self.split.addWidget(self.parameter_area)
+        preview=QWidget(self.split);preview_layout=QVBoxLayout(preview)
+        preview_layout.setContentsMargins(0,0,0,0)
+        self.split.addWidget(preview);layout.addWidget(self.split,1)
         self.parameter_toggle.toggled.connect(self.toggle_parameters)
         self.scope=QComboBox(self)
         for code,name in core.RECIPIENTS.items():self.scope.addItem(name,code)
@@ -47,6 +54,10 @@ class FrozenReportDialog(QDialog):
         self.recipient=QLineEdit(self)
         from hashlib import sha256
         self.settings=QSettings('IKAMR','DWM-Qt')
+        try:self._parameter_fraction=max(.15,min(.85,float(self.settings.value('a9/report_parameter_fraction',.65))))
+        except (ValueError,TypeError):self._parameter_fraction=.65
+        self.split.splitterMoved.connect(self._remember_split)
+        QTimer.singleShot(0,self._restore_split)
         self.pref_key='a23/report/'+sha256(str(Path(work).resolve()).encode()).hexdigest()
         self.depot.setText(str(self.settings.value('a23/depot_name','') or ''))
         self.header=QComboBox(self)
@@ -97,25 +108,33 @@ class FrozenReportDialog(QDialog):
         self.refresh_profile_completer()
         self.load_profile.clicked.connect(self.load_system_description)
         self.save_profile.clicked.connect(self.save_system_description)
-        formats=QHBoxLayout();formats.addWidget(label('HTML-pakke (alltid)',self));formats.addWidget(self.pdf);formats.addWidget(self.word);formats.addWidget(self.odt)
+        formats=QGridLayout();formats.addWidget(label('HTML-pakke (alltid)',self),0,0);formats.addWidget(self.pdf,0,1);formats.addWidget(self.word,1,0);formats.addWidget(self.odt,1,1)
         form.addRow('Rapportformater',formats)
         form.addRow('',self.full_findings)
-        from noark5_workflow.reporting.report_composition_v032_a8 import MODULES
+        from noark5_workflow.reporting.report_composition_v032_a8 import MODULES, DETAIL_MODULES
         self.modules={}
         selected=set(self.options.get('sections',MODULES))
-        for key,(caption,annex) in MODULES.items():
+        module_grid=QGridLayout()
+        for i,(key,(caption,annex)) in enumerate(MODULES.items()):
             cb=QCheckBox(caption+(' – vedlegg '+annex if annex else ''),self)
             cb.setChecked(key in selected);cb.toggled.connect(self.invalidate)
-            self.modules[key]=cb;form.addRow('Rapportdel' if key=='summary' else '',cb)
+            self.modules[key]=cb;module_grid.addWidget(cb,i//2,i%2)
+        form.addRow('Rapportdeler',module_grid)
+        self.detail_modules={}
+        detail_grid=QGridLayout();selected_details=set(self.options.get('detail_modules',DETAIL_MODULES))
+        for i,(key,caption) in enumerate(DETAIL_MODULES.items()):
+            cb=QCheckBox(caption,self);cb.setChecked(key in selected_details);cb.toggled.connect(self.invalidate)
+            self.detail_modules[key]=cb;detail_grid.addWidget(cb,i//2,i%2)
+        form.addRow('Detaljmoduler',detail_grid)
         form.addRow('',label('Identitet, utkaststatus, valgte vurderinger, komplett funnregister og manifest følger alltid. Valgene endrer presentasjon, ikke teknisk grunnlag.',self))
-        self.inputs=[self.scope,self.depot,self.recipient,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.logo,logo_browse,logo_clear,*self.modules.values()]
+        self.inputs=[self.scope,self.depot,self.recipient,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.logo,logo_browse,logo_clear,*self.modules.values(),*self.detail_modules.values()]
         self.pdf.toggled.connect(self.invalidate);self.word.toggled.connect(self.invalidate);self.odt.toggled.connect(self.invalidate)
         self.pdf.toggled.connect(self.full_findings.setEnabled);self.full_findings.toggled.connect(self.invalidate)
         self.system_description.textChanged.connect(self.invalidate)
         self.local_history.textChanged.connect(self.invalidate);self.system_profile.textChanged.connect(self.invalidate)
         self.system_name.textChanged.connect(self.invalidate);self.system_vendor.textChanged.connect(self.invalidate)
-        self.status=label('Alle tekniske funn inngår. Faglige kommentarer følger valgte mottakervalg. Rådata kan inneholde skjermingsverdig informasjon.',self);layout.addWidget(self.status)
-        bar=QHBoxLayout();layout.addLayout(bar)
+        self.status=label('Alle tekniske funn inngår. Faglige kommentarer følger valgte mottakervalg. Rådata kan inneholde skjermingsverdig informasjon.',self);preview_layout.addWidget(self.status)
+        bar=QHBoxLayout();preview_layout.addLayout(bar)
         self.build=QPushButton('Generer full forhåndsvisning',self);self.build.clicked.connect(self.prepare);bar.addWidget(self.build)
         self.files=QComboBox(self);self.files.currentIndexChanged.connect(self.show_file);bar.addWidget(self.files,1)
         for title,fn in (('Zoom +',lambda:self.browser.zoomIn(1)),('Zoom −',lambda:self.browser.zoomOut(1))):
@@ -123,7 +142,7 @@ class FrozenReportDialog(QDialog):
         self.browser=QTextBrowser(self);self.browser.setOpenLinks(False);self.browser.setOpenExternalLinks(False)
         self.browser.anchorClicked.connect(self.follow)
         self.browser.setStyleSheet('QTextBrowser { background-color: white; color: #1a2c3b; }')
-        self.preview_stack=QStackedWidget(self);self.preview_stack.addWidget(self.browser);layout.addWidget(self.preview_stack,1)
+        self.preview_stack=QStackedWidget(self);self.preview_stack.addWidget(self.browser);preview_layout.addWidget(self.preview_stack,1)
         self.pdf_document=None
         try:
             from PySide6.QtPdf import QPdfDocument
@@ -155,8 +174,20 @@ class FrozenReportDialog(QDialog):
         for b in (self.raw_prev,self.raw_next,close):emphasize(b,'navigation')
         self.scope.currentIndexChanged.connect(self.invalidate);self.header.currentIndexChanged.connect(self.invalidate)
         for w in (self.depot,self.recipient,self.folder):w.textChanged.connect(self.invalidate)
+    def _remember_split(self,*_):
+        sizes=self.split.sizes()
+        if self.parameter_toggle.isChecked() and all(sizes):
+            self._parameter_fraction=sizes[0]/sum(sizes)
+            self.settings.setValue('a9/report_parameter_fraction',self._parameter_fraction)
+
+    def _restore_split(self):
+        if self.parameter_toggle.isChecked():
+            height=max(1,self.split.height())
+            self.split.setSizes([round(height*self._parameter_fraction),round(height*(1-self._parameter_fraction))])
+
     def toggle_parameters(self,shown):
         self.parameter_area.setVisible(shown)
+        if shown:QTimer.singleShot(0,self._restore_split)
         self.parameter_toggle.setText('Skjul rapportparametere' if shown else 'Vis rapportparametere')
 
     def logo_key(self):
@@ -288,7 +319,7 @@ class FrozenReportDialog(QDialog):
         local_history=self.local_history.toPlainText();profile=self.system_profile.text()
         system_name=self.system_name.text();system_vendor=self.system_vendor.text()
         logo_path=self.logo.text()
-        options=dict(self.options,sections=frozenset(k for k,w in self.modules.items() if w.isChecked()))
+        options=dict(self.options,sections=frozenset(k for k,w in self.modules.items() if w.isChecked()),detail_modules=frozenset(k for k,w in self.detail_modules.items() if w.isChecked()))
         if scope=='depot' and recipient.strip() and recipient.strip().casefold()!=depot.strip().casefold():
             if QMessageBox.question(self,'Rapporttype og mottaker','Depotrapport med annen oppgitt mottaker enn depot. Det kan omfatte internt faginnhold. Fortsette med privat utkast?')!=QMessageBox.StandardButton.Yes:return
         self.status.setText('Bygger kontrollert, privat rapportutkast …')

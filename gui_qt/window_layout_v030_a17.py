@@ -78,6 +78,7 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
         def __init__(self):
             super().__init__(table)
             self.manual = bool(previous)
+            self.fitted = bool(previous)
             self.widths = list(previous) if previous else [max(28,table.columnWidth(i)) for i in range(len(names))]
             self.adjusting = False
             self.queued = False
@@ -154,7 +155,7 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
                 self.timer.start(0)
 
         def changed(self,index,old,new):
-            if not self.alive() or self.adjusting or not table.isVisible() or header.isSectionHidden(index) or new<28:
+            if not self.alive() or not self.fitted or self.adjusting or not table.isVisible() or header.isSectionHidden(index) or new<28:
                 return
             # Opt-in for embedded guided tables: Qt also emits sectionResized
             # during initial show/layout. Only actual pointer resizing is manual.
@@ -182,7 +183,7 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
                 fm=table.fontMetrics()
                 for c,name in enumerate(names):
                     minimum = max(38, header.fontMetrics().horizontalAdvance(name) + 25)
-                    lo,hi=limits.get(c,(minimum, 220 if c in compact else 650))
+                    lo,hi=limits.get(c,(minimum, 220 if c in compact and not any(word in name.casefold() for word in ('dato','tidspunkt')) else 650))
                     size=minimum
                     for r in range(table.rowCount() if exact_numeric and c in numeric else min(table.rowCount(), 200)):
                         item=table.item(r,c)
@@ -214,6 +215,7 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
             finally:
                 del signal_blocker
                 self.adjusting=False
+                self.fitted=True
 
         def reset(self):
             if not self.alive(): return

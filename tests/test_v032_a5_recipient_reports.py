@@ -39,7 +39,8 @@ class RecipientReportTests(TestCase):
         self.assertLess(html.index('Samlet faglig vurdering av uttrekket'),html.index('Komplett funnstatus'))
         self.assertLess(html.index('Syntetisk mottaker'),html.index('Samlet faglig vurdering'))
         self.assertIn('Kontroller beslutning og begrunnelse',html)
-        self.assertIn('INFORMATION',html)
+        self.assertIn('INFORMASJON (INFORMATION)',html)
+        self.assertEqual(html.count('<b>Datagrunnlag:</b>'),1)
         self.assertIn('Beskrivelse &amp; eksempel',html)
         self.assertIn('Ikke dokumentert',html)
         for name in ANNEXES:

@@ -106,7 +106,12 @@ def _yearly_section(job, data, *, compact=False):
     registrations=registration_years(data)
     out=_yearly_chart(volume,compact=compact,registrations=registrations)
     if registrations is None and not compact:
-        out+='<p class="note">Registreringer per år: ikke lagret i dette DWM-grunnlaget (ukjent, ikke null). Journalposter er en egen kategori.</p>'
+        entries=[p for p in data.get('archive_parts',[]) if isinstance(p,dict)]
+        known=sum(registration_years({'archive_parts':[p]}) is not None for p in entries)
+        if known:
+            out+='<p class="note">Registreringer per år: delvis dokumentert ('+str(known)+' av '+str(len(entries))+' arkivdeler). Se arkivdelsseriene. Manglende serier er ukjente, ikke null; ingen samlet registreringsserie beregnet.</p>'
+        else:
+            out+='<p class="note">Registreringer per år: ikke lagret i dette DWM-grunnlaget (ukjent, ikke null). Journalposter er en egen kategori.</p>'
     boundary=sparse_boundary_years(volume)
     if boundary:
         out+='<p class="year-summary">Lavt årsvolum i ytterår – til faglig vurdering: '+', '.join(f'{y} ({amount} serietellinger; ikke unike objekter)' for y,amount in boundary)+'</p>'

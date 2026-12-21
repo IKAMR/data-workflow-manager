@@ -1,5 +1,35 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a9 – RAP-48–59
+
+a8 medium depot: 12 filer, 11 manifestposter og 145 HTML-lenker avstemt.
+98 kildeposter, 55 vurdert, 43 uten direkte vurdering; 42 krever vurdering,
+1 informasjon. Fem eksakte samordningspopulasjoner, ikke fem nye vedtak.
+Ingen endring i kilde- eller fagregister. Kode og syntetiske tester i a9;
+native Windows, rapportformatvisning og ny faktiske pakker er restakseptanse.
+
+| ID | Inkrement / akseptanse |
+| --- | --- |
+| RAP-48 | Vertikal, justerbar splitter med vannrett håndtak; parametere vises først, lokal andel huskes, skjules ved generert forhåndsvisning. |
+| RAP-49 | Restpunkter skiller uvurderte poster som krever vurdering fra eksplisitt informasjon; totalen beholdes. |
+| RAP-50 | Vis alle fem eksakte samordningspopulasjoner i faktisk a8-grunnlag, rådgivende. Ikke automatisk videreføring. |
+| RAP-51 | Arkivdelvolum med totalsum, hovedtall og samsvar eller ukjent for fire målinger. |
+| RAP-52 | Delvis registreringsårsserie merkes med antall dokumenterte arkivdeler; ingen fabrikkert samlet serie. |
+| RAP-53 | Nummererte H2/H3-overskrifter og hierarkisk HTML-innhold; trykkformat har egen TOC. |
+| RAP-54 | Lego: separate detaljmoduler for system/historikk, inventar, årsvolum, periode og format. Obligatoriske registre består. |
+| RAP-55 | Hovedrapportens samlemerknad én gang; B/C viser henvisning til den, de komplette registrene består. |
+| RAP-56 | G-referanse fra restpunkt/samsvar og vedlegg til hovedrapportens stabile anker. |
+| RAP-57 | Norsk lesestatus i visningen, original kode uendret i råregister. |
+| RAP-58 | Retest lokal logo, profil, PDF med/uten E, DOCX, ODT og alle mottakervalg. Native visning må bekreftes. |
+| RAP-59 | Syntetiske regresjoner begge rapporttyper, detaljmoduler, uendrede råfiler, ankere, eksakt samsvar. Full Windows-test åpen. |
+
+Native 15: oppdater testdobler for viewer, dokumentcheckpoint, indeks,
+validering, kombinert konklusjon og guidet gjennomgang; aktualiser
+kolonneskjema, tallrepresentasjon og geometri; lukk SQLite eksplisitt,
+gi Qt testtråder arbeidsmulighet, bevar full traceback. Rett initial
+tabelltilpasning. De 15 må kjøres på klient med vanlig Python/PySide6.
+Ingen endret godkjenningsregel; ingen test er markert som forventet feil.
+
 - a8: Valgfri redigerbar LibreOffice Writer-rapport (.odt) for KS/depot/intern pakke, identiske moduler og frosset filmanifest. Krever lokal LibreOffice Writer; ingen ny Python-avhengighet.
 
 ## v0.3.2-a8 – RAP-28–47

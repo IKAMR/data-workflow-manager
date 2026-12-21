@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.3.2-a9
+
+- r02: rettet standard test.bat-kall, norske statusetiketter med kildekode
+  i parentes, og fjernet dupliserte datagrunnlagslenker i innholdslisten.
+
+- KS/depot: delbare rapportparametere, finere detaljmoduler, nummerert navigasjon,
+  avstemte arkivdelsummer, oppfølging separat fra informasjon og eksakte
+  Arkade/DWM-samsvarsgrupper med referanser. Uendret frosset kildegrunnlag.
+- Native GUI: initial tabelltilpasning, oppdaterte testkontrakter, eksplisitt
+  lukking av SQLite og testdiagnostikk. `test.bat native` velger vanlig Python
+  med PySide6; Windows-verifikasjon gjenstår.
+
 ## v0.3.2-a8
 
 - a8: Valgfri redigerbar LibreOffice Writer-rapport (.odt) for KS/depot/intern pakke, identiske moduler og frosset filmanifest. Krever lokal LibreOffice Writer; ingen ny Python-avhengighet.

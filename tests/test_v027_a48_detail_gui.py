@@ -61,7 +61,7 @@ def native():
         QSettings.setPath(QSettings.Format.NativeFormat,QSettings.Scope.UserScope,temp)
         QSettings.setPath(QSettings.Format.IniFormat,QSettings.Scope.UserScope,temp)
         app=QApplication([]); app.setQuitOnLastWindowClosed(False)
-        errors=[]; sys.excepthook=lambda typ,value,tb:errors.append(str(value))
+        errors=[]; sys.excepthook=lambda typ,value,tb:(errors.append(str(value)),sys.__excepthook__(typ,value,tb))
         def until(condition):
             deadline=time.monotonic()+25
             while not condition():
@@ -119,7 +119,7 @@ def native_close_paths():
         app = QApplication([])
         app.setQuitOnLastWindowClosed(False)
         errors = []
-        sys.excepthook = lambda typ, value, tb: errors.append(str(value))
+        sys.excepthook = lambda typ, value, tb: (errors.append(str(value)),sys.__excepthook__(typ,value,tb))
 
         def until(condition):
             deadline = time.monotonic() + 15
@@ -190,8 +190,8 @@ def native_close_paths():
             ready, release = Event(), Event()
             caches = []
 
-            def delayed_prepare(file_ref, *, cancelled, progress):
-                inspection = real_prepare(file_ref, progress=progress)
+            def delayed_prepare(file_ref, *, cancelled, progress, **kwargs):
+                inspection = real_prepare(file_ref, progress=progress, **kwargs)
                 caches.append(Path(inspection.folder.name))
                 ready.set()
                 if not release.wait(15):

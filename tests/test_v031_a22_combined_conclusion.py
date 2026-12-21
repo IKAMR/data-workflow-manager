@@ -84,7 +84,7 @@ class NativeConclusionTests(unittest.TestCase):
         model=dict(complete=True,depot_sha256='hash',depot_report_relative='report.json',job_uid='uid',
                    job_id='JOB',job_name='Synthetic',created_utc='now',scopes=scopes,records=[],
                    checklist_historical_count=0,unlinked_metadata_collections=[],limitations=[])
-        s=SimpleNamespace(snapshot=SimpleNamespace(work='Work',job_uid='uid',report={'archive_parts':[]}),
+        s=SimpleNamespace(snapshot=SimpleNamespace(work='Work',job_uid='uid',metadata={},report={'archive_parts':[]}),
                           qa_snapshot={},qa_index={},report_rel='report.json',report_sha='hash',
                           inventory={},professional={})
         with patch.object(ProfessionalStatusDialog,'_start'), \

@@ -1,5 +1,16 @@
 # Testing
 
+## a9 – native Windows-regresjon
+
+`test.bat` bruker som før standard Python, men går eksplisitt til
+reporoten og angir offscreen Qt. `test.bat native` velger vanlig CPython
+med PySide6 fra installerte launcher-versjoner og kjører samme komplette
+testutvalg; ingen automatisk utelating av GUI-tester. Begge viser faktisk
+tolk og PySide6-tilgjengelighet samt aktivt testnavn fortløpende. Native testdobler følger aktuelle
+API-kontrakter, SQLite-fixtures lukkes før temp-opprydding og
+callback-feil får traceback. Skippede native tester er ikke beståtte
+native tester. Testresultatet fra klienten er fortsatt releasegrunnlag.
+
 Noark 5 Workflow Manager bruker automatiserte tester, manuell GUI-/workflow-testing og senere validering mot kjente Noark 5-uttrekk.
 
 ## Normal testprosedyre

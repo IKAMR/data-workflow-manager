@@ -136,7 +136,7 @@ class NativeProgressTests(unittest.TestCase):
             d.show()
             with patch('app.document_workflow_v031_a7.coverage_summary',return_value='Syntetisk dekning'):
                 d.show_page(fixture.query(status='all'))
-            self.assertEqual(d.table.columnCount(),5)
+            self.assertEqual(d.table.columnCount(),7)
             self.assertIn('1 av 123',d.review_summary.text())
             self.assertEqual(d.progress_bar.value(),0) # floor, not rounded 100 %
             key=d.table.selected()['key']

@@ -158,14 +158,14 @@ class GuidedTests(unittest.TestCase):
         app=QApplication.instance() or QApplication([])
         host=QWidget();host.config=None
         session=SimpleNamespace(version='5.0',report_rel='report.json',report_sha='report',
-            qa_index={'index_sha256':'a','job_uid':'uid'},choices=[('part-a','A'),('part-b','B')],
-            snapshot=SimpleNamespace(report={'summary':{},'archive_parts':[{'archive_part':{'system_id':'part-a'}},{'archive_part':{'system_id':'part-b'}}]}),
-            inventory={},coverage={},qa_error='',coverage_error='',document_meta=None)
+            qa_index={'index_sha256':'a','job_uid':'uid','finding_count':123},choices=[('part-a','A'),('part-b','B')],
+            snapshot=SimpleNamespace(work=Path('work'),job_id='JOB-001',job_uid='uid',metadata={},report={'summary':{},'archive_parts':[{'archive_part':{'system_id':'part-a'}},{'archive_part':{'system_id':'part-b'}}]}),
+            inventory={},coverage={},qa_error='',coverage_error='',document_meta={},professional={},assessment_status={},qa_snapshot={},refresh_assessments=lambda c:{},scope_bucket=lambda part:None)
         t=SimpleNamespace(job_id='JOB-001',name='Synthetic',uid='uid',work='work')
         def wait(d):
             for _ in range(300):
                 if d.worker is None and d._page_result is not None:return
-                QTest.qWait(10)
+                app.processEvents();__import__("time").sleep(.01)
             self.fail('Guided review did not finish')
         def page(s,**kw):
             kw.pop('cancelled',None)

@@ -1,5 +1,11 @@
 # ToDo og videre plan
 
+## a9 – praktisk releaseport
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| v0.3.2-a9 | P0/P1 / RAP-48–59 | Rapportdeling, oppfølging, avstemming, detaljmoduler og navigasjon implementert. Syntetiske rapporttester bestått; native testkontrakter oppdatert, full `test.bat native` og praktisk Windows-akseptanse åpne. |
+
 - a8: Valgfri redigerbar LibreOffice Writer-rapport (.odt) for KS/depot/intern pakke, identiske moduler og frosset filmanifest. Krever lokal LibreOffice Writer; ingen ny Python-avhengighet.
 
 ## Gjeldende roadmap – 2026-12-21 (v0.3.2, workshop)

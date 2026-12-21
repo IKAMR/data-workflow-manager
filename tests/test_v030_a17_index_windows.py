@@ -181,7 +181,7 @@ app.setQuitOnLastWindowClosed(False)
             import sys
             main=QMainWindow(); main.show()
             errors=[]
-            sys.excepthook=lambda *args: errors.append(str(args[1]))
+            sys.excepthook=lambda *args: errors.append(''.join(__import__('traceback').format_exception(*args)))
             for i in range(12):
                 dialog=QDialog(main)
                 table=QTableWidget(1,2,dialog)
@@ -232,12 +232,12 @@ app.setQuitOnLastWindowClosed(False)
                         workspace=lambda:NS(jobs=(job,)),_a59_generation=0)
             selection=JobSelection(Path(job.effective_work_operations),job.job_id,job.job_uid)
             errors=[]; calls=[]
-            sys.excepthook=lambda *args: errors.append(str(args[1]))
+            sys.excepthook=lambda *args: errors.append(''.join(__import__('traceback').format_exception(*args)))
             def read(selections,**kw):
                 calls.append('read')
-                while len(calls)==1 and not kw['cancelled'](): QThread.msleep(2)
+                while len(calls)==1 and not kw['cancelled'](): __import__('time').sleep(.002)
                 return ((job.job_id,{batch.A270:batch.status_data.Observation('Tilgjengelig','test','2026-01-01T00:00:00+00:00')},'historikk'),)
-            with patch.object(prepare,'_idle',return_value=True),patch.object(prepare,'_selection',return_value=selection),patch.object(batch.status_data,'inspect_all',side_effect=read):
+            with patch.object(prepare,'_idle',return_value=True),patch.object(batch.IndexBatchDialog,'_selection_snapshot',return_value=selection),patch.object(batch.status_data,'inspect_all',side_effect=read):
                 first=batch.IndexBatchDialog(main,(job.job_id,))
                 assert not first.has_selection()
                 def start():

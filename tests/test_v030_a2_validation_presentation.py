@@ -179,7 +179,7 @@ def native():
     import time
     from gui_qt.validation_workspace_v030_a1 import ValidationDialog
     app=QApplication([]);app.setQuitOnLastWindowClosed(False);errors=[]
-    sys.excepthook=lambda typ,val,tb:errors.append(str(val))
+    sys.excepthook=lambda typ,val,tb:(errors.append(str(val)),sys.__excepthook__(typ,val,tb))
     def until(pred):
         deadline=time.monotonic()+20
         while not pred():
@@ -187,14 +187,14 @@ def native():
             if time.monotonic()>deadline:raise AssertionError('Timeout')
             time.sleep(.005)
         app.processEvents();assert not errors,errors
-    session=v.Session(None,'report.json','a'*64,'5.0',[('p1','Synthetic part')],0,{})
+    session=v.Session(SimpleNamespace(work='.',job_id='JOB-001',job_uid='uid',report={},metadata={}),'report.json','a'*64,'5.0',[('p1','Synthetic part')],0,{})
     row={'source':'DWM avleveringskontroll','test_id':'DWM-AVLEVERING-M053','metadata_id':'M053','severity':'ERROR','value':'Synthetic','message':'Synthetic finding','finding_key':'key','review_status':'requires_clarification'}
     group=list(p.finding_group(row))
     def scope(*args,**kwargs):return {0:[v.Row('Hovedtall','Arkiv','1','Rapportert antall')],6:[v.Row('Journalstatus','Fordeling','A: 2','Lagret verdi')]}
     def findings(*args,**kwargs):
         return {'total':1,'rows':[{'_validation_group':group,'count':1}] if kwargs.get('grouped') else [row],
                 'page':0,'page_size':100,'grouped':kwargs.get('grouped',False),'finding_total':1}
-    with patch.object(v,'load_session',return_value=session),patch.object(v,'load_scope',side_effect=scope),patch.object(v,'finding_page',side_effect=findings):
+    with patch.object(v,'load_session',return_value=session),patch.object(v,'load_scope',side_effect=scope),patch.object(v,'check_revision'),patch.object(v.Session,'refresh_assessments',return_value={}),patch.object(v,'finding_page',side_effect=findings):
         d=ValidationDialog('.','JOB-001','Synthetic','uid');d.show()
         try:
             until(lambda:d.worker is None)

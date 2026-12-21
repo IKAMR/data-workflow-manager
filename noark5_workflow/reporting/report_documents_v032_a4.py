@@ -12,6 +12,7 @@ import json
 
 from .report_context_v031_a25 import ANNEXES, _short_control
 from .report_layout_v032_a6 import column_weights, note_reference
+from .report_presentation_v032_a7 import status_label
 
 
 def _document_html(folder, scope, cancelled=None, *, full_findings=False):
@@ -106,7 +107,7 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
                     raise ValueError('PDF-vedlegg E er for stort for enkelt PDF-utkast. Fjern E-valget; alle kildeposter følger fortsatt HTML/CSV/JSONL.')
                 r=json.loads(line)
                 batch.append((f"{n} · {r.get('source','')} · {_short_control(r.get('test_id',''))}",
-                              f"{r.get('severity','')} · {r.get('message','')}",
+                              f"{status_label(r.get('severity'))} · {r.get('message','')}",
                               f"{r.get('file','')} · {r.get('lines',[])}",
                               _finding_note(r)))
                 if len(batch)==100:

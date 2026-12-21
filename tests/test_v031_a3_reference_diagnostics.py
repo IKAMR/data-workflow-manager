@@ -99,7 +99,8 @@ from gui_qt.document_references_v031_a3 import ReferenceDialog
 app=QApplication([])
 with tempfile.TemporaryDirectory() as td:
     db=Path(td)/'ref.sqlite'
-    with sqlite3.connect(db) as conn:
+    from contextlib import closing
+    with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute('CREATE TABLE reference_diagnostics (id INTEGER PRIMARY KEY, part_id TEXT, object_id TEXT, description_id TEXT, line INTEGER, reference TEXT, reference_count INTEGER, truncated INTEGER, rel TEXT, category TEXT)')
         conn.execute("INSERT INTO reference_diagnostics VALUES (1,'p','d','b',8,'C:/test/a.pdf',1,0,'','absolute')")
     dialog=ReferenceDialog(None,None,'p',{},db)

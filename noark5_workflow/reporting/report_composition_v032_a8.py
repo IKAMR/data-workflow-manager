@@ -16,6 +16,8 @@ MODULES = {
     'sources': ('Kildebelegg og integritet', ''),
 }
 
+DETAIL_MODULES = {'system':'Systembeskrivelse og lokal historikk','inventory':'Fysisk dokumentinventar','annual':'Årsvolum','period':'Periodegrunnlag','formats':'Filformat og PRONOM'}
+
 def logo_png(path):
     """Read a bounded, explicitly chosen local raster image; strip metadata."""
     if not path:
@@ -69,7 +71,7 @@ def report_counts(folder, scope, cancelled=None):
     from .report_layout_v032_a6 import note_reference
     from app.professional_review_themes_v032_a1 import arkade_status, DWM, STATUS
     from .report_context_v031_a25 import _short_control
-    groups=set(); grouped=0; rest=Counter(); first={}; candidates={}
+    groups=set(); grouped=0; rest=Counter(); first={}; candidates={}; information=0
     # Bounded matched status populations only, not the whole register.
     dwm={}; n=0
     with (folder/(scope+'-funn.jsonl')).open(encoding='utf-8-sig') as stream:
@@ -81,8 +83,11 @@ def report_counts(folder, scope, cancelled=None):
                 groups.add(note_reference(r['review_group_id'],r.get('professional_status'),r.get('review_comment'),r.get('reviewed_by')))
                 grouped+=1
             if r.get('professional_status')=='Ikke vurdert':
-                k=(r.get('source',''),_short_control(r.get('test_id','')))
-                rest[k]+=1;first.setdefault(k,n)
+                if r.get('requires_review') is False:
+                    information+=1
+                else:
+                    k=(r.get('source',''),_short_control(r.get('test_id','')))
+                    rest[k]+=1;first.setdefault(k,n)
             parsed=arkade_status(r)
             if parsed and parsed[2]<=10000:
                 k=parsed[:2]
@@ -107,21 +112,24 @@ def report_counts(folder, scope, cancelled=None):
                     if tracked>20000:
                         dwm.clear();break
                     ref=note_reference(r.get('review_group_id'),r.get('professional_status'),r.get('review_comment'),r.get('reviewed_by'))
-                    bucket.append((r.get('file'),r.get('lines'),ref,r.get('review_selected_for_report'),r.get('noark_version')))
-    suggestions=[]
+                    bucket.append((r.get('file'),r.get('lines'),ref,r.get('review_selected_for_report'),r.get('noark_version'),r.get('professional_status')))
+    suggestions=[]; matches=[]
     for k,entry in candidates.items():
         if not entry:continue
         ark,ordinal,count=entry
-        if ark.get('professional_status')!='Ikke vurdert':continue
         members=dwm.get(k,[])
         lines=ark.get('lines') or []
         if len(members)!=count or len(lines)!=count or not all(type(v) is int and v>0 for v in lines) or len(set(lines))!=count:continue
         if ark.get('file')!='arkivstruktur.xml' or any(m[0]!=ark['file'] or not isinstance(m[1],list) or len(m[1])!=1 or type(m[1][0]) is not int for m in members):continue
         if {m[1][0] for m in members}!=set(lines):continue
         identities={m[2] for m in members};versions={m[4] for m in members}
-        if len(identities)!=1 or len(versions)!=1 or not next(iter(versions)) or not all(m[3] is True for m in members):continue
-        ref=next(iter(identities))
-        if ref:
+        if len(versions)!=1 or not next(iter(versions)):continue
+        ref=next(iter(identities)) if len(identities)==1 and all(m[3] is True for m in members) else ''
+        state='Vurdert i begge kilder' if ref and ark.get('review_selected_for_report') is True else (
+            'Mulig videreføring' if ref and ark.get('professional_status')=='Ikke vurdert' else
+            'Til samlet vurdering' if ark.get('professional_status')=='Ikke vurdert' and all(m[5]=='Ikke vurdert' for m in members) else 'Kontroller faglig status')
+        matches.append((ark['test_id'],k[0],k[1],count,state,ref,ordinal))
+        if state=='Mulig videreføring':
             suggestions.append((ark['test_id'],k[0],count,ref,ordinal))
     records=0; decisions=0
     with (folder/(scope+'-faglige-vurderinger.jsonl')).open(encoding='utf-8-sig') as stream:
@@ -131,23 +139,28 @@ def report_counts(folder, scope, cancelled=None):
             r=json.loads(line);records+=1
             decisions+=int(r.get('family')=='Depotvurdering')
     return dict(group_count=len(groups),grouped_source_posts=grouped,whole_assessments=decisions,
-                other_professional_records=records-decisions,rest=rest,first=first,suggestions=suggestions)
+                other_professional_records=records-decisions,rest=rest,first=first,suggestions=suggestions,matches=matches,information=information)
 
-def restpoint_html(data, scope, page_rows):
+def restpoint_html(data, scope, page_rows, group_anchors=None):
     from .report_context_v031_a25 import table
     def link(ordinal, label):
         page=(ordinal-1)//page_rows+1
         return '<a href="'+scope+'-detaljer/side-'+f'{page:06d}'+'.html#funn-'+str(ordinal)+'">'+escape(label)+'</a>'
-    result='<h2>Faglige restpunkter</h2><p>'+str(sum(data['rest'].values()))+' kildeposter uten direkte vurdering. Dette er oppfølgingspunkter, ikke unike objekter. Kildeposter med vurdering som ikke er valgt, regnes ikke som uvurderte.</p>'
+    n=sum(data['rest'].values()); info=data.get('information',0)
+    result='<h2>Faglige restpunkter</h2><p>'+str(n+info)+' kildeposter uten direkte vurdering: '+str(n)+' krever vurdering; '+str(info)+' informasjons-/øvrige kildeposter krever ikke vurdering. Oppfølgingspunkter er ikke unike objekter. Kildeposter med vurdering som ikke er valgt, regnes ikke som uvurderte.</p>'
     if data['rest']:
         result+='<table><thead><tr><th>Kilde</th><th>Kontroll</th><th>Uten vurdering</th></tr></thead><tbody>'
         for key,n in sorted(data['rest'].items(),key=lambda p:(-p[1],p[0])):
             result+='<tr><td>'+escape(key[0])+'</td><td>'+link(data['first'][key],key[1])+'</td><td>'+str(n)+'</td></tr>'
         result+='</tbody></table>'
+    def ref_link(ref):
+        anchor=(group_anchors or {}).get(ref)
+        return '<a href="#'+escape(anchor,quote=True)+'">'+escape(ref)+'</a>' if anchor else escape(ref or '–')
+    if data.get('matches'):
+        result+='<h3>Verifisert samordningsgrunnlag</h3><p>Eksakt XML-linjesamsvar, fil, kontrolltema, verdi og antall. Kildeposter beholdes separat. Ingen automatisk vurdering.</p><table><thead><tr><th>Arkade / DWM</th><th>Verdi</th><th>Forekomster</th><th>Oppfølging</th></tr></thead><tbody>'
+        for test,mid,value,n,state,ref,ordinal in data['matches']:
+            result+='<tr><td>'+link(ordinal,test)+' / '+escape(mid)+'</td><td>'+escape(str(value))+'</td><td>'+str(n)+'</td><td>'+escape(state)+' · '+ref_link(ref)+'</td></tr>'
+        result+='</tbody></table>'
     if data['suggestions']:
         result+='<h3>Mulig videreføring av samlevurdering</h3><p>Lik fil, kontrolltema, verdi, antall og eksakte XML-linjer. Arkade-sammendraget er fortsatt uvurdert. Åpne Funn og vurderinger og bekreft eventuell videreføring av eksisterende merknad. Ingen automatisk statusendring eller ny objektidentitet.</p>'
-        result+='<table><thead><tr><th>Arkade-kildepost</th><th>DWM-kontroll</th><th>Samsvarende forekomster</th><th>Valgt merknad</th></tr></thead><tbody>'
-        for test,mid,n,ref,ordinal in data['suggestions']:
-            result+='<tr><td>'+link(ordinal,test)+'</td><td>'+escape(mid)+'</td><td>'+str(n)+'</td><td>'+escape(ref)+'</td></tr>'
-        result+='</tbody></table>'
     return result
