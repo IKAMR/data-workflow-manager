@@ -71,11 +71,14 @@ class DepotReportTests(TestCase):
         self.assertIn('data-yearly=',a)
         self.assertIn('2001',a)
         self.assertIn('DIRECT-REVIEW',(p.folder/'depot-funn.jsonl').read_text(encoding='utf-8'))
+        self.assertIn('DIRECT-REVIEW',(p.folder/'depot-vedlegg-c-avvik.html').read_text(encoding='utf-8'))
+        public=self.draft('ks')
+        self.assertNotIn('DIRECT-REVIEW',(public.folder/'ks-vedlegg-c-avvik.html').read_text(encoding='utf-8'))
         before={f:(p.folder/f).read_bytes() for f in p.files}
         target=p.publish()
         self.assertEqual(before,{f:(target/f).read_bytes() for f in p.files})
 
-    @skipUnless(all(find_spec(x) for x in ('bs4','docx','reportlab','pypdf')), 'PDF/Word dependencies')
+    @skipUnless(all(find_spec(x) for x in ('lxml','docx','reportlab','pypdf')), 'PDF/Word dependencies')
     def test_a4_consolidated_pdf_word_selected_frozen(self):
         from pypdf import PdfReader
         from docx import Document

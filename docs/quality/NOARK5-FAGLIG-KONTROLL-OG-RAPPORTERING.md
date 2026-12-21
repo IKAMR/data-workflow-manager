@@ -1,5 +1,18 @@
 # Noark 5 – faglig kontroll, vurderinger, kvalitetssikring og bevaring
 
+## a5 – faglig hovedrapport og teknisk underlag
+
+KS og depot bruker samme eksisterende rapportkjede og egne mottakervalg.
+Valgt gjeldende uttrekksvurdering presenteres før teknisk status;
+KS-innstilling er separat. Mulig språklig motstrid flagges rådgivende,
+uten å endre lagret tekst, vedtak eller historikk. Arkade-sammendrag er
+ikke et ekstra objekt. Eksakt samsvar av unike linjereferanser i samme
+fil er tilleggsevidens i de allerede definerte statustemaene, ikke en ny
+normativ kontroll eller objektbinding. En tidligere ensartet pulje kan
+utvides kun ved uttrykkelig bekreftelse og samme A13-verdier.
+Perioder, datoer og tellinger hentes fra lagret verifisert rapportmodell;
+manglende verdier er ukjente. Faglige rapporter er utkast, ikke godkjenning.
+
 ## v0.3.2-a4
 
 DWM-forekomster og Arkade-sammendrag er ulike kildeposter. Samordning i

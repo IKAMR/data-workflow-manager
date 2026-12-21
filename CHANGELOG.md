@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.2-a5
+
+- Faglig hovedvurdering, mottaker, systembeskrivelse, statistikk og A–D-vedlegg i begge mottakerrapporter.
+- Separate kildetall og objektforekomster, eksplisitt dokumentert linjesamsvar og varsel ved mulig beslutningskonflikt.
+- PDF med bokmerker, innholdsfortegnelse og valgfrie enkeltfunn; Word med sidetall, redigerbare tabeller og innholdsfortegnelse. Ingen duplisert hovedbegrunnelse.
+
 ## v0.3.2-a4
 
 - r02: Oppdater eldre dialogregresjon til justerbar vertikal splitter uten fast maksimalhøyde.

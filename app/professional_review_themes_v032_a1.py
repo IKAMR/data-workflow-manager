@@ -68,7 +68,24 @@ def connections(conn, metadata, known, version, part=""):
         row=json.loads(raw)
         k=(row.get('metadata_id'),row.get('value'))
         if k not in candidates:continue
-        s=stats.setdefault(k,{'count':0,'group':finding_group(row),'valid':True,'parts':set()})
+        ark = candidates[k][1]
+        ark_lines = ark.get('lines') or []
+        # Exact single-file, unique line matching is additional evidence,
+        # not a replacement for explicit source scope or object identity.
+        s=stats.get(k)
+        if s is None:
+            exact = (ark.get('file') == 'arkivstruktur.xml' and len(ark_lines)==candidates[k][2]
+                     and all(type(n) is int and n>0 for n in ark_lines)
+                     and len(set(ark_lines))==len(ark_lines))
+            s=stats[k]={'count':0,'group':finding_group(row),'valid':True,'parts':set(),
+                        'expected_lines':set(ark_lines) if exact else set(),'seen_lines':set(),'line_match':exact}
+        if s['line_match']:
+            lines=row.get('lines') or []
+            if (row.get('file')!=ark.get('file') or len(lines)!=1 or
+                    type(lines[0]) is not int or lines[0] not in s['expected_lines'] or lines[0] in s['seen_lines']):
+                s['line_match']=False
+            else:
+                s['seen_lines'].add(lines[0])
         s['parts'].add(scope_binding(row,known))
         s['count']+=1
         # Canonical rule identity, exact value and recorded source outcome.
@@ -88,7 +105,8 @@ def connections(conn, metadata, known, version, part=""):
                     and s['parts']=={(ark_part,'direct')})
         if part and (not scoped or ark_part!=part):continue
         linked[key]=dict(group=s['group'],count=count,test_id=row['test_id'],
-            basis='Samme kontrolltema, statusverdi og antall i valgt KS-grunnlag. '
+            basis='Samme kontrolltema, statusverdi og antall i valgt KS-grunnlag. '+
+                  ('Alle XML-linjereferanser samsvarer i samme fil. ' if s['line_match'] and s['seen_lines']==s['expected_lines'] else '')+
                   'Begge kilder vurderes samlet etter uttrykkelig bekreftelse. '
                   'Arkades sammendrag er ikke et ekstra objekt. ' +
                   ('Arkivdelen er dokumentert i begge kilder; objektidentitet er ikke utledet.' if scoped else

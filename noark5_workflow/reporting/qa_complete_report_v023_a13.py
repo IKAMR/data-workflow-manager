@@ -172,16 +172,17 @@ def selected_group_reviews(reviews, scope):
         if event.get('group_review') and event.get('include_in_' + scope) is True:
             anchor = _group_anchor(event)
             if anchor not in groups:
-                groups[anchor] = [dict(event, _group_sources=set()), 0]
+                groups[anchor] = [dict(event, _group_sources=set(), _group_counts=Counter()), 0]
             elif (event.get('recorded_ns', 0), event.get('event_id', '')) < (groups[anchor][0].get('recorded_ns', 0), groups[anchor][0].get('event_id', '')):
-                groups[anchor][0] = dict(event, _group_sources=groups[anchor][0]['_group_sources'])
+                groups[anchor][0] = dict(event, _group_sources=groups[anchor][0]['_group_sources'], _group_counts=groups[anchor][0]['_group_counts'])
             groups[anchor][0]['_group_sources'].add((event.get('finding_source') or '',event.get('test_id') or ''))
+            groups[anchor][0]['_group_counts'][event.get('finding_source') or ''] += 1
             groups[anchor][1] += 1
     for event,_ in groups.values():event['_group_sources']=sorted(event['_group_sources'])
     return groups
 
 
-def _group_summary_html(groups):
+def _group_summary_html(groups, part_names=None):
     if not groups:
         return ''
     html = ['<h2>Samlede avviksvurderinger</h2><p>Hver begrunnelse vises én gang per bekreftet pulje. '
@@ -192,10 +193,18 @@ def _group_summary_html(groups):
         planned = event['group_review']['planned_count']
         coordination=event['group_review'].get('coordination')
         topic=('<b>'+_h(coordination['title'])+'</b><p class="small">'+_h(coordination['basis'])+'</p>') if coordination else ''
+        source_counts=event.get('_group_counts',{})
+        breakdown = ''
+        if source_counts.get('DWM avleveringskontroll'):
+            breakdown = '<p>'+str(source_counts['DWM avleveringskontroll'])+' DWM-forekomster'
+            if source_counts.get('Arkade 5'):
+                breakdown += ' + '+str(source_counts['Arkade 5'])+' Arkade-sammendrag (ikke ekstra objekter)'
+            breakdown += '</p>'
+        part=event['group_review']['part']
         actor = (event.get('author') or {}).get('display_name') or (event.get('author') or {}).get('user_id')
         html.append('<tr id="' + anchor + '"><td>' + topic + _h(' / '.join(source+' | '+test for source,test in sorted(event['_group_sources'])))
                     + '</td><td>' + _h(STATUSES[event['status']]) + '</td><td>' + (str(count) + ' av ' + str(planned) + ' valgte i puljen' if count<=planned else str(count)+' valgte kildeposter (opprinnelig pulje: '+str(planned)+')')
-                    + '<p class="small">' + _h(event['group_review']['part'] or 'Hele uttrekket') + '</p></td><td>' + _h(event['comment']) + '<p class="small">'
+                    + breakdown + '<p class="small">' + _h((part_names or {}).get(part,part) or 'Hele uttrekket') + '</p></td><td>' + _h(event['comment']) + '<p class="small">'
                     + _h(actor) + ' · ' + _h(event['created_utc']) + '</p></td></tr>')
     html.append('</tbody></table>')
     return ''.join(html)
@@ -350,15 +359,21 @@ def _overview_page(scope: str, snapshot: dict, index: dict, *, stats: dict,
         html += ['<p><b>Valgt formatprofil:</b> ' + _h(profile.get('label')) +
                  (' – verifisert PRONOM-statistikk' if profile.get('available') else ' – PRONOM-grunnlag ikke verifisert') +
                  '. Historiske RAF-observasjoner er ikke gjeldende formatvurdering med Nasjonalarkivet valgt.</p>']
+        if profile.get('available'):
+            html += ['<p>Lagrede PRONOM-observasjoner: '+_h(profile.get('observations'))+' · Ulike PUID-grupper: '+_h(profile.get('distinct_puids'))+'. Observasjoner er ikke en ny opptelling av fysiske filer.</p>']
     if 'summary' in sections:
         html += ['<h2>Komplett funnstatus</h2>', _summary_table((
             ('Alle funn (kildeposter, ingen avkorting)', total),
             ('Faglig vurderte kildeposter totalt', total_reviews),
             ('Vurderte kildeposter valgt til denne rapporten', reviews_in_scope),
             ('Gjenstående uten faglig vurdering', total - total_reviews),
+            ('Vurdert – krever avklaring', stats.get('clarification',0)),
             ('Teknisk FEIL', stats['severity'].get('ERROR', 0)),
             ('Teknisk WARNING', stats['severity'].get('WARNING', 0)),
             ('REVIEW', stats['severity'].get('REVIEW', 0)),
+            ('INFORMATION', stats['severity'].get('INFORMATION', 0)),
+            ('NOTE', stats['severity'].get('NOTE', 0)),
+            ('Øvrige kildestatuskoder', sum(n for k,n in stats['severity'].items() if k not in ('ERROR','WARNING','REVIEW','INFORMATION','NOTE'))),
             ('KS-innstilling (ikke depotvedtak)', RECOMMENDATION_NAMES[recommendation]),
             ('Begrunnelse for KS-innstilling', note or 'Ikke registrert')))]
     if 'summary' in sections:
@@ -462,7 +477,8 @@ def preview_complete_summary(work: str | Path, snapshot: dict, index: dict, *,
     options = frozenset(sections) & SECTION_IDS
     if not options or recommendation not in RECOMMENDATIONS:
         raise CompleteReportError('Ugyldig rapportutvalg')
-    stats = {'severity': dict(index.get('severity_counts') or {})}
+    stats = {'severity': dict(index.get('severity_counts') or {}),
+             'clarification':sum(e.get('status')=='requires_clarification' for e in reviews.values())}
     return _overview_page('ks', snapshot, index, stats=stats,
                           reviews_in_scope=sum(bool(e.get('include_in_ks')) for e in reviews.values()),
                           total_reviews=len(reviews), sections=options,
@@ -546,7 +562,8 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
             raise CompleteReportError('Faglige vurderinger endret seg under rapporteksport')
         if progress:
             progress(n)
-        stats = {'severity': dict(sorted(counts.items())), 'source': dict(sorted(by_source.items()))}
+        stats = {'severity': dict(sorted(counts.items())), 'source': dict(sorted(by_source.items())),
+                 'clarification':sum(e.get('status')=='requires_clarification' for e in reviews.values())}
         for scope, writer in (('ks', ks), ('depot', depot)):
             overview = _overview_page(scope, snapshot, index, stats=stats,
                                       reviews_in_scope=writer.selected_reviews,

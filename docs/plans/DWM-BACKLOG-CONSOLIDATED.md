@@ -1,5 +1,22 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a5 – rapportakseptanse
+
+| Prioritet | Oppgave | Status |
+| --- | --- | --- |
+| P0 | Hovedvurdering først i begge rapporter, avsender, mottaker, systembeskrivelse, advarsel ved mulig motstrid | Implementert; syntetisk regresjon |
+| P0 | Avgrenset kobling på dokumentert status, antall og fil/linjer; gjenbruk av tidligere ensartet vurdering etter bekreftelse | Implementert; tidligere historikk og separate kildeposter beholdes |
+| P0 | INFO/NOTE og øvrige kildestatuskoder; vis kildetall og DWM-forekomster separat | Implementert |
+| P1 | A–D fra samme verifiserte modell i KS/depot, årsvolum, perioder, arkivdeler og missing som ukjent | Implementert; fysisk filantall bare der lagret |
+| P1 | PDF bokmerker/TOC, valgfritt komplett kildepostvedlegg E, Word TOC/sidetall og metadata | Implementert; native visuell akseptanse gjenstår |
+| P0 | Test på faktisk Work: to opprinnelige puljer, gjenstående Arkade, riktig mottakervalg, frosset eksport og full test.bat | Åpen Windows-akseptanse |
+
+Ikke ny kontroll, ikke nytt vedtak; samme A13-ledger/A32-katalog/A23-frysing.
+Rapportsystembeskrivelse er tekst for utkastet, ikke ny kanonisk metadata.
+Vedlegg C viser inntil 100 individuelle valgte funnvurderinger med totaltall.
+PDF-vedlegg E skriver alle kildeposter i kompakt form; full XPath, objekt-ID
+og proveniens beholdes i maskinlesbare følgefiler. Eksport er ikke anonymisering.
+
 ## v0.3.2-a4 – tilbakemeldinger 21.12.2026
 
 | Prioritet | Oppgave | Status |

@@ -345,10 +345,13 @@ def safe_prefix(value):
     return value if value.endswith(('-', '_')) else value+'_'
 
 
-def _pdf_bytes(html_text, *, consolidated=False):
+def _pdf_bytes(html_text, *, consolidated=False, author=""):
     """Produce a real, printable PDF with wrapped text and repeated table headings."""
     try:
-        from bs4 import BeautifulSoup, NavigableString
+        if consolidated:
+            from lxml import html as lh
+        else:
+            from bs4 import BeautifulSoup
         from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle, KeepTogether, PageBreak
         from reportlab.lib import colors
         from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -360,28 +363,72 @@ def _pdf_bytes(html_text, *, consolidated=False):
     from reportlab.graphics.shapes import Drawing, Rect, String, Line
     from io import BytesIO
     from html import escape, unescape as esc
-    soup=BeautifulSoup(html_text,'html.parser')
+    if consolidated:
+        soup=lh.document_fromstring(html_text)
+        elements=soup.find('body').iterdescendants()
+        def tag(e):return e.tag if isinstance(e.tag,str) else ''
+        def ancestors(e,names):return any(a.tag in names for a in e.iterancestors())
+        def txt(e,sep=' '):return sep.join(t.strip() for t in e.itertext() if t.strip())
+        def has(e,n):return e.find('.//'+n) is not None
+        def rows(e):return e.iter('tr')
+        def cells(e):return [c for c in e if c.tag in ('td','th')]
+    else:
+        soup=BeautifulSoup(html_text,'html.parser')
+        elements=soup.body.descendants
+        def tag(e):return getattr(e,'name',None)
+        def ancestors(e,names):return e.find_parent(names)
+        def txt(e,sep=' '):return e.get_text(sep,strip=True)
+        def has(e,n):return e.find(n) is not None
+        def rows(e):return e.find_all('tr')
+        def cells(e):return e.find_all(['th','td'],recursive=False)
+
     buffer=BytesIO()
-    doc=SimpleDocTemplate(buffer,pagesize=landscape(A4),leftMargin=14*mm,rightMargin=14*mm,
+    class ReportDoc(SimpleDocTemplate):
+        def afterFlowable(self, flowable):
+            anchor=getattr(flowable,'dwm_anchor',None)
+            if anchor:
+                label,level=flowable.dwm_heading
+                self.canv.bookmarkPage(anchor)
+                self.canv.addOutlineEntry(label,anchor,level=0)
+                self.notify('TOCEntry',(0,label,self.page,anchor))
+    doc=(ReportDoc if consolidated else SimpleDocTemplate)(buffer,pagesize=landscape(A4),leftMargin=14*mm,rightMargin=14*mm,
                           topMargin=15*mm,bottomMargin=15*mm)
+    if consolidated:
+        doc.title=soup.findtext('head/title') or 'DWM – rapportutkast'
+        doc.author=author or 'Data Workflow Manager'
+        doc.subject='Mottakeravgrenset rapportutkast'
+        from reportlab.platypus.tableofcontents import TableOfContents
+        toc=TableOfContents()
+        toc.levelStyles=[ParagraphStyle('ContentsEntry',fontName='Helvetica',fontSize=9,leading=12)]
+        heading_count=0
+        toc_added=False
     styles=getSampleStyleSheet()
     title=ParagraphStyle('TitleN',parent=styles['Heading1'],fontName='Helvetica-Bold',fontSize=16,leading=20,spaceAfter=10)
     heading=ParagraphStyle('HeadingN',parent=styles['Heading2'],fontName='Helvetica-Bold',fontSize=12,leading=15,spaceBefore=11,spaceAfter=6)
     subheading=ParagraphStyle('SubheadingN',parent=heading,fontSize=10,leading=13,spaceBefore=8,spaceAfter=4)
     item=ParagraphStyle('ItemN',parent=styles['Normal'],fontName='Helvetica',fontSize=9,leading=12,spaceAfter=5,wordWrap='CJK')
-    cell=ParagraphStyle('CellN',parent=styles['Normal'],fontName='Helvetica',fontSize=7,leading=9,wordWrap='CJK')
+    cell=ParagraphStyle('CellN',parent=styles['Normal'],fontName='Helvetica',fontSize=9 if consolidated else 7,leading=11 if consolidated else 9,wordWrap='CJK')
     story=[]
-    for elem in soup.body.descendants:
-        if consolidated and getattr(elem,'name',None):
-            if elem.find_parent(['nav','table']) and elem.name!='table':
+    for elem in elements:
+        if consolidated and tag(elem):
+            if ancestors(elem, ['nav','table']) and tag(elem)!='table':
                 continue
-            if elem.name=='div' and 'dwm-page-break' in (elem.get('class') or []):
+            if tag(elem)=='div' and 'dwm-page-break' in (elem.get('class') or []):
                 story.append(PageBreak());continue
-        if getattr(elem,'name',None) in ('h1','h2','h3','h4'):
-            story.append(Paragraph((escape if consolidated else esc)(elem.get_text(' ',strip=True)), title if elem.name=='h1' else (subheading if elem.name=='h4' else heading)))
-        elif getattr(elem,'name',None)=='p':
-            story.append(Paragraph((escape if consolidated else esc)(elem.get_text(' ',strip=True)),item))
-        elif getattr(elem,'name',None)=='div' and 'year-chart' in (elem.get('class') or []):
+        if tag(elem) in ('h1','h2','h3','h4'):
+            label=txt(elem)
+            if consolidated and not toc_added and tag(elem)=='h1' and heading_count:
+                story.extend([Paragraph('Innholdsfortegnelse',heading),toc])
+                toc_added=True
+            flow=Paragraph((escape if consolidated else esc)(label), title if tag(elem)=='h1' else (subheading if tag(elem)=='h4' else heading))
+            if consolidated and tag(elem) in ('h1','h2'):
+                heading_count+=1
+                flow.dwm_anchor='section-'+str(heading_count)
+                flow.dwm_heading=(escape(label),0)
+            story.append(flow)
+        elif tag(elem)=='p' or (consolidated and tag(elem)=='li'):
+            story.append(Paragraph((escape if consolidated else esc)(txt(elem)),item))
+        elif tag(elem)=='div' and 'year-chart' in (elem.get('class') or []):
             try:
                 volume=json.loads(elem.get('data-yearly') or '{}')
                 if volume:
@@ -408,13 +455,13 @@ def _pdf_bytes(html_text, *, consolidated=False):
                     story.append(drawing)
             except (ValueError,TypeError,KeyError,ZeroDivisionError):
                 pass
-        elif getattr(elem,'name',None)=='table':
+        elif tag(elem)=='table':
             raw=[]
-            for tr in elem.find_all('tr'):
+            for tr in rows(elem):
                 # Keep separately listed archive parts on separate lines in PDF,
                 # not only in HTML. Escape text BEFORE restoring safe ReportLab br.
-                row=[Paragraph((escape if consolidated else esc)(td.get_text('\n' if td.find('br') else ' ',strip=True)).replace('\n','<br/>'),cell)
-                     for td in tr.find_all(['th','td'],recursive=False)]
+                row=[Paragraph((escape if consolidated else esc)(txt(td,'\n' if has(td,'br') else ' ')).replace('\n','<br/>'),cell)
+                     for td in cells(tr)]
                 if row:raw.append(row)
             if raw:
                 width=(landscape(A4)[0]-28*mm)/max(map(len,raw))
@@ -428,7 +475,7 @@ def _pdf_bytes(html_text, *, consolidated=False):
                     widths=[first]+[(total_width-first)*w/sum(weights) for w in weights]
                 else:
                     widths=[width]*n
-                tab=LongTable(raw,colWidths=widths,repeatRows=1,hAlign='LEFT',**({'splitInRow':1} if consolidated else {}))
+                tab=LongTable(raw,colWidths=widths,repeatRows=(1 if not consolidated or has(elem,'thead') else 0),hAlign='LEFT',**({'splitInRow':1} if consolidated else {}))
                 tab.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor('#e9eff5')),
                             ('GRID',(0,0),(-1,-1),0.25,colors.HexColor('#cbd1dc')),
                             ('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),4),
@@ -442,6 +489,7 @@ def _pdf_bytes(html_text, *, consolidated=False):
             canvas.drawString(14*mm,8*mm,'DWM – rapportutkast')
             canvas.drawRightString(landscape(A4)[0]-14*mm,8*mm,'Side '+str(document.page))
             canvas.restoreState()
-        doc.build(story,onFirstPage=footer,onLaterPages=footer)
+        if not toc_added:story.extend([Paragraph('Innholdsfortegnelse',heading),toc])
+        doc.multiBuild(story,onFirstPage=footer,onLaterPages=footer)
     else:doc.build(story)
     return buffer.getvalue()

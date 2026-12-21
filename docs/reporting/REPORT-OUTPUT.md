@@ -1,5 +1,25 @@
 # Rapport-output
 
+## v0.3.2-a5 – begge mottakere
+
+Hovedrapporten viser mottaker/avsender, systemidentitet, valgfri
+systembeskrivelse for rapportutkastet, valgt uttrekksvurdering og
+eventuelt konfliktvarsel før kontrollstatistikk. Vedlegg A–D er separate
+mottakerfiler, lenket øverst i ny fane. Faglige valg og underliggende
+kildeposter står separat; ingen ny kontroll. Vedlegg C viser inntil 100 valgte
+individuelle funnvurderinger med eksplisitt totaltall; det komplette registeret
+følger alltid pakken. HTML-forhåndsvisning og
+rapportfiler fryses før eksplisitt eksport.
+
+PDF har bokmerker, klikkbar innholdsfortegnelse, sidetall og løpende
+sideflyt. Valgfritt E viser alle tekniske kildeposter kompakt, ellers
+følger komplett HTML/CSV/JSONL-register separat. Vedlegg E har en eksplisitt kapasitetsgrense på 10 000 kildeposter / 32 MiB råregister; over grensen avvises utkastet uten avkorting, og komplett separat register er alternativet. Word har klikkbare relative lenker til følgefilene, redigerbare
+tabeller, gjentatte tabellhoder, sidetall, native TOC-felt som oppdateres
+i Word og dokumentmetadata. Hovedbegrunnelsen gjentas ikke i dokumentet;
+tekniske kildebelegg beholdes. Aktive PDF/Word bruker eksisterende lxml
+og reportlab/python-docx; eldre eksport med BeautifulSoup er uendret.
+Windows-visning, utskrift og full test.bat inngår i praktisk akseptanse.
+
 ## v0.3.2-a4 – mottakerrapport
 
 HTML-hovedrapporten har vedlegg A–D øverst, åpnet i ny fane, valgt

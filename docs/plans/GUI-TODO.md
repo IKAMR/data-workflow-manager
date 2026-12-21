@@ -1,5 +1,16 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a5 – praktisk rapporttest
+
+- [ ] Gjenta eldre 35-pulje: bekreft gjenstående Arkade-post, kontroller at
+  opprinnelige vurderinger er uendret; retest begge omfang.
+- [ ] Velg KS og depot hver for seg; se hovedvurdering, mottaker,
+  systembeskrivelse, varsel ved mulig motstrid og A–D øverst.
+- [ ] Bekreft PDF med og uten E (alle kildeposter), bokmerker og sidetall;
+  Word TOC oppdateres i Word, overskrifter ved sideskift.
+- [ ] Kontroller valgte/ikke valgte merknader i begge mottakerpakker, åpne
+  faktiske filer, verifiser eksakt eksport og kjør full test.bat.
+
 ## v0.3.2-a4 – praktisk Windows-akseptanse
 
 - [ ] Trinn 6: marker ferdig gruppe, les fellesmerknaden direkte, dra vertikal splitter,
@@ -61,7 +72,7 @@ viser én merknad med medlemsantall og lenker fra enkeltfunn.
 - [ ] Verifiser depot- og KS-rapport med ulike mottakervalg og
   A23-forhåndsvisning/eksport; tidligere individuell vurdering beholdes.
 - [ ] a2 status uten kommentar og nivå/rader; a3 periodedatoer;
-  a4 komplett vurderingslinje og harmonisert trinn 6/7-vindusopplevelse i Enkel Modus (neste/tilbake); a5 eldre Work; a6 sjekkliste; a7
+  a4 komplett vurderingslinje og harmonisert trinn 6/7-vindusopplevelse i Enkel Modus (neste/tilbake); a5 rapportforbedringer; a6 eldre Work; a7 sjekkliste; a8
   fast tegnforklaring og justerbare kolonner (eksisterende QA-01/02).
 
 ## a36 – kompakt diagram og merknadsarbeidsflate

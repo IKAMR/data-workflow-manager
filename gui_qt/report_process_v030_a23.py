@@ -44,7 +44,7 @@ class FrozenReportDialog(QDialog):
         self.pref_key='a23/report/'+sha256(str(Path(work).resolve()).encode()).hexdigest()
         self.depot.setText(str(self.settings.value('a23/depot_name','') or ''))
         self.header=QComboBox(self)
-        for key in ('small','medium','full'):self.header.addItem(key.capitalize(),key)
+        for key,label_text in (('small','Kort'),('medium','Middels'),('full','Full')):self.header.addItem(label_text,key)
         self.header.setCurrentIndex(1)
         joblist=None
         host=parent
@@ -60,11 +60,18 @@ class FrozenReportDialog(QDialog):
         pathrow=QHBoxLayout();pathrow.addWidget(self.folder,1);pathrow.addWidget(browse)
         form.addRow('Mottakertype',self.scope);form.addRow('Avsender / depot',self.depot)
         form.addRow('Mottakernavn',self.recipient);form.addRow('Rapportheader',self.header);form.addRow('Overordnet målmappe',pathrow)
-        self.pdf=QCheckBox('Samlet PDF med vedlegg',self);self.word=QCheckBox('Redigerbar Word-rapport',self)
+        self.pdf=QCheckBox('PDF med vedlegg A–D',self);self.word=QCheckBox('Redigerbar Word-rapport',self)
+        self.full_findings=QCheckBox('PDF: alle tekniske kildeposter (vedlegg E)',self)
+        self.full_findings.setEnabled(False)
+        self.system_description=QPlainTextEdit(self);self.system_description.setMaximumHeight(85);self.system_description.setPlaceholderText('Valgfri beskrivelse av system og bruk – kun denne rapporten')
+        form.addRow('Systembeskrivelse',self.system_description)
         formats=QHBoxLayout();formats.addWidget(label('HTML-pakke (alltid)',self));formats.addWidget(self.pdf);formats.addWidget(self.word)
         form.addRow('Rapportformater',formats)
-        self.inputs=[self.scope,self.depot,self.recipient,self.header,self.folder,browse,self.pdf,self.word]
+        form.addRow('',self.full_findings)
+        self.inputs=[self.scope,self.depot,self.recipient,self.header,self.folder,browse,self.pdf,self.word,self.full_findings,self.system_description]
         self.pdf.toggled.connect(self.invalidate);self.word.toggled.connect(self.invalidate)
+        self.pdf.toggled.connect(self.full_findings.setEnabled);self.full_findings.toggled.connect(self.invalidate)
+        self.system_description.textChanged.connect(self.invalidate)
         self.status=label('Alle tekniske funn inngår. Faglige kommentarer følger valgte mottakervalg. Rådata kan inneholde skjermingsverdig informasjon.',self);layout.addWidget(self.status)
         bar=QHBoxLayout();layout.addLayout(bar)
         self.build=QPushButton('Generer full forhåndsvisning',self);self.build.clicked.connect(self.prepare);bar.addWidget(self.build)
@@ -120,6 +127,7 @@ class FrozenReportDialog(QDialog):
         if state:self.open_file.setEnabled(False)
         elif self._current:self.open_file.setEnabled(Path(self._current).suffix in ('.html','.pdf','.docx'))
         for w in self.inputs:w.setEnabled(not state)
+        self.full_findings.setEnabled(not state and self.pdf.isChecked())
         self.build.setEnabled(not state);self.cancel.setEnabled(state);self.files.setEnabled(not state)
         self.export.setEnabled(not state and self.prepared is not None and not self.prepared.published)
     def run_task(self,fn,success):
@@ -143,10 +151,12 @@ class FrozenReportDialog(QDialog):
         name='DWM_'+scope+'_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')
         target=base/name
         depot,recipient,header=self.depot.text(),self.recipient.text(),self.header.currentData()
+        full_findings=self.pdf.isChecked() and self.full_findings.isChecked()
+        system_description=self.system_description.toPlainText()
         self.status.setText('Bygger kontrollert, privat rapportutkast …')
         self.run_task(lambda cancelled,progress:core.prepare_report(self.work,self.snapshot,self.index,target,
             selection=self.selection,recipient=scope,depot_name=depot,recipient_name=recipient,header=header,
-            cancelled=cancelled,progress=progress,formats=formats,**self.options),self.prepared_ready)
+            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,**self.options),self.prepared_ready)
     def prepared_ready(self,prepared):
         self.prepared=prepared
         paths=[prepared.entry]+[p for p in sorted(prepared.files) if p!=prepared.entry]
@@ -219,7 +229,11 @@ class FrozenReportDialog(QDialog):
     def publish(self):
         if not self.prepared or self.worker is not None:return
         prompt='Eksportere nøyaktig vist pakke til '+str(self.prepared.target)+'?\nKontroller mottaker og skjermingsbehov. Ingen automatisk sending.'
-        if QMessageBox.question(self,'Bekreft rapporteksport',prompt,QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:return
+        box=QMessageBox(QMessageBox.Icon.Question,'Bekreft rapporteksport',prompt,parent=self)
+        yes=box.addButton('Eksporter',QMessageBox.ButtonRole.AcceptRole)
+        no=box.addButton('Avbryt',QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(no);box.exec()
+        if box.clickedButton()!=yes:return
         if self.pdf_document:self.pdf_document.close()
         self.status.setText('Verifiserer og eksporterer frosset rapportpakke …')
         self.run_task(lambda cancelled,_progress:self.prepared.publish(cancelled=cancelled),self.published_ready)

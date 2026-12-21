@@ -62,7 +62,7 @@ def _belongs(rel, scope):
     return rel in {scope+'-rapport-utkast.html',scope+'-funn.csv',scope+'-funn.jsonl',
                    scope+'-faglige-vurderinger.html',scope+'-faglige-vurderinger.csv',scope+'-faglige-vurderinger.jsonl'} or bool(
                        re.fullmatch(scope+r'-(?:detaljer|faglige-sider)/side-[0-9]{6,}\.html',rel)) or (
-                       scope == 'depot' and rel in professional_context_files())
+                       rel in {n.replace('depot-',scope+'-',1) for n in professional_context_files()})
 
 def report_target_suggestion(work, joblist=None):
     """Suggest only an existing parent; actual target is validated before staging."""
@@ -117,11 +117,12 @@ class PreparedReport:
         shutil.rmtree(self.stage)
 
 def prepare_report(work,snapshot,index,target,*,selection,recipient,
-                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),**options):
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',**options):
     if recipient not in RECIPIENTS:
         raise ValueError('Velg eksplisitt rapportmottaker')
     if header not in ('small','medium','full'):
         raise ValueError('Ugyldig rapportheader')
+    system_description=clean_text(system_description,'systembeskrivelse',limit=5000)
     depot_name=clean_text(depot_name,'depotnavn',limit=250)
     recipient_name=clean_text(recipient_name,'mottakernavn',limit=250)
     root,_=complete._check_binding(work,snapshot,index)
@@ -155,34 +156,39 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
                 raise ValueError('Mottakerrapport mangler')
             shutil.rmtree(full)
         # Labels are explicitly supplied; never infer depot identity from METS.
-        fragment='<h2>Rapportmottaker og avsender</h2><p>Depot: '+escape(depot_name or 'Ikke oppgitt')+'</p><p>Mottaker: '+escape(recipient_name or 'Ikke oppgitt')+'</p>'
+        fragment='<h2>Rapportmottaker og avsender</h2><p>Depot: '+escape(depot_name or 'Ikke oppgitt')+'</p><p>Mottaker: '+escape(recipient_name or 'Ikke oppgitt')+'</p><p>Rapportdato: '+datetime.now().astimezone().strftime('%d.%m.%Y')+'</p>'
         if header in ('medium','full'):
             ident=snapshot.get('reported_identity') or {}
             fragment+='<p>Arkiveier (kanonisk kilde, ikke bekreftet): '+escape(str(ident.get('archive_owner_from_canonical') or 'Ikke oppgitt'))+'</p>'
-        if header=='full' or recipient=='depot':
+        system_fragment=''
+        if header in ('medium','full') or recipient=='depot':
             ident=snapshot.get('reported_identity') or {}
-            fragment+='<h3>System og leveranseidentitet</h3>'
-            fragment+='<p>Noark-versjon (kanonisk kilde): '+escape(str(ident.get('noark_version_from_canonical') or 'Ikke oppgitt'))+'</p>'
-            fragment+='<p>System (Arkade, ikke verifisert): '+escape(str(ident.get('system_from_arkade_not_verified') or 'Ikke oppgitt'))+'</p>'
-            fragment+='<p>Periode (Arkade, ikke verifisert): '+escape(str(ident.get('period_from_arkade_not_verified') or 'Ikke oppgitt'))+'</p>'
+            system_fragment+='<h3>System og leveranseidentitet</h3>'
+            system_fragment+='<p>Noark-versjon (kanonisk kilde): '+escape(str(ident.get('noark_version_from_canonical') or 'Ikke oppgitt'))+'</p>'
+            system_fragment+='<p>System (Arkade, ikke verifisert): '+escape(str(ident.get('system_from_arkade_not_verified') or 'Ikke oppgitt'))+'</p>'
+            system_fragment+='<p>Periode (Arkade, ikke verifisert): '+escape(str(ident.get('period_from_arkade_not_verified') or 'Ikke oppgitt'))+'</p>'
+        if system_description:
+            system_fragment+='<h3>Systembeskrivelse (registrert for dette utkastet)</h3><p>'+escape(system_description).replace('\n','<br>')+'</p>'
         if recipient!='internal':
-            fragment+='<p>Kontroller tekniske rådata, personopplysninger, journalføring og skjerming før deling. Dette er ikke en automatisk anonymisert pakke.</p>'
+            system_fragment+='<p>Kontroller tekniske rådata, personopplysninger, journalføring og skjerming før deling. Dette er ikke en automatisk anonymisert pakke.</p>'
         for scope in scopes:
             p=folder/(scope+'-rapport-utkast.html')
             html=p.read_text(encoding='utf-8')
             marker='<h2>Samlet faglig vurdering av uttrekket</h2>'
-            # Keep the conclusion before technical material, not in a hidden appendix.
-            if scope=='depot' and marker in html:
-                html=html.replace('<h2>Depotets aktuelle rapportgrunnlag</h2>',fragment+'<h2>Depotets aktuelle rapportgrunnlag</h2>',1)
-            else:html=professional._insert(html,fragment)
+            if marker in html:
+                html=html.replace(marker,fragment+marker,1)
+                context_marker='<h2>Uttrekkets innhold og omfang</h2>'
+                html=html.replace(context_marker,system_fragment+context_marker,1)
+            else:
+                html=professional._insert(html,fragment+system_fragment)
             p.write_text(html,encoding='utf-8')
         from .report_documents_v032_a4 import write_documents
-        write_documents(folder,scopes,formats,cancelled)
+        write_documents(folder,scopes,formats,cancelled,full_findings=pdf_full_findings,depot_name=depot_name)
         if recipient=='internal':
             manifest['published_files']={k:v for k,v in _inventory(folder).items() if k!='evidensmanifest.json'}
-            manifest['a23_process']={'recipient':recipient,'depot_name':depot_name,'recipient_name':recipient_name,'header':header}
+            manifest['a23_process']={'recipient':recipient,'depot_name':depot_name,'recipient_name':recipient_name,'header':header,'pdf_full_findings':bool(pdf_full_findings and 'pdf' in formats)}
         else:
-            manifest={'model_id':MODEL,'recipient':recipient,'recipient_name':recipient_name,'depot_name':depot_name,'header':header,
+            manifest={'model_id':MODEL,'recipient':recipient,'recipient_name':recipient_name,'depot_name':depot_name,'header':header,'pdf_full_findings':bool(pdf_full_findings and 'pdf' in formats),
                       'report_status':'UTKAST_IKKE_GODKJENT','automatic_approval':False,
                       'work_job_uid':index['job_uid'],'depot_report_sha256':index['depot_sha256'],
                       'catalog_revision_sha256':selection.revision,

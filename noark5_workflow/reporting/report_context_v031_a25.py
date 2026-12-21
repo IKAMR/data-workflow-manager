@@ -92,18 +92,23 @@ def _period_status(catalog, selected, scope):
     return _status(catalog, selected, 'Periodevurdering', scope)
 
 
-def summary_html(catalog, rows, *, sections):
+def summary_html(catalog, rows, *, sections, scope='depot', compact=False):
     selected = {r['id'] for r in rows}
     model = catalog.report_model
     summary = model.get('summary') or {}
-    out = ['<h2>Depotets aktuelle rapportgrunnlag</h2>',
+    out = ['<h2>Uttrekkets innhold og omfang</h2>',
            '<p>Lagrede vurderinger og tekniske observasjoner vises separat. '
            'Rapportutkastet registrerer ikke et nytt vedtak.</p>',
            '<p><b>Uttrekksvurdering:</b> ' + h(_status(catalog, selected, 'Depotvurdering', 'extract')) + '</p>',
            '<p><b>Periodevurdering:</b> ' + h(_period_status(catalog, selected, 'extract')) + '</p>']
     if 'summary' in sections:
+        period = review_candidate(model)
+        declared=(model.get('period_reconciliation') or {}).get('declared_period') or {}
+        out += ['<p>Oppgitt periode: '+h(declared.get('start_date'))+' – '+h(declared.get('end_date'))+
+                ' · Observerte ytterår: '+h(years(period.get('observed_years')))+
+                '. Jobbnavn og periodetekster er ikke i seg selv verifisering av uttrekkets innhold.</p>']
         out += [table(('Objekttype', 'Lagret antall'), [(label, count(summary.get(k))) for k,label in COUNTS]),
-                '<h3>Årsvolum</h3>', _annual(model, compact=True)]
+                '<h3>Årsvolum</h3>', '<p>Se vedlegg A for årsfordeling.</p>' if compact else _annual(model, compact=True)]
     if 'parts' in sections:
         entries = parts(model)
         ids = Counter(str(_identity(p).get('system_id') or '') for p in entries)
@@ -112,12 +117,14 @@ def summary_html(catalog, rows, *, sections):
             ident = _identity(part); sid = str(ident.get('system_id') or '')
             valid = bool(sid and ids[sid] == 1)
             candidate = part_review_candidate(model, sid) if valid else {}
-            data.append((ident.get('title'), sid, ident.get('archive_period_start_date'),
+            data.append((ident.get('title'), ident.get('archive_period_start_date'),
                          ident.get('archive_period_end_date'), ident.get('created_date'), ident.get('closed_date'), ident.get('status'), years(candidate.get('dwm_observed_years')),
                          _status(catalog, selected, 'Arkivdelvurdering', 'part:'+sid) if valid else 'Uentydig arkivdel',
                          _period_status(catalog, selected, 'part:'+sid) if valid else 'Uentydig arkivdel'))
-        out += [table(('Arkivdel', 'systemID', 'Deklarert start', 'Deklarert slutt', 'OpprettetDato', 'AvsluttetDato', 'Arkivdelstatus', 'Observerte år',
+        out += ['<h3>Arkivdeler og perioder</h3>', table(('Arkivdel', 'Deklarert start', 'Deklarert slutt', 'OpprettetDato', 'AvsluttetDato', 'Arkivdelstatus', 'Observerte år',
                        'Depotvurdering', 'Periodevurdering'), data) if data else '<p>Arkivdelgrunnlag mangler.</p>']
+    if scope == 'ks':
+        return ''.join(out)
     excluded = Counter(r['family'] for r in catalog.rows if not r['blocked'] and r['id'] not in selected)
     blocked = Counter(r['family'] for r in catalog.rows if r['blocked'])
     from .qa_checklist_v021_a15 import POINTS
@@ -143,26 +150,27 @@ def summary_html(catalog, rows, *, sections):
     return ''.join(out)
 
 
-def write_depot_context(folder, catalog, rows, language, *, sections, section_renderer, cancelled=None, groups=None):
-    """Add depot-only pages; no unselected comment or hidden recipient data."""
+def write_depot_context(folder, catalog, rows, language, *, sections, section_renderer, cancelled=None, groups=None, scope='depot'):
+    """Add recipient-bound pages; no unselected comments or recipient data."""
     model = catalog.report_model
     chosen = {r['id'] for r in rows}
     period = review_candidate(model)
     declared = (model.get('period_reconciliation') or {}).get('declared_period') or {}
     entries = parts(model)
     ids = Counter(str(_identity(p).get('system_id') or '') for p in entries)
-    names = list(ANNEXES)
+    annexes = {name.replace("depot-", scope+"-", 1): label for name,label in ANNEXES.items()}
+    names = list(annexes)
     available = [names[0]] if 'summary' in sections else []
     if 'parts' in sections:
         available.extend((names[1], names[3]))
     if 'findings' in sections or 'tests' in sections:
         available.append(names[2])
     available = [name for name in names if name in available]
-    links = ' · '.join('<a target="_blank" rel="noopener" href="'+name+'">'+h(ANNEXES[name])+'</a>' for name in available)
-    navigation = '<nav><a href="depot-rapport-utkast.html">Depotrapport</a>'+(' · '+ ' · '.join(
-        '<a href="'+n+'">'+h(ANNEXES[n])+'</a>' for n in available) if available else '')+'</nav>'
+    links = ' · '.join('<a target="_blank" rel="noopener" href="'+name+'">'+h(annexes[name])+'</a>' for name in available)
+    navigation = '<nav><a href="'+scope+'-rapport-utkast.html">Hovedrapport</a>'+(' · '+ ' · '.join(
+        '<a href="'+n+'">'+h(annexes[n])+'</a>' for n in available) if available else '')+'</nav>'
     from .professional_report_v027_a32 import _insert
-    overview = folder/'depot-rapport-utkast.html'
+    overview = folder/(scope+'-rapport-utkast.html')
     # Use the existing selected A32 row, never a separate decision or an
     # unselected comment. Present the actual professional conclusion first.
     main = '<h2>Samlet faglig vurdering av uttrekket</h2>'
@@ -173,6 +181,9 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
         if formal:
             main += table(('Myndighet / fullmakt','Journalreferanse','Vilkår / restavvik'),
                           [(formal.get('authority'),formal.get('journal_reference'),formal.get('conditions'))])
+        from .professional_report_v027_a32 import decision_text_warning
+        if decision_text_warning(r):
+            main += '<p class="notice"><b>Kontroller beslutning og begrunnelse:</b> Teksten omtaler aksept, mens registrert status krever avklaring eller nytt uttrekk. Vurderingen er ikke endret.</p>'
         main += '<p>'+h(r['author'])+' · '+h(r['recorded_at'])+'</p><p class="small">'+h(ev.get('note'))+'</p>'
     else:
         main += '<p>'+h(_status(catalog,chosen,'Depotvurdering','extract'))+'</p>'
@@ -180,26 +191,37 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
     html = overview.read_text(encoding='utf-8')
     # Move the generated group overview ahead of technical details while
     # retaining its original IDs (detail links still resolve).
-    group_html=complete._group_summary_html(groups or {})
-    if group_html and group_html in html:html=html.replace(group_html,'',1)
+    original_group_html=complete._group_summary_html(groups or {})
+    group_html=complete._group_summary_html(groups or {}, {str(_identity(p).get('system_id')): _identity(p).get('title') for p in entries if ids[str(_identity(p).get('system_id') or '')]==1 and _identity(p).get('title')})
+    if original_group_html and original_group_html in html:html=html.replace(original_group_html,'',1)
     # Remove duplicated generated assessment heading/section from the
     # existing supplement preview; retain its register links and other rows.
     old_section=section_renderer(sorted(rows,key=lambda r:{'Depotvurdering':0,'Arkivdelvurdering':1,'Periodevurdering':2}.get(r['family'],3)),language,preview=True)
     other=[r for r in rows if r not in decisions]
     if old_section in html:
         html=html.replace(old_section,section_renderer(other,language,preview=True) if other else '',1)
-    context=summary_html(catalog, rows, sections=sections)
+    context=summary_html(catalog, rows, sections=sections, scope=scope, compact=True)
+    # Main is the reader-facing summary; technical IDs and detailed years
+    # remain in annexes. The base A13 section is redundant here.
+    if 'parts' in sections:
+        import re
+        html=re.sub(r'<h2>Arkivdeler og perioder \(lagret kildegrunnlag\)</h2><table>.*?</table>', '', html, count=1, flags=re.S)
+    # Move remaining selected notes before technical figures, not after them.
+    other_section=section_renderer(other,language,preview=True) if other else ''
+    if other_section and other_section in html:
+        html=html.replace(other_section,'',1)
+    nav += '<nav><a target="_blank" rel="noopener" href="'+scope+'-faglige-vurderinger.html">Faglig register</a> · <a target="_blank" rel="noopener" href="'+scope+'-detaljer/side-000001.html">Komplett funnregister</a></nav>'
+
     where=html.find('<h2>')  # generated first technical heading
     if where<0:where=html.index('</body>')
-    html=html[:where]+nav+main+context+group_html+html[where:]
+    html=html[:where]+nav+main+context+group_html+('<div class="dwm-professional-preview">'+other_section+'</div>' if other_section else '')+html[where:]
     overview.write_text(html,encoding='utf-8')
     for name in available:
         complete._check_cancel(cancelled)
         if name == names[0]:
             content = (table(('Objekttype','Lagret antall'),
                              [(label,count((model.get('summary') or {}).get(k))) for k,label in COUNTS]) +
-                       '<h2>Årsvolum</h2>'+_annual(model)+section_renderer(
-                           [r for r in rows if r['family']=='Depotvurdering'], language))
+                       '<h2>Årsvolum</h2>'+_annual(model))
         elif name == names[1]:
             out = []
             for part in entries:
@@ -216,23 +238,41 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
                                                if valid else 'Uentydig arkivdel')+'</p>',
                         _annual({'archive_parts':[part]})]
                 if valid:
-                    out.append(section_renderer([r for r in rows if r['family']=='Arkivdelvurdering'
-                                                  and r['scope_id']=='part:'+sid],language))
-                    out.append(complete._group_summary_html({k:v for k,v in (groups or {}).items() if v[0]['group_review'].get('part')==sid}))
+                    out.append('<div class="dwm-screen-only">'+section_renderer([r for r in rows if r['family']=='Arkivdelvurdering'
+                                                  and r['scope_id']=='part:'+sid],language)+'</div>')
+                    out.append('<div class="dwm-screen-only">'+complete._group_summary_html({k:v for k,v in (groups or {}).items() if v[0]['group_review'].get('part')==sid})+'</div>')
             content = ''.join(out) or '<p>Arkivdelgrunnlag mangler.</p>'
         elif name == names[2]:
-            technical = Counter()
-            with (folder/'depot-funn.jsonl').open(encoding='utf-8-sig') as stream:
+            technical = Counter(); open_counts=Counter(); selected_counts=Counter(); format_rows=Counter()
+            direct_count=0; direct_preview=[]
+            with (folder/(scope+'-funn.jsonl')).open(encoding='utf-8-sig') as stream:
                 for line in stream:
                     complete._check_cancel(cancelled)
                     if line.strip():
                         record=json.loads(line)
-                        technical[(record.get('source',''),record.get('test_id',''),record.get('severity',''))]+=1
-            content = complete._group_summary_html(groups or {}) + '<h2>Tekniske kildeposter per kontroll</h2>' + table(
-                ('Kilde','Kontroll','Kildestatus','Kildeposter'),[(*key,n) for key,n in sorted(technical.items())]) + ('<p>Tekniske avvik og vurderte enkeltfunn holdes adskilt.</p>'
-                       '<p><a href="depot-detaljer/side-000001.html">Fullt funnregister med valgte vurderinger</a> · '
-                       '<a href="depot-funn.csv">CSV</a> · <a href="depot-funn.jsonl">JSONL</a></p>'+
-                       '<p><a href="depot-faglige-vurderinger.html">Valgte øvrige faglige vurderinger</a></p>')
+                        key=(record.get('source',''),record.get('test_id',''),record.get('severity',''))
+                        technical[key]+=1
+                        if record.get('professional_status')=='Ikke vurdert':open_counts[key]+=1
+                        if record.get('review_selected_for_report') is True:
+                            selected_counts[key]+=1
+                            if not record.get('review_group_id'):
+                                direct_count+=1
+                                if len(direct_preview)<100:
+                                    direct_preview.append((key[0],key[1],record.get('message'),
+                                        complete.STATUSES.get(record.get('professional_status'),record.get('professional_status')),
+                                        record.get('review_comment'),record.get('reviewed_by'),record.get('reviewed_at')))
+                        if key[0]=='DWM – valgt formatprofil':
+                            format_rows[record.get('message','')]+=1
+            content = '<div class="dwm-screen-only">'+complete._group_summary_html(groups or {})+'</div>' + '<h2>Tekniske kildeposter per kontroll</h2>' + table(
+                ('Kilde','Kontroll','Kildestatus','Kildeposter','Uten vurdering','Vurdering valgt'),[(*key,n,open_counts[key],selected_counts[key]) for key,n in sorted(technical.items())]) + ('<p>Tekniske avvik og vurderte enkeltfunn holdes adskilt.</p>'
+                       '<p><a href="'+scope+'-detaljer/side-000001.html">Fullt funnregister med valgte vurderinger</a> · '
+                       '<a href="'+scope+'-funn.csv">CSV</a> · <a href="'+scope+'-funn.jsonl">JSONL</a></p>'+
+                       '<p><a href="'+scope+'-faglige-vurderinger.html">Valgte øvrige faglige vurderinger</a></p>')
+            if direct_count:
+                content += '<h2>Individuelle faglige funnvurderinger</h2><p>Viser '+str(len(direct_preview))+' av '+str(direct_count)+' valgte individuelle vurderinger. Hele registeret følger rapportpakken; vedlegg E kan velges for komplett PDF-register.</p>'+table(
+                    ('Kilde','Kontroll','Melding','Faglig status','Merknad','Registrert av','Tidspunkt'),direct_preview)
+            if format_rows:
+                content += '<h2>Filformat – rapporterte merknader og observasjoner</h2>'+table(('Melding fra valgt formatprofil','Kildeposter'),sorted(format_rows.items()))
         else:
             content = (table(('Oppgitt start','Oppgitt slutt','Observerte ytterår'),
                              [(declared.get('start_date'),declared.get('end_date'),years(period.get('observed_years')))])+
@@ -247,8 +287,8 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
                                if _identity(p).get('system_id') and ids[str(_identity(p)['system_id'])]==1 else 'Uentydig')
                               for p in entries])+
                        '<p>Valgte vurderte år og begrunnelser er ikke erstatning for oppgitt eller observert periode.</p>'+
-                       section_renderer([r for r in rows if r['family']=='Periodevurdering'],language,preview=True)+
-                       '<p><a href="depot-faglige-vurderinger.html">Fullstendig valgt fagregister</a></p>')
-        html=complete._html_start(ANNEXES[name])+navigation+'<h1>'+h(ANNEXES[name])+'</h1>'+content+'</body></html>\n'
+                       '<div class="dwm-screen-only">'+section_renderer([r for r in rows if r['family']=='Periodevurdering'],language,preview=True)+'</div>'+
+                       '<p><a href="'+scope+'-faglige-vurderinger.html">Fullstendig valgt fagregister</a></p>')
+        html=complete._html_start(annexes[name])+navigation+'<h1>'+h(annexes[name])+'</h1>'+content+'</body></html>\n'
         (folder/name).write_text(html,encoding='utf-8')
     return [overview.name, *available]

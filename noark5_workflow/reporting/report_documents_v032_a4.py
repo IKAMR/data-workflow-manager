@@ -1,82 +1,182 @@
-"""Printable and editable derivatives of the exact recipient HTML packet.
+"""Recipient-bound printable/editable reports from frozen HTML and evidence.
 
-The complete technical register stays in the HTML/CSV/JSONL packet.
-No other recipient's content is read. Derivatives are produced in staging,
-before A23 inventories and freezes the bytes.
+Main conclusion and each professional registration are rendered once. The
+complete machine-readable register always accompanies the documents; an
+optional compact PDF annex prints every technical source post.
 """
+from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
+from html import escape
+import json
+
 from .report_context_v031_a25 import ANNEXES
 
-def _document_html(folder, scope, cancelled=None):
-    from bs4 import BeautifulSoup
-    from .qa_complete_report_v023_a13 import _check_cancel
-    names=[scope+'-rapport-utkast.html']
-    if scope=='depot':
-        names += [n for n in ANNEXES if (folder/n).is_file()]
-    # Full selected A32 register, including paged rows. Individual technical
-    # findings remain in the separate complete evidence files.
-    register=scope+'-faglige-vurderinger.html'
-    if (folder/register).is_file():
-        names.append(register)
-    names.extend(p.relative_to(folder).as_posix() for p in sorted((folder/(scope+'-faglige-sider')).glob('side-*.html')))
-    sections=[]
-    for name in names:
-        _check_cancel(cancelled)
-        soup=BeautifulSoup((folder/name).read_text(encoding='utf-8'),'html.parser')
-        for nav in soup.body.find_all(['nav','details']):
-            nav.decompose()
-        for a in soup.body.find_all('a'):
-            a.unwrap()
-        sections.append(soup.body.decode_contents())
-    return '<html><body>'+ '<div class="dwm-page-break"></div>'.join(sections)+ '</body></html>'
 
-def _word_bytes(html):
-    from bs4 import BeautifulSoup
+def _document_html(folder, scope, cancelled=None, *, full_findings=False):
+    from lxml import html as lh
+    from .qa_complete_report_v023_a13 import _check_cancel
+    folder = Path(folder)
+    main_name = scope + '-rapport-utkast.html'
+    main = lh.document_fromstring((folder/main_name).read_text(encoding='utf-8'))
+    body=main.find('body')
+    # Replace the bounded HTML preview by the complete selected register,
+    # omitting the whole-extraction decision already in the main report.
+    other_tables = []
+    register = folder/(scope+'-faglige-vurderinger.html')
+    pages = sorted((folder/(scope+'-faglige-sider')).glob('side-*.html'))
+    for path in pages or ([register] if register.is_file() else []):
+        _check_cancel(cancelled)
+        soup = lh.document_fromstring(path.read_text(encoding='utf-8'))
+        for table in soup.iter('table'):
+            for tr in table.xpath('./tbody/tr'):
+                first = tr.find('td/b')
+                if first is not None and first.text_content().strip() == 'Depotvurdering':
+                    tr.getparent().remove(tr)
+            if table.xpath('./tbody/tr'):
+                other_tables.append(lh.tostring(table,encoding='unicode'))
+    preview=main.xpath('//*[contains(concat(" ",normalize-space(@class)," ")," dwm-professional-preview ")]')
+    if preview:
+        preview[0].clear()
+        target=preview[0]
+    else:target=body
+    if other_tables:
+        for node in lh.fragments_fromstring('<h2>Øvrige faglige merknader og vurderinger</h2>'+''.join(other_tables)):
+            target.append(node)
+
+    def clean(soup):
+        for element in soup.xpath('//nav|//details|//*[contains(concat(" ",normalize-space(@class)," ")," dwm-screen-only ") or contains(concat(" ",normalize-space(@class)," ")," dwm-register-links ")]'):
+            element.drop_tree()
+        # Links to companion files are not promised to work in a detached
+        # PDF/Word. Preserve the exact filename as a readable reference.
+        for a in soup.iter('a'):
+            href = a.get('href','')
+            if href and not href.startswith('#'):
+                a.text=a.text_content()+' ('+href+')'
+                for child in list(a):a.remove(child)
+                a.drop_tag()
+            else:
+                a.drop_tag()
+        return ''.join(lh.tostring(node,encoding='unicode') for node in soup.find('body'))
+
+    sections = [clean(main)]
+    companions=[scope+'-funn.csv',scope+'-funn.jsonl',scope+'-detaljer/side-000001.html',
+                scope+'-faglige-vurderinger.html','evidensmanifest.json']
+    sections.append('<h2>Filer som følger rapporten</h2><p>Komplett teknisk register, fagregister og integritet:</p>'+
+                    ''.join('<p><a class="dwm-companion" href="'+name+'">'+name+'</a></p>' for name in companions))
+    for template in ANNEXES:
+        _check_cancel(cancelled)
+        name = template.replace('depot-',scope+'-',1)
+        if (folder/name).is_file():
+            soup = lh.document_fromstring((folder/name).read_text(encoding='utf-8'))
+            # Continue naturally instead of forcing almost empty pages.
+            sections.append(clean(soup))
+    if full_findings:
+        sections.append('<h1>Vedlegg E – Komplett teknisk funnregister</h1>'
+                        '<p>Alle kildeposter, med faglige vurderinger valgt til mottakeren. '
+                        'Full kildekontekst, XPath og identifikatorer finnes i de medfølgende registerfilene.</p>')
+        with (folder/(scope+'-funn.jsonl')).open(encoding='utf-8-sig') as stream:
+            batch = []
+            total_bytes=0
+            def table(rows):
+                header = '<table><thead><tr><th>Nr. / kilde / test</th><th>Kildestatus / melding</th><th>Fil / linjer</th><th>Faglig vurdering / merknad</th></tr></thead><tbody>'
+                return header+''.join('<tr>'+''.join('<td>'+escape(str(v))+'</td>' for v in r)+'</tr>' for r in rows)+'</tbody></table>'
+            for n,line in enumerate(stream,1):
+                _check_cancel(cancelled)
+                if not line.strip():continue
+                total_bytes+=len(line.encode('utf-8'))
+                if n>10000 or total_bytes>32*1024*1024:
+                    raise ValueError('PDF-vedlegg E er for stort for enkelt PDF-utkast. Fjern E-valget; alle kildeposter følger fortsatt HTML/CSV/JSONL.')
+                r=json.loads(line)
+                batch.append((f"{n} · {r.get('source','')} · {r.get('test_id','')}",
+                              f"{r.get('severity','')} · {r.get('message','')}",
+                              f"{r.get('file','')} · {r.get('lines',[])}",
+                              f"{r.get('professional_status','')} · {r.get('review_comment','')}"))
+                if len(batch)==100:
+                    sections.append(table(batch));batch=[]
+            if batch:sections.append(table(batch))
+    return '<html><head><title>'+escape(main.findtext('head/title') or 'DWM – rapportutkast')+'</title></head><body>'+''.join(sections)+'</body></html>'
+
+
+def _word_bytes(html, *, depot_name=''):
+    from lxml import html as lh
     from docx import Document
     from docx.enum.section import WD_ORIENT
     from docx.shared import Mm, Pt
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.shared import RGBColor
     doc=Document()
     sec=doc.sections[0];sec.orientation=WD_ORIENT.LANDSCAPE
     sec.page_width=Mm(297);sec.page_height=Mm(210)
     sec.left_margin=sec.right_margin=Mm(15)
     sec.top_margin=sec.bottom_margin=Mm(15)
     doc.styles['Normal'].font.size=Pt(10)
-    sec.footer.paragraphs[0].text='DWM – rapportutkast'
-    soup=BeautifulSoup(html,'html.parser')
-    for e in soup.body.descendants:
-        name=getattr(e,'name',None)
-        if not name or e.find_parent('table'):continue
-        if name=='div' and 'dwm-page-break' in (e.get('class') or []):
-            doc.add_page_break()
-        elif name in ('h1','h2','h3','h4'):
-            doc.add_heading(e.get_text(' ',strip=True),level=min(3,int(name[1])-1))
+    footer=sec.footer.paragraphs[0]
+    footer.text='DWM – rapportutkast · Side '
+    def field(paragraph, instruction):
+        node=OxmlElement('w:fldSimple');node.set(qn('w:instr'),instruction)
+        paragraph._p.append(node)
+    field(footer,'PAGE')
+    soup=lh.document_fromstring(html)
+    doc.core_properties.title=soup.findtext('head/title') or 'DWM – rapportutkast'
+    doc.core_properties.author=depot_name or 'Data Workflow Manager'
+    doc.core_properties.subject='Mottakeravgrenset rapportutkast'
+    doc.core_properties.comments='Generert av DWM; ikke et nytt vedtak.'
+    doc.core_properties.created=doc.core_properties.modified=datetime.now(timezone.utc)
+    # Word refreshes its native contents field on opening.
+    update=OxmlElement('w:updateFields');update.set(qn('w:val'),'true')
+    doc.settings.element.append(update)
+    first=True
+    for e in soup.find('body').iterdescendants():
+        name=e.tag
+        if not isinstance(name,str) or any(a.tag=='table' for a in e.iterancestors()):continue
+        if name in ('h1','h2','h3','h4'):
+            doc.add_heading(' '.join(t.strip() for t in e.itertext() if t.strip()),level=min(3,int(name[1])-1) if first else max(1,min(3,int(name[1])-1)))
+            if first:
+                first=False
+                doc.add_paragraph('Innholdsfortegnelse',style='Subtitle')
+                field(doc.add_paragraph(),r'TOC \o "1-3" \h \z \u')
         elif name in ('p','li'):
-            doc.add_paragraph(e.get_text(' ',strip=True))
+            # Only the fixed companion filenames above can become document
+            # hyperlinks; arbitrary source or review text is plain text.
+            link=e.find('a')
+            if link is not None and link.get('class')=='dwm-companion':
+                par=doc.add_paragraph()
+                rel=par.part.relate_to(link.get('href'), RT.HYPERLINK, is_external=True)
+                node=OxmlElement('w:hyperlink');node.set(qn('r:id'),rel)
+                run=par.add_run(link.text_content());run.font.color.rgb=RGBColor(31,80,140);run.underline=True
+                node.append(run._r);par._p.append(node)
+            else:doc.add_paragraph(' '.join(t.strip() for t in e.itertext() if t.strip()))
         elif name=='table':
-            data=[[td.get_text(' ',strip=True) for td in tr.find_all(['td','th'],recursive=False)] for tr in e.find_all('tr')]
+            data=[[' '.join(t.strip() for t in td.itertext() if t.strip()) for td in tr if td.tag in ('td','th')] for tr in e.iter('tr')]
             data=[r for r in data if r]
             if not data:continue
             tab=doc.add_table(rows=0,cols=max(map(len,data)));tab.style='Table Grid'
             for i,values in enumerate(data):
-                cells=tab.add_row().cells
-                for cell,value in zip(cells,values):
-                    run=cell.paragraphs[0].add_run(value);run.bold=i==0
+                row=tab.add_row()
+                if i==0 and e.find('thead') is not None:
+                    prop=row._tr.get_or_add_trPr();prop.append(OxmlElement('w:tblHeader'))
+                for cell,value in zip(row.cells,values):
+                    par=cell.paragraphs[0]
+                    par.paragraph_format.keep_with_next=(i==0 and len(data)>1 and len(data)<100)
+                    run=par.add_run(value);run.bold=i==0
     out=BytesIO();doc.save(out);return out.getvalue()
 
-def write_documents(folder, scopes, formats, cancelled=None):
+
+def write_documents(folder, scopes, formats, cancelled=None, *, full_findings=False, depot_name=''):
     from .qa_complete_report_v023_a13 import _check_cancel
     from .report_package_a16 import _pdf_bytes
     formats=frozenset(formats)
     if not formats <= {'pdf','docx'}:raise ValueError('Ukjent rapportformat')
     if not formats:return
     for scope in scopes:
-        _check_cancel(cancelled)
-        html=_document_html(Path(folder),scope,cancelled)
         for fmt in sorted(formats):
             _check_cancel(cancelled)
             try:
-                content=_pdf_bytes(html,consolidated=True) if fmt=='pdf' else _word_bytes(html)
+                html=_document_html(Path(folder),scope,cancelled,full_findings=full_findings and fmt=='pdf')
+                content=_pdf_bytes(html,consolidated=True,author=depot_name) if fmt=='pdf' else _word_bytes(html,depot_name=depot_name)
             except ImportError as exc:
-                raise RuntimeError('PDF/Word krever install.bat (reportlab, beautifulsoup4, python-docx).') from exc
+                raise RuntimeError('PDF/Word krever install.bat (reportlab, python-docx).') from exc
             (Path(folder)/(scope+'-rapport-utkast.'+fmt)).write_bytes(content)

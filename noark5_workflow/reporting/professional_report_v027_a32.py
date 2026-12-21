@@ -393,6 +393,12 @@ def _annotation_rows(root, report, model, index, sources):
     return project(rows, store['annotations'], model, index, sources)
 
 
+def decision_text_warning(row):
+    """Advisory only; exact saved text and status are never changed."""
+    return (row.get('status_code') in ('requires_clarification', 'new_extraction_required')
+            and any(word in row.get('text','').casefold() for word in ('godkjennes','aksepteres')))
+
+
 def _depot_rows(root, report, index, sources):
     rel = report.with_name('depot_assessment.json').relative_to(root).as_posix()
     data = sources.read(rel, required=False)
@@ -810,8 +816,7 @@ def _write_supplement(folder, scope, rows, language):
         for row in rows:
             writer.writerow({k: complete._csv_cell(row[k]) for k in CSV_FIELDS})
     overview = folder / (scope + '-rapport-utkast.html')
-    fragment = ('<h2>' + labels['title'] + '</h2><p>' + labels['notice'] + '</p><p>'
-                + labels['selected'] + ': ' + str(len(rows)) + '</p><p><a href="' + stem + '.html">'
+    fragment = ('<p class="dwm-register-links"><a href="' + stem + '.html">'
                 + labels['link'] + '</a> · <a href="' + stem + '.csv">CSV</a> · <a href="' + stem
                 + '.jsonl">JSONL</a></p>')
     # Show the current selected assessments on the actual overview, not just
@@ -859,9 +864,11 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
             counts[scope] = len(chosen[scope])
             _cancel(cancelled)
         from .report_context_v031_a25 import write_depot_context
-        changes += write_depot_context(inner, catalog, chosen['depot'], selection.language,
-                                       sections=sections, section_renderer=_section, cancelled=cancelled,
-                                       groups=complete.selected_group_reviews(complete.load_review_events(root,index),'depot'))
+        reviews = complete.load_review_events(root,index)
+        for scope in SCOPES:
+            changes += write_depot_context(inner, catalog, chosen[scope], selection.language,
+                                           sections=sections, section_renderer=_section, cancelled=cancelled,
+                                           groups=complete.selected_group_reviews(reviews,scope), scope=scope)
         projection = {'model_id': MODEL, 'catalog_revision_sha256': catalog.revision,
                       'scope_counts': counts, 'language': selection.language,
                       'counts_are_annotations_not_findings': True,

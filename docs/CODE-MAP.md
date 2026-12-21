@@ -1,5 +1,21 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a5 – mottakeravgrenset fagrapport
+
+- `report_context_v031_a25.write_depot_context`: samme kildeverifiserte
+  kontekst og A–D-vedlegg for KS og depot; hovedbeslutning først.
+- `professional_report_v027_a32` og `qa_complete_report_v023_a13`:
+  én valgt hovedbegrunnelse, kildetall per pulje, partnavn, INFO/NOTE,
+  mulig statuskonflikt uten endring av vedtak.
+- `report_process_v030_a23` (core/Qt): rapportidentitet, systembeskrivelse
+  og valgfritt PDF-vedlegg E; frosne mottakerfiler og manifest.
+- `report_documents_v032_a4`, `report_package_a16._pdf_bytes`: gjenbruk av
+  PDF-renderer, lxml for aktive mottakerrapporter, bokmerker/TOC,
+  tabellhoder og Word-felt; legacy-renderer beholdt.
+- `professional_review_themes_v032_a1.connections`: eksplisitt samsvar
+  på fil/linjenivå som supplement, ingen ny objektidentitet eller arv.
+- Regresjon `test_v032_a5_recipient_reports`; eldre A13/A23/A32/a4-tester.
+
 ## v0.3.2-a4 – faglig flyt og rapport
 
 - `app/professional_review_themes_v032_a1.py`, `app/professional_review_v031_a6.py`:
