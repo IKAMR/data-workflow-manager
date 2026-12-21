@@ -1,5 +1,33 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a7 – RAP-13–27
+
+a6 praktisk eksport: alle tre pakker lest, 56/56 hovedmanifestfiler og
+394/394 HTML-lenker avstemt, fire PDF-er og fire DOCX-er. Interne
+delingsoversikter hadde eldre hash for hovedrapporten og manglet A–D,
+PDF og Word. Ingen endring av lagret evidens eller faglig status.
+Følgende er implementert på rapportnivå; native akseptanse er åpen.
+
+| ID | Leveranse og restakseptanse |
+|---|---|
+| RAP-13 | Endelige delingsoversikter beregnes etter siste format; semantisk validering mot faktisk mottakerinventar. |
+| RAP-14 | Eksakt filallowlist for separate og interne pakker, syntetisk privatmarkør i alle formater; ikke anonymisering. Praktisk varierte valg gjenstår. |
+| RAP-15 | Intern index med rapportidentitet, status, tellinger og lenker til alle rapportformater og registre. |
+| RAP-16 | Kort/middels/full: full legger til eksakt rapport-/katalogbinding; ingen utvidet mottakerrettighet. |
+| RAP-17 | Stående hoveddel, liggende A–E, brede hovedtabeller delt med identifiserende kolonne, rapport-ID, sideflyt og native PDF-TOC. |
+| RAP-18 | Word med stående hoveddel og liggende vedlegg, sideskift, headerflyt og redigerbare diagrammer; sidetall i TOC krever native Word/F9, ikke antatte pagineringstall. |
+| RAP-19 | System-ID/profil, navn, leverandør og generell beskrivelse; separat ikke-gjenbrukt lokal historikk. Eksplisitt innlesing av eldre profiltekst. |
+| RAP-20 | Samme rådgivende tekstregel i depoteditor under skriving, ved bekreftelse og i rapport; ingen automatisk statusendring. |
+| RAP-21 | Profilstatus, gruppe- og observasjonstall i hovedrapporten, full tabell C. Uverifisert = ikke dokumentert. |
+| RAP-22 | Antall samlevurderinger, valgte kildeposter i puljer, uttrekksvurdering og øvrige valgte registreringer; ikke objektantall. |
+| RAP-23 | Dokumentobjekter, beskrivelser, fysisk A210-inventar og PRONOM-observasjoner med kilde/omfang. |
+| RAP-24 | HTML innholdslenker, tydelig vedleggsnavigasjon, rapport-ID øverst i vedlegg og PDF/Word-lenker når tilgjengelige. |
+| RAP-25 | Eksportbekreftelse med mottaker, antall og mål; åpne hovedrapport/mappe fra kvittering, PDF/Word direkte. |
+| RAP-26 | Faktisk frosset pakkescope og valgt faginnhold i statusfelt; nye valg krever ny forhåndsvisning. |
+| RAP-27 | Regresjonsmatrise KS/depot/intern og HTML/PDF/Word/E, semantisk manipulert guide, mottakermarkører og formatlenker. Full Windows-test og native visning gjenstår. |
+
+RAP-01–12 og tidligere QA/EW-krav består. Ingen ny Noark-kontroll.
+
 ## v0.3.2-a6 – RAP-01–12
 
 | ID | Leveranse / restakseptanse |

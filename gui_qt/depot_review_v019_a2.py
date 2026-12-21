@@ -225,6 +225,15 @@ class DepotDecisionDialog(QDialog):
             self.formal.currentIndexChanged.connect(sync_formal)
             sync_formal()
 
+        from noark5_workflow.reporting.professional_report_v027_a32 import decision_text_warning
+        self.decision_warning=QLabel('Kontroller beslutning og begrunnelse: teksten omtaler aksept, mens status krever avklaring eller nytt uttrekk.',self)
+        self.decision_warning.setWordWrap(True)
+        self.decision_warning.setStyleSheet('color: #b87822; font-weight: bold;')
+        def check_reason():
+            self.decision_warning.setVisible(decision_text_warning({'status_code':self.status.currentData(),'text':self.reason.toPlainText()}))
+        self.reason.textChanged.connect(check_reason)
+        self.status.currentIndexChanged.connect(check_reason)
+        form.addRow(self.decision_warning);check_reason()
         panel=QWidget(self);panel.setLayout(form)
         split=QSplitter(Qt.Orientation.Vertical,self);split.setChildrenCollapsible(False)
         layout.removeWidget(tabs);split.addWidget(tabs);split.addWidget(panel);split.setSizes([320,350]);layout.addWidget(split,1)
@@ -255,7 +264,8 @@ class DepotDecisionDialog(QDialog):
             except ValueError as exc:
                 QMessageBox.warning(self, "Formell beslutning", str(exc))
                 return
-        contradiction = ("godkjennes" in note.casefold() or "aksepteres" in note.casefold()) and code == "requires_clarification"
+        from noark5_workflow.reporting.professional_report_v027_a32 import decision_text_warning
+        contradiction = decision_text_warning({"status_code":code,"text":note})
         warning = "\n\nBegrunnelsen omtaler aksept, mens status krever avklaring. Kontroller at teksten og beslutningen samsvarer." if contradiction else ""
         reply = QMessageBox.question(
             self, "Bekreft faglig beslutning",

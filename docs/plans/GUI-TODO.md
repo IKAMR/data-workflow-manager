@@ -1,5 +1,17 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a7 – praktisk akseptanse RAP-13–27
+
+- [ ] Eksporter KS, depot og intern pakke med og uten PDF E/Word; sjekk
+  valgte og ikke-valgte fagposter i hver fil. Intern pakke deles ikke samlet.
+- [ ] Åpne HTML-hovedrapport/vedlegg, innholdsankere, direkte PDF/Word og
+  intern startside. Bekreft eksakt final guide/manifest og eksportstatus.
+- [ ] Kontroller kort/middels/full, generelt systemnavn/leverandør/tekst,
+  lokal historikk og Hent/Husk etter omstart og i annen jobb.
+- [ ] Kontroller live beslutningsvarsel uten status-/lagringsendring.
+- [ ] Kontroller PDF og Word stående/liggende, lange tabeller, sidetall,
+  PDF-TOC, Word F9 og diagramredigering; full Windows test.bat.
+
 ## v0.3.2-a6 – RAP-akseptanse
 
 - [ ] Bruk samme Work og lag KS og depot med A–D, PDF med/uten E og Word.

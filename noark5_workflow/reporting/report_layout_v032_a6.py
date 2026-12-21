@@ -11,6 +11,10 @@ def note_reference(group, status, comment, author):
 
 
 def column_weights(headers):
+    # Group-reference column must fit the stable G-reference on portrait
+    # main pages; do not treat it as a numeric-only count column.
+    if [h.casefold() for h in headers] == ['kilde / test','faglig status','kildeposter','merknad / registrert']:
+        return [2.1,1.4,1.8,3.0]
     weights = []
     for header in headers:
         h = header.casefold()

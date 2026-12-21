@@ -122,15 +122,34 @@ def _period_html(model, stats):
 
 
 def _inventory_html(stats, summary):
-    inv=(stats or {}).get('inventory')
+    stats=stats or {}
+    inv=stats.get('inventory')
+    rows=stats.get('format_rows') or []
+    body='<h3>Fysisk dokumentinventar</h3>'
     if not inv:
-        return '<h3>Fysisk dokumentinventar</h3><p>Fysiske dokumentfiler: Ikke dokumentert med verifisert lagret A210-inventar. Dokumentobjekter og PRONOM-observasjoner er ikke fysiske filantall.</p>'
-    return ('<h3>Fysisk dokumentinventar</h3>'+table(('Måling','Lagret antall'),[
-        ('Fysiske dokumentfiler',inv['files']),
-        ('Dokumentobjekter',count(summary.get('document_object_count'))),
-        ('Dokumentbeskrivelser',count(summary.get('document_description_count')))])+
-        '<p>Omfang: '+h(inv['scope'])+' · Lagret Siegfried-kjøring: '+h(inv['run_id'])+
-        ' · SHA-256: '+h(inv['sha'])+'. Ingen ny filskanning. Differanser er ikke i seg selv avvik.</p>')
+        body+='<p>Fysiske dokumentfiler: Ikke dokumentert med verifisert lagret A210-inventar. Dokumentobjekter og PRONOM-observasjoner er ikke fysiske filantall.</p>'
+    body+=table(('Måling','Lagret antall','Kilde og omfang'),[
+        ('Dokumentbeskrivelser',count(summary.get('document_description_count')),'Lagret depotgrunnlag'),
+        ('Dokumentobjekter',count(summary.get('document_object_count')),'Lagret depotgrunnlag'),
+        ('Fysiske dokumentfiler',inv['files'] if inv else 'Ikke dokumentert','A210 / '+str(inv['scope']) if inv else 'Verifisert A210 mangler'),
+        ('PRONOM-observasjoner',sum(r[2] for r in rows) if rows else 'Ikke dokumentert','Valgt PRONOM-statistikk; annet omfang enn fysisk inventar')])
+    if inv:
+        body+='<p>Lagret Siegfried-kjøring: '+h(inv['run_id'])+' · SHA-256: '+h(inv['sha'])+'. Ingen ny filskanning. Differanser er ikke i seg selv avvik.</p>'
+    return body
+
+
+def _format_summary(stats):
+    rows=(stats or {}).get('format_rows') or []
+    if not rows:
+        return '<h3>Filformatstatus</h3><p>Komplett profilvurdering ikke dokumentert. Se vedlegg C.</p>'
+    totals=Counter()
+    groups=Counter()
+    for puid,name,n,status in rows:
+        totals[status]+=n
+        groups[status]+=1
+    return ('<h3>Filformatstatus</h3><p>'+str(len(rows))+' PUID-grupper · '+str(sum(totals.values()))+' observasjoner. Identifikasjon og profilstatus, ikke filvalidering eller depotgodkjenning.</p>'+
+            table(('Profilstatus','PUID-grupper','Observasjoner'),[(status,groups[status],totals[status]) for status in sorted(totals)])+
+            '<p>Se vedlegg C for komplett formatoversikt og kildebelegg.</p>')
 
 
 def _formats_html(stats):
@@ -165,7 +184,7 @@ def summary_html(catalog, rows, *, sections, scope='depot', compact=False, stati
                 ' · Observerte ytterår: '+h(years(period.get('observed_years')))+
                 '. Jobbnavn og periodetekster er ikke i seg selv verifisering av uttrekkets innhold.</p>']
         out += [table(('Objekttype', 'Lagret antall'), [(label, count(summary.get(k))) for k,label in COUNTS]),
-                _inventory_html(statistics, summary), _period_html(model, statistics), '<h3>Årsvolum</h3>', '<p>Se vedlegg A for årsfordeling.</p>' if compact else _annual(model, compact=True)]
+                _inventory_html(statistics, summary), _format_summary(statistics), _period_html(model, statistics), '<h3>Årsvolum</h3>', '<p>Se vedlegg A for årsfordeling.</p>' if compact else _annual(model, compact=True)]
     if 'parts' in sections:
         entries = parts(model)
         ids = Counter(str(_identity(p).get('system_id') or '') for p in entries)
@@ -258,6 +277,12 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
     if old_section in html:
         html=html.replace(old_section,section_renderer(other,language,preview=True) if other else '',1)
     context=summary_html(catalog, rows, sections=sections, scope=scope, compact=True, statistics=statistics)
+    grouped=groups or {}
+    context += '<h3>Faglige registreringer i denne rapporten</h3>'+table(('Registreringstype','Antall'),[
+        ('Samlevurderinger av tekniske kildeposter',len(grouped)),
+        ('Kildeposter i valgte samlevurderinger',sum(n for _,n in grouped.values())),
+        ('Samlet uttrekksvurdering',len(decisions)),
+        ('Øvrige valgte faglige registreringer',len(other))])+'<p>Samlevurderinger, kildeposter og arkivobjekter er ulike måleenheter. Se komplett funnstatus for alle direkte vurderte kildeposter; medlemstall skal ikke tolkes som unike objekter.</p>'
     # Main is the reader-facing summary; technical IDs and detailed years
     # remain in annexes. The base A13 section is redundant here.
     if 'parts' in sections:

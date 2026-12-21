@@ -45,6 +45,21 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
         for node in lh.fragments_fromstring('<h2>Øvrige faglige merknader og vurderinger</h2>'+''.join(other_tables)):
             target.append(node)
 
+    # Wide main tables are divided, retaining the identifying first column.
+    # The annex keeps the complete original table on landscape pages.
+    for tab in main.xpath('//table[thead/tr/th[9]]'):
+        headers=tab.xpath('./thead/tr/th')
+        if headers[0].text_content()!='Arkivdel':continue
+        from copy import deepcopy
+        parent=tab.getparent()
+        for columns in ((0,1,2,3,4),(0,5,6,7,8)):
+            clone=deepcopy(tab)
+            for tr in clone.xpath('.//tr'):
+                for i,cell in reversed(list(enumerate(tr))):
+                    if i not in columns:tr.remove(cell)
+            parent.insert(parent.index(tab),clone)
+        parent.remove(tab)
+
     def clean(soup):
         for element in soup.xpath('//nav|//details|//*[contains(concat(" ",normalize-space(@class)," ")," dwm-screen-only ") or contains(concat(" ",normalize-space(@class)," ")," dwm-register-links ")]'):
             element.drop_tree()
@@ -62,7 +77,9 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
 
     sections = [clean(main)]
     companions=[scope+'-funn.csv',scope+'-funn.jsonl',scope+'-detaljer/side-000001.html',
-                scope+'-faglige-vurderinger.html','evidensmanifest.json']
+                scope+'-faglige-vurderinger.html']
+    # In an internal package the shared manifest is not a recipient file.
+    if not (folder/'index.html').is_file():companions.append('evidensmanifest.json')
     sections.append('<h2>Filer som følger rapporten</h2><p>Komplett teknisk register, fagregister og integritet:</p>'+
                     ''.join('<p><a class="dwm-companion" href="'+name+'">'+name+'</a></p>' for name in companions))
     for template in ANNEXES:
@@ -70,7 +87,6 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
         name = template.replace('depot-',scope+'-',1)
         if (folder/name).is_file():
             soup = lh.document_fromstring((folder/name).read_text(encoding='utf-8'))
-            # Continue naturally instead of forcing almost empty pages.
             sections.append(clean(soup))
     if full_findings:
         sections.append('<h1>Vedlegg E – Komplett teknisk funnregister</h1>'
@@ -96,7 +112,8 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
                 if len(batch)==100:
                     sections.append(table(batch));batch=[]
             if batch:sections.append(table(batch))
-    return '<html><head><title>'+escape(main.findtext('head/title') or 'DWM – rapportutkast')+'</title></head><body>'+''.join(sections)+'</body></html>'
+    identity=next((p.text_content().split('·')[0].strip() for p in main.xpath('//p[b[text()="Rapport-ID:"]]')),'DWM – rapportutkast')
+    return '<html><head><meta name="dwm-report-id" content="'+escape(identity,quote=True)+'"><title>'+escape(main.findtext('head/title') or 'DWM – rapportutkast')+'</title></head><body>'+''.join(sections)+'</body></html>'
 
 
 def _finding_note(row):
@@ -111,15 +128,15 @@ def _finding_note(row):
 def _word_bytes(html, *, depot_name=''):
     from lxml import html as lh
     from docx import Document
-    from docx.enum.section import WD_ORIENT
+    from docx.enum.section import WD_ORIENT, WD_SECTION
     from docx.shared import Mm, Pt
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
     from docx.opc.constants import RELATIONSHIP_TYPE as RT
     from docx.shared import RGBColor
     doc=Document()
-    sec=doc.sections[0];sec.orientation=WD_ORIENT.LANDSCAPE
-    sec.page_width=Mm(297);sec.page_height=Mm(210)
+    sec=doc.sections[0];sec.orientation=WD_ORIENT.PORTRAIT
+    sec.page_width=Mm(210);sec.page_height=Mm(297)
     sec.left_margin=sec.right_margin=Mm(15)
     sec.top_margin=sec.bottom_margin=Mm(15)
     doc.styles['Normal'].font.size=Pt(10)
@@ -136,6 +153,9 @@ def _word_bytes(html, *, depot_name=''):
         paragraph._p.append(node)
     field(footer,'PAGE')
     soup=lh.document_fromstring(html)
+    report_id=soup.xpath('//meta[@name="dwm-report-id"]/@content')
+    if report_id:
+        footer.runs[0].text=report_id[0]+' · Side '
     doc.core_properties.title=soup.findtext('head/title') or 'DWM – rapportutkast'
     doc.core_properties.author=depot_name or 'Data Workflow Manager'
     doc.core_properties.subject='Mottakeravgrenset rapportutkast'
@@ -157,9 +177,16 @@ def _word_bytes(html, *, depot_name=''):
         name=e.tag
         if not isinstance(name,str) or any(a.tag=='table' for a in e.iterancestors()):continue
         if name in ('h1','h2','h3','h4'):
-            if name=='h1' and not first:annex=True
+            if name=='h1' and not first:
+                if not annex:
+                    sec=doc.add_section(WD_SECTION.NEW_PAGE)
+                    sec.orientation=WD_ORIENT.LANDSCAPE
+                    sec.page_width=Mm(297);sec.page_height=Mm(210)
+                else:doc.add_page_break()
+                annex=True
             level=0 if first else (1 if name=='h1' or (name=='h2' and not annex) else 2)
-            doc.add_heading(' '.join(t.strip() for t in e.itertext() if t.strip()),level=level)
+            heading=doc.add_heading(' '.join(t.strip() for t in e.itertext() if t.strip()),level=level)
+            heading.paragraph_format.keep_with_next=True
             if first:
                 first=False
                 if not soup.xpath('//*[@class="dwm-toc-marker"]'):
@@ -168,7 +195,8 @@ def _word_bytes(html, *, depot_name=''):
         elif name=='div' and e.get('class')=='dwm-toc-marker':
             doc.add_paragraph('Innholdsfortegnelse',style='Subtitle')
             field(doc.add_paragraph(),r'TOC \o "1-1" \h \z \u',contents)
-            doc.add_paragraph('Oppdater feltet i Word ved behov (F9).')
+            doc.add_paragraph('Oppdater innholdsfortegnelsen i Word (F9) for faktiske sidetall etter redigering.')
+            doc.add_page_break()
         elif name=='div' and 'year-chart' in (e.get('class') or ''):
             from .report_word_chart_v032_a6 import add_chart
             add_chart(doc, json.loads(e.get('data-yearly') or '{}'))

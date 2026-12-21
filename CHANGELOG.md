@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.2-a7
+
+- Endelige SHA-256-delingsoversikter for begge mottakere, verifisert mot alle ferdige filer før eksport av intern pakke.
+- Intern rapportstartside, tydelig mottakeroppsummering, tre headernivåer, dokument- og seksjonsnavigasjon og direkte PDF/Word-åpning.
+- Stående hovedrapport, liggende vedlegg og kontrollerte sideskift; separate systemprofiler og lokal historikk, varsel i depoteditor.
+- Hovedoppsummering av formatstatus, separate faglige registreringer/kildeposter og kildeavgrenset dokumentinventar.
+
 ## v0.3.2-a6
 
 - Felles rapportidentitet og lesbar hovedstruktur for KS og depot, samlet HTML-navigasjon.

@@ -1,5 +1,20 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a7 – RAP-13–27
+
+- A32 export_professional_reports, A23 prepare_report og
+  _refresh_guides/_verify_final_package: gjenbruk av A51-delingsoversikt,
+  endelig inventar etter all rendering, eksakt allowlist og manifest.
+- report_presentation_v032_a7: HTML-anker, formatlenker og intern startsidestruktur;
+  ingen ny rapportmotor.
+- report_context_v031_a25: separat faglig hovedtelling, formatstatus og
+  måling/kilde/omfang; samme verifiserte a6-statistikk.
+- report_documents_v032_a4, report_package_a16: stående/liggende
+  sideoppsett, tabellflyt og rapport-ID; legacy PDF-bane beholdes.
+- A23 Qt: gjenbruksprofil og lokal historikk, valgt faginnhold, formatknapper
+  og kvittering; depot_review_v019_a2: samme rådgivende statusregel som A32.
+- Regresjon test_v032_a7_report_integrity og eksisterende A13/A23/A32/A51/a6.
+
 ## v0.3.2-a6 – RAP-01–12
 
 - `report_statistics_v032_a6.collect`: gjenbruk av eksakt A210-inventar og

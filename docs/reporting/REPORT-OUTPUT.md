@@ -1,5 +1,32 @@
 # Rapport-output
 
+## v0.3.2-a7 – endelig mottakerinventar og lesbarhet
+
+A23 fryser ferdige HTML-, A–D-, PDF- og DOCX-filer før de interne
+A51-delingsoversiktene revideres. Delingsoversikten inneholder bare eksakt
+mottakerallowlist, inkludert alle detalj-/fagregistersider. Den felles
+manifestfilen, index, andre mottakerfiler, rapportgrunnlag og guider inngår
+ikke i handoff-listen. A23 verifiserer både endelig manifest og semantisk
+mottakerinventar ved forhåndsvisning og eksport; ingen automatisk deling.
+A32 oppdaterer også sine guider etter faglig kontekst. Handoff-oversikten
+er en lokal inventaroversikt, ikke en ny selvstendig pakke eller anonymisering.
+
+HTML har navigasjon, seksjonsankere og tilgjengelige dokumentformater;
+internt index viser begge mottakere og kontrollgrunnlag. Kort header,
+middels (system-/arkiveieridentitet) og full (inkl. eksakt rapport- og
+katalogbinding) endrer bare presentasjon. Systemprofil lagrer eksplisitt
+generell beskrivelse/navn/leverandør lokalt; lokal historikk lagres ikke
+i profilen. Eldre tekstprofiler krever særskilt gjennomgang. Felt er
+oppgitte opplysninger, ikke ny kanonisk metadata.
+
+PDF/Word har stående hoveddel og liggende vedlegg med sideskift; brede
+arkivdeltabeller i hoveddelen deles med identifiserende kolonne gjentatt.
+Rapport-ID og sidetall i bunntekst. PDF har faktiske TOC-sidetall;
+Word beholder native TOC-felt og redigerbare diagrammer. Faktisk Word-
+paginering avhenger av renderer og redigering; oppdater F9, ikke beregn
+fiktive sidetall. E er fortsatt valgfritt PDF-vedlegg. Ingen nye avhengigheter.
+Native Windows/Word og full test.bat er åpen.
+
 ## v0.3.2-a6 – RAP-01–12
 
 Begge mottakerløp bruker felles presentasjon og rapport-ID (målmappens navn),

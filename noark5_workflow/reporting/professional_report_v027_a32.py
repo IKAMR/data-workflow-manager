@@ -871,6 +871,16 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
             changes += write_depot_context(inner, catalog, chosen[scope], selection.language,
                                            sections=sections, section_renderer=_section, cancelled=cancelled,
                                            groups=complete.selected_group_reviews(reviews,scope), scope=scope, statistics=statistics)
+        # The projection extension may already have created provisional guides.
+        # Every full A32 export needs final guides, also without that extension.
+        from .observed_assessment_projection_v027_a51 import write_recipient_guide
+        from .report_process_v030_a23 import _refresh_guides
+        for scope in SCOPES:
+            guide=scope+'-delingsoversikt.json'
+            if not (inner/guide).is_file() and (inner/(scope+'-detaljer')).is_dir():
+                write_recipient_guide(inner,scope,chosen[scope],selection.language)
+            if (inner/guide).is_file() and guide not in changes:changes.append(guide)
+        _refresh_guides(inner,required=False)
         projection = {'model_id': MODEL, 'catalog_revision_sha256': catalog.revision,
                       'scope_counts': counts, 'language': selection.language,
                       'counts_are_annotations_not_findings': True,

@@ -352,7 +352,7 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
             from lxml import html as lh
         else:
             from bs4 import BeautifulSoup
-        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle, KeepTogether, PageBreak
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle, KeepTogether, PageBreak, BaseDocTemplate, PageTemplate, Frame, NextPageTemplate
         from reportlab.lib import colors
         from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
         from reportlab.lib.enums import TA_LEFT
@@ -383,15 +383,15 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
         def cells(e):return e.find_all(['th','td'],recursive=False)
 
     buffer=BytesIO()
-    class ReportDoc(SimpleDocTemplate):
+    class ReportDoc(BaseDocTemplate):
         def afterFlowable(self, flowable):
             anchor=getattr(flowable,'dwm_anchor',None)
             if anchor:
-                label,include_in_toc=flowable.dwm_heading
+                label,include_in_toc,level=flowable.dwm_heading
                 self.canv.bookmarkPage(anchor)
-                self.canv.addOutlineEntry(label,anchor,level=0)
-                if include_in_toc:self.notify('TOCEntry',(0,label,self.page,anchor))
-    doc=(ReportDoc if consolidated else SimpleDocTemplate)(buffer,pagesize=landscape(A4),leftMargin=14*mm,rightMargin=14*mm,
+                self.canv.addOutlineEntry(label,anchor,level=level)
+                if include_in_toc:self.notify('TOCEntry',(0,escape(label),self.page,anchor))
+    doc=(ReportDoc if consolidated else SimpleDocTemplate)(buffer,pagesize=A4 if consolidated else landscape(A4),leftMargin=14*mm,rightMargin=14*mm,
                           topMargin=15*mm,bottomMargin=15*mm)
     if consolidated:
         doc.title=soup.findtext('head/title') or 'DWM – rapportutkast'
@@ -400,6 +400,15 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
         from reportlab.platypus.tableofcontents import TableOfContents
         toc=TableOfContents()
         toc.levelStyles=[ParagraphStyle('ContentsEntry',fontName='Helvetica',fontSize=9,leading=10,spaceBefore=0,spaceAfter=0)]
+        report_id=soup.xpath('//meta[@name="dwm-report-id"]/@content')
+        def footer(canvas, document):
+            canvas.saveState()
+            canvas.setFont('Helvetica',8)
+            canvas.drawString(14*mm,8*mm,report_id[0] if report_id else 'DWM – rapportutkast')
+            canvas.drawRightString(canvas._pagesize[0]-14*mm,8*mm,'Side '+str(document.page))
+            canvas.restoreState()
+        for name,size in (('portrait',A4),('landscape',landscape(A4))):
+            doc.addPageTemplates(PageTemplate(id=name,pagesize=size,frames=[Frame(14*mm,15*mm,size[0]-28*mm,size[1]-30*mm,leftPadding=0,rightPadding=0)],onPage=footer))
         heading_count=0
         in_annex=False
         toc_added=False
@@ -407,8 +416,8 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
     title=ParagraphStyle('TitleN',parent=styles['Heading1'],fontName='Helvetica-Bold',fontSize=16,leading=20,spaceAfter=10)
     heading=ParagraphStyle('HeadingN',parent=styles['Heading2'],fontName='Helvetica-Bold',fontSize=12,leading=15,spaceBefore=11,spaceAfter=6)
     subheading=ParagraphStyle('SubheadingN',parent=heading,fontSize=10,leading=13,spaceBefore=8,spaceAfter=4)
-    item=ParagraphStyle('ItemN',parent=styles['Normal'],fontName='Helvetica',fontSize=9,leading=12,spaceAfter=5,wordWrap='CJK')
-    cell=ParagraphStyle('CellN',parent=styles['Normal'],fontName='Helvetica',fontSize=9 if consolidated else 7,leading=11 if consolidated else 9,wordWrap='CJK')
+    item=ParagraphStyle('ItemN',parent=styles['Normal'],fontName='Helvetica',fontSize=9,leading=12,spaceAfter=5,wordWrap=None if consolidated else 'CJK')
+    cell=ParagraphStyle('CellN',parent=styles['Normal'],fontName='Helvetica',fontSize=9 if consolidated else 7,leading=11 if consolidated else 9,wordWrap=None if consolidated else 'CJK')
     story=[]
     for elem in elements:
         if consolidated and tag(elem):
@@ -427,20 +436,27 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
             flow=Paragraph((escape if consolidated else esc)(label), title if tag(elem)=='h1' else (subheading if tag(elem)=='h4' else heading))
             if consolidated and tag(elem) in ('h1','h2'):
                 include_in_toc=(tag(elem)=='h1' and heading_count>0) or (tag(elem)=='h2' and not in_annex and label!='Rapportmottaker og avsender')
-                if tag(elem)=='h1' and heading_count:in_annex=True
+                if tag(elem)=='h1' and heading_count:
+                    if not in_annex:story.append(NextPageTemplate('landscape'))
+                    story.append(PageBreak())
+                    in_annex=True
                 heading_count+=1
                 flow.keepWithNext=True
                 flow.dwm_anchor='section-'+str(heading_count)
-                flow.dwm_heading=(escape(label),include_in_toc)
+                flow.dwm_heading=(label,include_in_toc,1 if in_annex and tag(elem)=='h2' else 0)
+            if consolidated:flow.keepWithNext=True
             story.append(flow)
         elif tag(elem)=='p' or (consolidated and tag(elem)=='li'):
-            story.append(Paragraph((escape if consolidated else esc)(txt(elem)),item))
+            para=Paragraph((escape if consolidated else esc)(txt(elem)),item)
+            if consolidated and elem.getnext() is not None and tag(elem.getnext())=='table':
+                para.keepWithNext=True
+            story.append(para)
         elif tag(elem)=='div' and 'year-chart' in (elem.get('class') or []):
             try:
                 volume=json.loads(elem.get('data-yearly') or '{}')
                 if volume:
                     years=sorted(volume,key=int)
-                    chart_width=740; chart_height=149 if consolidated else 125
+                    chart_width=740 if not consolidated or in_annex else 480; chart_height=149 if consolidated else 125
                     max_v=max((int(v) for row in volume.values() for v in row),default=1) or 1
                     group_width=(chart_width-45)/len(years)
                     drawing=Drawing(chart_width,chart_height)
@@ -461,7 +477,7 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
                     drawing.add(String(0,110,str(max_v),fontSize=7))
                     if consolidated:
                         for k,(_,label) in enumerate(_chart_metrics({} if len(volume[years[0]])==5 else None)):
-                            x=38+k*120
+                            x=38+k*((chart_width-38)/5)
                             drawing.add(Rect(x,132,9,9,fillColor=colors.HexColor(_COLORS[k]),strokeColor=None))
                             drawing.add(String(x+13,133,label,fontSize=9))
                     story.append(drawing)
@@ -476,7 +492,7 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
                      for td in cells(tr)]
                 if row:raw.append(row)
             if raw:
-                width=(landscape(A4)[0]-28*mm)/max(map(len,raw))
+                width=((landscape(A4) if not consolidated or in_annex else A4)[0]-28*mm)/max(map(len,raw))
                 n=max(map(len,raw))
                 raw=[r+[Paragraph('',cell)]*(n-len(r)) for r in raw]
                 is_overview = elem.get('class') and 'job-overview' in elem.get('class')
@@ -500,13 +516,7 @@ def _pdf_bytes(html_text, *, consolidated=False, author=""):
                             ('BOTTOMPADDING',(0,0),(-1,-1),4)]))
                 story.append(tab)
     if consolidated:
-        def footer(canvas, document):
-            canvas.saveState()
-            canvas.setFont('Helvetica',8)
-            canvas.drawString(14*mm,8*mm,'DWM – rapportutkast')
-            canvas.drawRightString(landscape(A4)[0]-14*mm,8*mm,'Side '+str(document.page))
-            canvas.restoreState()
         if not toc_added:story[1:1]=[Paragraph('Innholdsfortegnelse',heading),toc]
-        doc.multiBuild(story,onFirstPage=footer,onLaterPages=footer)
+        doc.multiBuild(story)
     else:doc.build(story)
     return buffer.getvalue()

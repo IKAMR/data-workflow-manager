@@ -1,5 +1,21 @@
 # Noark 5 – faglig kontroll, vurderinger, kvalitetssikring og bevaring
 
+## a7 – faglig hovedoppsummering og mottakerintegritet
+
+Rapporten viser antall samlevurderinger, valgte kildeposter i samlepuljene,
+valgt samlet uttrekksvurdering og øvrige faglige registreringer separat.
+Medlemstall er ikke unike arkivobjekter. PUID-grupper og observasjoner
+summeres per allerede valgt profilstatus; fysisk A210-inventar,
+dokumentbeskrivelser og dokumentobjekter har separat kilde/omfang.
+Ingen ny kontroll, ny vurdering eller endret lov-/formatgrunnlag.
+
+Depoteditoren bruker eksisterende rådgivende beslutningstekstregel også
+under skriving og ved eksplisitt lagringsbekreftelse; tekst/status kan
+fortsatt registreres uttrykkelig. Historikk og A32-utvalg beholdes.
+Mottakerens endelige filer og lokale delingsoversikt verifiseres i A23;
+felles intern pakke er ikke et delingsprodukt. Se rapport-output og
+RAP-13–27 i konsolidert backlog for praktisk akseptanse.
+
 ## a6 – rapportkvalitet og verifisert statistikk
 
 RAP-01–12: Felles rapportstruktur i begge mottakerløp, med valgt beslutning,

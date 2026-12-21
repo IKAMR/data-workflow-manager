@@ -33,6 +33,25 @@ def system_description_key(profile):
     return 'a6/system_description/'+sha256(profile.casefold().encode('utf-8')).hexdigest()
 
 
+def system_profile_payload(description, name='', vendor=''):
+    return {'description':clean_text(description,'systembeskrivelse',required=True),
+            'name':clean_text(name,'systemnavn',limit=250),
+            'vendor':clean_text(vendor,'leverandør',limit=250)}
+
+
+def read_system_profile(value):
+    if not isinstance(value,str):
+        raise ValueError('Ugyldig lagret systemprofil')
+    try:
+        data=json.loads(value)
+    except (ValueError,TypeError):
+        data=None
+    if isinstance(data,dict) and data.get('model')=='dwm.report-system-profile.v1':
+        return system_profile_payload(data.get('description',''),data.get('name',''),data.get('vendor',''))
+    # Existing a6 QSettings strings are not blindly migrated.
+    return system_profile_payload(value)
+
+
 def _json(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)+'\n', encoding='utf-8')
 
@@ -64,10 +83,45 @@ def professional_context_files():
     return ANNEXES.keys()
 
 def _belongs(rel, scope):
-    return rel in {scope+'-rapport-utkast.html',scope+'-funn.csv',scope+'-funn.jsonl',
+    return rel in {scope+'-rapport-utkast.html',scope+'-rapport-utkast.pdf',scope+'-rapport-utkast.docx',scope+'-funn.csv',scope+'-funn.jsonl',
                    scope+'-faglige-vurderinger.html',scope+'-faglige-vurderinger.csv',scope+'-faglige-vurderinger.jsonl'} or bool(
                        re.fullmatch(scope+r'-(?:detaljer|faglige-sider)/side-[0-9]{6,}\.html',rel)) or (
                        rel in {n.replace('depot-',scope+'-',1) for n in professional_context_files()})
+
+def _final_recipient_files(inventory, scope):
+    return {rel: value for rel, value in inventory.items() if _belongs(rel, scope)}
+
+
+def _verify_final_package(folder, recipient, inventory, manifest):
+    """Validate the exact final membership, not only the outer manifest."""
+    if manifest.get('published_files') != {k:v for k,v in inventory.items() if k!='evidensmanifest.json'}:
+        raise ValueError('Endelig rapportmanifest samsvarer ikke med filene')
+    if recipient != 'internal':
+        if any(not _belongs(rel,recipient) for rel in inventory if rel!='evidensmanifest.json'):
+            raise ValueError('Rapportpakken inneholder filer utenfor valgt mottaker')
+    else:
+        internal_names={'index.html','rapportgrunnlag.json','evidensmanifest.json','ks-delingsoversikt.json','depot-delingsoversikt.json'}
+        if any(rel not in internal_names and not any(_belongs(rel,s) for s in ('ks','depot')) for rel in inventory):
+            raise ValueError('Uventet fil i intern rapportpakke')
+        for scope in ('ks','depot'):
+            guide=json.loads(_file(folder,scope+'-delingsoversikt.json').read_text(encoding='utf-8'))
+            if (guide.get('recipient')!=scope or guide.get('automatic_disclosure') is not False
+                    or guide.get('report_identity')!=manifest.get('report_identity')
+                    or guide.get('recipient_files')!=_final_recipient_files(inventory,scope)):
+                raise ValueError('Endelig delingsoversikt samsvarer ikke med mottakerfilene')
+
+
+def _refresh_guides(folder, identity=None, *, required=True):
+    inventory=_inventory(folder)
+    for scope in ('ks','depot'):
+        name=scope+'-delingsoversikt.json'
+        if not required and not (folder/name).is_file():continue
+        path=_file(folder,name)
+        guide=json.loads(path.read_text(encoding='utf-8'))
+        guide['recipient_files']=_final_recipient_files(inventory,scope)
+        if identity is not None:guide['report_identity']=identity
+        _json(path,guide)
+
 
 def report_target_suggestion(work, joblist=None):
     """Suggest only an existing parent; actual target is validated before staging."""
@@ -104,6 +158,7 @@ class PreparedReport:
             raise ValueError('Forhåndsvisningens filer er endret eller allerede eksportert')
         catalog=professional.load_catalog(self.work,self.snapshot,self.index,cancelled=cancelled)
         manifest=json.loads((self.folder/'evidensmanifest.json').read_text(encoding='utf-8'))
+        _verify_final_package(self.folder,self.recipient,self.files,manifest)
         for rel,digest in manifest.get('report_statistics_sources',{}).items():
             complete._check_cancel(cancelled)
             if complete._hash_file(professional._safe_file(self.work,rel))!=digest:
@@ -127,12 +182,16 @@ class PreparedReport:
         shutil.rmtree(self.stage)
 
 def prepare_report(work,snapshot,index,target,*,selection,recipient,
-                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',**options):
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',**options):
     if recipient not in RECIPIENTS:
         raise ValueError('Velg eksplisitt rapportmottaker')
     if header not in ('small','medium','full'):
         raise ValueError('Ugyldig rapportheader')
     system_description=clean_text(system_description,'systembeskrivelse',limit=5000)
+    local_system_history=clean_text(local_system_history,'lokal systemhistorikk',limit=5000)
+    system_profile=clean_text(system_profile,'systemprofil',limit=250)
+    system_name=clean_text(system_name,'systemnavn',limit=250)
+    system_vendor=clean_text(system_vendor,'systemleverandør',limit=250)
     depot_name=clean_text(depot_name,'depotnavn',limit=250)
     recipient_name=clean_text(recipient_name,'mottakernavn',limit=250)
     root,_=complete._check_binding(work,snapshot,index)
@@ -144,6 +203,7 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
             cancelled=cancelled,progress=progress,**options)
         manifest=json.loads((full/'evidensmanifest.json').read_text(encoding='utf-8'))
         actual=_inventory(full)
+        overview=json.loads((full/'rapportgrunnlag.json').read_text(encoding='utf-8'))
         declared=manifest.get('published_files')
         if (not isinstance(declared,dict) or
             {k:v for k,v in actual.items() if k!='evidensmanifest.json'}!=declared or
@@ -169,22 +229,29 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
         from version import VERSION
         created=datetime.now().astimezone()
         report_identity={'id':target.name,'generated_at':created.isoformat(),'dwm_version':VERSION,
-                         'report_revision':'a6','status':'UTKAST_IKKE_GODKJENT'}
-        fragment='<h2>Rapportmottaker og avsender</h2><p><b>Rapport-ID:</b> '+escape(target.name)+' · DWM '+escape(VERSION)+' · Rapportrevisjon a6</p><p>Depot: '+escape(depot_name or 'Ikke oppgitt')+'</p><p>Mottaker: '+escape(recipient_name or 'Ikke oppgitt')+'</p><p>Rapportdato: '+created.strftime('%d.%m.%Y %H:%M %z')+'</p>'
+                         'report_revision':VERSION.rsplit('-',1)[-1] if '-' in VERSION else VERSION,'status':'UTKAST_IKKE_GODKJENT'}
+        fragment='<h2>Rapportmottaker og avsender</h2><p><b>Rapport-ID:</b> '+escape(target.name)+' · DWM '+escape(VERSION)+' · Rapportrevisjon '+escape(report_identity['report_revision'])+'</p><p>Depot: '+escape(depot_name or 'Ikke oppgitt')+'</p><p>Mottaker: '+escape(recipient_name or 'Ikke oppgitt')+'</p><p>Rapportdato: '+created.strftime('%d.%m.%Y %H:%M %z')+'</p>'
         if header in ('medium','full'):
             ident=snapshot.get('reported_identity') or {}
             fragment+='<p>Arkiveier (kanonisk kilde, ikke bekreftet): '+escape(str(ident.get('archive_owner_from_canonical') or 'Ikke oppgitt'))+'</p>'
         system_fragment=''
-        if header in ('medium','full') or recipient=='depot':
+        if header in ('medium','full'):
             ident=snapshot.get('reported_identity') or {}
             system_fragment+='<h3>System og leveranseidentitet</h3>'
             system_fragment+='<p>Noark-versjon (kanonisk kilde): '+escape(str(ident.get('noark_version_from_canonical') or 'Ikke oppgitt'))+'</p>'
             system_fragment+='<p>System (Arkade, ikke verifisert): '+escape(str(ident.get('system_from_arkade_not_verified') or 'Ikke oppgitt'))+'</p>'
             system_fragment+='<p>Periode (Arkade, ikke verifisert): '+escape(str(ident.get('period_from_arkade_not_verified') or 'Ikke oppgitt'))+'</p>'
+        if header=='full':
+            system_fragment+='<h3>Kontrollgrunnlag og leveransebinding</h3><p>Depotgrunnlag SHA-256: '+escape(str(index.get('depot_sha256') or 'Ikke dokumentert'))+'</p><p>Faglig katalogrevisjon SHA-256: '+escape(selection.revision)+'</p>'
+        if system_profile:
+            system_fragment+='<p>Systemprofil (oppgitt): '+escape(system_profile)+'</p>'
+        if system_name:system_fragment+='<p>Systemnavn (oppgitt): '+escape(system_name)+'</p>'
+        if system_vendor:system_fragment+='<p>Leverandør (oppgitt): '+escape(system_vendor)+'</p>'
         if system_description:
             system_fragment+='<h3>Systembeskrivelse (registrert for dette utkastet)</h3><p>'+escape(system_description).replace('\n','<br>')+'</p>'
-        if recipient!='internal':
-            system_fragment+='<p>Kontroller tekniske rådata, personopplysninger, journalføring og skjerming før deling. Dette er ikke en automatisk anonymisert pakke.</p>'
+        if local_system_history:
+            system_fragment+='<h3>Lokal systemhistorikk for dette uttrekket</h3><p>'+escape(local_system_history).replace('\n','<br>')+'</p>'
+        system_fragment+='<p>Kontroller tekniske rådata, personopplysninger, journalføring og skjerming før deling. Dette er ikke en automatisk anonymisert pakke.</p>'
         for scope in scopes:
             p=folder/(scope+'-rapport-utkast.html')
             html=p.read_text(encoding='utf-8')
@@ -195,13 +262,19 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
                 html=html.replace(context_marker,system_fragment+context_marker,1)
             else:
                 html=professional._insert(html,fragment+system_fragment)
+            from .report_presentation_v032_a7 import enhance_main
+            html=enhance_main(html,scope,formats,internal=recipient=='internal')
             p.write_text(html,encoding='utf-8')
             for annex in sorted(folder.glob(scope+'-vedlegg-*.html')):
                 a=annex.read_text(encoding='utf-8')
-                a=a.replace('</body>','<p class="dwm-screen-only">Rapport-ID: '+escape(target.name)+' · DWM '+escape(VERSION)+' · '+escape(created.isoformat())+'</p></body>',1)
+                a=a.replace('<body>','<body><p class="dwm-screen-only">Rapport-ID: '+escape(target.name)+' · DWM '+escape(VERSION)+' · '+escape(created.isoformat())+'</p>',1)
                 annex.write_text(a,encoding='utf-8')
         from .report_documents_v032_a4 import write_documents
         write_documents(folder,scopes,formats,cancelled,full_findings=pdf_full_findings,depot_name=depot_name)
+        if recipient=='internal':
+            from .report_presentation_v032_a7 import internal_index
+            (folder/'index.html').write_text(internal_index(folder,report_identity,snapshot),encoding='utf-8')
+            _refresh_guides(folder,report_identity)
         statistics_sources=manifest.get('report_statistics_sources',{})
         if recipient=='internal':
             manifest['published_files']={k:v for k,v in _inventory(folder).items() if k!='evidensmanifest.json'}
@@ -213,6 +286,12 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
                       'catalog_revision_sha256':selection.revision,
                       'published_files':_inventory(folder),
                       'note':'Mottakeravgrenset utkast; ikke anonymisert. Ingen journalføring eller sending utført.'}
+        manifest['report_scope_summary']={
+            'finding_count':overview['finding_count'],
+            'reviewed_count':overview['reviewed_count'],
+            'unreviewed_count':overview['unreviewed_count'],
+            'selected':{scope:{'reviewed_source_posts':overview['reviews_in_'+scope],
+                               'professional_records':overview['professional_supplement']['scope_counts'][scope]} for scope in scopes}}
         manifest['report_identity']=report_identity
         manifest['report_statistics_sources']=statistics_sources
         _json(folder/'evidensmanifest.json',manifest)
