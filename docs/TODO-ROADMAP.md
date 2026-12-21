@@ -1,5 +1,18 @@
 # ToDo og videre plan
 
+## a11 – rapportprofiler som gjenbrukbare byggeklosser
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| v0.3.2-a11 | P0/P1 | Profilvalg fremfor ny rapportmatrise hver gang, egne profiler med logo, standard per rapporttype, import/eksport, sletting av lokale systemprofiler og direkte eksport. Implementert; syntetisk testgrunnlag. Native klientakseptanse åpen. |
+| Neste | P1 | Felles ressursregister/standardtekster og videre rapportforbedringer, se RAP-67–95 og RAP-96–99 i konsolidert backlog. |
+
+a10 medium depot praktisk eksport: 15 filer, 14/14 manifest-hasher,
+158/158 HTML-lenker, 98 kildeposter, 55 vurderte (20 + 35), 42
+oppfølgingspunkter, 1 informasjon. PDF 25 sider inkl. E; DOCX/ODT
+17 sider i LibreOffice. Registerfiler identiske med a9. Analyserte
+eksportfiler, ikke verifisert originalt Work eller Windows Word.
+
 ## a10 – rapportakseptanse og faglige registreringer
 
 | Inkrement | Prioritet | Status |

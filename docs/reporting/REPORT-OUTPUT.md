@@ -1,5 +1,44 @@
 # Rapport-output
 
+## a11 – lagrede rapportprofiler
+
+Rapportheader, hovedmoduler, detaljmoduler, formater og PDF-vedlegg E
+er selvstendige byggeklosser. Standardprofiler er uforanderlige:
+
+| Profil | Header | Hovedmoduler | Detaljer | Formater |
+| --- | --- | --- | --- | --- |
+| Kort | Kort | Uttrekk, avvik | System | HTML/PDF |
+| Middels | Middels | Alle | Alle | HTML/PDF/DOCX/ODT |
+| Full | Full | Alle | Alle | HTML/PDF A–E/DOCX/ODT |
+
+Velg profil og tilpass avkryssinger; Lagre som gir egen profil fra
+det aktuelle oppsettet, inkludert depotnavn og normalisert innebygget
+logo. Standardprofiler lar allerede valgt depotnavn/branding stå.
+Bruk valgt som standard under Profiler gjelder aktuell rapporttype
+ved neste dialogåpning. Ingen automatisk lagring av endringer.
+Mottakertype, faktisk mottaker, målsti, system-/lokalhistorie,
+faglige vurderinger, katalogrevisjon og Work følger ikke rapportprofil.
+Identitet, utkastmerking, faglige valg, funnregister og manifest følger
+fortsatt alltid. Faktiske modulvalg står i manifest.
+
+Lokale egne rapportprofiler ligger i per-bruker appdata
+(`report-profiles/<navnehash>.json`). Profilutveksling: JSON
+`dwm.portable-profile`, heltallsversjon 1, eksplisitt kind
+`report` eller `system`, navn og validerte data. Maks 4 MiB
+profilfil; PNG-logo renses og avgrenses med samme rasterfunksjon som
+rapportmotor. Ingen filstier eller kode fra import. Ukjente felter,
+moduler, versjoner og typer avvises. Import/erstatning/sletting krever
+eksplisitt bekreftelse. Systemprofilutveksling bruker eksisterende
+QSettings-register, med generell beskrivelse, systemnavn og
+leverandør (ID/navn som profilnøkkel). Lokal historie ekskluderes.
+Portabel konvolutt er utvidelsespunkt for andre profilkategorier,
+ikke generell eksport av alle appinnstillinger ennå.
+
+Generer og eksporter bruker fortsatt samme private frosne pakke,
+mottakervarsel, SHA-verifisering og eksplisitt eksportbekreftelse;
+brukeren trenger ikke lese forhåndsvisningen først. Ingen automatisk
+deling eller vedtak. Forhåndsvisning er fremdeles tilgjengelig.
+
 ## a10 – lesbar hovedrapport og samlet faglig status
 
 HTML-format/datalenker følger identiteten; hovedvurdering før innholdslisten.

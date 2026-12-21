@@ -22,17 +22,22 @@ def logo_png(path):
     """Read a bounded, explicitly chosen local raster image; strip metadata."""
     if not path:
         return b''
-    try:
-        from PIL import Image
-    except ImportError as exc:
-        raise RuntimeError('Logo krever eksisterende Pillow-avhengighet fra install.bat.') from exc
     path = Path(path)
     if not path.is_file() or path.stat().st_size > 5 * 1024 * 1024:
         raise ValueError('Velg en lokal PNG/JPEG-logo på høyst 5 MB.')
     with path.open('rb') as stream:
         data = stream.read(5 * 1024 * 1024 + 1)
-    if len(data)>5*1024*1024:
-        raise ValueError('Logo er for stor.')
+    return normalize_logo(data)
+
+def normalize_logo(data):
+    """Same bounds and metadata stripping for file and portable profile."""
+    if not data:return b''
+    if not isinstance(data,bytes) or len(data)>5*1024*1024:
+        raise ValueError('Logo er for stor eller ugyldig.')
+    try:
+        from PIL import Image
+    except ImportError as exc:
+        raise RuntimeError('Logo krever eksisterende Pillow-avhengighet fra install.bat.') from exc
     try:
         with Image.open(BytesIO(data)) as im:
             if im.format not in ('PNG','JPEG') or im.width*im.height > 16_000_000:

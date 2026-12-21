@@ -1,5 +1,20 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a11 – profiler og direkte eksport
+
+- `app/reusable_profiles_v032_a11.py`: felles typet profilkonvolutt,
+  eksplisitte validatorer, atomisk JSON-skriving, lokale rapportprofiler
+  via eksisterende `app/user_profile.py:user_data_dir`. Standarder bygges
+  fra de aktive MODULES/DETAIL_MODULES, ikke en parallell rapportmotor.
+- `gui_qt/report_process_v030_a23.py`: velg, bruk, lagre som, gjør til
+  standard per mottakertype, importer/eksporter/slett; gjenbruk eksisterende
+  QSettings-systemprofilregister og søk, uten ny duplikatdatabase.
+- `report_composition_v032_a8.py` / Core `report_process_v030_a23.py`:
+  samme normalisering av logo fra fil og innebygde profilbytes.
+  Direkte eksport går gjennom eksisterende prepare/verify/publish.
+- `tests/test_v032_a11_report_profiles.py`: profilkontrakt, overføring,
+  kollisjon, logo, KS/depot/intern og native dialog (når Qt finnes).
+
 ## v0.3.2-a10 – faglige registreringer og rapportlesing
 
 - `app/extraction_review_v031_a36.py`: lesende projeksjon av eksisterende

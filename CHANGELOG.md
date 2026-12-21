@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.2-a11
+
+- Gjenbrukbare rapportprofiler: Kort, Middels, Full og egne varianter med
+  modulvalg, dokumentformater og innebygd depotlogo; standard per rapporttype.
+- Versjonert profilimport/eksport og lokal administrasjon av rapport- og
+  systemprofiler. Direkte generering/eksport med samme frosne kontrollkjede.
+
 ## v0.3.2-a10
 
 - Merknader/depot viser eksisterende verifisert KS-grunnlag, samlevurderinger,

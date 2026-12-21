@@ -1,5 +1,18 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a11 – rapportprofilakseptanse
+
+- Velg Kort/Middels/Full; rediger bare ønskede byggeklosser. Lagre som ny
+  profil med eget navn og logo, sett standard per rapporttype, lukk og
+  gjenåpne. Mottaker, lokal historikk og Work må ikke overskrives.
+- Eksporter JSON, importer på annen klient under samme/nytt navn; logo uten
+  avhengighet til opprinnelig nettverkssti. Konfliktbekreftelse og sletting,
+  norsk avbrudd. Kontroller native Qt på begge Windows-klienter.
+- Direkte generer/eksporter: mottakervarsel, frossen manifestkontroll,
+  eksportbekreftelse og avslutningskvittering; ingen automatisk sending.
+  Avbryt under generering og under bekreftelse. Åpne eksisterende målmappe
+  før rapportgenerering. Test også visning/splitter og flyt fra begge innganger.
+
 ## v0.3.2-a10 – faglig overview og rapportflyt
 
 - [ ] Velg Merknader/depot for jobb med tidligere KS-vurdering, både hele

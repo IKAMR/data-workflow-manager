@@ -182,7 +182,7 @@ class PreparedReport:
         shutil.rmtree(self.stage)
 
 def prepare_report(work,snapshot,index,target,*,selection,recipient,
-                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',**options):
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',**options):
     if recipient not in RECIPIENTS:
         raise ValueError('Velg eksplisitt rapportmottaker')
     if header not in ('small','medium','full'):
@@ -194,11 +194,12 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
     system_vendor=clean_text(system_vendor,'systemleverandør',limit=250)
     depot_name=clean_text(depot_name,'depotnavn',limit=250)
     recipient_name=clean_text(recipient_name,'mottakernavn',limit=250)
-    from .report_composition_v032_a8 import logo_png, logo_html, identity_banner, report_counts, restpoint_html, MODULES, DETAIL_MODULES
+    from .report_composition_v032_a8 import logo_png, normalize_logo, logo_html, identity_banner, report_counts, restpoint_html, MODULES, DETAIL_MODULES
     details=frozenset(options.get("detail_modules",DETAIL_MODULES))
     if not details <= DETAIL_MODULES.keys():raise ValueError("Ukjent rapportmodul")
     options["detail_modules"]=details
-    logo=logo_png(logo_path)
+    if logo_path and logo_data:raise ValueError("Velg én logokilde.")
+    logo=normalize_logo(logo_data) if logo_data else logo_png(logo_path)
     root,_=complete._check_binding(work,snapshot,index)
     target=complete._safe_destination(root,target)
     stage=Path(tempfile.mkdtemp(prefix='.dwm-a23-private-',dir=target.parent))

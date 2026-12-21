@@ -1,5 +1,29 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a11 – rapportprofiler og oppfølging av praktisk a10
+
+| ID | Status og krav |
+| --- | --- |
+| RAP-67/68 | Lokal systemprofil: sletting og import/eksport implementert i a11; eksisterende delsøk og valgliste gjenbrukt. Eldre hash-only profiler kan velges med eksakt ID. |
+| RAP-69/70 | Åpen: felles ressursregister (system-ID, navn, leverandør, alias, standardtekster og merknader), ikke dupliser dagens lagring. |
+| RAP-71/72 | Implementert: egen rapportprofil inkluderer depotnavn/logo, typet portabel JSON for rapport og system. Felles depotprofil på tvers av appen og samlet ressursbasepakke gjenstår. |
+| RAP-73 | Eldre systemprofiler leses som før; migrering til fremtidig samlet ressursregister åpen. |
+| RAP-74–77 | Åpen rapporthistorikk og eksplisitt skille tidligere eksport/nytt utkast; overordnet målmappe kan nå åpnes før generering (75). |
+| RAP-78 | Direkte generering og eksport med eksplisitt bekreftelse implementert; native test åpen. |
+| RAP-79–83 | a10 leverte A12/A13-projeksjon, G-referanser, separate måleenheter og gruppedetalj; faktisk paneltest åpen, videre forenkling av samordning åpen. |
+| RAP-84–88 | Åpen: periodetidslinje, periodeavstemming og aktive arkivdeler, avstemning inventar/dokumentreferanser/PUID og grafisk formatprofil. |
+| RAP-89/90 | Rapportheader, hoved-/detaljmoduler og formater lagres separat i gjenbrukbar profil; eksisterende modulkatalog og motor beholdt. Videre oppdeling av byggeklosser åpen. |
+| RAP-91–94 | Åpen: harmonisert førsteside/tabellflyt, dokumentintern G-navigasjon, valgfritt E i DOCX/ODT, metadata-/kladdesjekk. |
+| RAP-95 | Regresjonstester utvidet for profilvalg og mottakere; full Windows test.bat og praktisk akseptanse åpen. |
+| RAP-96 | Implementert: uforanderlige standardprofiler Kort/Middels/Full, velg og tilpass fritt uten lagring. |
+| RAP-97 | Implementert: lagre egne avledede profiler, sett eksplisitt standard per rapporttype, bekreft overskriving/sletting. |
+| RAP-98 | Implementert: portabel logo i JSON, normalisert PNG; ikke avhengig av kildefilens sti. |
+| RAP-99 | Typet versjonert profilkonvolutt gjenbrukbar for flere appoppsett. Kun rapport/system aktivert; kartlegg øvrige eksisterende profiler før utvidelse. |
+
+Reell medium a10 depot: 98/55/43 kildeposter, to samlevurderinger,
+42 restpunkter og én informasjon; alle manifestposter/HTML-lenker
+samsvarer. Ingen ny vurdering eller kontroll av originalt uttrekk.
+
 ## v0.3.2-a10 – RAP-60–66
 
 | ID | Inkrement / akseptanse |

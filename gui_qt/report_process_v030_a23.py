@@ -2,12 +2,14 @@
 from pathlib import Path
 from datetime import datetime, date
 import json
+import base64
 
 from PySide6.QtCore import Qt, QThread, Signal, QUrl, QSettings, QTimer
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QComboBox,
     QLineEdit,QPlainTextEdit,QTextBrowser,QPushButton,QFileDialog,QMessageBox,QDialogButtonBox,QCheckBox,QStackedWidget,QProgressBar,QWidget,QScrollArea,QInputDialog,QCompleter,QSplitter,QGridLayout)
 from noark5_workflow.reporting import report_process_v030_a23 as core
+from app import reusable_profiles_v032_a11 as profiles
 
 
 def label(text,parent):
@@ -29,11 +31,12 @@ class FrozenReportDialog(QDialog):
         super().__init__(parent)
         self.work,self.snapshot,self.index,self.selection=work,snapshot,index,selection
         self.options=dict(options);self.prepared=None;self.worker=None;self.published=None;self.last_folder=last_folder
+        self._direct=False;self._profile_logo=b'';self._applying_profile=False
         self.setWindowTitle('Rapportprosess – faktisk forhåndsvisning og eksport')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True);self.setSizeGripEnabled(True)
         self.resize(1150,780);self.setMinimumSize(690,480)
         layout=QVBoxLayout(self)
-        layout.addWidget(label('1. Velg mottaker og mål. 2. Generer frosset utkast. 3. Les alle sider og vedlegg. 4. Eksporter nøyaktig samme filer. Ikke automatisk deling eller depotvedtak.',self))
+        layout.addWidget(label('Velg rapportprofil, mottaker og mål. Forhåndsvis eller generer og eksporter med bekreftelse. Ingen automatisk deling eller depotvedtak.',self))
         self.parameter_toggle=QPushButton('Skjul rapportparametere',self)
         self.parameter_toggle.setCheckable(True);self.parameter_toggle.setChecked(True);layout.addWidget(self.parameter_toggle)
         self.parameter_area=QScrollArea(self);self.parameter_area.setWidgetResizable(True)
@@ -75,6 +78,16 @@ class FrozenReportDialog(QDialog):
         self.folder=QLineEdit(str(last_folder or remembered or core.report_target_suggestion(work,joblist)),self)
         browse=QPushButton('Velg …',self);browse.clicked.connect(self.choose)
         pathrow=QHBoxLayout();pathrow.addWidget(self.folder,1);pathrow.addWidget(browse)
+        self.profile_store=profiles.ReportProfiles()
+        self.report_profile=QComboBox(self)
+        profile_bar=QHBoxLayout();profile_bar.addWidget(self.report_profile,1)
+        self.profile_apply=QPushButton('Bruk',self);self.profile_apply.clicked.connect(self.apply_selected_profile)
+        self.profile_save=QPushButton('Lagre som …',self);self.profile_save.clicked.connect(self.save_report_profile)
+        self.profile_manage=QPushButton('Profiler …',self);self.profile_manage.clicked.connect(self.manage_report_profiles)
+        for b in (self.profile_apply,self.profile_save,self.profile_manage):profile_bar.addWidget(b)
+        form.addRow('Rapportprofil',profile_bar)
+        self.profile_status=label('Velg standard eller egen profil. Endringer kan lagres som ny profil.',self)
+        form.addRow('',self.profile_status)
         form.addRow('Rapporttype / innholdsavgrensning',self.scope);form.addRow('Avsender / depot',self.depot)
         form.addRow('Faktisk rapportmottaker',self.recipient);form.addRow('Rapportheader',self.header);form.addRow('Overordnet målmappe',pathrow)
         self.pdf=QCheckBox('PDF med vedlegg A–D',self);self.word=QCheckBox('Redigerbar Word-rapport',self)
@@ -91,6 +104,7 @@ class FrozenReportDialog(QDialog):
         profile_row=QHBoxLayout();profile_row.addWidget(self.system_profile,1)
         self.load_profile=QPushButton('Hent',self);self.save_profile=QPushButton('Husk',self)
         profile_row.addWidget(self.load_profile);profile_row.addWidget(self.save_profile)
+        self.manage_system=QPushButton('Profiler …',self);self.manage_system.clicked.connect(self.manage_system_profiles);profile_row.addWidget(self.manage_system)
         form.addRow('System-ID / gjenbruksprofil',profile_row)
         self.system_name=QLineEdit(self);self.system_name.setPlaceholderText('Systemnavn')
         self.system_vendor=QLineEdit(self);self.system_vendor.setPlaceholderText('Leverandør')
@@ -100,11 +114,11 @@ class FrozenReportDialog(QDialog):
         self.logo.setPlaceholderText('Ingen depotlogo valgt (PNG/JPEG)')
         self.logo.setText(str(self.settings.value(self.logo_key(), '') or ''))
         logo_browse=QPushButton('Velg logo …',self);logo_clear=QPushButton('Fjern',self)
-        logo_browse.clicked.connect(self.choose_logo);logo_clear.clicked.connect(self.logo.clear)
+        logo_browse.clicked.connect(self.choose_logo);logo_clear.clicked.connect(self.clear_logo)
         logo_row=QHBoxLayout();logo_row.addWidget(self.logo,1);logo_row.addWidget(logo_browse);logo_row.addWidget(logo_clear)
         form.addRow('Depotlogo',logo_row)
         self.logo.textChanged.connect(self.invalidate)
-        self.depot.textChanged.connect(self.logo.clear)
+        self.depot.textChanged.connect(self.clear_logo)
         self.refresh_profile_completer()
         self.load_profile.clicked.connect(self.load_system_description)
         self.save_profile.clicked.connect(self.save_system_description)
@@ -127,7 +141,7 @@ class FrozenReportDialog(QDialog):
             self.detail_modules[key]=cb;detail_grid.addWidget(cb,i//2,i%2)
         form.addRow('Detaljmoduler',detail_grid)
         form.addRow('',label('Identitet, utkaststatus, valgte vurderinger, komplett funnregister og manifest følger alltid. Valgene endrer presentasjon, ikke teknisk grunnlag.',self))
-        self.inputs=[self.scope,self.depot,self.recipient,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.logo,logo_browse,logo_clear,*self.modules.values(),*self.detail_modules.values()]
+        self.inputs=[self.scope,self.depot,self.recipient,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.manage_system,self.report_profile,self.profile_apply,self.profile_save,self.profile_manage,self.logo,logo_browse,logo_clear,*self.modules.values(),*self.detail_modules.values()]
         self.pdf.toggled.connect(self.invalidate);self.word.toggled.connect(self.invalidate);self.odt.toggled.connect(self.invalidate)
         self.pdf.toggled.connect(self.full_findings.setEnabled);self.full_findings.toggled.connect(self.invalidate)
         self.system_description.textChanged.connect(self.invalidate)
@@ -135,7 +149,8 @@ class FrozenReportDialog(QDialog):
         self.system_name.textChanged.connect(self.invalidate);self.system_vendor.textChanged.connect(self.invalidate)
         self.status=label('Alle tekniske funn inngår. Faglige kommentarer følger valgte mottakervalg. Rådata kan inneholde skjermingsverdig informasjon.',self);preview_layout.addWidget(self.status)
         bar=QHBoxLayout();preview_layout.addLayout(bar)
-        self.build=QPushButton('Generer full forhåndsvisning',self);self.build.clicked.connect(self.prepare);bar.addWidget(self.build)
+        self.build=QPushButton('Generer full forhåndsvisning',self);self.build.clicked.connect(lambda:self.prepare());bar.addWidget(self.build)
+        self.direct_build=QPushButton('Generer og eksporter …',self);self.direct_build.clicked.connect(lambda:self.prepare(direct=True));bar.addWidget(self.direct_build)
         self.files=QComboBox(self);self.files.currentIndexChanged.connect(self.show_file);bar.addWidget(self.files,1)
         for title,fn in (('Zoom +',lambda:self.browser.zoomIn(1)),('Zoom −',lambda:self.browser.zoomOut(1))):
             b=QPushButton(title,self);b.clicked.connect(fn);bar.addWidget(b)
@@ -167,13 +182,31 @@ class FrozenReportDialog(QDialog):
         self.open_pdf=QPushButton('PDF …',self);self.open_word=QPushButton('Word …',self);self.open_odt=QPushButton('ODT …',self)
         for button,ext in ((self.open_pdf,'pdf'),(self.open_word,'docx'),(self.open_odt,'odt')):
             button.setEnabled(False);button.clicked.connect(lambda checked=False,ext=ext:self.open_format(ext));bottom.addWidget(button)
-        self.open_folder=QPushButton('Åpne rapportmappe',self);self.open_folder.setEnabled(False);self.open_folder.clicked.connect(lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.published))));bottom.addWidget(self.open_folder)
+        self.open_folder=QPushButton('Åpne rapportmappe',self);self.open_folder.clicked.connect(self.open_report_folder);bottom.addWidget(self.open_folder)
         bottom.addStretch(1);close=QPushButton('← Tilbake',self);close.clicked.connect(self.reject);bottom.addWidget(close)
         from .action_priority_v031_a20 import emphasize
-        for b in (self.build,self.export):emphasize(b,'primary')
+        for b in (self.build,self.export,self.direct_build):emphasize(b,'primary')
         for b in (self.raw_prev,self.raw_next,close):emphasize(b,'navigation')
         self.scope.currentIndexChanged.connect(self.invalidate);self.header.currentIndexChanged.connect(self.invalidate)
         for w in (self.depot,self.recipient,self.folder):w.textChanged.connect(self.invalidate)
+        self.refresh_report_profiles()
+        default=str(self.settings.value(self.default_profile_key(),'standard:medium'))
+        self.report_profile.setCurrentIndex(max(0,self.report_profile.findData(default if default in self._report_profiles else 'standard:medium')))
+        # Explicit caller module selections take precedence until a user chooses a profile.
+        self.apply_selected_profile()
+        if not self.settings.contains(self.default_profile_key()):
+            # Preserve explicit upstream selections on first use only.
+            for attr,widgets in (('sections',self.modules),('detail_modules',self.detail_modules)):
+                if attr in self.options:
+                    for k,w in widgets.items():w.setChecked(k in self.options[attr])
+                    if set(self.options[attr])!=set(widgets):
+                        self.profile_status.setText('Rapportvalg fra arbeidsflaten – kan lagres som egen profil.')
+        self.report_profile.activated.connect(lambda _:self.apply_selected_profile())
+        for w in (self.header,self.pdf,self.word,self.odt,self.full_findings,self.depot,self.logo,*self.modules.values(),*self.detail_modules.values()):
+            signal=w.currentIndexChanged if w is self.header else (w.textChanged if w in (self.depot,self.logo) else w.toggled)
+            signal.connect(self.profile_modified)
+        self.scope.currentIndexChanged.connect(lambda:self.profile_status.setText('Rapporttype endret – profilvalg beholdt.'))
+
     def _remember_split(self,*_):
         sizes=self.split.sizes()
         if self.parameter_toggle.isChecked() and all(sizes):
@@ -200,9 +233,152 @@ class FrozenReportDialog(QDialog):
             try:
                 from noark5_workflow.reporting.report_composition_v032_a8 import logo_png
                 logo_png(path)
-                self.logo.setText(path)
+                self._profile_logo=b'';self.logo.setText(path)
             except (ValueError,OSError,ImportError,RuntimeError) as exc:
                 QMessageBox.warning(self,'Depotlogo',str(exc))
+
+    def clear_logo(self):
+        self._profile_logo=b''
+        self.logo.clear()
+
+    def default_profile_key(self):
+        return 'a11/default_report_profile/'+str(self.scope.currentData())
+
+    def refresh_report_profiles(self,selected=None):
+        current=selected or self.report_profile.currentData()
+        self._report_profiles,errors=self.profile_store.list()
+        self.report_profile.clear()
+        for key,(title,_data) in self._report_profiles.items():self.report_profile.addItem(title,key)
+        i=self.report_profile.findData(current)
+        if i>=0:self.report_profile.setCurrentIndex(i)
+        if errors:QMessageBox.warning(self,'Rapportprofiler','Kunne ikke lese enkelte lokale profiler. De er ikke overskrevet.')
+
+    def profile_modified(self,*_):
+        if not self._applying_profile:self.profile_status.setText('Tilpasset oppsett – lagre som egen profil for gjenbruk.')
+
+    def apply_selected_profile(self):
+        key=self.report_profile.currentData()
+        if key not in self._report_profiles:return
+        title,data=self._report_profiles[key]
+        self._applying_profile=True
+        try:
+            self.header.setCurrentIndex(self.header.findData(data['header']))
+            for k,w in self.modules.items():w.setChecked(k in data['sections'])
+            for k,w in self.detail_modules.items():w.setChecked(k in data['detail_modules'])
+            for k,w in (('pdf',self.pdf),('docx',self.word),('odt',self.odt)):w.setChecked(k in data['formats'])
+            self.full_findings.setChecked(data['pdf_full_findings'])
+            if key.startswith('custom:'):
+                self.depot.setText(data['depot_name'])
+                self._profile_logo=profiles.logo_bytes(data['logo'])
+                self.logo.setText('Innebygget i rapportprofil' if self._profile_logo else '')
+            self.invalidate()
+            self.profile_status.setText('Aktiv: '+title+' · mottaker, mål og faglige valg beholdt.')
+        finally:self._applying_profile=False
+
+    def current_report_payload(self):
+        from noark5_workflow.reporting.report_composition_v032_a8 import logo_png
+        logo=self._profile_logo or logo_png(self.logo.text())
+        return profiles.report_payload(dict(header=self.header.currentData(),sections=[k for k,w in self.modules.items() if w.isChecked()],
+            detail_modules=[k for k,w in self.detail_modules.items() if w.isChecked()],formats=[k for k,w in (('pdf',self.pdf),('docx',self.word),('odt',self.odt)) if w.isChecked()],
+            pdf_full_findings=self.pdf.isChecked() and self.full_findings.isChecked(),depot_name=self.depot.text(),logo=base64.b64encode(logo).decode('ascii')))
+
+    def save_report_profile(self):
+        title,ok=QInputDialog.getText(self,'Lagre rapportprofil','Navn på egen profil:')
+        if not ok:return
+        try:
+            title=profiles.name(title)
+            if title.casefold() in {n.casefold() for n,_ in profiles.standards().values()}:raise ValueError('Standardprofilene kan ikke endres.')
+            data=self.current_report_payload()
+            key=self.profile_store.key(title)
+            replace=self.profile_store.path(key).exists()
+            if replace and not self.confirm_report('Rapportprofil','Erstatte eksisterende profil '+title+'?','Erstatt'):return
+            key=self.profile_store.save(title,data,replace=replace)
+            self.refresh_report_profiles(key)
+            self.profile_status.setText('Lagret: '+title)
+        except (ValueError,OSError,RuntimeError) as exc:QMessageBox.warning(self,'Rapportprofil',str(exc))
+
+    def profile_action(self,title,actions):
+        action,ok=QInputDialog.getItem(self,title,'Velg handling:',actions,0,False)
+        return action if ok else ''
+
+    def export_profile(self,value,kind):
+        path,_=QFileDialog.getSaveFileName(self,'Eksporter profil','','DWM-profil (*.json)')
+        if not path:return
+        if Path(path).suffix.lower()!='.json':path+='.json'
+        if Path(path).resolve().is_relative_to(Path(self.work).resolve()):raise ValueError('Profilfil må lagres utenfor Work.')
+        if Path(path).exists() and not self.confirm_report('Eksport','Erstatte valgt profilfil?','Erstatt'):return
+        profiles.write(path,value,kind)
+        QMessageBox.information(self,'Eksport','Profil eksportert. Kontroller depotnavn, logo og standardtekst før deling.')
+
+    def import_profile(self,kind):
+        path,_=QFileDialog.getOpenFileName(self,'Importer profil','','DWM-profil (*.json)')
+        return profiles.read(path,kind) if path else None
+
+    def manage_report_profiles(self):
+        act=self.profile_action('Rapportprofiler',['Bruk valgt som standard for rapporttypen','Importer profil','Eksporter valgt profil','Slett valgt egen profil'])
+        try:
+            key=self.report_profile.currentData()
+            if act=='Bruk valgt som standard for rapporttypen':
+                self.apply_selected_profile()
+                self.settings.setValue(self.default_profile_key(),key);self.settings.sync()
+                self.profile_status.setText('Standard for '+self.scope.currentText()+': '+self.report_profile.currentText())
+            elif act=='Importer profil':
+                row=self.import_profile('report')
+                if row:
+                    title,ok=QInputDialog.getText(self,'Importer rapportprofil','Lagre med navn:',text=row['name'])
+                    if not ok:return
+                    title=profiles.name(title);key=self.profile_store.key(title)
+                    if title.casefold() in {n.casefold() for n,_ in profiles.standards().values()}:raise ValueError('Velg et annet navn enn standardprofil.')
+                    replace=self.profile_store.path(key).exists()
+                    if not self.confirm_report('Importer rapportprofil',('Erstatt ' if replace else 'Lagre ')+title+'? Inneholder depotoppsett og eventuell logo.','Importer'):return
+                    key=self.profile_store.save(title,row['data'],replace=replace);self.refresh_report_profiles(key);self.apply_selected_profile()
+            elif act=='Eksporter valgt profil':
+                title,data=self._report_profiles[key]
+                self.export_profile(profiles.envelope('report',title,data),'report')
+            elif act=='Slett valgt egen profil':
+                if not key.startswith('custom:'):raise ValueError('Standardprofil kan ikke slettes.')
+                if self.confirm_report('Slett rapportprofil','Slette '+self.report_profile.currentText()+' lokalt? Eksporterte rapporter endres ikke.','Slett'):
+                    self.profile_store.delete(key)
+                    for scope in core.RECIPIENTS:
+                        setting='a11/default_report_profile/'+scope
+                        if self.settings.value(setting)==key:self.settings.remove(setting)
+                    self.refresh_report_profiles('standard:medium');self.profile_modified()
+        except (ValueError,OSError,RuntimeError,KeyError) as exc:QMessageBox.warning(self,'Rapportprofiler',str(exc))
+
+    def manage_system_profiles(self):
+        act=self.profile_action('Systemprofiler',['Importer profil','Eksporter lagret profil','Slett lagret profil'])
+        try:
+            if act=='Importer profil':
+                row=self.import_profile('system')
+                if not row:return
+                title=row['name'];key=core.system_description_key(title)
+                if not self.confirm_report('Importer systemprofil',('Erstatt ' if self.settings.contains(key) else 'Lagre ')+title+'? Lokal historikk beholdes.','Importer'):return
+                self.settings.setValue(key,json.dumps({'model':'dwm.report-system-profile.v1',**row['data']},ensure_ascii=False))
+                labels={k:v for k,v in self.profile_index().items() if k.casefold()!=title.casefold()}
+                labels[title]=True;self.settings.setValue('a8/system_profile_labels',json.dumps(labels,ensure_ascii=False));self.settings.sync()
+                self.refresh_profile_completer()
+            elif act in ('Eksporter lagret profil','Slett lagret profil'):
+                labels=self.profile_index();query=self.system_profile.text().strip()
+                # Also permit exact pre-index legacy profiles.
+                candidates=sorted(set(labels)|({query} if query and self.settings.contains(core.system_description_key(query)) else set()))
+                if not candidates:raise ValueError('Ingen profiler. Tast full tidligere ID for en eldre profil.')
+                title,ok=QInputDialog.getItem(self,'Systemprofil','Velg lagret profil:',candidates,0,False)
+                if not ok:return
+                key=core.system_description_key(title)
+                if not self.settings.contains(key):raise ValueError('Profilen finnes ikke.')
+                if act=='Eksporter lagret profil':
+                    self.export_profile(profiles.envelope('system',title,core.read_system_profile(str(self.settings.value(key)))),'system')
+                elif self.confirm_report('Slett systemprofil','Slette '+title+' lokalt? Rapportutkast og Work endres ikke.','Slett'):
+                    self.settings.remove(key)
+                    self.settings.setValue('a8/system_profile_labels',json.dumps({k:v for k,v in labels.items() if k.casefold()!=title.casefold()},ensure_ascii=False))
+                    self.settings.sync();self.refresh_profile_completer()
+        except (ValueError,OSError,RuntimeError) as exc:QMessageBox.warning(self,'Systemprofiler',str(exc))
+
+    def open_report_folder(self):
+        path=self.published if self.published else Path(self.folder.text())
+        if not path.is_absolute() or not path.is_dir():
+            QMessageBox.warning(self,'Rapportmappe','Mappen finnes ikke ennå. Velg en eksisterende mappe eller generer rapporten.');return
+        self.open_local(path)
 
     def confirm_report(self,title,prompt,accept):
         box=QMessageBox(QMessageBox.Icon.Question,title,prompt,parent=self)
@@ -298,7 +474,7 @@ class FrozenReportDialog(QDialog):
             self.update_format_buttons();self.open_report.setEnabled(bool(self.prepared or self.published))
         for w in self.inputs:w.setEnabled(not state)
         self.full_findings.setEnabled(not state and self.pdf.isChecked())
-        self.build.setEnabled(not state);self.cancel.setEnabled(state);self.files.setEnabled(not state)
+        self.build.setEnabled(not state);self.direct_build.setEnabled(not state);self.open_folder.setEnabled(not state);self.cancel.setEnabled(state);self.files.setEnabled(not state)
         self.export.setEnabled(not state and self.prepared is not None and not self.prepared.published)
     def run_task(self,fn,success):
         self.busy(True);self.worker=_Worker(self,fn)
@@ -306,11 +482,14 @@ class FrozenReportDialog(QDialog):
         self.worker.progress.connect(lambda n:self.status.setText(f'Genererer rapport · {n} kildeposter behandlet …'))
         self.worker.finished.connect(self._task_finished);self.worker.start()
     def _task_finished(self):
+        direct=self._direct and self.prepared is not None and not self.worker.isInterruptionRequested()
+        self._direct=False
         self.worker=None;self.busy(False)
+        if direct:self.publish()
     def failed(self,message):
         self.status.setText('Rapportarbeid avbrutt eller feilet: '+message)
         QMessageBox.warning(self,'Rapportprosess',message)
-    def prepare(self):
+    def prepare(self,direct=False):
         if self.worker is not None:return
         self.invalidate()
         scope=self.scope.currentData()
@@ -325,14 +504,15 @@ class FrozenReportDialog(QDialog):
         system_description=self.system_description.toPlainText()
         local_history=self.local_history.toPlainText();profile=self.system_profile.text()
         system_name=self.system_name.text();system_vendor=self.system_vendor.text()
-        logo_path=self.logo.text()
+        logo_data=self._profile_logo;logo_path='' if logo_data else self.logo.text()
         options=dict(self.options,sections=frozenset(k for k,w in self.modules.items() if w.isChecked()),detail_modules=frozenset(k for k,w in self.detail_modules.items() if w.isChecked()))
         if scope=='depot' and recipient.strip() and recipient.strip().casefold()!=depot.strip().casefold():
             if not self.confirm_report('Rapporttype og mottaker','Depotrapport med annen oppgitt mottaker enn depot. Det kan omfatte internt faginnhold. Fortsette med privat utkast?','Fortsett med privat utkast'):return
+        self._direct=direct
         self.status.setText('Bygger kontrollert, privat rapportutkast …')
         self.run_task(lambda cancelled,progress:core.prepare_report(self.work,self.snapshot,self.index,target,
             selection=self.selection,recipient=scope,depot_name=depot,recipient_name=recipient,header=header,
-            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,logo_path=logo_path,**options),self.prepared_ready)
+            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,logo_path=logo_path,logo_data=logo_data,**options),self.prepared_ready)
     def prepared_ready(self,prepared):
         self.prepared=prepared
         paths=[prepared.entry]+[p for p in sorted(prepared.files) if p!=prepared.entry]
@@ -445,7 +625,8 @@ class FrozenReportDialog(QDialog):
         self.run_task(lambda cancelled,_progress:self.prepared.publish(cancelled=cancelled),self.published_ready)
     def published_ready(self,path):
         self.published=path;self.last_folder=path.parent;self.open_folder.setEnabled(True)
-        self.settings.setValue(self.pref_key,str(path.parent));self.settings.setValue('a23/depot_name',self.depot.text());self.settings.setValue(self.logo_key(),self.logo.text())
+        self.settings.setValue(self.pref_key,str(path.parent));self.settings.setValue('a23/depot_name',self.depot.text())
+        if not self._profile_logo:self.settings.setValue(self.logo_key(),self.logo.text())
         self.published_entry=self.prepared.entry;self.open_report.setEnabled(True)
         self.status.setText('Eksport fullført – '+str(path))
         try:self.prepared.close()
@@ -467,7 +648,7 @@ class FrozenReportDialog(QDialog):
         elif word is not None and box.clickedButton()==word:self.open_format('docx')
         elif odt is not None and box.clickedButton()==odt:self.open_format('odt')
     def cancel_work(self):
-        if self.worker:self.worker.requestInterruption();self.status.setText('Avventer sikker avbrytelse …')
+        if self.worker:self._direct=False;self.worker.requestInterruption();self.status.setText('Avventer sikker avbrytelse …')
     def done(self,result):
         if self.worker is not None:
             self.cancel_work()
