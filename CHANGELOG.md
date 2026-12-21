@@ -7,6 +7,21 @@ Kildegrunnlag: Git-historikken på `dev-0.2.7-alpha` til og med `29aa0ccedf` (a3
 
 Tillegg a39–a53: oppføringene bygger på verifisert Git-historikk på `dev-0.2.7-alpha` til og med `a8c85ab59a5475eeeff65983b12bd2be0a083691` og dokumenterte endringer i de respektive inkrementene. Se [konsolidert backlog](docs/plans/DWM-BACKLOG-CONSOLIDATED.md) og [GUI-ToDo](docs/plans/GUI-TODO.md) for status og gjenstående arbeid.
 
+## v0.3.1
+
+- Sammenhengende depotarbeidsflyt i trinn 5–7: uttrekksoversikt,
+  struktur-/avviksvei, samlet faglig vurdering og gjenopptak.
+- Interaktive fagpaneler, dynamisk layout, årsdiagrammer og adaptive
+  søyler med eksakt omfang og lagret kildegrunnlag.
+- Kildebundne vurderinger, merknader, historikk, periode-/journalavstemming
+  og depotbeslutninger; skalerbar Arkade-/KS-behandling.
+- Dokumentregister og referanseavstemming, PUID MIN/MAX, behovsstyrt
+  klargjøring og uavhengig A270/A280-status.
+- Integrert mottakeravgrenset depotrapport med vurderinger og vedlegg A–D;
+  forbedret Windows-/Qt-stabilitet. Ingen automatisk godkjenning.
+- Se [releasenotat](docs/RELEASE-v0.3.1.md); alpha-historikken beholdes nedenfor.
+  Full sluttversjonstest og praktisk akseptanse kreves før tag/publisering.
+
 ## v0.3.1-a36
 
 - r02: Fordel kategoriene over hele tilgjengelig diagramflate; adaptive
