@@ -1,5 +1,17 @@
 # ToDo og videre plan
 
+## a12 – depotprofil og rapportbygger
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| a12 | P0/P1 | Depotprofil med separate KS/depot/intern-varianter Enkel/Medium/Full, låst Default, to logoer, ingress og selvstendige A–D/E, portabel profil. Implementert; se RAP-100–118. |
+| Neste | P1 | Windows-klientakseptanse, virkelig rapportlayout, rapporthistorikk, felles ressursregister, periodeavstemming og øvrige åpne punkter. |
+
+a11-observert fra hovedklienten: 20 + 35 kildeposter i to
+samlevurderinger (første kildeoverskrift sier 19); 1 separat samlet
+depotvurdering, 0 ordinære merknader. Disse enhetene må ikke summeres.
+Et registrert vedtak om avklaring må ikke presenteres som godkjenning.
+
 ## a11 – rapportprofiler som gjenbrukbare byggeklosser
 
 | Inkrement | Prioritet | Status |

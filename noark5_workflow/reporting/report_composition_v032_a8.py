@@ -24,7 +24,7 @@ def logo_png(path):
         return b''
     path = Path(path)
     if not path.is_file() or path.stat().st_size > 5 * 1024 * 1024:
-        raise ValueError('Velg en lokal PNG/JPEG-logo på høyst 5 MB.')
+        raise ValueError('Velg en lokal PNG/JPEG/WebP-logo på høyst 5 MB.')
     with path.open('rb') as stream:
         data = stream.read(5 * 1024 * 1024 + 1)
     return normalize_logo(data)
@@ -40,15 +40,15 @@ def normalize_logo(data):
         raise RuntimeError('Logo krever eksisterende Pillow-avhengighet fra install.bat.') from exc
     try:
         with Image.open(BytesIO(data)) as im:
-            if im.format not in ('PNG','JPEG') or im.width*im.height > 16_000_000:
-                raise ValueError('Logo må være PNG/JPEG med høyst 16 millioner piksler.')
+            if im.format not in ('PNG','JPEG','WEBP') or im.width*im.height > 16_000_000:
+                raise ValueError('Logo må være PNG/JPEG/WebP med høyst 16 millioner piksler.')
             im = im.convert('RGBA')
             im.thumbnail((1000,400))
             out=BytesIO()
             im.save(out,format='PNG')
             return out.getvalue()
     except (OSError, Image.DecompressionBombError) as exc:
-        raise ValueError('Logo kunne ikke leses som PNG/JPEG.') from exc
+        raise ValueError('Logo kunne ikke leses som PNG/JPEG/WebP.') from exc
 
 def logo_html(data, depot_name):
     if not data:return ''

@@ -834,7 +834,7 @@ def _write_json(path, data):
 
 def export_professional_reports(work, snapshot, index, destination, *, selection,
                                 sections=complete.SECTION_IDS, recommendation='pending', recommendation_note='',
-                                page_rows=complete.DEFAULT_PAGE_ROWS, cancelled=None, progress=None, detail_modules=None):
+                                page_rows=complete.DEFAULT_PAGE_ROWS, cancelled=None, progress=None, detail_modules=None, annexes_selected=None):
     """Publish base A13 + A32 supplements together, or publish nothing."""
     _cancel(cancelled)
     sections = frozenset(sections)
@@ -870,7 +870,7 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
         for scope in SCOPES:
             changes += write_depot_context(inner, catalog, chosen[scope], selection.language,
                                            sections=sections, section_renderer=_section, cancelled=cancelled,
-                                           groups=complete.selected_group_reviews(reviews,scope), scope=scope, statistics=statistics, detail_modules=detail_modules)
+                                           groups=complete.selected_group_reviews(reviews,scope), scope=scope, statistics=statistics, detail_modules=detail_modules, annexes_selected=annexes_selected)
         # The projection extension may already have created provisional guides.
         # Every full A32 export needs final guides, also without that extension.
         from .observed_assessment_projection_v027_a51 import write_recipient_guide

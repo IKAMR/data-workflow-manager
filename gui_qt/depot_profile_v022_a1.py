@@ -52,6 +52,8 @@ class DepotProfileDialog(QDialog):
         self._profile = self._store.active
         self._pending_logo: Path | None = None
         self._logo_override: str | None = None
+        self._pending_compact = None
+        self._compact_override = None
         self._selecting = False
         self.setWindowTitle("Depotprofil og dokumentoppsett")
         self.setMinimumSize(740, 570)
@@ -65,7 +67,7 @@ class DepotProfileDialog(QDialog):
         explanation = QLabel(
             "Depotidentitet er ikke DWM-brukerprofil eller Noark 5-kontrollprofil. "
             "Ingen originale arkivuttrekk eller eksisterende rapporter endres. "
-            "Test Depot er en fiktiv, skrivebeskyttet demoprofil.", self,
+            "Test Depot beholdes som demoprofil; rapportering bruker nøytral Default når ingen egen depotprofil er valgt.", self,
         )
         explanation.setWordWrap(True)
         outer.addWidget(explanation)
@@ -127,10 +129,10 @@ class DepotProfileDialog(QDialog):
         self.logo_status = QLabel(documents)
         self.logo_status.setWordWrap(True)
         logo_row.addWidget(self.logo_status, 1)
-        self.logo_button = QPushButton("Velg PNG/JPEG-logo…", documents)
+        self.logo_button = QPushButton("Velg bred logo…", documents)
         self.logo_button.clicked.connect(self._pick_logo)
         logo_row.addWidget(self.logo_button)
-        self.clear_logo_button = QPushButton("Fjern logo", documents)
+        self.clear_logo_button = QPushButton("Fjern bred logo", documents)
         self.clear_logo_button.clicked.connect(self._clear_logo)
         logo_row.addWidget(self.clear_logo_button)
         docs_layout.addLayout(logo_row)
@@ -138,8 +140,22 @@ class DepotProfileDialog(QDialog):
         self.logo_visual.setMinimumHeight(65)
         self.logo_visual.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         docs_layout.addWidget(self.logo_visual)
+        compact_row=QHBoxLayout()
+        self.compact_status=QLabel(documents);compact_row.addWidget(self.compact_status,1)
+        self.compact_button=QPushButton("Velg smal logo …",documents)
+        self.compact_button.clicked.connect(self._pick_compact);compact_row.addWidget(self.compact_button)
+        self.compact_clear=QPushButton("Fjern smal logo",documents)
+        self.compact_clear.clicked.connect(self._clear_compact);compact_row.addWidget(self.compact_clear)
+        docs_layout.addLayout(compact_row)
+        self.compact_visual=QLabel(documents);self.compact_visual.setMinimumHeight(65);docs_layout.addWidget(self.compact_visual)
         docs_layout.addStretch(1)
         self.tabs.addTab(documents, "Dokumenter og logo")
+        from .report_builder_v032_a12 import ReportBuilder
+        self.builder=ReportBuilder(self)
+        self.tabs.addTab(self.builder,"Rapportbygger")
+        exchange=QHBoxLayout();outer.addLayout(exchange)
+        for title,callback in (("Importer depotprofil …",self._import_portable),("Eksporter depotprofil …",self._export_portable),("Kopier a11-rapportprofil …",self._migrate_legacy)):
+            btn=QPushButton(title,self);btn.clicked.connect(callback);exchange.addWidget(btn)
 
         preview_page = QWidget(self.tabs)
         pv = QVBoxLayout(preview_page)
@@ -183,7 +199,7 @@ class DepotProfileDialog(QDialog):
         try:
             self.profile_choice.clear()
             for profile in self._store.profiles:
-                label = profile.profile_name + (" (aktiv)" if profile.profile_id == self._store.active_profile_id else "")
+                label = ("Default / Test Depot (låst)" if profile.is_template else profile.profile_name) + (" (aktiv)" if profile.profile_id == self._store.active_profile_id else "")
                 self.profile_choice.addItem(label, profile.profile_id)
             if current not in [self.profile_choice.itemData(i) for i in range(self.profile_choice.count())]:
                 # A newly created (not yet saved) profile is visible until Save/Close.
@@ -208,6 +224,8 @@ class DepotProfileDialog(QDialog):
         self.logo_button.setEnabled(not is_demo)
         self.clear_logo_button.setEnabled(not is_demo)
         self.delete_button.setEnabled(not is_demo)
+        self.compact_button.setEnabled(not is_demo);self.compact_clear.setEnabled(not is_demo)
+        self.builder.load(self._profile)
         self._preview()
 
     def _draft(self) -> DepotProfile:
@@ -215,16 +233,18 @@ class DepotProfileDialog(QDialog):
             return self._profile
         updates = {key: field.text().strip() for key, field in self.fields.items()}
         updates["header_sizes"] = {kind: str(picker.currentData()) for kind, picker in self.size_choices.items()}
+        updates["report_variants"]=self.builder.rows
+        if self._compact_override is not None:updates["compact_logo_ref"]=self._compact_override
         if self._logo_override is not None:
             updates["logo_ref"] = self._logo_override
         return replace(self._profile, **updates)
 
     def _dirty(self) -> bool:
-        if self._pending_logo is not None:
+        if self._pending_logo is not None or self._pending_compact is not None:
             return True
         if self._profile.profile_id not in {p.profile_id for p in self._store.profiles}:
             return True
-        return self._draft() != self._profile
+        return self._draft() != self._store.get(self._profile.profile_id)
 
     def _discard_allowed(self) -> bool:
         if not self._dirty():
@@ -251,6 +271,7 @@ class DepotProfileDialog(QDialog):
         self._profile = self._store.get(selected)
         self._pending_logo = None
         self._logo_override = None
+        self._pending_compact=None;self._compact_override=None
         self._show_profile()
 
     def _new(self) -> None:
@@ -266,13 +287,14 @@ class DepotProfileDialog(QDialog):
             return
         self._pending_logo = None
         self._logo_override = None
+        self._pending_compact=None;self._compact_override=None
         self._load_choices(self._profile.profile_id)
         self.tabs.setCurrentIndex(0)
 
     def _pick_logo(self) -> None:
         selected, _ = QFileDialog.getOpenFileName(
             self, "Velg depotlogo", str(Path.home()),
-            "Bilder (*.png *.jpg *.jpeg);;Alle filer (*)",
+            "Bilder (*.png *.jpg *.jpeg *.webp);;Alle filer (*)",
         )
         if selected:
             file = Path(selected)
@@ -288,6 +310,72 @@ class DepotProfileDialog(QDialog):
         if not self._profile.is_template:
             self._logo_override = ""
         self._preview()
+
+    def _pick_compact(self):
+        chosen,_=QFileDialog.getOpenFileName(self,"Velg smal depotlogo",str(Path.home()),"Bilder (*.png *.jpg *.jpeg *.webp)")
+        if chosen:
+            try:
+                from noark5_workflow.reporting.report_composition_v032_a8 import logo_png
+                logo_png(chosen)
+                self._pending_compact=Path(chosen);self._compact_override=None;self._preview()
+            except (ValueError,OSError,RuntimeError) as exc:QMessageBox.warning(self,"Logo",str(exc))
+
+    def _clear_compact(self):
+        self._pending_compact=None;self._compact_override="";self._preview()
+
+    def _report_preview_logo(self,style):
+        from app.report_profiles_v032_a12 import select_logo,default_logo
+        from noark5_workflow.reporting.report_composition_v032_a8 import logo_png
+        if self._profile.is_template:return select_logo(style,default_logo(),b"")
+        wide=self._pending_logo or resolve_logo(self._draft(),path=self._path)
+        compact=self._pending_compact or resolve_logo(self._draft(),path=self._path,compact=True)
+        return select_logo(style,logo_png(wide),logo_png(compact))
+
+    def _import_portable(self):
+        if not self._discard_allowed():return
+        from app import reusable_profiles_v032_a11 as exchange
+        from app.report_profiles_v032_a12 import import_portable
+        chosen,_=QFileDialog.getOpenFileName(self,"Importer depotprofil","","JSON (*.json)")
+        if not chosen:return
+        try:
+            row=exchange.read(chosen,'depot')
+            profile=import_portable(row['data'],path=self._path)
+            if profile.profile_id in {p.profile_id for p in self._store.custom_profiles}:
+                answer=QMessageBox.question(self,"Profil finnes","Erstatte eksisterende depotprofil? Eksporterte rapporter endres ikke.")
+                if answer!=QMessageBox.StandardButton.Yes:return
+            self._profile=profile
+            self._pending_logo=None;self._logo_override=None;self._pending_compact=None;self._compact_override=None
+            # Keep the imported draft until explicit Save.
+            self._load_choices(profile.profile_id)
+        except (ValueError,OSError,RuntimeError) as exc:QMessageBox.warning(self,"Import",str(exc))
+
+    def _export_portable(self):
+        from app import reusable_profiles_v032_a11 as exchange
+        from app.report_profiles_v032_a12 import portable
+        if self._profile.is_template or self._dirty():
+            QMessageBox.information(self,"Eksport","Lagre egen depotprofil før eksport.");return
+        chosen,_=QFileDialog.getSaveFileName(self,"Eksporter depotprofil","","JSON (*.json)")
+        if not chosen:return
+        try:exchange.write(chosen,exchange.envelope('depot',self._profile.profile_name,portable(self._profile,path=self._path)),'depot')
+        except (ValueError,OSError,RuntimeError) as exc:QMessageBox.warning(self,"Eksport",str(exc))
+
+    def _migrate_legacy(self):
+        from app import reusable_profiles_v032_a11 as exchange
+        from app.report_profiles_v032_a12 import migrate_legacy
+        if self._profile.is_template:
+            QMessageBox.information(self,"Kopier a11-profil","Opprett eller velg egen depotprofil først.");return
+        rows,errors=exchange.ReportProfiles().list()
+        names={label:key for key,(label,_) in rows.items() if key.startswith('custom:')}
+        if not names:
+            QMessageBox.information(self,"a11-profiler","Ingen lesbare egne a11-profiler funnet.");return
+        label,ok=QInputDialog.getItem(self,"Importer a11","Kopi til valgt rapporttype og omfang i Rapportbygger:",list(names),0,False)
+        if not ok:return
+        if QMessageBox.question(self,"Kopier variant","Kopier moduler og eventuell depotlogo til dette utkastet? Originalprofil beholdes.")!=QMessageBox.StandardButton.Yes:return
+        try:
+            self._profile=migrate_legacy(self._draft(),rows[names[label]][1],self.builder.scope.currentData(),self.builder.level.currentData(),path=self._path)
+            self._pending_logo=None;self._logo_override=None
+            self._show_profile()
+        except (ValueError,OSError,RuntimeError) as exc:QMessageBox.warning(self,"a11-profil",str(exc))
 
     def _preview(self, *_ignored) -> None:
         try:
@@ -323,25 +411,37 @@ class DepotProfileDialog(QDialog):
             self.logo_visual.setText("Logofeil: " + str(exc))
             self.logo_status.setText("Logo må kontrolleres")
 
+        try:
+            source=self._pending_compact or resolve_logo(self._draft(),path=self._path,compact=True)
+            self.compact_status.setText(source.name if source else "Ingen smal logo (bred brukes om valgt)")
+            image=QPixmap(str(source)) if source else QPixmap()
+            self.compact_visual.setPixmap(image.scaled(250,60,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation) if not image.isNull() else QPixmap())
+            if self.builder.profile is not None:self.builder.render_preview(self.builder.current())
+        except (ValueError,OSError,RuntimeError) as exc:self.compact_status.setText(str(exc))
+
     def _save(self) -> None:
         try:
             if self._profile.is_template:
                 updated = activate_profile(self._store, TEST_ID)
             else:
+                self.builder.current()  # reject invalid current edits instead of silently saving previous value
                 profile = self._draft()
                 if self._pending_logo is not None:
                     ref = import_logo(self._pending_logo, path=self._path)
                     profile = replace(profile, logo_ref=ref)
+                if self._pending_compact is not None:
+                    profile=replace(profile,compact_logo_ref=import_logo(self._pending_compact,path=self._path))
                 validate_profile(profile)
                 updated = upsert_profile(self._store, profile, activate=True)
             save_depot_profiles(updated, path=self._path)
-        except (DepotProfileError, OSError) as exc:
+        except (ValueError, OSError,RuntimeError) as exc:
             QMessageBox.warning(self, "Lagring av depotprofil", str(exc))
             return
         self._store = updated
         self._profile = updated.active
         self._pending_logo = None
         self._logo_override = None
+        self._pending_compact=None;self._compact_override=None
         self._load_choices(self._profile.profile_id)
         self.accept()
 
@@ -353,6 +453,7 @@ class DepotProfileDialog(QDialog):
                 return
             self._profile = self._store.active
             self._pending_logo = None
+            self._logo_override=None;self._pending_compact=None;self._compact_override=None
             self._load_choices(self._profile.profile_id)
             return
         answer = QMessageBox.question(
@@ -373,6 +474,7 @@ class DepotProfileDialog(QDialog):
         self._profile = store.active
         self._pending_logo = None
         self._logo_override = None
+        self._pending_compact=None;self._compact_override=None
         self._load_choices(self._profile.profile_id)
 
     def reject(self) -> None:

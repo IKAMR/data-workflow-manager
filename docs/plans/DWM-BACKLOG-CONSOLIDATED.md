@@ -1,5 +1,33 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a12 – depotprofil, ingress og faktisk rapportkomposisjon
+
+| ID | Status og krav |
+| --- | --- |
+| RAP-100 | Implementert: Default låst i rapportprosess; egne depotprofiler i eksisterende profilregister. |
+| RAP-101 | Implementert: Enkel/Medium/Full per KS, depot og intern rapportpakke. |
+| RAP-102 | Implementert: to rasterlogoer, bred førsteside og kompakt videre, behold proporsjoner. Fallback til tilgjengelig logo. |
+| RAP-103 | Implementert: depotprofilforvaltning og snarvei fra rapport, visuell logokontroll. |
+| RAP-104 | Implementert: isolerte, ordnede ingressmoduler og fast rapport-/teknisk status. |
+| RAP-105 | Implementert: separate hovedmoduler, detaljmoduler og vedlegg A–D; obligatoriske registre og manifest beholdes. |
+| RAP-106 | Implementert: kontrollert terminologi og standard ingress; ingen endring av faglig status/vedtak. Lokal ordlyd og ansvarstekster må faglig godkjennes. |
+| RAP-107 | Implementert: syntetisk toppvisning i profilbygger; faktiske filer i eksisterende forhåndsvisning etter bruk av profil. Direkte faktisk forhåndsvisning fra Setup åpen. |
+| RAP-108 | Implementert: profilidentitet, revisjon, modulvalg, profil-/logoavtrykk i manifest. |
+| RAP-109 | Implementert: portabel depotprofil med begge logoer og varianter, ingen jobbdata. |
+| RAP-110 | Implementert: eksplisitt kopiering fra a11-profil uten å slette original. |
+| RAP-111 | Implementert: E også valgfritt i DOCX/ODT. Praktisk Word/LibreOffice-akseptanse åpen. |
+| RAP-112 | Delvis: samlevurderingsrad skiller kildereferanse/telling; verifiser 19 i kilde mot 20 medlemmer og 35 i annen gruppe. |
+| RAP-113 | Delvis: trinn 7 blå i faglig gjennomgang; samlet vindus-/navigasjonsharmonisering åpen. |
+| RAP-114 | Åpen: full layout- og metadataakseptanse av alle formater, grafisk profil, paginering. |
+| RAP-115 | Åpen: felles ressursregister, system-ID/alias/leverandør og autoritative standardtekster. |
+| RAP-116 | Åpen: rapporthistorikk, periodeavstemming/tidslinje og aktive arkivdeler. |
+| RAP-117 | Åpen: individuell KS/depot-komposisjon i en samlet intern pakke; a12 bruker intern variant for begge. |
+| RAP-118 | Syntetiske regresjonstester; Windows native, praktisk rapportakseptanse og full test.bat gjenstår. |
+
+RAP-71/72, 89/90, 96–99 er videreført gjennom eksisterende
+depotprofilregister; RAP-91–94 er delvis levert (vedlegg E i redigerbare
+formater). Eldre åpne krav er ikke lukket automatisk.
+
 ## v0.3.2-a11 – rapportprofiler og oppfølging av praktisk a10
 
 | ID | Status og krav |

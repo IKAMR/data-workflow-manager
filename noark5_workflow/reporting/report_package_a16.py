@@ -350,7 +350,7 @@ def safe_prefix(value):
     return value if value.endswith(('-', '_')) else value+'_'
 
 
-def _pdf_bytes(html_text, *, consolidated=False, author="", logo=b""):
+def _pdf_bytes(html_text, *, consolidated=False, author="", logo=b"", compact_logo=b""):
     """Produce a real, printable PDF with wrapped text and repeated table headings."""
     try:
         if consolidated:
@@ -416,6 +416,10 @@ def _pdf_bytes(html_text, *, consolidated=False, author="", logo=b""):
             canvas.setFont('Helvetica',8)
             canvas.drawString(14*mm,8*mm,(report_id[0] if report_id else 'DWM')+' · UTKAST')
             canvas.drawRightString(canvas._pagesize[0]-14*mm,8*mm,'Side '+str(document.page)+(' av '+str(document.dwm_total_pages) if getattr(document,'dwm_total_pages',0) else ''))
+            if compact_logo and document.page>1:
+                from reportlab.lib.utils import ImageReader
+                im=ImageReader(BytesIO(compact_logo));w,h=im.getSize();ratio=min(18*mm/w,7*mm/h)
+                canvas.drawImage(im,canvas._pagesize[0]-14*mm-w*ratio,canvas._pagesize[1]-10*mm,width=w*ratio,height=h*ratio,mask='auto')
             canvas.restoreState()
         for name,size in (('portrait',A4),('landscape',landscape(A4))):
             doc.addPageTemplates(PageTemplate(id=name,pagesize=size,frames=[Frame(14*mm,15*mm,size[0]-28*mm,size[1]-30*mm,leftPadding=0,rightPadding=0)],onPage=footer))

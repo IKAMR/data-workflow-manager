@@ -337,13 +337,9 @@ class GuidedReview(QDialog):
         self.checklist_btn.setVisible(not self.unassigned)
         self.checklist_btn.setEnabled(ready and not self.unassigned)
         self.combined_btn.setEnabled(ready and callable(self.combined_route))
-        # In the structure route step 7 is a shortcut; the ordered
-        # next-level button owns the accent, including the final 9 → 7.
-        from .action_priority_v031_a20 import emphasize, clear_priority
-        if structure:
-            if self.combined_btn.property('dwmActionPriority') is not None:
-                clear_priority(self.combined_btn)
-        elif self.combined_btn.property('dwmActionPriority') != 'navigation':
+        # Step 7 is a real workflow navigation target even in structure view.
+        from .action_priority_v031_a20 import emphasize
+        if self.combined_btn.property('dwmActionPriority') != 'navigation':
             emphasize(self.combined_btn,'navigation')
         self.prev_level.setEnabled(ready and structure and lev>0)
         self.next_level.setEnabled(ready and structure and (lev<9 or callable(self.combined_route)))

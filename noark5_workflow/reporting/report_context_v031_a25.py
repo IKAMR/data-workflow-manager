@@ -244,7 +244,7 @@ def _group_links(groups, scope):
         result+='<li><a href="'+scope+'-rapport-utkast.html#'+h(anchor)+'">'+h(ref)+'</a> – '+str(n)+' kildeposter</li>'
     return result+'</ul>'
 
-def write_depot_context(folder, catalog, rows, language, *, sections, section_renderer, cancelled=None, groups=None, scope='depot', statistics=None, detail_modules=None):
+def write_depot_context(folder, catalog, rows, language, *, sections, section_renderer, cancelled=None, groups=None, scope='depot', statistics=None, detail_modules=None, annexes_selected=None):
     """Add recipient-bound pages; no unselected comments or recipient data."""
     from .report_composition_v032_a8 import DETAIL_MODULES
     details=set(DETAIL_MODULES if detail_modules is None else detail_modules)
@@ -262,6 +262,10 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
         if 'period' in details:available.append(names[3])
     if 'findings' in sections or 'tests' in sections:
         available.append(names[2])
+    if annexes_selected is not None:
+        from app.report_profiles_v032_a12 import ANNEXES as BLOCKS
+        if not set(annexes_selected)<=set(BLOCKS):raise ValueError('Ukjent vedlegg.')
+        available=[name for key,name in zip(BLOCKS,names) if key in annexes_selected]
     available = [name for name in names if name in available]
     links = ' · '.join('<a target="_blank" rel="noopener" href="'+name+'">'+h(annexes[name])+'</a>' for name in available)
     navigation = '<nav><a href="'+scope+'-rapport-utkast.html">Hovedrapport</a>'+(' · '+ ' · '.join(
@@ -297,7 +301,9 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
     other=[r for r in rows if r not in decisions]
     if old_section in html:
         html=html.replace(old_section,section_renderer(other,language,preview=True) if other else '',1)
-    context=summary_html(catalog, rows, sections=sections, scope=scope, compact=True, statistics=statistics, detail_modules=details)
+    context=summary_html(catalog, rows, sections=sections, scope=scope, compact=names[0] in available, statistics=statistics, detail_modules=details)
+    if names[2] not in available:
+        context=context.replace(' Se vedlegg C.','').replace('Se vedlegg C for komplett formatoversikt og kildebelegg.','Detaljert formatvedlegg er ikke valgt.')
     grouped=groups or {}
     context += '<h3>Faglige registreringer i denne rapporten</h3>'+table(('Registreringstype','Antall'),[
         ('Samlevurderinger av tekniske kildeposter',len(grouped)),

@@ -854,7 +854,7 @@ class ExtractionHomePanel(QWidget):
         if type(index) is int and (not part or sum(p.get('id')==part for p in self.model['parts'])!=1):return
         ks=verified_ks_scope(self.model,part) or {}
         label=view.item(item.row(),1).text()
-        matches=[g for g in ks.get('groups',[]) if label.startswith(g['ref']+' · ')]
+        matches=[g for g in ks.get('groups',[]) if label.endswith(' · '+g['ref']) or label.startswith(g['ref']+' · ')]
         if len(matches)!=1:return self.choose('review_records')
         g=matches[0];dlg=QDialog(self);dlg.setWindowTitle('Samlevurdering – '+g['ref']);dlg.resize(850,560)
         layout=QVBoxLayout(dlg);body=QPlainTextEdit(dlg);body.setReadOnly(True)

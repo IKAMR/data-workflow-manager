@@ -1,5 +1,20 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a12 – praktisk profil- og rapportbyggerakseptanse
+
+- [ ] Velg Default og Enkel/Medium/Full for hver rapporttype. Tilpass
+  valgene for jobben uten å endre Default.
+- [ ] Depotprofil: opprett IKAMR, kopier ønskede a11-varianter, velg bred
+  og smal logo, bygg ingressrekkefølge, velg dokumentdeler og formater.
+  Kontroller visuell eksempelvisning før lagring.
+- [ ] Bruk varianten i rapportprosessen, generer full forhåndsvisning,
+  åpne PDF/DOCX/ODT, kontroller topp, sideskift, kompakt logo og vedlegg E.
+  Velg bort et vedlegg uten å miste komplett funnregister.
+- [ ] Eksporter og importer profil på annen klient uten original logosti;
+  kontroller at lokale jobbdata ikke følger med.
+- [ ] Trinn 6–7: blå neste-knapp, samme aktive jobb, retur og ingen endret
+  faglig/teknisk status. Full harmonisering av vindusflyt gjenstår.
+
 ## v0.3.2-a11 – rapportprofilakseptanse
 
 - Velg Kort/Middels/Full; rediger bare ønskede byggeklosser. Lagre som ny

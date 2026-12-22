@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabe
     QLineEdit,QPlainTextEdit,QTextBrowser,QPushButton,QFileDialog,QMessageBox,QDialogButtonBox,QCheckBox,QStackedWidget,QProgressBar,QWidget,QScrollArea,QInputDialog,QCompleter,QSplitter,QGridLayout)
 from noark5_workflow.reporting import report_process_v030_a23 as core
 from app import reusable_profiles_v032_a11 as profiles
+from app import report_profiles_v032_a12 as depot_reports
 
 
 def label(text,parent):
@@ -31,7 +32,7 @@ class FrozenReportDialog(QDialog):
         super().__init__(parent)
         self.work,self.snapshot,self.index,self.selection=work,snapshot,index,selection
         self.options=dict(options);self.prepared=None;self.worker=None;self.published=None;self.last_folder=last_folder
-        self._direct=False;self._profile_logo=b'';self._applying_profile=False
+        self._direct=False;self._profile_logo=b'';self._compact_logo=b'';self._applying_profile=False;self._variant_data=None;self._depot_profiles={} 
         self.setWindowTitle('Rapportprosess – faktisk forhåndsvisning og eksport')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True);self.setSizeGripEnabled(True)
         self.resize(1150,780);self.setMinimumSize(690,480)
@@ -64,7 +65,7 @@ class FrozenReportDialog(QDialog):
         self.pref_key='a23/report/'+sha256(str(Path(work).resolve()).encode()).hexdigest()
         self.depot.setText(str(self.settings.value('a23/depot_name','') or ''))
         self.header=QComboBox(self)
-        for key,label_text in (('small','Kort'),('medium','Middels'),('full','Full')):self.header.addItem(label_text,key)
+        for key,label_text in (('small','Kompakt'),('medium','Normal'),('full','Detaljert')):self.header.addItem(label_text,key)
         self.header.setCurrentIndex(1)
         joblist=None
         host=parent
@@ -79,13 +80,20 @@ class FrozenReportDialog(QDialog):
         browse=QPushButton('Velg …',self);browse.clicked.connect(self.choose)
         pathrow=QHBoxLayout();pathrow.addWidget(self.folder,1);pathrow.addWidget(browse)
         self.profile_store=profiles.ReportProfiles()
+        self.depot_profile=QComboBox(self)
+        self.depot_profile.setToolTip('Default er skrivebeskyttet. Egen depotprofil forvaltes under Depotprofil / dokumentoppsett.')
+        dp_bar=QHBoxLayout();dp_bar.addWidget(self.depot_profile,1)
+        self.depot_setup=QPushButton('Depotprofil / rapportbygger …',self);dp_bar.addWidget(self.depot_setup)
+        self.depot_setup.clicked.connect(self.edit_depot_profile)
+        form.addRow('Depotprofil',dp_bar)
+        self.load_depot_choices()
         self.report_profile=QComboBox(self)
         profile_bar=QHBoxLayout();profile_bar.addWidget(self.report_profile,1)
         self.profile_apply=QPushButton('Bruk',self);self.profile_apply.clicked.connect(self.apply_selected_profile)
-        self.profile_save=QPushButton('Lagre som …',self);self.profile_save.clicked.connect(self.save_report_profile)
-        self.profile_manage=QPushButton('Profiler …',self);self.profile_manage.clicked.connect(self.manage_report_profiles)
+        self.profile_save=QPushButton('Lagre i depotprofil …',self);self.profile_save.clicked.connect(self.save_depot_variant)
+        self.profile_manage=QPushButton('Eldre a11-profiler …',self);self.profile_manage.clicked.connect(self.manage_report_profiles)
         for b in (self.profile_apply,self.profile_save,self.profile_manage):profile_bar.addWidget(b)
-        form.addRow('Rapportprofil',profile_bar)
+        form.addRow('Rapportomfang',profile_bar)
         self.profile_status=label('Velg standard eller egen profil. Endringer kan lagres som ny profil.',self)
         form.addRow('',self.profile_status)
         form.addRow('Rapporttype / innholdsavgrensning',self.scope);form.addRow('Avsender / depot',self.depot)
@@ -94,6 +102,7 @@ class FrozenReportDialog(QDialog):
         self.odt=QCheckBox('Redigerbar LibreOffice (ODT)',self)
         self.odt.setToolTip('Krever lokal LibreOffice Writer; ingen automatisk installasjon.')
         self.full_findings=QCheckBox('PDF: alle tekniske kildeposter (vedlegg E)',self)
+        self.editable_e=QCheckBox('Word/ODT: komplett vedlegg E',self)
         self.full_findings.setEnabled(False)
         self.system_description=QPlainTextEdit(self);self.system_description.setMaximumHeight(85);self.system_description.setPlaceholderText('Generell systembeskrivelse (kan gjenbrukes, uten lokale opplysninger)')
         form.addRow('Generell systembeskrivelse',self.system_description)
@@ -111,7 +120,7 @@ class FrozenReportDialog(QDialog):
         system_row=QHBoxLayout();system_row.addWidget(self.system_name);system_row.addWidget(self.system_vendor)
         form.addRow('System og leverandør',system_row)
         self.logo=QLineEdit(self);self.logo.setReadOnly(True)
-        self.logo.setPlaceholderText('Ingen depotlogo valgt (PNG/JPEG)')
+        self.logo.setPlaceholderText('Ingen depotlogo valgt (PNG/JPEG/WebP)')
         self.logo.setText(str(self.settings.value(self.logo_key(), '') or ''))
         logo_browse=QPushButton('Velg logo …',self);logo_clear=QPushButton('Fjern',self)
         logo_browse.clicked.connect(self.choose_logo);logo_clear.clicked.connect(self.clear_logo)
@@ -124,7 +133,7 @@ class FrozenReportDialog(QDialog):
         self.save_profile.clicked.connect(self.save_system_description)
         formats=QGridLayout();formats.addWidget(label('HTML-pakke (alltid)',self),0,0);formats.addWidget(self.pdf,0,1);formats.addWidget(self.word,1,0);formats.addWidget(self.odt,1,1)
         form.addRow('Rapportformater',formats)
-        form.addRow('',self.full_findings)
+        form.addRow('',self.full_findings);form.addRow('',self.editable_e)
         from noark5_workflow.reporting.report_composition_v032_a8 import MODULES, DETAIL_MODULES
         self.modules={}
         selected=set(self.options.get('sections',MODULES))
@@ -141,9 +150,27 @@ class FrozenReportDialog(QDialog):
             self.detail_modules[key]=cb;detail_grid.addWidget(cb,i//2,i%2)
         form.addRow('Detaljmoduler',detail_grid)
         form.addRow('',label('Identitet, utkaststatus, valgte vurderinger, komplett funnregister og manifest følger alltid. Valgene endrer presentasjon, ikke teknisk grunnlag.',self))
-        self.inputs=[self.scope,self.depot,self.recipient,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.manage_system,self.report_profile,self.profile_apply,self.profile_save,self.profile_manage,self.logo,logo_browse,logo_clear,*self.modules.values(),*self.detail_modules.values()]
+        self.annexes={}
+        annex_grid=QGridLayout()
+        for i,(k,title) in enumerate(depot_reports.ANNEXES.items()):
+            cb=QCheckBox(k+' – '+title,self);self.annexes[k]=cb
+            cb.toggled.connect(self.invalidate);cb.toggled.connect(self.profile_modified)
+            annex_grid.addWidget(cb,i//2,i%2)
+        form.addRow('Vedlegg A–D',annex_grid)
+        self.detail_toggle=QPushButton('Tilpass rapportinnhold og formater',self);self.detail_toggle.setCheckable(True)
+        form.insertRow(form.rowCount()-7,self.detail_toggle)
+        # Hide the last group of detailed form rows without hiding required identity/system fields.
+        detail_start=form.rowCount()-7
+        def toggle_details(shown):
+            for r in range(detail_start,form.rowCount()):
+                form.setRowVisible(r,shown)
+            self.detail_toggle.setText('Skjul innholdsvalg' if shown else 'Tilpass rapportinnhold og formater')
+        # Qt before setRowVisible is not supported by current requirements; retain full form if absent.
+        if hasattr(form,'setRowVisible'):
+            self.detail_toggle.toggled.connect(toggle_details);toggle_details(False)
+        self.inputs=[*self.annexes.values(),self.depot_profile,self.depot_setup,self.detail_toggle,self.editable_e,self.scope,self.depot,self.recipient,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.manage_system,self.report_profile,self.profile_apply,self.profile_save,self.profile_manage,self.logo,logo_browse,logo_clear,*self.modules.values(),*self.detail_modules.values()]
         self.pdf.toggled.connect(self.invalidate);self.word.toggled.connect(self.invalidate);self.odt.toggled.connect(self.invalidate)
-        self.pdf.toggled.connect(self.full_findings.setEnabled);self.full_findings.toggled.connect(self.invalidate)
+        self.pdf.toggled.connect(self.full_findings.setEnabled);self.full_findings.toggled.connect(self.invalidate);self.editable_e.toggled.connect(self.invalidate)
         self.system_description.textChanged.connect(self.invalidate)
         self.local_history.textChanged.connect(self.invalidate);self.system_profile.textChanged.connect(self.invalidate)
         self.system_name.textChanged.connect(self.invalidate);self.system_vendor.textChanged.connect(self.invalidate)
@@ -205,7 +232,9 @@ class FrozenReportDialog(QDialog):
         for w in (self.header,self.pdf,self.word,self.odt,self.full_findings,self.depot,self.logo,*self.modules.values(),*self.detail_modules.values()):
             signal=w.currentIndexChanged if w is self.header else (w.textChanged if w in (self.depot,self.logo) else w.toggled)
             signal.connect(self.profile_modified)
-        self.scope.currentIndexChanged.connect(lambda:self.profile_status.setText('Rapporttype endret – profilvalg beholdt.'))
+        self.scope.currentIndexChanged.connect(self.change_scope_profile)
+        self.depot_profile.activated.connect(lambda _:self.change_scope_profile())
+        self.editable_e.toggled.connect(self.profile_modified)
 
     def _remember_split(self,*_):
         sizes=self.split.sizes()
@@ -228,7 +257,7 @@ class FrozenReportDialog(QDialog):
         return 'a8/depot_logo/'+sha256(self.depot.text().strip().casefold().encode()).hexdigest()
 
     def choose_logo(self):
-        path,_=QFileDialog.getOpenFileName(self,'Velg depotlogo','','Bilder (*.png *.jpg *.jpeg)')
+        path,_=QFileDialog.getOpenFileName(self,'Velg depotlogo','','Bilder (*.png *.jpg *.jpeg *.webp)')
         if path:
             try:
                 from noark5_workflow.reporting.report_composition_v032_a8 import logo_png
@@ -238,7 +267,7 @@ class FrozenReportDialog(QDialog):
                 QMessageBox.warning(self,'Depotlogo',str(exc))
 
     def clear_logo(self):
-        self._profile_logo=b''
+        self._profile_logo=b'';self._compact_logo=b''
         self.logo.clear()
 
     def default_profile_key(self):
@@ -247,8 +276,15 @@ class FrozenReportDialog(QDialog):
     def refresh_report_profiles(self,selected=None):
         current=selected or self.report_profile.currentData()
         self._report_profiles,errors=self.profile_store.list()
+        current_depot=self._depot_profiles.get(self.depot_profile.currentData())
+        for level in depot_reports.LEVELS:
+            key='standard:'+level
+            data=depot_reports.variant(current_depot,self.scope.currentData(),level)
+            old={k:data[k] for k in ('header','sections','detail_modules','formats','pdf_full_findings')}
+            old.update(depot_name='',logo='')
+            self._report_profiles[key]=(depot_reports.LEVEL_LABELS[level],old)
         self.report_profile.clear()
-        for key,(title,_data) in self._report_profiles.items():self.report_profile.addItem(title,key)
+        for key,(title,_data) in self._report_profiles.items():self.report_profile.addItem(('a11: ' if key.startswith('custom:') else '')+title,key)
         i=self.report_profile.findData(current)
         if i>=0:self.report_profile.setCurrentIndex(i)
         if errors:QMessageBox.warning(self,'Rapportprofiler','Kunne ikke lese enkelte lokale profiler. De er ikke overskrevet.')
@@ -267,13 +303,85 @@ class FrozenReportDialog(QDialog):
             for k,w in self.detail_modules.items():w.setChecked(k in data['detail_modules'])
             for k,w in (('pdf',self.pdf),('docx',self.word),('odt',self.odt)):w.setChecked(k in data['formats'])
             self.full_findings.setChecked(data['pdf_full_findings'])
+            self._compact_logo=b''
+            current_depot=self._depot_profiles.get(self.depot_profile.currentData())
+            level=key.split(':',1)[1] if key.startswith('standard:') else 'medium'
+            self._variant_data=depot_reports.variant(current_depot,self.scope.currentData(),level)
+            self.editable_e.setChecked(self._variant_data['editable_full_findings'])
+            for k,w in self.annexes.items():w.setChecked(k in self._variant_data['annexes'])
+            if key.startswith('standard:'):
+                if current_depot:self.depot.setText(current_depot.organization_name)
+                wide,compact=depot_reports.logos(current_depot)
+                self._compact_logo=compact if self._variant_data['logo_style']!='none' else b''
+                # preserve prior job-specific logo on initial Default selection, if explicitly chosen earlier
+                remembered=self.logo.text()
+                self._profile_logo=depot_reports.select_logo(self._variant_data['logo_style'],wide,compact)
+                self.logo.setText('Innebygget i depotprofil' if self._profile_logo else '')
+                if current_depot is None and remembered and Path(remembered).is_file():
+                    self._profile_logo=b'';self.logo.setText(remembered)
             if key.startswith('custom:'):
                 self.depot.setText(data['depot_name'])
                 self._profile_logo=profiles.logo_bytes(data['logo'])
                 self.logo.setText('Innebygget i rapportprofil' if self._profile_logo else '')
             self.invalidate()
             self.profile_status.setText('Aktiv: '+title+' · mottaker, mål og faglige valg beholdt.')
+        except (ValueError,OSError,RuntimeError) as exc:
+            self._variant_data=None;self._profile_logo=b'';self._compact_logo=b'';self.logo.clear()
+            QMessageBox.warning(self,'Depotprofil',str(exc))
         finally:self._applying_profile=False
+
+    def load_depot_choices(self):
+        from app.depot_profiles_v022_a1 import load_depot_profiles
+        self.depot_profile.clear();self._depot_profiles={depot_reports.DEFAULT_ID:None}
+        self.depot_profile.addItem('Default (skrivebeskyttet)',depot_reports.DEFAULT_ID)
+        try:
+            store=load_depot_profiles()
+            for p in store.custom_profiles:
+                self._depot_profiles[p.profile_id]=p;self.depot_profile.addItem(p.profile_name,p.profile_id)
+            index=self.depot_profile.findData(store.active_profile_id)
+            if index>=0:self.depot_profile.setCurrentIndex(index)
+        except (ValueError,OSError) as exc:QMessageBox.warning(self,'Depotprofil',str(exc))
+
+    def edit_depot_profile(self):
+        from .depot_profile_v022_a1 import DepotProfileDialog
+        try:
+            d=DepotProfileDialog(self)
+            idx=d.profile_choice.findData('test-depot' if self.depot_profile.currentData()==depot_reports.DEFAULT_ID else self.depot_profile.currentData())
+            if idx>=0:d.profile_choice.setCurrentIndex(idx)
+            if d.exec()==QDialog.DialogCode.Accepted:
+                self.load_depot_choices();self.change_scope_profile()
+        except (ValueError,OSError,RuntimeError) as exc:QMessageBox.warning(self,'Depotprofil',str(exc))
+
+    def change_scope_profile(self,*_):
+        key=self.report_profile.currentData()
+        self.refresh_report_profiles(key if key and key.startswith('standard:') else 'standard:medium')
+        self.apply_selected_profile()
+
+    def current_variant(self):
+        data=dict(self._variant_data or depot_reports.defaults('medium'))
+        row=self.current_report_payload()
+        for k in ('header','sections','detail_modules','formats','pdf_full_findings'):data[k]=row[k]
+        data['annexes']=[k for k,w in self.annexes.items() if w.isChecked()]
+        data['editable_full_findings']=self.editable_e.isChecked() and bool(set(row['formats'])&{'docx','odt'})
+        return depot_reports.validate_variant(data)
+
+    def save_depot_variant(self):
+        from app.depot_profiles_v022_a1 import load_depot_profiles,save_depot_profiles,upsert_profile
+        from dataclasses import replace
+        selected=self._depot_profiles.get(self.depot_profile.currentData())
+        key=self.report_profile.currentData()
+        if selected is None or not key or not key.startswith('standard:'):
+            QMessageBox.information(self,'Depotprofil','Default kan ikke endres. Opprett en egen depotprofil via Depotprofil / rapportbygger.');return
+        if not self.confirm_report('Lagre variant','Lagre dette innholds- og formatvalget i valgt depotprofil? Jobbtekst, mottaker og logoendringer lagres ikke her.','Lagre'):return
+        try:
+            store=load_depot_profiles();actual=store.get(selected.profile_id)
+            if actual!=selected:raise ValueError('Depotprofilen er endret. Åpne den på nytt.')
+            variants=dict(actual.report_variants)
+            variants[depot_reports.variant_key(self.scope.currentData(),key.split(':',1)[1])]=self.current_variant()
+            save_depot_profiles(upsert_profile(store,replace(actual,report_variants=variants),activate=False))
+            self.load_depot_choices();self.depot_profile.setCurrentIndex(self.depot_profile.findData(actual.profile_id))
+            self.refresh_report_profiles(key);self.apply_selected_profile()
+        except (ValueError,OSError,RuntimeError) as exc:QMessageBox.warning(self,'Depotprofil',str(exc))
 
     def current_report_payload(self):
         from noark5_workflow.reporting.report_composition_v032_a8 import logo_png
@@ -506,13 +614,27 @@ class FrozenReportDialog(QDialog):
         system_name=self.system_name.text();system_vendor=self.system_vendor.text()
         logo_data=self._profile_logo;logo_path='' if logo_data else self.logo.text()
         options=dict(self.options,sections=frozenset(k for k,w in self.modules.items() if w.isChecked()),detail_modules=frozenset(k for k,w in self.detail_modules.items() if w.isChecked()))
+        presentation=None
+        key=self.report_profile.currentData()
+        if key and key.startswith('standard:'):
+            try:
+                presentation=depot_reports.presentation(self._depot_profiles.get(self.depot_profile.currentData()),scope,key.split(':',1)[1],self.current_variant())
+                if self.depot_profile.currentData()!=depot_reports.DEFAULT_ID and self.depot.text()!=self._depot_profiles[self.depot_profile.currentData()].organization_name:
+                    presentation['branding']={}
+                    presentation['modified']=True
+                # When no actual recipient has been specified, suggest own depot.
+                if scope=='depot' and not recipient.strip():recipient=depot
+            except (ValueError,OSError,RuntimeError) as exc:
+                QMessageBox.warning(self,'Rapportprofil',str(exc));return
         if scope=='depot' and recipient.strip() and recipient.strip().casefold()!=depot.strip().casefold():
             if not self.confirm_report('Rapporttype og mottaker','Depotrapport med annen oppgitt mottaker enn depot. Det kan omfatte internt faginnhold. Fortsette med privat utkast?','Fortsett med privat utkast'):return
+        compact_logo_data=self._compact_logo
+        editable_full_findings=self.editable_e.isChecked()
         self._direct=direct
         self.status.setText('Bygger kontrollert, privat rapportutkast …')
         self.run_task(lambda cancelled,progress:core.prepare_report(self.work,self.snapshot,self.index,target,
             selection=self.selection,recipient=scope,depot_name=depot,recipient_name=recipient,header=header,
-            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,logo_path=logo_path,logo_data=logo_data,**options),self.prepared_ready)
+            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,logo_path=logo_path,logo_data=logo_data,compact_logo_data=compact_logo_data,presentation=presentation,editable_full_findings=editable_full_findings,**options),self.prepared_ready)
     def prepared_ready(self,prepared):
         self.prepared=prepared
         paths=[prepared.entry]+[p for p in sorted(prepared.files) if p!=prepared.entry]

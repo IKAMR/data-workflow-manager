@@ -182,7 +182,7 @@ class PreparedReport:
         shutil.rmtree(self.stage)
 
 def prepare_report(work,snapshot,index,target,*,selection,recipient,
-                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',**options):
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,**options):
     if recipient not in RECIPIENTS:
         raise ValueError('Velg eksplisitt rapportmottaker')
     if header not in ('small','medium','full'):
@@ -200,6 +200,26 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
     options["detail_modules"]=details
     if logo_path and logo_data:raise ValueError("Velg én logokilde.")
     logo=normalize_logo(logo_data) if logo_data else logo_png(logo_path)
+    compact_logo=normalize_logo(compact_logo_data)
+    if presentation is not None:
+        from app.report_profiles_v032_a12 import validate_presentation
+        presentation=validate_presentation(presentation,recipient)
+        effective=presentation['effective']
+        if (effective['header']!=header or set(effective['sections'])!=set(options.get('sections',complete.SECTION_IDS)) or
+            set(effective['detail_modules'])!=set(details) or set(effective['formats'])!=set(formats) or
+            effective['pdf_full_findings']!=bool(pdf_full_findings) or
+            effective['editable_full_findings']!=bool(editable_full_findings and set(formats)&{'docx','odt'})):
+            raise ValueError('Effektive rapportvalg samsvarer ikke med profilavtrykket.')
+        options['annexes_selected']=effective['annexes']
+        # Record actual logo hashes separately, including job overrides.
+        presentation['effective_logo_sha256']=sha256(logo).hexdigest() if logo else ''
+        presentation['effective_compact_logo_sha256']=sha256(compact_logo).hexdigest() if compact_logo else ''
+        wide_hash,compact_hash=presentation['wide_sha256'],presentation['compact_sha256']
+        style=effective['logo_style']
+        expected_logo=(compact_hash or wide_hash) if style=='compact' else (wide_hash or compact_hash) if style=='wide' else ''
+        expected_compact=compact_hash if style!='none' else ''
+        if presentation['effective_logo_sha256']!=expected_logo or presentation['effective_compact_logo_sha256']!=expected_compact:
+            presentation['modified']=True
     root,_=complete._check_binding(work,snapshot,index)
     target=complete._safe_destination(root,target)
     stage=Path(tempfile.mkdtemp(prefix='.dwm-a23-private-',dir=target.parent))
@@ -249,8 +269,7 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
             system_fragment+='<p>Noark-versjon (kanonisk kilde): '+escape(str(ident.get('noark_version_from_canonical') or 'Ikke oppgitt'))+'</p>'
             system_fragment+='<p>System (Arkade, ikke verifisert): '+escape(str(ident.get('system_from_arkade_not_verified') or 'Ikke oppgitt'))+'</p>'
             system_fragment+='<p>Periode (Arkade, ikke verifisert): '+escape(str(ident.get('period_from_arkade_not_verified') or 'Ikke oppgitt'))+'</p>'
-        if header=='full':
-            system_fragment+='<h3>Kontrollgrunnlag og leveransebinding</h3><p>Depotgrunnlag SHA-256: '+escape(str(index.get('depot_sha256') or 'Ikke dokumentert'))+'</p><p>Faglig katalogrevisjon SHA-256: '+escape(selection.revision)+'</p>'
+
         if system_profile:
             system_fragment+='<p>Systemprofil (oppgitt): '+escape(system_profile)+'</p>'
         if system_profile or system_name or system_vendor or header in ('medium','full'):
@@ -288,6 +307,16 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
             for marker in ('<h2>Komplett funnstatus</h2>','<h2>Alle funn og faglige vurderinger</h2>','<h2>Fullstendig funnregister</h2>','</body>'):
                 if marker in html:
                     html=html.replace(marker,rest+marker,1);break
+            if header=='full':
+                integrity='<h3>Kontrollgrunnlag og leveransebinding</h3><p>Depotgrunnlag SHA-256: '+escape(str(index.get('depot_sha256') or 'Ikke dokumentert'))+'</p><p>Faglig katalogrevisjon SHA-256: '+escape(selection.revision)+'</p>'
+                if 'sources' in options.get('sections',complete.SECTION_IDS):
+                    marker='<h2>Kildebelegg og integritet</h2>'
+                    html=html.replace(marker,marker+integrity,1)
+            if presentation is not None:
+                from .report_top_v032_a12 import report_top
+                html=report_top(html,scope,snapshot,index,overview,counts,presentation,depot_name,recipient_name)
+                footer=presentation['branding'].get('footer_text')
+                if footer:html=html.replace('</body>','<p>'+escape(footer)+'</p></body>',1)
             html=html.replace('<body>','<body>'+logo_html(logo,depot_name),1)
             html=html.replace('<h2>Rapportmottaker og avsender</h2>','<h2>Rapportmottaker og avsender</h2><p>Rapporttype: '+escape('KS-rapport' if scope=='ks' else 'Depotrapport')+'</p>',1)
             from .report_presentation_v032_a7 import enhance_main
@@ -298,10 +327,10 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
             for page in sorted(pages):
                 complete._check_cancel(cancelled)
                 a=page.read_text(encoding='utf-8')
-                a=a.replace('<body>','<body>'+identity_banner(report_identity),1)
+                a=a.replace('<body>','<body>'+logo_html(compact_logo,depot_name)+identity_banner(report_identity),1)
                 page.write_text(a,encoding='utf-8')
         from .report_documents_v032_a4 import write_documents
-        write_documents(folder,scopes,formats,cancelled,full_findings=pdf_full_findings,depot_name=depot_name,logo=logo)
+        write_documents(folder,scopes,formats,cancelled,full_findings=pdf_full_findings,editable_full_findings=editable_full_findings,depot_name=depot_name,logo=logo,compact_logo=compact_logo)
         if recipient=='internal':
             from .report_presentation_v032_a7 import internal_index
             (folder/'index.html').write_text(internal_index(folder,report_identity,snapshot).replace('<body>','<body>'+logo_html(logo,depot_name),1),encoding='utf-8')
@@ -328,6 +357,9 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
                                     'mandatory':['identity','draft_status','selected_professional_assessment','complete_findings','manifest'],
                                     'pdf_full_findings':bool(pdf_full_findings and 'pdf' in formats)}
         if logo:manifest['depot_logo']={'sha256':sha256(logo).hexdigest(),'format':'PNG','embedded':True}
+        if compact_logo:manifest['depot_compact_logo']={'sha256':sha256(compact_logo).hexdigest(),'format':'PNG','embedded':True}
+        if presentation is not None:manifest['report_profile']=presentation
+        manifest['report_modules']['editable_full_findings']=bool(editable_full_findings and set(formats)&{'docx','odt'})
         manifest['report_formats']=['html',*sorted(set(formats))]
         manifest['report_identity']=report_identity
         manifest['report_statistics_sources']=statistics_sources

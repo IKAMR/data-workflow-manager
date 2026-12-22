@@ -42,9 +42,15 @@ def _a12_fixture():
 
 
 def _old_api_modules(events):
-    review = ModuleType('noark5_workflow.reporting.qa_review_v021_a13')
+    # Preserve the real module surface for newer consumers imported while the
+    # fixture is active; replace only the two synthetic I/O entrypoints.
+    from noark5_workflow.reporting import qa_review_v021_a13 as real_review, qa_decision_v021_a13 as real_decision
+    review = ModuleType(real_review.__name__)
+    review.__dict__.update(vars(real_review))
     review._read_events = lambda _work: list(events)
-    destination = ModuleType('noark5_workflow.reporting.qa_decision_v021_a13')
+    review._iter_events = lambda _work: iter(events)
+    destination = ModuleType(real_decision.__name__)
+    destination.__dict__.update(vars(real_decision))
     def check(target, work, job, jobs):
         if target.exists() or target.is_symlink():
             raise FileExistsError(str(target))
@@ -70,9 +76,11 @@ class CompleteReportTests(unittest.TestCase):
         self.parent = self.fixture.root / 'rapportmaal'
         self.parent.mkdir()
         self.events=[]
-        self.patches = patch.dict(sys.modules, _old_api_modules(self.events))
-        self.patches.start()
-        self.addCleanup(self.patches.stop)
+        from noark5_workflow.reporting import qa_review_v021_a13, qa_decision_v021_a13
+        stubs=_old_api_modules(self.events)
+        for module,attr in ((qa_review_v021_a13,'_read_events'),(qa_review_v021_a13,'_iter_events'),(qa_decision_v021_a13,'_safe_destination')):
+            overlay=patch.object(module,attr,getattr(stubs[module.__name__],attr))
+            overlay.start();self.addCleanup(overlay.stop)
 
     def prepare(self, dwm=301, arkade=301):
         self.snapshot = self.fixture.create(dwm, arkade)

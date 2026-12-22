@@ -68,6 +68,9 @@ class DepotProfile:
     footer_text: str = ""
     logo_ref: str = ""
     header_sizes: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_SIZES))
+    compact_logo_ref: str = ""
+    report_variants: dict = field(default_factory=dict)
+    profile_revision: int = 1
 
     @property
     def is_template(self) -> bool:
@@ -144,12 +147,20 @@ def validate_profile(profile: DepotProfile) -> DepotProfile:
         raise DepotProfileError("Ugyldig e-postadresse.")
     if profile.website and not re.fullmatch(r"https?://[^\s<>\"']+", profile.website, flags=re.I):
         raise DepotProfileError("Nettadresse må starte med http:// eller https://.")
-    if profile.logo_ref and not _ASSET_RE.fullmatch(profile.logo_ref):
+    if any(ref and not _ASSET_RE.fullmatch(ref) for ref in (profile.logo_ref,profile.compact_logo_ref)):
         raise DepotProfileError("Logoreferansen må peke til en kontrollert lokal bildekopi.")
     if not isinstance(profile.header_sizes, dict) or set(profile.header_sizes) != set(DOCUMENT_KINDS):
         raise DepotProfileError("Headeroppsett må dekke alle fire dokumenttyper.")
     if any(size not in SIZES for size in profile.header_sizes.values()):
         raise DepotProfileError("Headerstørrelse må være Small, Medium eller Full.")
+    if type(profile.profile_revision) is not int or profile.profile_revision < 1:
+        raise DepotProfileError("Ugyldig profilrevisjon.")
+    if profile.report_variants:
+        from app.report_profiles_v032_a12 import validate_variants
+        try:validate_variants(profile.report_variants)
+        except ValueError as exc:raise DepotProfileError(str(exc)) from exc
+    elif not isinstance(profile.report_variants,dict):
+        raise DepotProfileError("Ugyldig rapportvariantregister.")
     return profile
 
 
@@ -248,7 +259,8 @@ def new_profile(*, name: str, source: DepotProfile = TEST_DEPOT) -> DepotProfile
             header_sizes=dict(source.header_sizes),
         )
     return replace(source, profile_id="depot-" + uuid4().hex,
-                   profile_name=new_name, header_sizes=dict(source.header_sizes))
+                   profile_name=new_name, header_sizes=dict(source.header_sizes),
+                   report_variants=__import__("copy").deepcopy(source.report_variants), profile_revision=1)
 
 
 def upsert_profile(store: DepotProfileSet, profile: DepotProfile, *, activate: bool = True) -> DepotProfileSet:
@@ -256,6 +268,9 @@ def upsert_profile(store: DepotProfileSet, profile: DepotProfile, *, activate: b
     validate_profile(profile)
     if profile.is_template:
         raise DepotProfileError("Opprett en kopi av Test Depot i stedet for å endre malen.")
+    prior = next((p for p in store.custom_profiles if p.profile_id == profile.profile_id), None)
+    if prior is not None and profile != prior:
+        profile = replace(profile, profile_revision=max(prior.profile_revision+1, profile.profile_revision))
     remaining = tuple(p for p in store.custom_profiles if p.profile_id != profile.profile_id)
     updated = DepotProfileSet(
         active_profile_id=profile.profile_id if activate else store.active_profile_id,
@@ -360,6 +375,16 @@ def import_logo(source: Path, *, path: Path | None = None) -> str:
     if not 0 < source.stat().st_size <= MAX_LOGO_BYTES:
         raise DepotProfileError("Logo må være større enn 0 og høyst 2 MiB.")
     content = source.read_bytes()
+    if source.suffix.lower()=='.webp':
+        from noark5_workflow.reporting.report_composition_v032_a8 import normalize_logo
+        content=normalize_logo(content)
+    return store_logo_bytes(content,path=path)
+
+
+def store_logo_bytes(content: bytes, *, path: Path | None = None) -> str:
+    if not content:return ""
+    if not isinstance(content,bytes) or len(content)>MAX_LOGO_BYTES:
+        raise DepotProfileError("Logo er for stor eller ugyldig.")
     kind = _image_kind(content)
     target_root = (Path(path) if path is not None else depot_profiles_path()).parent / "depot-profile-assets"
     if target_root.is_symlink():
@@ -388,10 +413,11 @@ def import_logo(source: Path, *, path: Path | None = None) -> str:
     return "assets/" + target.name
 
 
-def resolve_logo(profile: DepotProfile, *, path: Path | None = None) -> Path | None:
-    if not profile.logo_ref:
+def resolve_logo(profile: DepotProfile, *, path: Path | None = None, compact: bool=False) -> Path | None:
+    ref=profile.compact_logo_ref if compact else profile.logo_ref
+    if not ref:
         return None
-    match = _ASSET_RE.fullmatch(profile.logo_ref)
+    match = _ASSET_RE.fullmatch(ref)
     if not match:
         raise DepotProfileError("Ugyldig logoreferanse.")
     root = (Path(path) if path is not None else depot_profiles_path()).parent

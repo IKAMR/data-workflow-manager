@@ -1,5 +1,20 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a12 – depot-eide rapportbyggeklosser
+
+- `app/depot_profiles_v022_a1.py`: samme depotprofilregister,
+  versjonert profilrevisjon, to normaliserte logoressurser og rapportvarianter.
+- `app/report_profiles_v032_a12.py`: låst standard, scope/variant,
+  validering, portable depotkonvolutter, migrering og profilavtrykk.
+- `gui_qt/depot_profile_v022_a1.py` og `gui_qt/report_builder_v032_a12.py`:
+  profilforvaltning, logoeksempel og ordnede ingressmoduler.
+- `gui_qt/report_process_v030_a23.py`: bruke depotvariant og jobbvalg;
+  uendret prepare/verify/publish-kjede for faktisk forhåndsvisning.
+- `report_top_v032_a12.py`, `report_context_v031_a25.py` og
+  `report_documents_v032_a4.py`: ingress fra mottakerfiltrert projeksjon,
+  uavhengige vedlegg, kompakt logo og valg av E.
+- `tests/test_v032_a12_depot_profiles.py`: profil/komposisjon på syntetiske data.
+
 ## v0.3.2-a11 – profiler og direkte eksport
 
 - `app/reusable_profiles_v032_a11.py`: felles typet profilkonvolutt,

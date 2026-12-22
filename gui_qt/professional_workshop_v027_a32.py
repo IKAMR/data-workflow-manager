@@ -100,6 +100,7 @@ class ReportSelectionDialog(QDialog):
         self.table.setAlternatingRowColors(True)
         for col, width in enumerate((50, 65, 150, 290, 175, 70, 240)):
             self.table.setColumnWidth(col, width)
+        self.table.horizontalHeader().setStretchLastSection(True)
         self.table.verticalHeader().hide()
         self.table.itemChanged.connect(self._changed)
         self.table.currentCellChanged.connect(self._detail)

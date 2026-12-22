@@ -154,7 +154,7 @@ def panel_rows(model,part_id):
                      ('Samlevurderinger','Gjeldende puljer',len(ks['groups']))]
             for g in ks['groups']:
                 source=' + '.join(str(n)+' '+s for s,n in sorted(g['sources'].items()))
-                rows.append(('Samlevurdering',g['ref']+' · '+(' / '.join(sorted(g['tests'])))+' · '+g['status']+' · '+source,g['count']))
+                rows.append(('Samlevurdering',(' / '.join(sorted(g['tests'])))+' · '+g['status']+' · '+source+' · '+g['ref'],g['count']))
         direct=ks.get('direct_reviewed_count');clarification=ks.get('clarification_count')
         complete=direct-clarification if type(direct) is int and type(clarification) is int and direct>=clarification else None
         rows.extend(('KS-funn – sist verifisert',title,n) for title,n in (

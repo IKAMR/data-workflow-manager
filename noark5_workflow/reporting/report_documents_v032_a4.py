@@ -108,7 +108,7 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
                 if not line.strip():continue
                 total_bytes+=len(line.encode('utf-8'))
                 if n>10000 or total_bytes>32*1024*1024:
-                    raise ValueError('PDF-vedlegg E er for stort for enkelt PDF-utkast. Fjern E-valget; alle kildeposter følger fortsatt HTML/CSV/JSONL.')
+                    raise ValueError('Vedlegg E er for stort for ett dokumentutkast. Fjern E-valget; alle kildeposter følger fortsatt HTML/CSV/JSONL.')
                 r=json.loads(line)
                 batch.append((f"{n} · {r.get('source','')} · {_short_control(r.get('test_id',''))}",
                               f"{status_label(r.get('severity'))} · {r.get('message','')}",
@@ -130,7 +130,7 @@ def _finding_note(row):
                       ('Se merknad '+ref) if ref else comment)))
 
 
-def _word_bytes(html, *, depot_name='', logo=b''):
+def _word_bytes(html, *, depot_name='', logo=b'', compact_logo=b''):
     from lxml import html as lh
     from docx import Document
     from docx.enum.section import WD_ORIENT, WD_SECTION
@@ -163,6 +163,14 @@ def _word_bytes(html, *, depot_name='', logo=b''):
         footer.runs[0].text=report_id[0]+' · UTKAST · Side '
     footer.add_run(' av ')
     field(footer,'NUMPAGES')
+    if compact_logo:
+        from PIL import Image
+        with Image.open(BytesIO(compact_logo)) as im:w,h=im.size
+        ratio=min(18/w,6/h)
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
+        header=sec.header.paragraphs[0];header.alignment=WD_ALIGN_PARAGRAPH.RIGHT
+        header.add_run().add_picture(BytesIO(compact_logo),width=Mm(w*ratio),height=Mm(h*ratio))
+        sec.header_distance=Mm(4)
     if logo:
         logo_par=doc.add_paragraph()
         from PIL import Image
@@ -258,7 +266,7 @@ def _word_bytes(html, *, depot_name='', logo=b''):
     out=BytesIO();doc.save(out);return out.getvalue()
 
 
-def write_documents(folder, scopes, formats, cancelled=None, *, full_findings=False, depot_name='', logo=b''):
+def write_documents(folder, scopes, formats, cancelled=None, *, full_findings=False, editable_full_findings=False, depot_name='', logo=b'',compact_logo=b''):
     from .qa_complete_report_v023_a13 import _check_cancel
     from .report_package_a16 import _pdf_bytes
     formats=frozenset(formats)
@@ -269,11 +277,11 @@ def write_documents(folder, scopes, formats, cancelled=None, *, full_findings=Fa
         for fmt in sorted(formats):
             _check_cancel(cancelled)
             try:
-                html=_document_html(Path(folder),scope,cancelled,full_findings=full_findings and fmt=='pdf')
+                html=_document_html(Path(folder),scope,cancelled,full_findings=full_findings if fmt=='pdf' else editable_full_findings)
                 if fmt=='pdf':
-                    content=_pdf_bytes(html,consolidated=True,author=depot_name,logo=logo)
+                    content=_pdf_bytes(html,consolidated=True,author=depot_name,logo=logo,compact_logo=compact_logo)
                 else:
-                    if editable is None:editable=_word_bytes(html,depot_name=depot_name,logo=logo)
+                    if editable is None:editable=_word_bytes(html,depot_name=depot_name,logo=logo,compact_logo=compact_logo)
                     if fmt=='odt':
                         from .report_odt_v032_a8 import odt_bytes
                         content=odt_bytes(editable,cancelled=cancelled,private_parent=Path(folder).parent)

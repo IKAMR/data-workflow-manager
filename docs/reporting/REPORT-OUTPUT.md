@@ -1,5 +1,33 @@
 # Rapport-output
 
+## a12 – depotprofil og legoprinsipp (erstatter a11 som primærmodell)
+
+Depotprofilen eier organisasjonsidentitet, bred og kompakt rasterlogo,
+footer og opptil ni rapportvarianter (KS/depot/intern × Enkel/Medium/Full).
+Default i rapportprosessen er låst, men jobbens valg kan endres. Kopier
+til egen depotprofil for lagring av lokale standarder. Eldre a11
+rapportprofiler kan benyttes eller kopieres eksplisitt; ingen automatisk
+migrering eller sletting. Import/eksport bruker samme typede konvolutt
+med kind `depot`, to logoer i base64, ingen lokale logostier eller jobbdata.
+
+| Område | Innhold |
+| --- | --- |
+| Header/topp | Logo, tittel, rapport-/teknisk status, organisasjonsfelt etter headerstørrelse |
+| Ingress | Ordnet utvalg: jobb, avsender/mottaker, formatprofil, funn/oppfølging, valgt samlet vurdering, ansvar; valgfri standardtekst og kontrollert terminologi |
+| Hoveddokument | Eksisterende hovedmoduler og særskilte detaljmoduler |
+| Vedlegg | Uavhengig A–D; E i PDF og/eller DOCX/ODT |
+| Alltid | Identitet, utkastmerking, valgt faglig grunnlag, komplett funnregister, manifest |
+
+Profilen er presentasjon, ikke vedtaksdata. Termvalg endrer ikke lagret
+status, mottakervalget eller tekniske resultater. Standardtekst må
+ikke inneholde jobbspesifikke opplysninger. Intern pakke bruker én
+intern variant for begge rapportene, mens mottakeravgrensning beholdes.
+
+Profilbyggeren viser eksempel med valgt logo og ingress, uten Work.
+Faktisk rapport testleses i rapportprosessen (frosne midlertidige filer)
+før eventuell eksport. Manifestet binder effektivt profilvalg, revisjon
+og logoavtrykk til de faktiske eksporterte filene.
+
 ## a11 – lagrede rapportprofiler
 
 Rapportheader, hovedmoduler, detaljmoduler, formater og PDF-vedlegg E

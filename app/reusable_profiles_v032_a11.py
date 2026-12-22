@@ -71,7 +71,12 @@ def system_payload(data):
     return system_profile_payload(data['description'],data['name'],data['vendor'])
 
 
-VALIDATORS = {'report':report_payload, 'system':system_payload}
+def depot_payload(data):
+    from app.report_profiles_v032_a12 import validate_portable
+    return validate_portable(data)
+
+
+VALIDATORS = {'report':report_payload, 'system':system_payload,'depot':depot_payload}
 
 
 def envelope(kind, label, data):

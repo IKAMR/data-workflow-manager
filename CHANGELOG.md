@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.2-a12
+
+- Depotprofilen samler logoer, header, ingress, hovedmoduler, selvstendige
+  vedlegg og dokumentformater for Enkel/Medium/Full per rapporttype.
+- Låst Default, egne depotprofiler, portabel JSON med to logoer, rapportbygger
+  med visuell eksempelvisning og vanlig frosset rapportforhåndsvisning.
+- Status og valgt faglig vurdering holdes adskilt fra profilens terminologi.
+  Valgfritt komplett vedlegg E også i redigerbare formater.
+- Tydeligere samlevurderingsreferanser og fremhevet navigasjon til trinn 7.
+
 ## v0.3.2-a11
 
 - Gjenbrukbare rapportprofiler: Kort, Middels, Full og egne varianter med
