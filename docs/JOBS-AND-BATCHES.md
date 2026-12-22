@@ -1,5 +1,58 @@
 # Jobs and batches
 
+## Generell Work-tilgang (a15)
+
+Automatisk kontroll er lesende, aldri ny kjøring eller ACL-reparasjon.
+Ved jobblisteåpning kontrolleres autoritativ Work med job.json/UID.
+Første åpning per klientøkt og rotidentitet, flytting og gjenhenting gir full
+tilgangsinventering; senere åpning lett kontroll. Ny Work-registrering
+gir lett kontroll, målmappe-probe og forelderarvdiagnose.
+Automatisk arbeider leser i bakgrunnen, varsler ved avvik og skriver
+ikke jobstatus. Ingen automatisk skanning av vilkårlig tilkoblet disk.
+
+Manuell **Eksisterende jobber → Kontroller og reparer Work-tilgang…**
+inventerer hele valgt Work, begrenset til 250 000 observerte objekter.
+Lett kontroll er begrenset til 2 000 objekter og kjente publikasjonsgrener.
+Lesing åpner én byte per ordinær fil; på Windows brukes Win32 for
+å bevare tilgangs- og delingsfeilkoder. Utilgjengelige mapper, lenker,
+begrensning eller avbrudd gir avgrenset/ufullstendig dekning; antall
+gjelder observerte objekter. Manglende kjente A260-/leveransefiler
+eller filer som forsvinner under skanning markeres; dette er ikke
+en komplett inventar-/hashvalidering av alle forventede Work-filer.
+
+Reparasjon er atskilt fra inventering: velg kjent a14-publikasjonssett
+eller én konkret utilgjengelig ordinær fil i Work-undermappe.
+Vis eksakte DACL-er og forelders policy, krev bekreftelse og gjenverifiser
+plan. Gjenbruk a14-journal, SHA-256 og lenke-/Source-/UID-sperrer.
+Ingen reset av Work-rot, tilfeldige mapper, eierskifte eller generelle
+grupper. En utilgjengelig mappe utenfor kjent sett må avklares av IT
+med de tilsiktede tilgangs-/skjermingskravene. Ikke reparer fillås.
+
+Ved sannsynlig rettighetsfeil kan bruker velge **Prøv som administrator**.
+DWM ber eksplisitt om Windows UAC (ShellExecuteExW med runas) for en
+fast separat Python-hjelper, ikke forhøyet hovedapp eller vilkårlig
+kommando. Hjelper bruker isolert interpreter med standardbibliotek/Tk,
+ny plan og eksplisitt godkjenning før ACL-endring. UAC-avslag, feil
+eller manglende rettighet stopper; ingen overtakelse av eierskap.
+Ved annen administratorkonto ligger journalen i den kontoens kanoniske
+AppData/IKAMR/DataWorkflowManager/work-access. Etter retur leser ordinær
+DWM på nytt. Samtidig Work-skriving fra annen klient må unngås.
+Native UAC, Tk-tilgjengelighet og sikker drift under alternative kontoer
+må verifiseres på Windows. Se Microsofts ShellExecuteEx-dokumentasjon.
+
+Rapportdialogens eksisterende arbeider kontrollerer Work og målmappe før
+generering og frossen pakkes lesetilgang og målmappe før eksport.
+Win32-mappeprobe åpner håndtak for opprettelsestilgang uten å skrive;
+opprettelse og publisering kan likevel feile senere. Eksisterende
+evidens-/manifest-/mottakerkontroll endres ikke. Ingen UAC automatisk
+ved rapporteksport; velg tilgjengelig mål eller reparer Work særskilt.
+
+Praktisk akseptanse: a14.3 skjermbilder bekrefter E: → D: og 19/19
+deljobber uendret; Windows nektet tilgang til A260-mappe. a15 må prøves
+på ordinær konto, med innvilget og avbrutt UAC, faktisk NTFS og
+kollegaens konto før ferdig akseptanse. Årsaken til gamle ACL-er er
+ikke sikkert diagnostisert.
+
 ## Eksisterende Work – kontroll og reparasjon av tilgang (a14 r03)
 
 Inngang: **Eksisterende jobber → Kontroller og reparer Work-tilgang…**

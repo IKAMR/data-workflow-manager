@@ -223,13 +223,13 @@ def _write_log(file, entry):
     os.fsync(file.fileno())
 
 
-def repair(plan, backend, log_dir):
+def repair(plan, backend, log_dir, *, rescan=scan):
     """Require a fresh, unchanged plan; save all original DACLs before reset.
     Returns journal path. Stops on first problem; never changes file content.
     """
     if plan.errors or not plan.candidates:
         raise ValueError("Ingen komplett, reparerbar kontrollplan.")
-    if scan(plan.root, plan.uid, plan.sources, backend) != plan:
+    if rescan(plan.root, plan.uid, plan.sources, backend) != plan:
         raise ValueError("Work eller tilgangsgrunnlaget er endret. Kontroller på nytt.")
     log_dir = Path(log_dir).absolute()
     if _overlap(log_dir, plan.root) or any(_overlap(log_dir, s) for s in plan.sources):

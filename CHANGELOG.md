@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.3.2-a15
+
+- Automatisk lesende tilgangskontroll av Work ved første åpning på
+  klienten, flytting, gjenhenting og klargjøring; lett kontroll ved
+  gjenåpning. Full kontroll ved forespørsel, med særskilt tilgangsfeil,
+  fillås, manglende objekter og ufullstendig dekning.
+- Eksplisitt reparasjon gjenbruker a14s DACL-backup og hash-kontroll;
+  kjent A260-/avleveringssett eller én valgt utilgjengelig fil under Work.
+  Ingen bred mappereparasjon, eierskifte, Source-endring eller omkjøring.
+- Ved sannsynlig rettighetsfeil kan bruker be om Windows UAC for separat
+  reparasjonsdialog med ny kontroll og bekreftelse. Appen forblir ordinær.
+- Tilgangssjekk i eksisterende rapportarbeider før generering/eksport;
+  norsk stasjonsbekreftelse. Native akseptanse gjenstår.
+
 ## v0.3.2-a14
 
 - Ved åpning av v5-jobbliste på annen Windows-stasjon finner DWM den

@@ -632,9 +632,13 @@ class FrozenReportDialog(QDialog):
         editable_full_findings=self.editable_e.isChecked()
         self._direct=direct
         self.status.setText('Bygger kontrollert, privat rapportutkast …')
-        self.run_task(lambda cancelled,progress:core.prepare_report(self.work,self.snapshot,self.index,target,
+        def prepare_checked(cancelled,progress):
+            from app.work_access_v032_a15 import check_report_access
+            check_report_access(self.work, target.parent, cancelled=cancelled)
+            return core.prepare_report(self.work,self.snapshot,self.index,target,
             selection=self.selection,recipient=scope,depot_name=depot,recipient_name=recipient,header=header,
-            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,logo_path=logo_path,logo_data=logo_data,compact_logo_data=compact_logo_data,presentation=presentation,editable_full_findings=editable_full_findings,**options),self.prepared_ready)
+            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,logo_path=logo_path,logo_data=logo_data,compact_logo_data=compact_logo_data,presentation=presentation,editable_full_findings=editable_full_findings,**options)
+        self.run_task(prepare_checked,self.prepared_ready)
     def prepared_ready(self,prepared):
         self.prepared=prepared
         paths=[prepared.entry]+[p for p in sorted(prepared.files) if p!=prepared.entry]
@@ -744,7 +748,12 @@ class FrozenReportDialog(QDialog):
         if box.clickedButton()!=yes:return
         if self.pdf_document:self.pdf_document.close()
         self.status.setText('Verifiserer og eksporterer frosset rapportpakke …')
-        self.run_task(lambda cancelled,_progress:self.prepared.publish(cancelled=cancelled),self.published_ready)
+        def publish_checked(cancelled,_progress):
+            from app.work_access_v032_a15 import check_report_access
+            check_report_access(self.prepared.folder, self.prepared.target.parent,
+                                full=True, cancelled=cancelled)
+            return self.prepared.publish(cancelled=cancelled)
+        self.run_task(publish_checked,self.published_ready)
     def published_ready(self,path):
         self.published=path;self.last_folder=path.parent;self.open_folder.setEnabled(True)
         self.settings.setValue(self.pref_key,str(path.parent));self.settings.setValue('a23/depot_name',self.depot.text())

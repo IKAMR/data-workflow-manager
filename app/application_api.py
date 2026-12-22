@@ -189,6 +189,12 @@ class DwmApplication:
             self._unavailable_work_ids = loaded.unavailable_work_job_ids
             view = self.workspace()
         self._emit("joblist.opened", message=str(target))
+        callback = getattr(self, "_work_access_notify", None)
+        if callback:
+            for item in view.jobs:
+                if item.job_id in self._work_references:
+                    callback(item.effective_work_operations, item.job_uid,
+                             "relocated" if relocations else "open")
         return view
 
     def workspace(self) -> WorkspaceView:

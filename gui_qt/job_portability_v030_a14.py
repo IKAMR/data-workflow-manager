@@ -15,18 +15,22 @@ def install_open_preflight(window):
 
     def confirm(pairs):
         mappings = "\n".join(f"{old} → {current}" for old, current in pairs)
-        return QMessageBox.question(
-            window, "Tidligere stasjon oppdaget",
+        box = QMessageBox(QMessageBox.Icon.Question, "Tidligere stasjon oppdaget",
             "Eksisterende Work-identitet er funnet på en annen stasjon:\n"
             + mappings + "\n\n"
             "Bekreft at dette er riktig disk. DWM bruker de faktiske stiene "
             "på den nye stasjonen. Ingen Windows-alias opprettes, og historiske "
-            "resultatfiler omskrives ikke. Ingen ny kontroll startes.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        ) == QMessageBox.StandardButton.Yes
+            "resultatfiler omskrives ikke. Ingen ny kontroll startes.", parent=window)
+        yes = box.addButton("Bekreft stasjon", QMessageBox.ButtonRole.AcceptRole)
+        no = box.addButton("Avbryt", QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(no)
+        box.exec()
+        return box.clickedButton() == yes
+
 
     api._joblist_open_preflight = lambda path: prepare_joblist_open(path, confirm=confirm)
+    from .work_access_auto_v032_a15 import install as install_access
+    install_access(window, api)
 
 
 def install(window):

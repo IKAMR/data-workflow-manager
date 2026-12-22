@@ -1,5 +1,16 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a15 – generell Work-tilgang
+
+| ID | Status og krav |
+| --- | --- |
+| PORT-09 | Implementert: lesende tilgjengelighetsinventar ved første åpning per klientøkt/rotidentitet, flytting, gjenhenting, klargjøring; lett ved gjentakelse. Ingen automatisk reparasjon. |
+| PORT-10 | Implementert: full Work-kontroll på forespørsel, Win32 lesetest, skille ERROR_ACCESS_DENIED, sharing/lock, manglende kjent publikasjonsfil, lenke og I/O-feil. Oppgi ufullstendig dekning ved grenser eller utilgjengelige undermapper. |
+| PORT-11 | Implementert: a14 reparasjon av kjente publikasjonssett og uttrykkelig valgt ordinær fil i Work-undermappe; frosset plan, DACL-backup, samme bytes, ingen statusendring. Andre mapper krever særskilt policy. |
+| PORT-12 | Implementert: separat interaktiv administratoroperasjon via Windows runas og ny bekreftelse; ingen privilegieheving ved automatisk lesekontroll, fillås eller integritetsfeil. Retur til kontroll med ordinær token; native UAC/alternativ konto og avbrutt UAC gjenstår. |
+| PORT-13 | Implementert: lesekontroll og målmappe-probe før rapportgenerering/eksport i eksisterende arbeidsflyt; avslag før eksport, eksisterende manifest-/mottakerkontroller beholdt. Norsk stasjonsbekreftelse. |
+| PORT-14 | Akseptanse: 19/19 på flyttet USB observert i a14.3; Windows NTFS-tilgangsnekt observert. Native a15 kontroll, UAC, skjerming, pakking og kollegas lesetilgang gjenstår. Opprettelse og rapporttest med vanlig bruker samt avbrudd/feil uten omkjøring. |
+
 ## v0.3.2-a14 – portabel lagret jobb og Work-tilgang
 
 | ID | Status og krav |

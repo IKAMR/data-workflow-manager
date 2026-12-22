@@ -1,5 +1,24 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a15 – Work-tilgang
+
+- `app/work_access_v032_a15.py`: avgrenset/full lesende inventering,
+  Win32-probe og feilklassifisering, utvalgt filplan og målmappeprobe,
+  samt avgrenset ShellExecuteExW/runas-oppstart.
+- `app/work_access_v032_a14.py`: frosset ACL-plan og samme DACL-/SHA-256-
+  journal for kjent sett eller eksplisitt utvalgt fil; beholdt a14 API.
+- `gui_qt/work_access_auto_v032_a15.py`: kø og lesende arbeider uten
+  automatisk eskalering; `app/application_api.py` og
+  `app/work_persistence_v018_a10.py`: varsel ved åpning, gjenhenting
+  og ny Work-registrering. `gui_qt/job_portability_v030_a14.py` installerer
+  samme inngang og norsk stasjonsbekreftelse.
+- `gui_qt/work_access_v032_a14.py`: full kontroll, valg, ny kontroll
+  og reparasjon, UAC ved aktuell tilgangsfeil. `app/work_access_elevated_v032_a15.py`:
+  separat stdlib/Tk-dialog under Windows UAC, ikke forhøyet hovedapp.
+- `gui_qt/report_process_v030_a23.py`: lesende preflight i eksisterende
+  rapportarbeider. `tests/test_v032_a15_work_access.py`: deterministiske
+  feil, egen filplan, rapportpreflight, native Win32-prober.
+
 ## v0.3.2-a14 – gjenbruk av flyttet Work
 
 - `app/joblist_drive_detection_v032_a14.py`: UID-/stioppslag, foretrekker

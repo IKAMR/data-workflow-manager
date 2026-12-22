@@ -1,5 +1,20 @@
 # ToDo og videre plan
 
+## a15 – generell Work-tilgang og eksplisitt UAC
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| a15 | P0 | Automatisk lesende kontroll ved jobbåpning på klient, flyttet Work, gjenhenting og ny Work; lett ved gjenåpning. Implementert. |
+| a15 | P0 | Full avgrenset inventering ved forespørsel, tilgang/fillås/mangler, antall og ufullstendig dekning. Syntetiske tester. |
+| a15 | P0 | Gjenbruk a14s reparasjonskontrakt; enkel fil etter eksplisitt valg, og UAC for separat ny forhåndsvisning. Ingen automatisk ACL-endring. |
+| a15 | P0 | Tilgangskontroll før rapportgenerering/eksport og norsk stasjonsbekreftelse. |
+| Neste | P0 | Native test.bat, UAC godkjent/avbrutt/annen konto, kontroll som ordinær bruker, reell USB og 7-Zip; Qt og native delingstilgang. |
+| Videre | P1 | Særskilt forvaltningsgodkjent policy for øvrige utilgjengelige mapper; ingen blind rekursiv reset. |
+
+a14.3 er committet og pushet; bruker har observert korrekt E: → D:
+med 19/19 deljobber bevart, samt reell Windows-tilgangsnekt på A260-mappe.
+Årsak til opprinnelig DACL er ikke verifisert. Se [Work-kontrakt](JOBS-AND-BATCHES.md).
+
 ## a14 – gjenbruk på tvers av Windows-klienter (2026-12-22)
 
 | Inkrement | Prioritet | Status |

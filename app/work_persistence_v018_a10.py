@@ -112,6 +112,9 @@ class WorkPersistenceMixin:
             raise DwmApiError("Kan ikke ta i bruk Work som jobblager: " + str(exc)) from exc
         self._work_references[job_id] = store.definition_path
         self._dirty = True
+        callback = getattr(self, "_work_access_notify", None)
+        if callback and old is None:
+            callback(folder, job.job_uid, "provision")
         return store.definition_path
 
     def migrate_job_to_work(self, job_id: str) -> Path:
@@ -154,6 +157,9 @@ class WorkPersistenceMixin:
                             if candidate.job_id == job.job_id)
             view = self._view(job, position)
         self._emit("job.recovered_from_work", message=str(root))
+        callback = getattr(self, "_work_access_notify", None)
+        if callback:
+            callback(root, job.job_uid, "recovered")
         return view
 
     def work_job_info(self, job_id: str) -> dict[str, str | bool]:
