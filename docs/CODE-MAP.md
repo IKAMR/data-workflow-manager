@@ -1,5 +1,18 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a19 – lokal stasjonspreferanse
+
+- `app/joblist_drive_preferences_v032_a19.py`: per-listesti atomisk
+  JSON-preferanse, referansesignatur fra sorterte Work-UID-er og stier,
+  matcher kun ved eksakt samme verifiserte mapping, glem-valg.
+- `app/joblist_drive_detection_v032_a14.py`: eksisterende oppdagelse
+  kjøres før og etter samtykke, også ved husket valg; endret signatur
+  eller mapping avbryter. Boolsk samtykke-API fortsatt støttet.
+- `gui_qt/job_portability_v030_a14.py`: tre valg og lokal sletting,
+  samme preflight via `application_api.open_job_list` som tidligere.
+- `tests/test_v032_a19_joblist_drive_preferences.py`: syntetiske
+  disker og lokale midlertidige preferanser; ingen reelle data.
+
 ## v0.3.2-a18 – visuell Work-resultatstatus
 
 - `app/work_access_status_v032_a18.py`: ren presentasjonsklassifisering

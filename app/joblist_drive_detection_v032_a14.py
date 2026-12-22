@@ -119,17 +119,35 @@ def discover_joblist_drives(joblist, *, backend, read=_read, is_dir=os.path.isdi
 
 
 def prepare_joblist_open(joblist, *, confirm, backend=None, read=_read,
-                         is_dir=os.path.isdir):
+                         is_dir=os.path.isdir, preferences=None):
     """Return verified runtime relocations; never modify Windows mappings."""
     if backend is None:
         if os.name != "nt":
             return ()
         backend = WindowsDriveBackend()
+    from app.joblist_drive_preferences_v032_a19 import joblist_identity, REMEMBER
+    def identity():
+        try:
+            return joblist_identity(read(str(joblist)))
+        except (OSError, ValueError, TypeError):
+            return None
+    initial_identity = identity() if preferences is not None else None
     pairs = discover_joblist_drives(joblist, backend=backend, read=read, is_dir=is_dir)
     if not pairs:
         return ()
-    if not confirm(pairs):
+    remembered = preferences is not None and preferences.matches(
+        joblist, initial_identity, pairs)
+    consent = True if remembered else confirm(pairs)
+    if not consent:
         raise DriveMappingError("Åpning avbrutt. Ingen jobbdata endret.")
-    if discover_joblist_drives(joblist, backend=backend, read=read, is_dir=is_dir) != pairs:
+    if (discover_joblist_drives(joblist, backend=backend, read=read, is_dir=is_dir) != pairs
+            or (preferences is not None and identity() != initial_identity)):
         raise DriveMappingError("Stasjonsbildet er endret. Åpne jobblisten på nytt.")
+    if consent == REMEMBER and preferences is not None:
+        try:
+            preferences.remember(joblist, initial_identity, pairs)
+        except (OSError, ValueError) as exc:
+            raise DriveMappingError(
+                f"Kunne ikke huske stasjonen: {exc}. Åpne på nytt og velg "
+                "bekreft for denne åpningen om ønskelig.") from exc
     return pairs

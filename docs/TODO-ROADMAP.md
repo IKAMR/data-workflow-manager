@@ -1,5 +1,18 @@
 # ToDo og videre plan
 
+## a19 – husk verifisert stasjon per jobbliste
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| a19 | P0 | Implementert: én åpning, husk lokalt og glem valg per jobbliste; verifiser fersk Work-identitet og stasjon før gjenbruk. |
+| a19 | P0 | Automatisert syntetisk regresjon for omstart, endret/belagt stasjon, UID, tvetydighet, korrupt lagring, avbrudd og skrivefeil. |
+| Neste | P0 | Native Windows/Qt: åpne fra flyttbar disk, husk, lukk DWM og åpne på nytt; glem og gjenta. Test kollegas klient og full test.bat. |
+
+Praktisk kontroll: en senere levert Work-ZIP lot seg lese med 259
+ZIP-oppføringer uten integritetsfeil; dette beviser ikke kollegas
+tilgang eller hvilken pakkeoperasjon som ble utført. a18 er inkludert
+i samlet a19-delta mot pushet a17.
+
 ## a18 – tydelig bekreftelse etter Work-reparasjon
 
 | Inkrement | Prioritet | Status |

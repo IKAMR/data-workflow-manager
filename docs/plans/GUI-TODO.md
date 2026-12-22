@@ -1,5 +1,18 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a19 – husk stasjonen for jobblisten
+
+- [ ] Åpne flyttet v5-jobbliste: bekreft for denne åpningen, husk stasjon
+  for denne jobblisten, avbryt. Avbryt er standard. Vis gammel → aktuell.
+- [ ] Husk, avslutt DWM, start på nytt, åpne samme listesti:
+  ingen ny stasjonsdialog dersom Work-referanser og kandidat verifiseres.
+- [ ] Glem husket stasjon via Eksisterende jobber, åpne igjen; dialog
+  skal vises dersom flytting stadig detekteres.
+- [ ] Endre diskbokstav, opptatt gammel stasjon, feil UID og flere
+  kandidater; aldri bruk uverifisert preferanse.
+- [ ] Test begge arbeidsmoduser, nylig brukt/startup, normal lagring,
+  lang knappetekst og flere skjermer. Ingen ny uttrekkskjøring.
+
 ## v0.3.2-a18 – visuelt resultat etter Work-reparasjon
 
 - [ ] Åpne rehabilitert Work: grønt resultatbanner, 259/259 og 0 aktive avvik. Ny dialogøkt skal ikke påstå en historisk reparasjon uten grunnlag.

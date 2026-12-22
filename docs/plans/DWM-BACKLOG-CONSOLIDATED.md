@@ -1,5 +1,14 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a19 – vedvarende stasjonsvalg
+
+| ID | Status og krav |
+| --- | --- |
+| PORT-27 | Implementert: lokalt valg per absolutt jobblistesti og referansesignatur, husk eller bekreft én åpning; aldri automatisk opprett Windows-alias. |
+| PORT-28 | Implementert: verifiser på nytt med eksisterende oppdagelse; endret kandidat eller Work-referanse krever ny bekreftelse, manglende/tvetydig kandidat brukes ikke. |
+| PORT-29 | Implementert: slett lokal preferanse fra Eksisterende jobber; atomisk lagring i kanonisk AppData og tydelig feilmelding ved skrivefeil. |
+| PORT-30 | Akseptanse gjenstår: native Qt/Windows, omstart, åpning via nylig brukt/startup, kollegas klient, full test.bat. |
+
 ## v0.3.2-a18 – Work-tilgang og visuell resultatstatus
 
 | ID | Status og krav |

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.3.2-a19
+
+- Husk verifisert stasjonsvalg for aktuell jobbliste, lokalt per bruker
+  og klient. Bekreft for én åpning eller husk til senere; avbryt er standard.
+- Ny verifikasjon av Work-UID, sti, kildetilgjengelighet og stasjonsvalg
+  ved hver åpning. Endret identitet/kandidat krever ny bekreftelse;
+  ingen automatisk mapping ved manglende eller tvetydig kandidat.
+- Glem valget fra Eksisterende jobber. Atomisk lokal lagring, uten
+  endring av historiske resultater, Source, ACL eller Windows-alias.
+- Inkluderer a18 og a17-r02 fra sist bekreftet pushet a17.
+
 ## v0.3.2-a18
 
 - Work-etterkontroll: tydelig grønn bekreftelse med før/etter-tall,

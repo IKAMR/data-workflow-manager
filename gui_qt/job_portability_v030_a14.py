@@ -5,6 +5,12 @@ from app.client_drive_mapping_v030_a14 import connect_previous_drive, drive_lett
 from noark5_workflow.core.work_job_store import WorkJobStore
 
 
+def _drive_preferences():
+    from app.joblist_drive_preferences_v032_a19 import DrivePreferences
+    from app.user_profile import user_data_dir
+    return DrivePreferences(user_data_dir() / "joblist-drive-preferences")
+
+
 def install_open_preflight(window):
     """Common API entrance covers startup, recent lists and both work modes."""
     api = getattr(window, "api", None)
@@ -12,6 +18,7 @@ def install_open_preflight(window):
         return
     from PySide6.QtWidgets import QMessageBox
     from app.joblist_drive_detection_v032_a14 import prepare_joblist_open
+    from app.joblist_drive_preferences_v032_a19 import ONCE, REMEMBER
 
     def confirm(pairs):
         mappings = "\n".join(f"{old} → {current}" for old, current in pairs)
@@ -20,15 +27,20 @@ def install_open_preflight(window):
             + mappings + "\n\n"
             "Bekreft at dette er riktig disk. DWM bruker de faktiske stiene "
             "på den nye stasjonen. Ingen Windows-alias opprettes, og historiske "
-            "resultatfiler omskrives ikke. Ingen ny kontroll startes.", parent=window)
-        yes = box.addButton("Bekreft stasjon", QMessageBox.ButtonRole.AcceptRole)
+            "resultatfiler omskrives ikke. Ingen ny kontroll startes.\n\n"
+            "Du kan huske valget lokalt for denne jobblisten. Work-identiteten "
+            "kontrolleres på nytt ved hver åpning.", parent=window)
+        yes = box.addButton("Bekreft for denne åpningen", QMessageBox.ButtonRole.AcceptRole)
+        remember = box.addButton("Husk stasjon for denne jobblisten", QMessageBox.ButtonRole.AcceptRole)
         no = box.addButton("Avbryt", QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(no)
-        box.exec()
-        return box.clickedButton() == yes
+        from .window_layout_v030_a17 import exec_owned
+        exec_owned(box)
+        return REMEMBER if box.clickedButton() == remember else (ONCE if box.clickedButton() == yes else False)
 
 
-    api._joblist_open_preflight = lambda path: prepare_joblist_open(path, confirm=confirm)
+    api._joblist_open_preflight = lambda path: prepare_joblist_open(
+        path, confirm=confirm, preferences=_drive_preferences())
     from .work_access_auto_v032_a15 import install as install_access
     install_access(window, api)
 
@@ -164,9 +176,27 @@ def install(window):
         from .work_access_v032_a14 import open_work_access
         open_work_access(window, api)
 
+    def forget_drive():
+        if not idle():
+            return
+        current = api.workspace().job_list_path
+        if not current:
+            QMessageBox.information(window, "Husket stasjon", "Ingen jobbliste er åpen.")
+            return
+        try:
+            removed = _drive_preferences().forget(current)
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(window, "Husket stasjon", str(exc))
+            return
+        QMessageBox.information(window, "Husket stasjon",
+            "Valget er glemt. DWM spør ved neste åpning dersom stasjonen er flyttet."
+            if removed else "Ingen husket stasjon for denne jobblisten.")
+
     menu = QMenu("Eksisterende jobber", window)
     action = menu.addAction("Koble til tidligere stasjon…")
     action.triggered.connect(remap)
+    action = menu.addAction("Glem husket stasjon for jobblisten…")
+    action.triggered.connect(forget_drive)
     action = menu.addAction("Hent jobb fra Work…")
     action.triggered.connect(recover)
     action = menu.addAction("Kontroller og reparer Work-tilgang…")

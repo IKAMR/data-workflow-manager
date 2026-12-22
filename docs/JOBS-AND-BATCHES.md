@@ -1,5 +1,28 @@
 # Jobs and batches
 
+## Husket stasjon for jobbliste (a19)
+
+Når en v5-jobbliste peker på tidligere stasjon og Work-identiteten
+verifiseres på en annen, velges én åpning, husk stasjon for denne
+jobblisten eller avbryt. Husket valg er per Windows-bruker/klient og
+normalisert absolutt jobblistesti. Det lagres atomisk som én JSON-fil
+per listesti under `%LOCALAPPDATA%/IKAMR/DataWorkflowManager/joblist-drive-preferences/`.
+Filnavn og Work-referansesignatur er SHA-256, ikke rå stier.
+De verifiserte stasjonsparene er lagret, ikke et Windows-alias.
+
+Ved gjenåpning må fersk oppdagelse gi samme par og v5-referansesignatur.
+Uendret status/aktiv jobb påvirker ikke signaturen. Ny listesti,
+endrede referanser eller nye stasjonspar krever ny bekreftelse dersom
+det er behov for relokalisering; uverifiserte kandidater brukes ikke.
+Ved manglende disk beholdes eksisterende offline-håndtering.
+Verifikasjonen er av logisk Work-identitet, ikke fysisk serienummer.
+Valget kan glemmes fra Eksisterende jobber i begge arbeidsmoduser.
+
+Preferansen endrer ikke jobblistefilen eller historisk Work ved
+bekreftelse. Ordinær lagring kan fortsatt lagre aktuelle Work-stier
+som før. Lokal preferanse følger ikke med til en annen klient eller
+ny listesti. Ingen ny kontroll, ACL-endring eller Source-endring.
+
 ## Work-tilgangsdialog (a18)
 
 Resultatbanner viser ordinær lesekontroll, ikke en ny uttrekkskontroll.
