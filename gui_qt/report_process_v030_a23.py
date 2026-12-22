@@ -52,19 +52,17 @@ class FrozenReportDialog(QDialog):
         self.split.addWidget(preview);layout.addWidget(self.split,1)
         self.parameter_toggle.toggled.connect(self.toggle_parameters)
         self.depot=QLineEdit(self);self.depot.setPlaceholderText('Navn på arkivdepot')
-        ident=snapshot.get('reported_identity') or {}
-        creators=ident.get('archive_creators_from_canonical') or ident.get('archive_creator_from_canonical') or ''
-        if isinstance(creators,(list,tuple)):creators='; '.join(str(v) for v in creators if v)
-        self.archive_creator=QLineEdit(str(creators),self)
-        self.archive_owner=QLineEdit(str(ident.get('archive_owner_from_canonical') or ''),self)
-        self.reviewer=QLineEdit(self)
+        from app.report_context_v032_a21 import read_delivery_context, depot_context
         from app.user_profile import load_user_profile
-        try:
-            user=load_user_profile()
-            if user and user.is_complete:self.reviewer.setText(user.name)
-        except (OSError,ValueError,RuntimeError):pass
+        self.delivery_context=read_delivery_context(work,snapshot)
+        try:self.user_profile=load_user_profile()
+        except (OSError,ValueError,RuntimeError):self.user_profile=None
+        self.archive_creator=QLineEdit(self.delivery_context['archive_creator'],self)
+        self.archive_owner=QLineEdit(self.delivery_context['archive_owner'],self)
+        self.reviewer=QLineEdit(self.user_profile.name if self.user_profile else '',self)
         for field in (self.archive_creator,self.archive_owner):
             field.setPlaceholderText('Oppgi eller kontroller identitet')
+        self.reviewer.setReadOnly(True)
         self.reviewer.setPlaceholderText('Utførende elarkivar / rådgiver digitalt arkiv')
         from hashlib import sha256
         self.settings=QSettings('IKAMR','DWM-Qt')
@@ -73,7 +71,7 @@ class FrozenReportDialog(QDialog):
         self.split.splitterMoved.connect(self._remember_split)
         QTimer.singleShot(0,self._restore_split)
         self.pref_key='a23/report/'+sha256(str(Path(work).resolve()).encode()).hexdigest()
-        self.depot.setText(str(self.settings.value('a23/depot_name','') or ''))
+        self.depot.setText(depot_context(self.delivery_context,self.user_profile))
         self.header=QComboBox(self)
         for key,label_text in (('small','Kompakt'),('medium','Normal'),('full','Detaljert')):self.header.addItem(label_text,key)
         self.header.setCurrentIndex(1)
@@ -86,7 +84,13 @@ class FrozenReportDialog(QDialog):
                 break
             host=host.parentWidget()
         remembered=self.settings.value(self.pref_key,'')
-        self.folder=QLineEdit(str(last_folder or remembered or core.report_target_suggestion(work,joblist)),self)
+        confirmed=self.settings.value(self.pref_key+'/a21','')
+        confirmed=Path(str(confirmed)) if confirmed else None
+        if confirmed is not None and (not confirmed.is_absolute() or not confirmed.is_dir()):confirmed=None
+        from app.report_context_v032_a21 import repository_report_parent
+        # The per-delivery canonical default replaces a19/a20's unsafe remembered Work parent.
+        standard_target=repository_report_parent(work)
+        self.folder=QLineEdit(str(confirmed or standard_target or last_folder or remembered or core.report_target_suggestion(work,joblist)),self)
         browse=QPushButton('Velg …',self);browse.clicked.connect(self.choose)
         pathrow=QHBoxLayout();pathrow.addWidget(self.folder,1);pathrow.addWidget(browse)
         self.profile_store=profiles.ReportProfiles()
@@ -97,6 +101,7 @@ class FrozenReportDialog(QDialog):
         self.depot_setup.clicked.connect(self.edit_depot_profile)
         form.addRow('Depotprofil',dp_bar)
         self.load_depot_choices()
+        self.depot.setText(depot_context(self.delivery_context,self.user_profile,self._depot_profiles.get(self.depot_profile.currentData())))
         self.report_profile=QComboBox(self)
         profile_bar=QHBoxLayout();profile_bar.addWidget(self.report_profile,1)
         self.profile_apply=QPushButton('Bruk',self);self.profile_apply.clicked.connect(self.apply_selected_profile)
@@ -107,7 +112,12 @@ class FrozenReportDialog(QDialog):
         self.profile_status=label('Velg standard eller egen profil. Endringer kan lagres som ny profil.',self)
         form.addRow('',self.profile_status)
         form.addRow('Arkivskaper',self.archive_creator);form.addRow('Arkiveier',self.archive_owner)
-        form.addRow('Arkivdepot',self.depot);form.addRow('Utførende',self.reviewer)
+        form.addRow('Arkivdepot',self.depot)
+        userrow=QHBoxLayout();userrow.addWidget(self.reviewer,1)
+        self.edit_user=QPushButton('Brukerprofil …',self);self.edit_user.clicked.connect(self.edit_report_user)
+        userrow.addWidget(self.edit_user);form.addRow('Utførende',userrow)
+        self.context_status=label('',self);form.addRow('',self.context_status)
+
         form.addRow('Rapportheader',self.header);form.addRow('Overordnet målmappe',pathrow)
         self.pdf=QCheckBox('PDF',self);self.word=QCheckBox('Word (DOCX)',self)
         self.odt=QCheckBox('LibreOffice (ODT)',self)
@@ -119,6 +129,7 @@ class FrozenReportDialog(QDialog):
         form.addRow('Generell systembeskrivelse',self.system_description)
         self.local_history=QPlainTextEdit(self);self.local_history.setMaximumHeight(65)
         self.local_history.setPlaceholderText('Lokal bruk, periode, migrasjoner – ikke lagret i systemprofil')
+        self.local_history.setPlainText(self.delivery_context['local_history'])
         form.addRow('Lokal systemhistorikk',self.local_history)
         self.system_profile=QLineEdit(self);self.system_profile.setPlaceholderText('Egen systemprofil, f.eks. system-ID / systemversjon')
         profile_row=QHBoxLayout();profile_row.addWidget(self.system_profile,1)
@@ -126,10 +137,11 @@ class FrozenReportDialog(QDialog):
         profile_row.addWidget(self.load_profile);profile_row.addWidget(self.save_profile)
         self.manage_system=QPushButton('Profiler …',self);self.manage_system.clicked.connect(self.manage_system_profiles);profile_row.addWidget(self.manage_system)
         form.addRow('System-ID / gjenbruksprofil',profile_row)
-        self.system_name=QLineEdit(self);self.system_name.setPlaceholderText('Systemnavn')
+        self.system_name=QLineEdit(self.delivery_context['system_name'],self);self.system_name.setPlaceholderText('Systemnavn')
         self.system_vendor=QLineEdit(self);self.system_vendor.setPlaceholderText('Leverandør')
         system_row=QHBoxLayout();system_row.addWidget(self.system_name);system_row.addWidget(self.system_vendor)
         form.addRow('System og leverandør',system_row)
+        self.system_version=QLineEdit(self.delivery_context['system_version'],self);form.addRow('Systemversjon',self.system_version)
         self.logo=QLineEdit(self);self.logo.setReadOnly(True)
         self.logo.setPlaceholderText('Ingen depotlogo valgt (PNG/JPEG/WebP)')
         self.logo.setText(str(self.settings.value(self.logo_key(), '') or ''))
@@ -175,13 +187,13 @@ class FrozenReportDialog(QDialog):
             annex_grid.addWidget(cb,i//2,i%2)
         form.addRow('Vedlegg A–D',annex_grid)
         # All LEGO controls remain available in the scrollable parameter pane.
-        self.inputs=[*self.annexes.values(),self.depot_profile,self.depot_setup,self.editable_e,self.depot,self.archive_creator,self.archive_owner,self.reviewer,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.manage_system,self.report_profile,self.profile_apply,self.profile_save,self.profile_manage,self.logo,logo_browse,logo_clear,*self.modules.values(),*self.detail_modules.values()]
+        self.inputs=[self.edit_user,self.system_version,*self.annexes.values(),self.depot_profile,self.depot_setup,self.editable_e,self.depot,self.archive_creator,self.archive_owner,self.reviewer,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.manage_system,self.report_profile,self.profile_apply,self.profile_save,self.profile_manage,self.logo,logo_browse,logo_clear,*self.modules.values(),*self.detail_modules.values()]
         self.pdf.toggled.connect(self.invalidate);self.word.toggled.connect(self.invalidate);self.odt.toggled.connect(self.invalidate)
         for w in (self.pdf,self.word,self.odt):w.toggled.connect(self._update_format_requirements)
         self.full_findings.toggled.connect(self.invalidate);self.editable_e.toggled.connect(self.invalidate)
         self.system_description.textChanged.connect(self.invalidate)
         self.local_history.textChanged.connect(self.invalidate);self.system_profile.textChanged.connect(self.invalidate)
-        self.system_name.textChanged.connect(self.invalidate);self.system_vendor.textChanged.connect(self.invalidate)
+        self.system_name.textChanged.connect(self.invalidate);self.system_vendor.textChanged.connect(self.invalidate);self.system_version.textChanged.connect(self.invalidate)
         self.status=label('Alle tekniske funn inngår. Faglige kommentarer følger innholdsvalget. Rådata kan inneholde skjermingsverdig informasjon.',self);preview_layout.addWidget(self.status)
         bar=QHBoxLayout();preview_layout.addLayout(bar)
         self.build=QPushButton('Generer full forhåndsvisning',self);self.build.clicked.connect(lambda:self.prepare());bar.addWidget(self.build)
@@ -234,6 +246,9 @@ class FrozenReportDialog(QDialog):
             signal.connect(self.profile_modified)
         self.depot_profile.activated.connect(lambda _:self.change_scope_profile())
         self.editable_e.toggled.connect(self.profile_modified)
+        self.depot.textChanged.connect(self.show_context_status)
+        self.inherit_system_profile()
+        self.show_context_status()
 
     def _remember_split(self,*_):
         sizes=self.split.sizes()
@@ -310,7 +325,7 @@ class FrozenReportDialog(QDialog):
             self.editable_e.setChecked(self._variant_data['editable_full_findings'])
             for k,w in self.annexes.items():w.setChecked(k in self._variant_data['annexes'])
             if key.startswith('standard:'):
-                if current_depot:self.depot.setText(current_depot.organization_name)
+                if current_depot and not self.depot.text().strip():self.depot.setText(current_depot.organization_name)
                 wide,compact=depot_reports.logos(current_depot)
                 self._compact_logo=compact if self._variant_data['logo_style']!='none' else b''
                 # preserve prior job-specific logo on initial Default selection, if explicitly chosen earlier
@@ -320,7 +335,7 @@ class FrozenReportDialog(QDialog):
                 if current_depot is None and remembered and Path(remembered).is_file():
                     self._profile_logo=b'';self.logo.setText(remembered)
             if key.startswith('custom:'):
-                self.depot.setText(data['depot_name'])
+                if not self.depot.text().strip():self.depot.setText(data['depot_name'])
                 self._profile_logo=profiles.logo_bytes(data['logo'])
                 self.logo.setText('Innebygget i rapportprofil' if self._profile_logo else '')
             unavailable = self.odt.isChecked() and not self._libreoffice_available()
@@ -365,6 +380,7 @@ class FrozenReportDialog(QDialog):
         key=self.report_profile.currentData()
         self.refresh_report_profiles(key if key and key.startswith('standard:') else 'standard:medium')
         self.apply_selected_profile()
+        self.show_context_status()
 
     @staticmethod
     def _libreoffice_available():
@@ -480,7 +496,7 @@ class FrozenReportDialog(QDialog):
         except (ValueError,OSError,RuntimeError,KeyError) as exc:QMessageBox.warning(self,'Rapportprofiler',str(exc))
 
     def manage_system_profiles(self):
-        act=self.profile_action('Systemprofiler',['Importer profil','Eksporter lagret profil','Slett lagret profil'])
+        act=self.profile_action('Systemprofiler',['Importer profil','Importer sentralt systemregister','Eksporter lagret profil','Slett lagret profil'])
         try:
             if act=='Importer profil':
                 row=self.import_profile('system')
@@ -490,7 +506,21 @@ class FrozenReportDialog(QDialog):
                 self.settings.setValue(key,json.dumps({'model':'dwm.report-system-profile.v1',**row['data']},ensure_ascii=False))
                 labels={k:v for k,v in self.profile_index().items() if k.casefold()!=title.casefold()}
                 labels[title]=True;self.settings.setValue('a8/system_profile_labels',json.dumps(labels,ensure_ascii=False));self.settings.sync()
-                self.refresh_profile_completer()
+                self.refresh_profile_completer();self.inherit_system_profile()
+            elif act=='Importer sentralt systemregister':
+                from app.report_context_v032_a21 import load_system_register
+                path,_=QFileDialog.getOpenFileName(self,'Importer sentralt systemregister','','JSON (*.json)')
+                if not path:return
+                rows=load_system_register(path)
+                labels=self.profile_index()
+                conflicts=sum(self.settings.contains(core.system_description_key(key)) for key in rows)
+                if not self.confirm_report('Importer systemregister',str(len(rows))+' systemprofiler; '+str(conflicts)+' eksisterende ID-er erstattes. Lokal systemhistorikk og Work beholdes.','Importer'):return
+                for key,data in rows.items():
+                    self.settings.setValue(core.system_description_key(key),json.dumps({'model':'dwm.report-system-profile.v1',**data},ensure_ascii=False))
+                    labels={k:v for k,v in labels.items() if k.casefold()!=key.casefold()}
+                    labels[key]=True
+                self.settings.setValue('a8/system_profile_labels',json.dumps(labels,ensure_ascii=False));self.settings.sync()
+                self.refresh_profile_completer();self.inherit_system_profile()
             elif act in ('Eksporter lagret profil','Slett lagret profil'):
                 labels=self.profile_index();query=self.system_profile.text().strip()
                 # Also permit exact pre-index legacy profiles.
@@ -533,6 +563,66 @@ class FrozenReportDialog(QDialog):
         completer.setFilterMode(Qt.MatchFlag.MatchContains)
         self.system_profile.setCompleter(completer)
 
+    def read_named_system_profiles(self):
+        result={}
+        for key in self.profile_index():
+            raw=self.settings.value(core.system_description_key(key),None)
+            if raw is not None:
+                try:result[key]=core.read_system_profile(str(raw))
+                except ValueError:continue
+        return result
+
+    def system_association_key(self):
+        from hashlib import sha256
+        identity=self.snapshot.get('work_identity') or {}
+        if not identity.get('job_uid'):return None
+        data=[identity['job_uid'],self.delivery_context['system_id'],self.delivery_context['system_name'],self.delivery_context['system_version']]
+        return 'a21/system-association/'+sha256(json.dumps(data,ensure_ascii=False).encode('utf-8')).hexdigest()
+
+    def remember_system_association(self,profile):
+        key=self.system_association_key()
+        if key:self.settings.setValue(key,profile);self.settings.sync()
+
+    def inherit_system_profile(self):
+        from app.report_context_v032_a21 import select_system_profile
+        rows=self.read_named_system_profiles()
+        selected=select_system_profile(rows,system_id=self.delivery_context['system_id'],
+            system_name=self.delivery_context['system_name'])
+        association=self.system_association_key()
+        remembered=self.settings.value(association,'') if association else ''
+        if remembered in rows:selected=remembered
+        # A matching profile can fill missing generic information only.
+        if selected and not self.system_description.toPlainText().strip():
+            row=rows[selected]
+            self.system_profile.setText(selected)
+            self.system_description.setPlainText(row['description'])
+            if not self.system_name.text().strip():self.system_name.setText(row['name'])
+            if not self.system_vendor.text().strip():self.system_vendor.setText(row['vendor'])
+
+    def show_context_status(self,*_):
+        from app.report_context_v032_a21 import depot_disagreements
+        if not hasattr(self,'context_status'):return
+        selected=self._depot_profiles.get(self.depot_profile.currentData())
+        conflicts=depot_disagreements(self.delivery_context,self.user_profile,selected,self.depot.text())
+        info=['Leveransemetadata fra Work' if self.delivery_context['sha256'] else 'Ingen entydig importert leveransemetadata']
+        if self.delivery_context['warning']:info.append(self.delivery_context['warning'])
+        if not self.user_profile or not self.user_profile.organization_complete:
+            info.append('Registrer organisasjon og kortnavn i brukerprofilen.')
+        if conflicts:info.append('Avvik i depotidentitet: '+ '; '.join(label+': '+value for label,value in conflicts))
+        if self.delivery_context['local_history']:info.append('Kontroller at opplysningene ved innlevering egner seg som lokal systemhistorikk.')
+        self.context_status.setText(' · '.join(info))
+
+    def edit_report_user(self):
+        from app.user_profile import load_user_profile
+        from .depot_review_v019_a2 import ReviewUserProfileDialog
+        from app.report_context_v032_a21 import depot_context
+        if ReviewUserProfileDialog(self).exec_policy()==QDialog.DialogCode.Accepted:
+            self.user_profile=load_user_profile()
+            if self.user_profile:self.reviewer.setText(self.user_profile.name)
+            if not self.depot.text().strip():
+                self.depot.setText(depot_context(self.delivery_context,self.user_profile,self._depot_profiles.get(self.depot_profile.currentData())))
+            self.show_context_status()
+
     def load_system_description(self):
         try:
             from noark5_workflow.reporting.report_composition_v032_a8 import profile_matches
@@ -562,6 +652,7 @@ class FrozenReportDialog(QDialog):
             self.system_profile.setText(profile)
             self.system_description.setPlainText(data['description'])
             self.system_name.setText(data['name']);self.system_vendor.setText(data['vendor'])
+            self.remember_system_association(profile)
             if not data['name'] or not data['vendor']:
                 QMessageBox.information(self,'Eldre systemprofil','Systemnavn eller leverandør mangler i lagret profil. Fyll inn feltene og velg Husk for å komplettere profilen.')
         except ValueError as exc:
@@ -582,7 +673,7 @@ class FrozenReportDialog(QDialog):
             labels[profile]=True
             self.settings.setValue('a8/system_profile_labels',json.dumps(labels,ensure_ascii=False))
             self.settings.sync()
-            self.refresh_profile_completer()
+            self.refresh_profile_completer();self.remember_system_association(profile)
             QMessageBox.information(self,'Systembeskrivelse','Lagret lokalt for eksplisitt gjenbruk. Ikke endret i Work.')
         except ValueError as exc:
             QMessageBox.warning(self,'Systembeskrivelse',str(exc))
@@ -626,6 +717,10 @@ class FrozenReportDialog(QDialog):
         QMessageBox.warning(self,'Rapportprosess',message)
     def prepare(self,direct=False):
         if self.worker is not None:return
+        if not self.user_profile or not self.user_profile.organization_complete:
+            QMessageBox.information(self,'Brukerprofil','Registrer navn, brukernavn, e-post, organisasjon og kortnavn før du genererer rapport.')
+            self.edit_report_user()
+            if not self.user_profile or not self.user_profile.organization_complete:return
         self.invalidate()
         scope=core.REPORT_SCOPE
         formats=tuple(fmt for fmt,w in (('pdf',self.pdf),('docx',self.word),('odt',self.odt)) if w.isChecked())
@@ -635,13 +730,16 @@ class FrozenReportDialog(QDialog):
         name='DWM_'+scope+'_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')
         target=base/name
         depot,header=self.depot.text(),self.header.currentData()
+        from app.report_context_v032_a21 import depot_disagreements
+        conflicts=depot_disagreements(self.delivery_context,self.user_profile,self._depot_profiles.get(self.depot_profile.currentData()),depot)
+        if conflicts and not self.confirm_report('Kontroller arkivdepot','Oppgitt depot avviker fra: '+ '; '.join(label+': '+value for label,value in conflicts)+'. Bruke oppgitt depot i denne rapporten?', 'Bruk oppgitt depot'):return
         actors=dict(archive_creator=self.archive_creator.text(),archive_owner=self.archive_owner.text(),reviewer=self.reviewer.text())
         if 'odt' in formats and not self._libreoffice_available():
             QMessageBox.warning(self,'LibreOffice mangler','Fjern ODT-valget for å generere HTML/PDF/Word, eller angi lokal/portabel LibreOffice med DWM_LIBREOFFICE.');return
         full_findings=self.pdf.isChecked() and self.full_findings.isChecked()
         system_description=self.system_description.toPlainText()
         local_history=self.local_history.toPlainText();profile=self.system_profile.text()
-        system_name=self.system_name.text();system_vendor=self.system_vendor.text()
+        system_name=self.system_name.text();system_vendor=self.system_vendor.text();system_version=self.system_version.text()
         logo_data=self._profile_logo;logo_path='' if logo_data else self.logo.text()
         options=dict(self.options,sections=frozenset(k for k,w in self.modules.items() if w.isChecked()),detail_modules=frozenset(k for k,w in self.detail_modules.items() if w.isChecked()))
         presentation=None
@@ -668,7 +766,7 @@ class FrozenReportDialog(QDialog):
             check_report_access(self.work, target.parent, cancelled=cancelled)
             return core.prepare_report(self.work,self.snapshot,self.index,target,
             selection=self.selection,depot_name=depot,header=header,**actors,
-            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,logo_path=logo_path,logo_data=logo_data,compact_logo_data=compact_logo_data,presentation=presentation,editable_full_findings=editable_full_findings,**options)
+            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,system_version=system_version,delivery_metadata_sha256=self.delivery_context['sha256'],logo_path=logo_path,logo_data=logo_data,compact_logo_data=compact_logo_data,presentation=presentation,editable_full_findings=editable_full_findings,**options)
         self.run_task(prepare_checked,self.prepared_ready)
     def prepared_ready(self,prepared):
         self.prepared=prepared
@@ -786,7 +884,7 @@ class FrozenReportDialog(QDialog):
         self.run_task(publish_checked,self.published_ready)
     def published_ready(self,path):
         self.published=path;self.last_folder=path.parent;self.open_folder.setEnabled(True)
-        self.settings.setValue(self.pref_key,str(path.parent));self.settings.setValue('a23/depot_name',self.depot.text())
+        self.settings.setValue(self.pref_key,str(path.parent));self.settings.setValue(self.pref_key+'/a21',str(path.parent));self.settings.setValue('a23/depot_name',self.depot.text())
         if not self._profile_logo:self.settings.setValue(self.logo_key(),self.logo.text())
         self.published_entry=self.prepared.entry;self.open_report.setEnabled(True)
         self.status.setText('Eksport fullført – '+str(path))

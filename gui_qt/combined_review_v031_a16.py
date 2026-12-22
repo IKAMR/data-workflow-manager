@@ -1,6 +1,6 @@
 """Step 7: existing A33 status, scope-bound navigation and existing decision/report editors."""
 from pathlib import Path
-from PySide6.QtCore import Qt, QSignalBlocker
+from PySide6.QtCore import Qt, QSignalBlocker, QSettings, QTimer
 from PySide6.QtWidgets import (QDialog,QWidget,QVBoxLayout,QHBoxLayout,QPushButton,
     QTabWidget,QTableWidgetItem,QMessageBox,QPlainTextEdit,QCheckBox,QHeaderView,QSplitter,QComboBox)
 from app.combined_review_v031_a16 import restpoints, scope_part, preservation_counts, exact_scope_row, THEMES, theme_points, can_follow
@@ -78,7 +78,15 @@ class CombinedReview(ProfessionalStatusDialog):
         split.setStretchFactor(0,1);split.setStretchFactor(1,3)
         split.setSizes([220,620])
         page=QWidget(tabs);layout=QVBoxLayout(page)
-        self.rest_title=_label('Velg omfang i tabellen over.',page);layout.addWidget(self.rest_title)
+        controls=QHBoxLayout()
+        self.rest_title=_label('Velg omfang i tabellen over.',page);controls.addWidget(self.rest_title,1)
+        self.info_position=QComboBox(page)
+        self.info_position.addItem('Info til høyre','right')
+        self.info_position.addItem('Info nederst','bottom')
+        self._info_settings=QSettings('IKAMR','DWM-Qt')
+        saved=str(self._info_settings.value('a21/combined/info_position','right'))
+        self.info_position.setCurrentIndex(1 if saved=='bottom' else 0)
+        controls.addWidget(self.info_position);layout.addLayout(controls)
         self.theme=QComboBox(page)
         for i,(title,_) in enumerate(THEMES):self.theme.addItem(title,i)
         self.theme.setCurrentIndex(6)
@@ -93,8 +101,16 @@ class CombinedReview(ProfessionalStatusDialog):
         fit_table(self.records,'combined_records',flexible=1,compact=(0,4,6))
         self.rest.cellDoubleClicked.connect(lambda row,col:self.open_point(row))
         self.rest.itemSelectionChanged.connect(self._point_changed)
-        layout.addWidget(self.rest,2)
-        self.content=QPlainTextEdit(page);self.content.setReadOnly(True);layout.addWidget(self.content,1)
+        self.info_split=QSplitter(page);self.info_split.setChildrenCollapsible(False)
+        self.info_split.addWidget(self.rest)
+        self.content=QPlainTextEdit(page);self.content.setReadOnly(True);self.info_split.addWidget(self.content)
+        self.info_split.setHandleWidth(9);layout.addWidget(self.info_split,1)
+        self.info_position.currentIndexChanged.connect(self._info_layout)
+        self.info_split.splitterMoved.connect(self._remember_info_sizes)
+        self._info_layout()
+        self._info_timer=QTimer(self);self._info_timer.setSingleShot(True)
+        self._info_timer.timeout.connect(self._restore_info_sizes);self._info_timer.start(0)
+
         tabs.insertTab(0,page,'Restpunkter og hovedtall');tabs.setCurrentIndex(2 if initial_records else 0)
         bar=QHBoxLayout();self.layout().insertLayout(self.layout().count()-1,bar)
         self.open_btn=QPushButton('Åpne valgt restpunkt',self);self.open_btn.clicked.connect(lambda:self.open_point(self.rest.currentRow()))
@@ -107,6 +123,28 @@ class CombinedReview(ProfessionalStatusDialog):
                        (self.open_btn,'navigation'),(self.report_btn,'primary')):
             emphasize(b,role)
         self._clear_actions()
+
+    def _info_layout(self,*_):
+        mode=self.info_position.currentData()
+        self._info_settings.setValue('a21/combined/info_position',mode)
+        self.info_split.setOrientation(Qt.Orientation.Horizontal if mode=='right' else Qt.Orientation.Vertical)
+        self.info_split.setStretchFactor(0,3 if mode=='right' else 2)
+        self.info_split.setStretchFactor(1,1)
+        self._restore_info_sizes()
+
+    def _restore_info_sizes(self):
+        mode=self.info_position.currentData()
+        try:
+            values=[int(x) for x in self._info_settings.value('a21/combined/info_sizes/'+mode,[])]
+            if len(values)!=2 or min(values)<=0:raise ValueError()
+        except (ValueError,TypeError):
+            values=[900,400] if mode=='right' else [500,220]
+        self.info_split.setSizes(values)
+
+    def _remember_info_sizes(self,*_):
+        values=self.info_split.sizes()
+        if len(values)==2 and min(values)>0:
+            self._info_settings.setValue('a21/combined/info_sizes/'+self.info_position.currentData(),values)
 
     def select_scope(self,key):
         # Explicit buttons may clear the detail filter; passive refresh cannot.

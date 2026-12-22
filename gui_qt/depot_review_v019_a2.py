@@ -69,7 +69,7 @@ class ReviewUserProfileDialog(QDialog):
         self.saved = None
         profile = load_user_profile()
         self.setWindowTitle("Brukerprofil for faglig vurdering")
-        self.resize(520, 260)
+        self.resize(640, 340)
         layout = QVBoxLayout(self)
         intro = QLabel("Faglige depotbeslutninger signeres med samme brukerprofil som DWM-legacy. "
                        "Bruker-ID beholdes ved endring av profil.")
@@ -79,9 +79,13 @@ class ReviewUserProfileDialog(QDialog):
         self.name = QLineEdit(str(profile.name) if profile else "")
         self.username = QLineEdit(str(profile.username) if profile else "")
         self.email = QLineEdit(str(profile.email) if profile else "")
+        self.organization = QLineEdit(profile.organization if profile else "")
+        self.organization_short_name = QLineEdit(profile.organization_short_name if profile else "")
         form.addRow("Navn", self.name)
         form.addRow("Brukernavn", self.username)
         form.addRow("E-post", self.email)
+        form.addRow("Organisasjon", self.organization)
+        form.addRow("Organisasjon kortnavn", self.organization_short_name)
         layout.addLayout(form)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
                                    QDialogButtonBox.StandardButton.Cancel)
@@ -97,7 +101,8 @@ class ReviewUserProfileDialog(QDialog):
     def _save(self):
         from app.user_profile import save_user_profile
         try:
-            self.saved = save_user_profile(self.name.text(), self.username.text(), self.email.text())
+            self.saved = save_user_profile(self.name.text(), self.username.text(), self.email.text(),
+                organization=self.organization.text(), organization_short_name=self.organization_short_name.text())
         except (ValueError, OSError) as exc:
             QMessageBox.warning(self, "Brukerprofil", str(exc))
             return

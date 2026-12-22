@@ -59,6 +59,22 @@
 7. Respekter Source/Work-grensene, og skriv aldri om depotets originaldata.
    Brukeren håndterer Git commit og push; lever deltaer uten å committe.
 
+## Varig vindus- og rapportregel (a21)
+
+- Alle modale dialogbokser i DWM (inkludert Qt-meldinger,
+  bekreftelser, filvelgere og nestede dialoger) åpnes over faktisk
+  kallende vindu på samme skjerm; behold brukerens størrelse om den
+  passer. Ikke flytt/endre eieren, ikke global always-on-top.
+  Ved lukking går fokus tilbake til aktuell eier. Bruk felles
+  applikasjonsfilter og korrekt eksplisitt parent. Uavhengige ikke-modale
+  arbeids-/ressursvinduer beholder sin egen geometri.
+- Utførende og organisasjon kommer fra lokal DWM-brukerprofil;
+  arkivskaper, arkiveier og depot fra kildebasert leveransemetadata der
+  det finnes. Vis og avklar depotavvik; ikke antag roller. Ingen
+  hardkodede personverdier, og ingen ny kildeimport ved rapportåpning.
+  Standard rapportforelder er `repository_operations/report` ved siden av
+  `dwm`, underlagt eksisterende mål- og integritetssperrer.
+
 ## Indeksvinduer og status (a31–a33)
 
 - Lesende indeksstatus skal aldri starte indeksbygging eller endre Source,

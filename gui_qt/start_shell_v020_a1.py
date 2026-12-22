@@ -158,6 +158,12 @@ class StartupSetupPage(QWidget):
         layout.addWidget(page_group)
         # Startup choices appear first; profile checkboxes follow below.
         layout.addWidget(profile_group)
+        identity_button = QPushButton('Brukerprofil – navn, brukernavn, e-post og organisasjon …', self)
+        def edit_identity():
+            from gui_qt.depot_review_v019_a2 import ReviewUserProfileDialog
+            ReviewUserProfileDialog(self).exec_policy()
+        identity_button.clicked.connect(edit_identity)
+        layout.addWidget(identity_button)
 
         maturity_group = QGroupBox('Synlige arbeidsområder etter modenhet')
         maturity_layout = QVBoxLayout(maturity_group)

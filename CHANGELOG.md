@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.3.2-a21
+
+- r02: Normaliser rapportmål og testens midlertidige rot til samme
+  kanoniske sti på Windows, også ved 8.3-navn. Behold lenke-,
+  Source/Work/AIP-sperrene.
+
+- Rapportkontekst fra importerte Work-leveransemetadata, lokal brukerprofil
+  og valgt depotprofil. Brukerprofil med organisasjon og kortnavn.
+  Kontroller depotavvik og bind metadatarevisjon til forhåndsvisning.
+- Standard rapportmål `repository_operations/report` ved siden av DWM;
+  eksisterende Source/Work/AIP- og publiseringssperrer videreført.
+- Gjenbruk generell systembeskrivelse fra systemprofilregister; entydig
+  ID/navn eller eksplisitt valgt profil per jobb. Lokal historie fra
+  registrert innleveringsinformasjon, med kontroll før rapport.
+- Felles eierrelativ plassering for alle modale Qt-dialoger; også bekreftelser,
+  meldinger og filvalg. Separat størrelse i steg 6 og 7; flyttbart og
+  skalerbart infofelt i steg 7 (høyre/nederst).
+
 ## v0.3.2-a20
 
 - r02: Korrigerte Windows-uavhengig UTF-8-lesing i rapportregresjonen,

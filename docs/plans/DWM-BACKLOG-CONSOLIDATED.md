@@ -1,5 +1,18 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a21 – rapportkontekst og vinduspolicy
+
+| ID | Status og krav |
+| --- | --- |
+| RAP-126 | Implementert: les valgt jobbs importerte Work-metadata; arkivskaper/-eier, depot, system, versjon og innleveringsinformasjon. Ingen ny import/kontroll ved åpning. Kontroller tvetydige roller; ingen produsent som arkivskaper. |
+| RAP-127 | Implementert: lokal brukerprofil med navn, brukernavn, e-post, organisasjon og kortnavn; utførende fra profilen; behold eksisterende bruker-ID. Vis avvik mellom leveranse, brukerorganisasjon og valgt depotprofil; eksplisitt bekreftelse. |
+| RAP-128 | Implementert: standard `repository_operations/report` parallelt med `dwm`, opprettes ved generering etter målvalidering; ingen endring av øvrige Source/Work/AIP-sperrer. r02: normaliser ekvivalente stiformer før sammenligning; ny regresjon. |
+| RAP-129 | Implementert: importer DWM-systemregister til eksisterende profilregister. Entydig treff eller uttrykkelig jobbkobling. Lokal historie er ikke del av gjenbruksprofil. Metadataavtrykk verifiseres før generering og publisering. |
+| GUI-221 | Implementert: alle modale Qt-dialoger over faktisk kallende vindu på samme skjerm; nestede meldinger, bekreftelser og filvalg; ikke globalt øverst. Behold uavhengige ikke-modale arbeidsvinduer. |
+| GUI-222 | Implementert: uavhengig størrelse i steg 6/7; infofelt i steg 7 høyre/nederst med lokal preferanse og separate justerbare fordelinger. |
+| RAP-130 | Gjenstår: konkret sentralt registerformat, standardisert lokal systemhistorikk ved innlevering og konfigurerbart navn på rapportmappe. |
+| GUI-223 | Gjenstår: native Windows/Qt-akseptanse på flere skjermstørrelser, inkludert alle rapportdialoger og full test.bat. |
+
 ## v0.3.2-a20 – innholdsstyrte rapporter
 
 | ID | Status og krav |

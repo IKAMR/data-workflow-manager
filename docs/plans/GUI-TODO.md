@@ -1,5 +1,24 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a21 – vinduer og rapportkontekst
+
+- [ ] Steg 5–7: åpne, endre størrelse, lukk og åpne igjen; kontroller
+  separate størrelser på samme og annen skjerm. Steg 6 sin snarvei til
+  steg 7 er arbeidsflytsteg, ikke Noark-strukturnivå.
+- [ ] Steg 7: bytt Info til høyre/nederst, dra splitter, bytt tilbake og
+  åpne på nytt. Begge fordelinger skal huskes lokalt.
+- [ ] Alle modale dialoger i DWM: åpnes over faktisk kallende vindu,
+  på samme skjerm; nested meldingsbokser, filvalg, bekreft eksport og
+  eksportert-melding. Lukk/avbryt skal gi fokus tilbake; ingen global topmost.
+- [ ] Setup → Brukerprofil: kompletter organisasjon og kortnavn; åpne ny
+  rapport, identitet fra bruker og samme bruker-ID; kontroller mot info.xml
+  og valgt depotprofil; avvik skal kreve bekreftelse.
+- [ ] Rapport: korrekt arkivskaper/-eier, systemversjon og lokal historie,
+  standard rapportmappe parallelt med dwm. Kontroller alle innholdsprofiler
+  og vedlegg; endre leveransemetadata etter forhåndsvisning skal sperre eksport.
+- [ ] Importer sentralt register i DWM-format, gjenbruk entydig generell
+  beskrivelse, ikke gjenbruk lokal historie. Kontroller tvetydige treff.
+
 ## v0.3.2-a20 – rapportdialog og LEGO
 
 - [ ] Rapportdialog: ingen mottakervelger; fire kontekstroller, ikke

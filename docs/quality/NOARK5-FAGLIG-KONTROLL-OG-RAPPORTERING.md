@@ -1,5 +1,16 @@
 # Noark 5 – faglig kontroll, vurderinger, kvalitetssikring og bevaring
 
+## a21 – rapportkontekst og arbeidsflate
+
+Den faglige rapporten er fremdeles innholdsstyrt. Aktøridentiteter
+hentes fra valgt jobbs importerte Work-metadata og utførende fra lokal
+brukerprofil. Sammenlign depot med brukerorganisasjon og depotprofil;
+ikke endre registrert depotvurdering ved avvik. Systembeskrivelse er
+generell gjenbrukbar profiltekst, lokal systemhistorikk er
+leveransespesifikk og krever kontroll. Steg 7 beholder samme vurderinger,
+tall og restpunkter, med justerbart infofelt til høyre eller nederst.
+Se rapport-output-kontrakten for kildeprioritet og sikker eksport.
+
 ## a20 – innholdsbasert rapport
 
 Gjeldende rapportkontrakt: [Rapport-output](../reporting/REPORT-OUTPUT.md).

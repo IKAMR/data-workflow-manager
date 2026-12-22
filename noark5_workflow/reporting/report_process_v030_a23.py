@@ -131,8 +131,12 @@ def _refresh_guides(folder, identity=None, *, required=True):
 
 
 def report_target_suggestion(work, joblist=None):
-    """Suggest only an existing parent; actual target is validated before staging."""
+    """Suggest the canonical sibling or an existing parent; validate before staging."""
+    from app.report_context_v032_a21 import repository_report_parent
     work=Path(work).resolve()
+    canonical=repository_report_parent(work)
+    if canonical is not None:
+        return canonical
     if joblist:
         parent=Path(joblist).resolve().parent
         if parent.name.casefold()=='jobblister':
@@ -144,6 +148,47 @@ def report_target_suggestion(work, joblist=None):
             return parent
     reports=work.parent/'Reports'
     return reports if reports.is_dir() and not reports.is_symlink() else work.parent
+
+def ensure_report_target_parent(work, target):
+    """Create only the canonical sibling directory, after the existing guard.
+    A custom directory must already exist. Do not create inside Work/Source.
+    """
+    from app.report_context_v032_a21 import repository_report_parent
+    root=Path(work).resolve(strict=True)
+    dest=Path(target)
+    if not dest.is_absolute():
+        raise ValueError('Velg en absolutt målmappe.')
+    base=dest.parent
+    if any(p.is_symlink() or getattr(p,'is_junction',lambda:False)() for p in (base,base.parent)):
+        raise ValueError('Rapportmappen kan ikke være lenke.')
+    # The Windows temporary directory (and a user-selected destination)
+    # can use an 8.3 spelling while the Work root is already resolved.
+    # Check raw link/junction paths above, then compare canonical names.
+    base=base.resolve(strict=False)
+    dest=base/dest.name
+    if not base.exists():
+        canonical=repository_report_parent(root)
+        if canonical is None or base != canonical or not base.parent.is_dir():
+            raise ValueError('Velg en eksisterende målmappe eller standard rapportmappe.')
+        # Check the prospective directory itself before creating any bytes.
+        complete._safe_destination(root,base)
+        try:
+            base.mkdir()
+        except FileExistsError:
+            if not base.is_dir() or base.is_symlink() or getattr(base,'is_junction',lambda:False)():
+                raise ValueError('Rapportmappen ble endret under klargjøring.')
+    return complete._safe_destination(root,dest)
+
+
+def check_delivery_revision(work, digest):
+    if not digest:return
+    from app.report_context_v032_a21 import METADATA_REL
+    if not isinstance(digest,str) or not re.fullmatch(r'[0-9a-f]{64}',digest):
+        raise ValueError('Ugyldig leveransemetadataavtrykk.')
+    path=professional._safe_file(work,METADATA_REL)
+    if complete._hash_file(path)!=digest:
+        raise ValueError('Leveransemetadata er endret. Åpne rapportprosessen på nytt.')
+
 
 @dataclass
 class PreparedReport:
@@ -166,6 +211,8 @@ class PreparedReport:
         catalog=professional.load_catalog(self.work,self.snapshot,self.index,cancelled=cancelled)
         manifest=json.loads((self.folder/'evidensmanifest.json').read_text(encoding='utf-8'))
         _verify_final_package(self.folder,self.recipient,self.files,manifest)
+        delivery=manifest.get('report_delivery_metadata_sha256','')
+        if delivery:check_delivery_revision(self.work,delivery)
         for rel,digest in manifest.get('report_statistics_sources',{}).items():
             complete._check_cancel(cancelled)
             if complete._hash_file(professional._safe_file(self.work,rel))!=digest:
@@ -189,7 +236,7 @@ class PreparedReport:
         shutil.rmtree(self.stage)
 
 def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE,
-                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',**options):
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',system_version='',delivery_metadata_sha256='',**options):
     unified = recipient == REPORT_SCOPE
     if recipient not in (*RECIPIENTS,REPORT_SCOPE):
         raise ValueError('Ukjent rapportmodus')
@@ -199,6 +246,7 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
     local_system_history=clean_text(local_system_history,'lokal systemhistorikk',limit=5000)
     system_profile=clean_text(system_profile,'systemprofil',limit=250)
     system_name=clean_text(system_name,'systemnavn',limit=250)
+    system_version=clean_text(system_version,'systemversjon',limit=250)
     system_vendor=clean_text(system_vendor,'systemleverandør',limit=250)
     depot_name=clean_text(depot_name,'depotnavn',limit=250)
     recipient_name=clean_text(recipient_name,'mottakernavn',limit=250)
@@ -240,7 +288,8 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
         if presentation['effective_logo_sha256']!=expected_logo or presentation['effective_compact_logo_sha256']!=expected_compact:
             presentation['modified']=True
     root,_=complete._check_binding(work,snapshot,index)
-    target=complete._safe_destination(root,target)
+    check_delivery_revision(root,delivery_metadata_sha256)
+    target=ensure_report_target_parent(root,target)
     stage=Path(tempfile.mkdtemp(prefix='.dwm-a23-private-',dir=target.parent))
     try:
         full=stage/'complete'
@@ -303,6 +352,8 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
             system_fragment+='<p>Leverandør (oppgitt): '+escape(system_vendor or 'Ikke oppgitt')+'</p>'
             if system_profile and not (system_name and system_vendor):
                 system_fragment+='<p class="notice">Systemprofilen er ufullstendig. Kontroller systemnavn og leverandør før ferdigstilling.</p>'
+        if system_version:
+            system_fragment+='<p>Systemversjon (leveransemetadata): '+escape(system_version)+'</p>'
         if system_description:
             system_fragment+='<h3>Systembeskrivelse (registrert for dette utkastet)</h3><p>'+escape(system_description).replace('\n','<br>')+'</p>'
         if local_system_history:
@@ -365,6 +416,8 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
         if unified:
             manifest['published_files']={k:v for k,v in _inventory(folder).items() if k!='evidensmanifest.json'}
             manifest['report_actors']=actors
+            if delivery_metadata_sha256:manifest['report_delivery_metadata_sha256']=delivery_metadata_sha256
+            if system_version:manifest['report_system_version']=system_version
             manifest['a23_process']={'mode':'content','header':header,'pdf_full_findings':bool(pdf_full_findings and 'pdf' in formats)}
         elif recipient=='internal':
             manifest['published_files']={k:v for k,v in _inventory(folder).items() if k!='evidensmanifest.json'}

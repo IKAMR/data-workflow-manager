@@ -499,7 +499,7 @@ def exec_guided(dialog, role, *, owner=None, scroll=True):
         dialog.setParent(owner, dialog.windowFlags())
     dialog.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
     dialog.setSizeGripEnabled(True)
-    geometry_role = 'review' if role=='combined' else role
+    geometry_role = role  # independently remember steps 6 and 7
     open_guided_geometry(dialog,owner,geometry_role,scroll=scroll)
     # Save while normalGeometry still describes the previous manually chosen
     # size; never persist native maximized state as a future opening default.

@@ -73,7 +73,14 @@ def main() -> int:
         + f", popup_filter={int(features.popup_filter)}"
         + f", basic_auto_fit={int(features.basic_auto_fit)}"
     )
+    if hasattr(QApplication,'setAttribute'):
+        from PySide6.QtCore import Qt
+        QApplication.setAttribute(Qt.ApplicationAttribute.AA_DontUseNativeDialogs,True)
     application = QApplication(sys.argv)
+    # Install for every Qt modal, including startup warnings and static file dialogs.
+    if hasattr(application, 'installEventFilter'):
+        from gui_qt.dialog_ownership_v032_a21 import install_dialog_ownership
+        install_dialog_ownership(application)
     _boot_phase("05 QApplication created")
     application.setOrganizationName('IKAMR')
     application.setApplicationName('Data Workflow Manager')

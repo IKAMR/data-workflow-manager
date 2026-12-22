@@ -1,5 +1,38 @@
 # Rapport-output
 
+## a21 – kildebasert rapportkontekst
+
+Bruk valgt jobbs eksisterende importerte DIAS/METS-sidecar i Work
+(`metadata/depot_metadata.json`), ikke ny import ved åpning. Kuraterte
+`current`-felt har forrang, deretter entydige importerte felt og kanonisk
+identitet. METS PRESERVATION er depot, ikke rapportmottaker. METS CREATOR
+er metadataforfatter, PRODUCER er produsent, og ARCHIVIST er
+arkivansvarlig; sistnevnte kan bare foreslås som arkivskaper når ingen
+eksplisitt identitet er tilgjengelig, med synlig rollekontroll.
+Arkiveier hentes fra IPOWNER. System og versjon beholdes.
+Leveranseinformasjon kan foreslås som lokal historie; faglig kontroll av
+egnethet kreves. Rapportparametere kan korrigeres uten endring i Work.
+Registrert metadataavtrykk i manifest verifiseres før generering og
+publisering; endret grunnlag krever ny forhåndsvisning.
+
+Utførende kommer fra komplett lokal DWM-brukerprofil. Sammenlign
+leveransens depot, brukerens organisasjon (inkludert eksplisitt kortnavn)
+og valgt depotprofil. Avvik må bekreftes. Ingen automatisk depotbeslutning.
+Generelle systembeskrivelser arves fra eksisterende systemprofilregister.
+Automatisk treff krever entydig ID/navn; eksplisitt valg huskes per
+Work-UID og systemidentitet. Masseimport: JSON med
+`model: dwm.system-profile-register.v1` og `profiles`, en liste av
+eksisterende portable systemprofil-konvolutter (a11); valider alle før
+brukeren bekrefter overskriving. Ingen lokal historikk i generell
+profil. Adapter til faktisk sentralt registerformat avklares når det
+foreligger; ingen automatisk oppslagstjeneste.
+
+Standard mål er `repository_operations/report` parallelt med `dwm` i
+leveransen. Opprett bare denne standardforelderen ved rapportgenerering
+etter eksisterende målbeskyttelse. Alternativt velges en eksisterende,
+sikker mappe. Ingen eksport under Source, AIP eller Work, ingen
+overskriving av rapportpakker. Konfigurerbart mappenavn er senere arbeid.
+
 ## a20 – gjeldende kontrakt for ny rapport
 
 Rapporten settes sammen etter faglig innhold, ikke etter mottaker.

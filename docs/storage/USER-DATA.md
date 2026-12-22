@@ -1,5 +1,17 @@
 # DWM – lokal datalagring og migrering (v0.3.2-a13)
 
+## a21 – utvidet brukerprofil
+
+Samme `user-profile.json` (formatversjon 1) utvides additivt med
+`organization` og `organization_short_name`. Eksisterende profil og
+bruker-ID beholdes; tidligere profiler uten feltene leses fortsatt.
+Ny/redigert GUI-profil skal ha navn, brukernavn, e-post, organisasjon og
+kortnavn. Før ny GUI-rapport må profilen kompletteres. Eldre
+historisk forfatteridentitet omskrives ikke. Personverdier skal aldri
+hardkodes i repo, test eller delta. Setup og rapportdialog åpner samme
+lokale editor. QSettings lagrer systemkoblingen per Work-UID/system,
+steg 6/7-størrelser og infoorientering i steg 7; ikke i leveransen.
+
 ## Aktiv rot
 
 Windows: `%LOCALAPPDATA%\IKAMR\DataWorkflowManager`.

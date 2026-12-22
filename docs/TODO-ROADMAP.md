@@ -1,5 +1,18 @@
 # ToDo og videre plan
 
+## a21 – rapportidentitet, systemregister og dialoger
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| a20 | P0 | Praktisk observert på ett reelt uttrekk: steg 4–7, tre valgte faglige poster, HTML/PDF/DOCX/ODT og eksport av 17 filer; ikke full akseptanse for øvrige profiler/klienter. |
+| a21 | P0 | Implementert: prefill fra eksisterende importerte leveransemetadata og brukerprofil, depotkontroll, obligatorisk komplett profil ved ny GUI-rapport; standard `repository_operations/report`. |
+| a21 | P0 | Implementert: samme systemprofilregister med masseimport i DWM-format, entydig arv, lokal historikk og metadataavtrykk i rapportprosessen. |
+| a21 | P0 | Implementert: felles applikasjonsfilter for modale dialoger, direkte eier og skjerm; separat 6/7-størrelse og valgbart infofelt høyre/nederst. |
+| a21-r02 | P0 | Windows a21: 6597 kjørt, 6456 bestått, 1 feil, 140 hoppet over. Rapportmålets stisammenligning og test normalisert; ny full test.bat gjenstår. |
+| Neste | P0 | Kjør full Windows test.bat; verifiser alle dialogtyper/nestede dialoger på flere skjermer, steg 5–7 og rapport på faktiske leveranser med/uten info.xml; sjekk rapportmål og dekning av alle LEGO-varianter. |
+| Neste | P1 | Avklar konkret eksportformat fra sentralt fagsystemregister, innleveringsfelt for lokal systemhistorikk og konfigurerbart rapportmappenavn. |
+| Senere | P2 | Samordne portabel LibreOffice med SIARD Workflow Manager; behold uavhengige formatvalg. |
+
 ## a20 – innholdsbasert rapport og LEGO-profiler
 
 | Inkrement | Prioritet | Status |

@@ -1,5 +1,25 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a21 – metadata og eierrelativ dialogpolicy
+
+- `app/report_context_v032_a21.py`: leser kun eksisterende
+  `metadata/depot_metadata.json`, jobbidentitet, rolleprioritet, SHA-256,
+  depotavstemming, systemprofilkart og kanonisk rapportmål.
+- `app/user_profile.py`, `gui_qt/depot_review_v019_a2.py`,
+  `gui_qt/start_shell_v020_a1.py`: samme lokale brukerprofil utvidet med
+  organisasjon og kortnavn, tilgjengelig i Setup og rapportdialog.
+- `gui_qt/report_process_v030_a23.py`: prefill, synlig kilde-/depotkontroll,
+  brukerprofil, systemregisterimport og uttrykkelig kobling på jobb.
+  `noark5_workflow/reporting/report_process_v030_a23.py`: sikker opprettelse
+  av standard rapportforelder og kontroll av metadatarevisjon ved eksport.
+- `gui_qt/dialog_ownership_v032_a21.py`, `gui_qt/__main__.py`:
+  felles Qt-filter for modale dialoger, integrert ved oppstart;
+  `window_layout_v030_a17.py`: separate størrelsesroller.
+- `gui_qt/combined_review_v031_a16.py`: infopanel med orientering og
+  splitterpreferanse i eksisterende detaljfane.
+- `tests/test_v032_a21_report_context.py`: syntetiske metadata-, profil-,
+  mål-, register-, revisjons- og geometriregresjoner samt Qt-røykprøve.
+
 ## v0.3.2-a20 – én innholdsbasert rapport
 
 - `app/report_profiles_v032_a12.py`: faglig variantnøkkel,
