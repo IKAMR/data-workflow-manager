@@ -72,6 +72,34 @@ den allerede peker til samme rot; en opptatt/reservert bokstav erstattes
 ikke. Ingen passord innhentes. Etterpå åpnes eksisterende jobbliste på nytt
 eller en ny opprettes. Mapping må eventuelt gjentas etter ny innlogging.
 
+Fra v0.3.2-a14 undersøker Qt automatisk v5-jobblistens Work-referanser ved
+åpning, også når sist åpnede jobbliste gjenåpnes. Dersom gammel stasjon mangler,
+prøves tilsvarende relative manifeststi på tilgjengelige stasjoner. Samme
+stabile jobb-UID, Work-sti og eventuell Source-mappe på samme stasjon kreves
+for alle berørte referanser. Ved entydig treff spør DWM om å opprette alias
+med eksisterende klientmapping. Historiske filer og .n5jobs omskrives ikke.
+Avbryt lar gjeldende jobbliste urørt. En separat kopi kan ha samme UID; brukeren
+må derfor bekrefte riktig fysisk disk. Ved flere forskjellige treff, opptatt
+eller reservert bokstav må brukeren avklare stasjonen manuelt. Ingen treff
+beholder ordinær frakoblet håndtering. Automatisk oppdagelse gjelder v5 Work-
+referanser, ikke gamle inline-jobber eller flytting til annen mappestruktur.
+
+Ved permanent bokstavkonflikt: ikke overskriv stasjon, ikke endre historiske
+stier og ikke start omkjøring; frigjør den gamle bokstaven i Windows bare hvis
+det er forsvarlig, eller bruk en annen klient. Generell stiuavhengig lesing
+under konflikt krever videre utvikling.
+
+A260 og avleveringsvalidering publiserer permanente Work-filer fra unik staging.
+På Windows brukes fra a14 standard mappeopprettelse (arv fra Work-forelder)
+i stedet for private temp-mapper. Python 3.13+ kan gi temp-mappen en eksplisitt
+brukerspesifikk DACL; flytting innen samme NTFS-volum kan bevare den. Ikke
+endre eldre ACL-er automatisk. Ved tilgangsfeil: lukk programmet, kontroller
+NTFS-rettigheter på berørt fil/mappe og forelder (f.eks. `icacls` uten
+endringsparametre); la ansvarlig administrator gjenopprette godkjente
+Work-rettigheter bare der nødvendig. Pakken skal ikke anses komplett før alle
+filer kan leses og manifest/hash er verifisert. Reparasjon krever ikke ny
+uttrekkskontroll dersom opprinnelig evidens fortsatt er komplett.
+
 **Hent jobb fra Work…** åpner den autoritative `job.json` i eksisterende
 DWM-arbeidsmappe, viser jobbidentitet, status, Source og Work, og gjenbruker
 `recover_job_from_work` etter bekreftelse. Source må være tilgjengelig.

@@ -140,6 +140,9 @@ class DwmMainWindow(QMainWindow):
         self._create_docks()
         self._a3_clear_fixed_dock_title_styles()
         self._create_actions_and_menu()
+        # Install before startup auto-reopen, not just after window creation.
+        from gui_qt.job_portability_v030_a14 import install_open_preflight
+        install_open_preflight(self)
         self._restore_settings()
         # Connect AFTER restore: initial hidden/show dock signals must not
         # rearrange a restored user layout before its geometry exists.

@@ -18,8 +18,8 @@ from html import escape
 import json
 import os
 from pathlib import Path
+from noark5_workflow.core.publication_stage_v032_a14 import publication_stage
 import re
-import tempfile
 from typing import Any, Callable
 
 from lxml import etree
@@ -374,7 +374,7 @@ def validate_delivery_values(
     periods = Counter()
     seen = 0
     frames: list[dict[str, Any]] = []
-    stage = Path(tempfile.mkdtemp(prefix='.delivery-a10-', dir=out))
+    stage = publication_stage(out, prefix='.delivery-a10-')
     find_out = stage / 'delivery-funn.jsonl'
     csv_out = stage / 'delivery-funn.csv'
     published = False

@@ -5,6 +5,30 @@ from app.client_drive_mapping_v030_a14 import connect_previous_drive, drive_lett
 from noark5_workflow.core.work_job_store import WorkJobStore
 
 
+def install_open_preflight(window):
+    """Common API entrance covers startup, recent lists and both work modes."""
+    api = getattr(window, "api", None)
+    if not hasattr(api, "_joblist_open_preflight"):
+        return
+    from PySide6.QtWidgets import QMessageBox
+    from app.joblist_drive_detection_v032_a14 import prepare_joblist_open
+
+    def confirm(pairs):
+        mappings = "\n".join(f"{old} → {current}" for old, current in pairs)
+        return QMessageBox.question(
+            window, "Tidligere stasjon oppdaget",
+            "Eksisterende Work-identitet er funnet på en annen stasjon:\n"
+            + mappings + "\n\n"
+            "Bekreft at dette er riktig disk. DWM oppretter bare en ekstra "
+            "Windows-alias. Jobbliste, Source, Work og historikk omskrives ikke. "
+            "Ingen ny kontroll startes.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        ) == QMessageBox.StandardButton.Yes
+
+    api._joblist_open_preflight = lambda path: prepare_joblist_open(path, confirm=confirm)
+
+
 def install(window):
     # Startup test doubles and reduced windows do not have the Work API.
     api = getattr(window, "api", None)

@@ -16,6 +16,7 @@ from html import escape
 import json
 import os
 from pathlib import Path
+from noark5_workflow.core.publication_stage_v032_a14 import publication_stage
 import shutil
 import tempfile
 from typing import Any, Iterable, Iterator
@@ -603,7 +604,7 @@ def build_qa_basis_a6(work: str | Path, *, job_id: str = '') -> dict:
     if export_root.is_symlink():
         raise A260CapacityError('Utrygg eksportmappe')
     export_root.mkdir(exist_ok=True)
-    stage = Path(tempfile.mkdtemp(prefix='.a260-stage-', dir=export_root))
+    stage = publication_stage(export_root, prefix='.a260-stage-')
     out = export_root / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid4().hex[:12])
     writer = None
     published = False

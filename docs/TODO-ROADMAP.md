@@ -1,5 +1,16 @@
 # ToDo og videre plan
 
+## a14 – gjenbruk på tvers av Windows-klienter (2026-12-22)
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| a14 | P0 | Automatisk oppdagelse av kompatibel stasjon ved åpning av v5-jobbliste, eksplisitt aliasbekreftelse, UID-kontroll, sperre ved konflikt. Implementert og syntetisk testet. |
+| a14 | P0 | Rettet publiseringsstaging for A260 og avleveringsvalideringen; ingen generell ACL-endring. Syntetisk testet. |
+| Neste | P0 | Windows: to klienter, forskjellige bokstaver, opptatt/reservert bokstav, fysisk USB og nettverk; bekreft gjeldende jobbhistorikk, faglige vurderinger, rapporter og pakking. Native test.bat gjenstår. |
+| Videre | P1 | Kontrollert ACL-diagnose/reparasjon av eksisterende Work og eventuell stiuavhengig lesing når tidligere bokstav ikke kan frigjøres. Ingen historikkmigrering uten særskilt kontrakt. |
+
+Kontrakt: [Jobber og batcher](JOBS-AND-BATCHES.md).
+
 ## a13 – samlet lokal datalagring (2026-12-22)
 
 | Inkrement | Prioritet | Status |

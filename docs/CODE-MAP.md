@@ -1,5 +1,20 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a14 – gjenbruk av flyttet Work
+
+- `app/joblist_drive_detection_v032_a14.py`: lesende UID-/stioppslag på
+  tilgjengelige Windows-stasjoner; ingen rekursiv Source-skanning.
+- `gui_qt/main_window.py`, `gui_qt/job_portability_v030_a14.py` og
+  `app/application_api.py`: opt-in Qt-forhåndskontroll før ordinær jobbinnlasting,
+  også før gjenåpning ved oppstart. Gjenbruk
+  `app/client_drive_mapping_v030_a14.py` for Windows-alias.
+- `noark5_workflow/core/publication_stage_v032_a14.py`: unik staging i
+  godkjent Work-forelder med Windows-arv; brukes av aktive
+  `qa_a260_v023_a6.py` og `delivery_validator_v023_a9.py`.
+  Eksisterende manifest, atomisk publisering og opprydding beholdes.
+- `tests/test_v032_a14_joblist_drive_detection.py`: syntetisk portabilitet,
+  konflikter, bekreftelse, idempotens og staging.
+
 ## v0.3.2-a13 – felles datarot
 
 - `app/user_data_v032_a13.py`: kanonisk rot, kildekatalog, transaksjon,

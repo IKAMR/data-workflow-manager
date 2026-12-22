@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.3.2-a14
+
+- Automatisk, lesende oppdagelse av endret Windows-stasjonsbokstav ved
+  åpning av v5-jobbliste i Qt (inkludert automatisk gjenåpning). Kontrollerer
+  Work-ID og relative stier; oppretter kompatibilitetsalias etter bekreftelse.
+  Ingen omskriving av lagrede stier, ny kontroll eller erstatning av opptatt
+  stasjon. Tvetydige treff krever manuelt valg.
+- A260 og avleveringsvalidering bruker unik publiseringsstaging som på Windows
+  arver godkjent Work-mappes tilgangsrettigheter, ikke private temp-ACL-er.
+  Eksisterende evidens og rettigheter endres ikke automatisk.
+
 ## v0.3.2-a13
 
 - Én aktiv per-bruker datamappe: `%LOCALAPPDATA%/IKAMR/DataWorkflowManager`.

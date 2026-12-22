@@ -100,6 +100,7 @@ class DwmApplication:
         self._running = False
         self._guard = Lock()
         self._cancel = Event()
+        self._joblist_open_preflight = None  # opt-in desktop confirmation
 
     @staticmethod
     def _default_runner(settings: dict[str, Any]):
@@ -169,6 +170,13 @@ class DwmApplication:
             raise DwmApiError("En jobb kjører. Endringer i jobblisten er låst.")
 
     def open_job_list(self, path: str | Path) -> WorkspaceView:
+        # The desktop may ask for a client-local drive alias before loading.
+        # Do not hold the API guard across a modal Qt confirmation.
+        callback = getattr(self, "_joblist_open_preflight", None)
+        if callback is not None:
+            with self._guard:
+                self._assert_idle()
+            callback(path)
         with self._guard:
             self._assert_idle()
             target = Path(path)
