@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.3.2-a18
+
+- Work-etterkontroll: tydelig grønn bekreftelse med før/etter-tall,
+  antall historiske avvik som er lesbare, 0 aktive avvik og grønne
+  hake-markerte statusceller. Historiske avvik blir ikke aktive feil.
+- Rød/gul status ved restavvik, ufullstendig kontroll eller manglende
+  positiv lesetest. Skiller godkjent administratoroperasjon, planstatus
+  og bekreftet lesetilgang som ordinær bruker.
+- Gjeninnført a17-r02 eierrelativ modalplassering fra tidligere delta;
+  den var ikke med i bekreftet a17-commit.
+
 ## v0.3.2-a17
 
 - Work-tilgang: behold opprinnelige avvik under undersøkelse, sperret
