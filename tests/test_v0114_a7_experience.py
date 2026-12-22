@@ -17,7 +17,7 @@ class A7ExperienceTests(unittest.TestCase):
         self.source=self.root/'source';self.source.mkdir()
         self.work=self.root/'work';self.work.mkdir();(self.work/'job.json').write_text('{}')
         self.xsd=self.source/'arkivstruktur.xsd';self.xsd.write_text('untouched')
-        self.environment=patch.dict(os.environ, {'LOCALAPPDATA':str(self.root/'profile')})
+        self.environment=patch.dict(os.environ, {'DWM_TEST_APPDATA_ROOT':str(self.root/'profile')})
         self.environment.start()
 
     def tearDown(self):
@@ -79,7 +79,7 @@ class A7ExperienceTests(unittest.TestCase):
         self.assertEqual(self.xsd.read_text(),'untouched')
 
     def test_unknown_format_not_overwritten(self):
-        dest=self.root/'profile'/'DataWorkflowManager'/'noark5'/'experience'/'local_practice.json'
+        dest=self.root/'profile'/'IKAMR'/'DataWorkflowManager'/'noark5'/'experience'/'local_practice.json'
         dest.parent.mkdir(parents=True)
         dest.write_text('{"schema_version":"99","catalog_type":"dwm_noark5_local_practice","overrides":[]}')
         with self.assertRaisesRegex(ValueError,'Ukjent erfaringsfilformat'):

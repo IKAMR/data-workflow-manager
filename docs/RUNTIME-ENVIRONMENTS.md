@@ -88,13 +88,15 @@ Automatisk arbeidsstatus/jobbliste skal lagres per bruker i et egnet application
 
 Installasjonsstatus (`install-state.json`) er teknisk installasjonsmetadata og skal holdes adskilt fra jobblister, runtime-state, logger og brukerens faglige data. `deinstall.bat` skal ikke slette slike brukerdata.
 
-Målet for videre opprydding er én plattformuavhengig mekanisme, for eksempel `get_app_data_dir()`, som velger riktig plassering:
+Fra v0.3.2-a13 brukes `app.user_data_v032_a13.data_root()` for lokal
+brukertilstand, inkludert tidligere repo-lokal `config.json`.
 
-- Windows: `%LOCALAPPDATA%/...`
-- Linux: XDG-kompatibelt brukerdataområde
-- macOS: `~/Library/Application Support/...`
+- Windows: `%LOCALAPPDATA%/IKAMR/DataWorkflowManager`
+- Andre plattformer: `$XDG_DATA_HOME/IKAMR/DataWorkflowManager`, med
+  `~/.local/share` som fallback.
 
-Brukerinnstillinger som i dag ligger i lokal `config.json` bør på sikt bruke samme prinsipp, særlig før flerbrukerdrift på Terminal Server/RDS.
+Se [USER-DATA](storage/USER-DATA.md) for migrering og konfliktbevaring.
+Installasjonsmetadata for installert program er fortsatt separat.
 
 En framtidig lokal SQLite-database for jobb-/arbeidsflytdata skal følge samme prinsipp og ligge i egnet applikasjonsdataområde, ikke i repository/installasjonsmappen. SQLite er foretrukket kandidat, men skjema er ikke låst.
 

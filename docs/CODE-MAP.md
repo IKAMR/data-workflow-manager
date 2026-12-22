@@ -1,5 +1,22 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a13 – felles datarot
+
+- `app/user_data_v032_a13.py`: kanonisk rot, kildekatalog, transaksjon,
+  SHA-256, sikkerhetskopi, konfliktregler og gjenopptak.
+- `app/user_profile.py:user_data_dir`: eksisterende felles inngang for
+  depot-/rapportprofil, logo, volumregister og fysiske overføringer.
+- `settings.py:config_path` / `app/settings_portable.py`: samme konfigurasjon
+  ved vanlig lagring, eksport/import og reset.
+- `app/run_request_audit_v018_a9.py`, `app/tool_health_v024_a5.py`,
+  `app/noark_experience_v0114_a7.py`, `metadata_templates.py`,
+  `report_recovery_a203.py`: eksisterende registre, kun ny felles sti.
+- `gui_qt/user_data_v032_a13.py`, `gui_qt/__main__.py`: migrer eksisterende
+  QSettings-namespaces før widgets; INI under rotens qt; navngitte systemprofiler.
+- `gui_qt/setup_v018_a7.py` / `setup_v0110_a2.py`: åpne datamappe i aktiv Setup.
+- `tests/test_v032_a13_user_data.py`, `tests/run_tests.py`: isolert migreringstest
+  og testrot. Se [lagringskontrakt](storage/USER-DATA.md).
+
 ## v0.3.2-a12 – depot-eide rapportbyggeklosser
 
 - `app/depot_profiles_v022_a1.py`: samme depotprofilregister,

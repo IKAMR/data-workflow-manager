@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import argparse
 import ast
+import os
+import tempfile
 import re
 import subprocess
 import sys
@@ -310,9 +312,11 @@ def run_test_files(files: list[Path]) -> int:
         "result = unittest.TextTestRunner(verbosity=2).run(suite)\n"
         "raise SystemExit(0 if result.wasSuccessful() else 1)\n"
     )
-    proc = subprocess.run([sys.executable, "-c", code], cwd=ROOT,
-                          input="\n".join(modules), text=True)
-    return proc.returncode
+    with tempfile.TemporaryDirectory(prefix="dwm-preflight-appdata-") as folder:
+        env = {**os.environ, "DWM_TEST_APPDATA_ROOT": folder}
+        proc = subprocess.run([sys.executable, "-c", code], cwd=ROOT,
+                              input="\n".join(modules), text=True, env=env)
+        return proc.returncode
 
 
 def main() -> int:

@@ -3,7 +3,7 @@
 **Status:** Implementert som første avgrensede erfaringsflyt for M300. Noark 5/XSD-krav og rapporter påvirkes ikke av menneskelige vurderinger.
 
 - Standardfrø: `config/noark5/experience/known_cases_v1.json` (medfølger DWM, kilde til forslag – IKKE en konklusjon om feil).
-- Lokale gjenbruksmerknader (valgfritt): `%LOCALAPPDATA%/DataWorkflowManager/noark5/experience/local_practice.json` på Windows, tilsvarende hjemmekatalog på andre plattformer. Endres kun hvis kontrolløren velger gjenbruk.
+- Lokale gjenbruksmerknader (valgfritt): `%LOCALAPPDATA%/IKAMR/DataWorkflowManager/noark5/experience/local_practice.json` på Windows, tilsvarende hjemmekatalog på andre plattformer. Endres kun hvis kontrolløren velger gjenbruk.
 - Jobbspesifikke manuelle vurderinger: `<Job-Work>/noark5_evidence/experience_assessments.json` med hendelses-ID, tidspunkt, test-ID, metadata-ID, observert verdi/antall, beslutning og merknad. **Tidligere hendelser beholdes ved ny vurdering**.
 - `Erfaringsvurdering…` i Resultatvisninger → Standardverdikontroller, når aktuell metadata-ID og bekreftet Noark-versjon er tilgjengelig.
 

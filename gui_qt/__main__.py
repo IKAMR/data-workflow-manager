@@ -77,6 +77,32 @@ def main() -> int:
     _boot_phase("05 QApplication created")
     application.setOrganizationName('IKAMR')
     application.setApplicationName('Data Workflow Manager')
+    # Migration must precede all persistent API and widget state. The
+    # headless startup doubles do not have a native QCoreApplication.
+    if hasattr(application, 'aboutToQuit'):
+        from app.user_data_v032_a13 import ensure_data_root, migration_summary, MIGRATION, _write_json
+        from gui_qt.user_data_v032_a13 import configure_qt_storage
+        try:
+            local_root = ensure_data_root()
+            qt_result = configure_qt_storage(local_root)
+            completed, conflicts, merged = migration_summary(local_root)
+            notice = local_root / MIGRATION / 'notice.json'
+            summary = {'completed': completed, 'conflicts': conflicts,
+                       'merged': merged, 'qt_conflicts': qt_result['conflicts']}
+            import json
+            previous = json.loads(notice.read_text(encoding='utf-8')) if notice.is_file() else {}
+            if summary != previous and (conflicts or qt_result['conflicts'] or merged):
+                QMessageBox.warning(None, 'Migrering av DWM-data',
+                    'Eksisterende data er bevart. Ved konflikter er gjeldende verdi beholdt, '
+                    'og eldre verdi ligger i sikkerhetskopien. Se Setup – Generelt – Datamappe.\n\n'
+                    + str(local_root / MIGRATION))
+            if summary != previous:
+                _write_json(notice, summary)
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(None, 'Migrering av DWM-data stoppet',
+                'Ingen sikkerhetskopier er slettet. Lukk alle DWM-instanser og kontroller '
+                'datamappen før nytt forsøk.\n\n' + str(exc))
+            return 1
     shutdown_monitor = None
     if hasattr(application, 'aboutToQuit'):
         from gui_qt.shutdown_diagnostics_v031_a7 import install as install_shutdown

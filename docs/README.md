@@ -4,6 +4,7 @@
 
 - [Roadmap – aktiv milepælsplan](TODO-ROADMAP.md) – start her for neste inkrement.
 - [Målbilder – produksjonslinje og faglig gjennomgang](design-reference/noark5/PRODUKSJONSLINJE-OG-FAGLIG-GJENNOMGANG.md) – revidert masterplan, akseptanse og gjenbruk.
+- [Lokal datalagring og migrering](storage/USER-DATA.md) – samlet AppData-rot, profiler og konfliktbevaring.
 - [Kodekart](CODE-MAP.md) – finn eksisterende funksjon, tjeneste og test før endring.
 - [Etterkontroll og evidensavhengigheter](workflow/ETTERKONTROLL-OG-EVIDENSAVHENGIGHETER.md) – hva finnes, hva må klargjøres, gjenbruk og a10-plan.
 - [Faglig valideringsarbeidsflate](quality/NOARK5-VALIDERINGSARBEIDSFLATE.md) – faktisk leveranse, praktiske observasjoner og åpne testpunkter.

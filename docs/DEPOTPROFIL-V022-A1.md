@@ -43,7 +43,8 @@ ved lukking av ulagrede data spør programmet før disse forkastes.
 Profilregisteret ligger i DWMs eksisterende **per-bruker datakatalog**, via
 `app.user_profile.user_data_dir()`:
 
-- Windows med LOCALAPPDATA: `%LOCALAPPDATA%\IKAMR\Noark5WorkflowManager\depot-profiles.json`
+- Windows med LOCALAPPDATA: `%LOCALAPPDATA%\IKAMR\DataWorkflowManager\depot-profiles.json`
+- Fra v0.3.2-a13 migreres eldre rot automatisk; se [USER-DATA](storage/USER-DATA.md).
 - Logokopier: samme mappe under `depot-profile-assets/`
 
 Profilen legges **ikke** i repository, Source, Work, mottatt `info.xml`,

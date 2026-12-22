@@ -48,17 +48,10 @@ class ToolHealth:
 
 
 def user_health_file(env: Mapping[str, str] | None = None, *, home: Path | None = None) -> Path:
-    """A stable per-user file survives separate DWM source/version folders."""
-    environ = os.environ if env is None else env
-    if environ.get('LOCALAPPDATA'):
-        root = Path(environ['LOCALAPPDATA'])
-    elif sys.platform == 'win32' and environ.get('APPDATA'):
-        root = Path(environ['APPDATA'])
-    elif environ.get('XDG_CONFIG_HOME'):
-        root = Path(environ['XDG_CONFIG_HOME'])
-    else:
-        root = (home or Path.home()) / '.config'
-    return root / 'IKAMR' / 'DataWorkflowManager' / 'external-tools-v1.json'
+    """Same root as all DWM data; explicit environment is a pure path lookup."""
+    from app.user_data_v032_a13 import data_root, ensure_data_root
+    root = ensure_data_root() if env is None and home is None else data_root(env, home)
+    return root / 'external-tools-v1.json'
 
 
 def file_fingerprint(path: str | Path) -> str:

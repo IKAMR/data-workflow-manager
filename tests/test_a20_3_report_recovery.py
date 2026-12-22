@@ -192,7 +192,7 @@ class ReportRecoveryTests(unittest.TestCase):
         result=session.run()
         self.assertEqual(calls,[28])
         self.assertEqual(result.name,'index.html')
-        self.assertEqual([p.name for p in self.dest.iterdir()],['index.html','vedlegg-c-teknisk-evidens.html'])
+        self.assertEqual(sorted(p.name for p in self.dest.iterdir()),['index.html','vedlegg-c-teknisk-evidens.html'])
         self.assertFalse((self.dest/'index.json').exists())
 
     def test_stage_readiness_detects_missing_job_not_silent_zero(self):

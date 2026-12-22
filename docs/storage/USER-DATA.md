@@ -1,0 +1,89 @@
+# DWM – lokal datalagring og migrering (v0.3.2-a13)
+
+## Aktiv rot
+
+Windows: `%LOCALAPPDATA%\IKAMR\DataWorkflowManager`.
+Andre systemer: `$XDG_DATA_HOME/IKAMR/DataWorkflowManager` (fallback
+`~/.local/share/IKAMR/DataWorkflowManager`).
+Setup – Generelt – Datamappe viser stien og åpner den i filbehandling.
+
+| Innhold | Relativ plassering |
+| --- | --- |
+| Brukeridentitet | user-profile.json |
+| Depotprofiler, rapportvarianter, bred og kompakt logo | depot-profiles.json, depot-profile-assets/ |
+| Eldre lokale rapportprofiler | report-profiles/ |
+| Systemprofiler, lokal GUI-status, arbeidsflate, profilvalg og historikk i QSettings | qt/IKAMR/*.ini |
+| Globale innstillinger | config.json |
+| Metadata-/standardtekstmaler | metadata_templates.json |
+| Lokale erfaringsmerknader | noark5/experience/local_practice.json |
+| Eksternt verktøyregister | external-tools-v1.json |
+| Lokale logger og indeksobservasjoner | diagnostics/ |
+| Lokal rapportgjenoppretting | report_operations/ |
+| Volumregister og fysiske overføringer | volume-registry.sqlite, physical-transfers/ |
+| Migreringsjournal og originaler | _migration/ |
+
+Denne mappen er ikke Source, Work, jobblistemappe, installasjonsmappe,
+eksternt verktøyområde eller depotets autoritative ressursbase.
+Eksplisitte brukerangitte utdata-/loggstier endres ikke. Installert program og
+install-state.json under Programs, SIARDManager/Siegfried, DAKM osv. er ikke
+DWM-brukerdata og flyttes ikke.
+
+## Migrering ved første oppstart
+
+Lukk alle DWM-instanser, også eldre versjoner, før oppdatering. Kjente
+Windows-kilder: IKAMR/Noark5WorkflowManager, IKAMR/DWM og uregistrert
+DataWorkflowManager i Local samt tilsvarende kjente Roaming-kilder. Eksisterende
+kanonisk rot gjenbrukes. Andre plattformer har tilsvarende eldre, eksplisitte
+stier i kodekartet. QSettings med organisasjonen IKAMR og applikasjonsnavnene
+DWM-Qt, Data Workflow Manager og DataWorkflowManager (samt organisasjonsnivå)
+migreres fra NativeFormat og IniFormat før ordinære GUI-objekter opprettes.
+
+1. Registrer pending-transaksjon under `_migration/legacy`.
+2. Inventer ordinære filer, avvis lenker/reparse-punkter og spesialfiler.
+3. Flytt den gamle mappen atomisk til transaksjonens `source/` på samme
+   volum. Dette er den originale mappen, ikke en sletting.
+4. Kopier manglende filer med SHA-256-verifikasjon. Ved konflikt beholdes
+   motparten i `previous/` før sammenslåing eller annen endring.
+5. Verifiser originalene og skriv manifest med filnavn, avtrykk og resultat.
+   Ved avbrudd gjenopptas pending-transaksjonen, ikke en ny blind kopiering.
+   Ferdig transaksjon kjøres ikke om igjen; slettede profiler gjeninnføres ikke.
+6. Repo-lokal config.json kopieres én gang per absolutt lagringssti, men
+   originalen beholdes der som inaktiv gammel fil.
+7. Qt-verdier sikres i `_migration/qt` før INI-migrering; registry-verdiene
+   slettes ikke. Med ferdig journal leses ikke eldre Qt-innstillinger igjen.
+
+Ikke flytt/slett sikkerhetskopiene før det er kontrollert at alt ønsket
+innhold er tilgjengelig. Backup kan inneholde interne logger, persondata og
+lokale stier; ikke legg den i Git, rapportpakke eller del den ukritisk.
+
+## Konfliktregler
+
+- Identiske filer: ingen ny aktiv kopi nødvendig.
+- Ulike navn/ID: bevares begge i aktivt register. Depotprofiler med samme ID
+  men forskjellig innhold får deterministisk kopiert ID og merket navn;
+  rapportprofiler og navngitte systemprofiler får «(migrert …)»-navn.
+  Systemprofiler uten søkeindeks beholdes med eksisterende hash-nøkkel;
+  ved samme hash med ulik verdi beholdes den gamle verdien i Qt-backup.
+- Logoer: innholdsadressert; hvis den gamle kopien samsvarer med filnavnets
+  SHA-256 og den nye ikke gjør det, erstattes den korrupte kopien etter sikring.
+  Absolutte, eldre logo-referanser i QSettings får ny verifisert filsti hvis
+  de peker til en flyttet DWM-mappe. Eksterne logostier beholdes.
+- Innstillinger: gjeldende verdi vinner, manglende nøkler fylles inn rekursivt.
+  Metadata-/tekstmaler kopieres med nytt navn ved ulikt innhold.
+  Lokale erfaringsmerknader samles etter case-ID, gjeldende verdi vinner.
+- Bruker-ID, SQLite, JSONL og ukjente filtyper med ulikt innhold: ingen
+  uverifisert databasesammenslåing; gjeldende fil vinner, begge bevares.
+  Tidligere aktiv profil eller valg ved konflikt gjøres tilgjengelig via
+  originalen, uten å endre gjeldende profil automatisk.
+- Ukjent/ugyldig profilformat, låste filer, navnekollisjoner mellom fil og
+  mappe, reparse-punkt eller annen feil håndteres konservativt. Ved feil som
+  hindrer sikker flytting stoppes oppstart med melding. Ingen sletting.
+  Flytting på tvers av fysiske volumer krever separat manuell avklaring;
+  en kilde på annet volum blir liggende urørt.
+
+## Akseptanse
+
+Syntetiske tester dekker migrering, konfliktkopi, idempotens, avbrudd,
+symlink og testisolasjon. Native Qt-test krever PySide6. Praktisk Windows:
+sjekk profiler og logoer, standardtekster, konfigurasjon, historikk,
+GUI-layout, ny oppstart og test.bat native. Hold Source/Work uendret.

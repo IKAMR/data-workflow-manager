@@ -131,8 +131,38 @@ class DwmSetupDialog(QDialog):
     def _path_field(self, initial: str, title: str) -> _PathField:
         return _PathField(initial, title, self)
 
+    def _add_data_folder_row(self, form):
+        # The canonical local data root is independent of selected Work/Source.
+        from app.user_data_v032_a13 import data_root, migration_summary
+        local_root = data_root()
+        path_label = QLineEdit(str(local_root))
+        path_label.setReadOnly(True)
+        open_data = QPushButton("Åpne datamappe")
+        open_data.setObjectName("a13OpenDataFolder")
+        def show_data_folder():
+            from PySide6.QtCore import QUrl
+            from PySide6.QtGui import QDesktopServices
+            from app.user_data_v032_a13 import ensure_data_root
+            try:
+                if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(ensure_data_root()))):
+                    raise OSError("Kunne ikke åpne datamappen.")
+            except (OSError, RuntimeError, ValueError) as exc:
+                QMessageBox.warning(self, "Datamappe", str(exc))
+        open_data.clicked.connect(show_data_folder)
+        row = QHBoxLayout()
+        row.addWidget(path_label, 1)
+        row.addWidget(open_data)
+        form.addRow("Datamappe:", row)
+        try:
+            completed, conflicts, merged = migration_summary(local_root)
+            form.addRow("", _note(f"Migrerte kilder: {completed}. Sammenslåtte filer: {merged}. "
+                                  f"Andre filkonflikter: {conflicts}. Originaler: _migration."))
+        except (OSError, ValueError, RuntimeError) as exc:
+            form.addRow("", _note("Migreringsstatus kunne ikke leses: " + str(exc)))
+
     def _build_general_tab(self):
         content, form = self._tab("Generelt")
+        self._add_data_folder_row(form)
         self.temp_dir = self._path_field(str(self.settings.get("temp_dir", "") or ""), "Velg Temp-mappe")
         form.addRow("Temp-mappe:", self.temp_dir)
         self.run_log_dir = self._path_field(str(self.settings.get("run_log_dir", "") or ""), "Velg kjøreloggmappe")

@@ -5,6 +5,7 @@ import os
 import importlib.util
 import re
 import sys
+import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -76,8 +77,25 @@ class CompactTextTestResult(unittest.TextTestResult):
 
 
 def main() -> int:
+    # Never migrate or modify the real Windows user's DWM state during tests.
+    with tempfile.TemporaryDirectory(prefix="dwm-test-appdata-") as folder:
+        previous = os.environ.get("DWM_TEST_APPDATA_ROOT")
+        os.environ["DWM_TEST_APPDATA_ROOT"] = folder
+        try:
+            return _run()
+        finally:
+            if previous is None:
+                os.environ.pop("DWM_TEST_APPDATA_ROOT", None)
+            else:
+                os.environ["DWM_TEST_APPDATA_ROOT"] = previous
+
+
+def _run() -> int:
     os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
     print(f"Python: {sys.executable} | PySide6: {importlib.util.find_spec('PySide6') is not None}",flush=True)
+    if importlib.util.find_spec('PySide6') is not None:
+        from gui_qt.user_data_v032_a13 import configure_qt_storage
+        configure_qt_storage()
     discovered = unittest.defaultTestLoader.discover(
         str(ROOT / "tests"), pattern="test_*.py"
     )

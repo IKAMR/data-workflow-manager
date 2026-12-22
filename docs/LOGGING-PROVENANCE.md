@@ -380,8 +380,8 @@ som det. Lagret «running» er ikke bekreftet aktiv kjøring uten samsvarende ak
 Kontekstlogg er siden klientøkten startet, ikke antall arkivfeil; ordinære Qt/
 DPI-meldinger fanges ikke. PREMIS er fortsatt separat proveniens.
 
-Nye klientsegmenter lagres under brukers IKAMR/DWM/diagnostics
-(Windows LOCALAPPDATA; ellers brukerens lokale state). Standard: 2 MiB og
+Nye klientsegmenter lagres under brukers IKAMR/DataWorkflowManager/diagnostics fra a13
+(Windows LOCALAPPDATA; ellers brukerens lokale datarot). Standard: 2 MiB og
 8 segmenter per sesjon, justerbart via konfigurasjonsfeltene
 context_log_segment_mib (1–16) og context_log_segments_per_session (2–32).
 Eksisterende run_requests beholdes. Det slettes ikke logger fra andre

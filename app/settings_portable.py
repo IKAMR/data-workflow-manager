@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from settings import CONFIG_PATH, DEFAULT_CONFIG
+from settings import CONFIG_PATH, DEFAULT_CONFIG, config_path, write_config_at
 
 FILE_TYPE = "noark5-workflow-manager-settings"
 FORMAT_VERSION = 1
@@ -17,15 +17,16 @@ def _known_settings(data: dict[str, Any]) -> dict[str, Any]:
 def write_full_config(data: dict[str, Any]) -> dict[str, Any]:
     merged = dict(DEFAULT_CONFIG)
     merged.update(_known_settings(data))
-    CONFIG_PATH.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_config_at(config_path(CONFIG_PATH), merged)
     return merged
 
 
 def _load_current() -> dict[str, Any]:
     data = dict(DEFAULT_CONFIG)
-    if CONFIG_PATH.is_file():
+    path = config_path(CONFIG_PATH)
+    if path.is_file():
         try:
-            loaded = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            loaded = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             loaded = {}
         if isinstance(loaded, dict):

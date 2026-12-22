@@ -30,7 +30,7 @@ class MetadataTemplatesAndConflictsTests(unittest.TestCase):
         sys.path.insert(0, str(ROOT))
         from noark5_workflow.reporting import metadata_templates as m
         with tempfile.TemporaryDirectory() as root:
-            with patch.dict('os.environ', {'APPDATA': root}):
+            with patch.dict('os.environ', {'DWM_TEST_APPDATA_ROOT': root}):
                 m.save_template('Kommunen', {'archivist_org': 'Test kommune', 'recipient': ''})
                 entries = m.load_templates()
                 self.assertEqual(entries[0]['fields'], {'archivist_org': 'Test kommune'})

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.3.2-a13
+
+- Én aktiv per-bruker datamappe: `%LOCALAPPDATA%/IKAMR/DataWorkflowManager`.
+  Depot-, rapport-, system- og brukerprofiler, logoer, innstillinger,
+  Qt-preferanser, standardtekster, lokale logger og registre gjenbrukes.
+- Automatisk, journalført migrering av kjente tidligere datamapper.
+  Originaler og konfliktverdier bevares under `_migration`; eksisterende
+  aktiv verdi beholdes ved konflikt, navngitte profilvarianter kopieres.
+- Åpne datamappe og vis migreringsstatus i Setup – Generelt. Testkjøring
+  isoleres fra brukerens produksjonsdata.
+
 ## v0.3.2-a12
 
 - Depotprofilen samler logoer, header, ingress, hovedmoduler, selvstendige

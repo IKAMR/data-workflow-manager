@@ -3,7 +3,23 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
+from app.user_data_v032_a13 import data_root, ensure_data_root, _write_json
+
+CONFIG_PATH = data_root() / "config.json"
+_INITIAL_CONFIG_PATH = CONFIG_PATH
+
+
+def config_path(override=None) -> Path:
+    """Respect explicit paths used by isolated tools/tests; migrate real defaults."""
+    value = CONFIG_PATH if override is None else Path(override)
+    if value != _INITIAL_CONFIG_PATH:
+        return Path(value)
+    return ensure_data_root() / "config.json"
+
+
+def write_config_at(path, data):
+    _write_json(Path(path), data)
+
 
 DEFAULT_CONFIG = {
     "execution_backend": "local",
@@ -80,9 +96,10 @@ DEFAULT_CONFIG = {
 
 def load_config() -> dict:
     data = dict(DEFAULT_CONFIG)
-    if CONFIG_PATH.exists():
+    path = config_path()
+    if path.exists():
         try:
-            loaded = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            loaded = json.loads(path.read_text(encoding="utf-8"))
             if isinstance(loaded, dict):
                 data.update(loaded)
         except (OSError, json.JSONDecodeError):
@@ -92,5 +109,5 @@ def load_config() -> dict:
 def save_config(changes: dict) -> dict:
     data = load_config()
     data.update(changes)
-    CONFIG_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_config_at(config_path(), data)
     return data

@@ -20,10 +20,8 @@ STATUSES = ('reviewed_equivalent', 'needs_follow_up', 'not_accepted')
 
 def local_catalog_path() -> Path:
     """A user-local area independent of any extraction or job."""
-    base = os.environ.get('LOCALAPPDATA')
-    if base:
-        return Path(base) / 'DataWorkflowManager' / 'noark5' / 'experience' / 'local_practice.json'
-    return Path.home() / '.local' / 'share' / 'DataWorkflowManager' / 'noark5' / 'experience' / 'local_practice.json'
+    from app.user_data_v032_a13 import ensure_data_root
+    return ensure_data_root() / 'noark5' / 'experience' / 'local_practice.json'
 
 
 def _read(path: Path, kind: str, key: str) -> dict:

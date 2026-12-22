@@ -8,8 +8,8 @@ import tempfile
 
 
 def template_path() -> Path:
-    base = os.environ.get("APPDATA")
-    return (Path(base) if base else Path.home() / ".config") / "DataWorkflowManager" / "metadata_templates.json"
+    from app.user_data_v032_a13 import ensure_data_root
+    return ensure_data_root() / "metadata_templates.json"
 
 
 def load_templates() -> list[dict]:

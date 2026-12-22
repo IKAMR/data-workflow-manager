@@ -1,5 +1,14 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a13 – lokal datamappe
+
+- [ ] Windows: Setup – Generelt – Datamappe viser korrekt rot og åpner Explorer.
+- [ ] Førstegangs oppstart med eldre Noark5WorkflowManager og DWM: kontroller
+  faktiske depotprofiler, to logoer, systemprofiler inkl. delsøk, rapportprofiler,
+  brukernavn, oppsett, jobblistehistorikk og vindus-/tabellpreferanser.
+- [ ] Gjentatt oppstart skal ikke duplisere data eller gjeninnføre slettede profiler.
+- [ ] Kontroller _migration ved konflikt og at Source/Work ikke endres.
+
 ## v0.3.2-a12 – praktisk profil- og rapportbyggerakseptanse
 
 - [ ] Velg Default og Enkel/Medium/Full for hver rapporttype. Tilpass

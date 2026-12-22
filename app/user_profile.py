@@ -34,15 +34,9 @@ class UserProfile:
 
 
 def user_data_dir() -> Path:
-    """Per-user runtime data; deliberately outside the Git repository."""
-    if os.name == "nt":
-        base = os.environ.get("LOCALAPPDATA")
-        if base:
-            return Path(base) / "IKAMR" / "Noark5WorkflowManager"
-    xdg = os.environ.get("XDG_DATA_HOME")
-    if xdg:
-        return Path(xdg) / "noark5-workflow-manager"
-    return Path.home() / ".local" / "share" / "noark5-workflow-manager"
+    """Compatibility entry point for the unified per-user data store."""
+    from app.user_data_v032_a13 import ensure_data_root
+    return ensure_data_root()
 
 
 def profile_path() -> Path:

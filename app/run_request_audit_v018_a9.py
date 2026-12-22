@@ -31,10 +31,9 @@ def new_request_id() -> str:
 
 
 def default_diagnostic_path() -> Path:
-    """Write only inside the current user's application-data directory."""
-    local = os.environ.get("LOCALAPPDATA", "").strip()
-    base = Path(local) if local else Path.home() / ".local" / "state"
-    return base / "IKAMR" / "DWM" / "diagnostics" / "run_requests.jsonl"
+    """Local diagnostic data in the common DWM data directory."""
+    from app.user_data_v032_a13 import ensure_data_root
+    return ensure_data_root() / "diagnostics" / "run_requests.jsonl"
 
 
 class RunRequestAudit:

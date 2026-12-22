@@ -1,5 +1,15 @@
 # ToDo og videre plan
 
+## a13 – samlet lokal datalagring (2026-12-22)
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| a13 | P0 / DATA-01–06 | Implementert: én DWM-datarot, automatisk gjenopptakbar migrering, sikkerhetskopier, Qt-preferanser, Setup-snarvei og isolerte tester. Syntetisk regresjon verifisert. |
+| Neste | P0 | Windows: lukk alle gamle DWM-instanser, start a13, verifiser depot-/system-/rapportprofiler, logoer, bruker, Setup, gjentatt oppstart og full test.bat native. |
+| Videre | P1 | Utestående a12-akseptanse og RAP-115 felles ressursregister; migrering er ikke ny ressursbase eller ny rapportmotor. |
+
+Kontrakt: [Lokal datalagring og migrering](storage/USER-DATA.md).
+
 ## a12 – depotprofil og rapportbygger
 
 | Inkrement | Prioritet | Status |

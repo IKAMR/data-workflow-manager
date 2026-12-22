@@ -141,6 +141,7 @@ class DwmSetupDialog(_A1SetupDialog):
 
     def _build_general_tab(self):
         _content, form = self._tab('Generelt')
+        self._add_data_folder_row(form)
         body = QWidget()
         grid = QGridLayout(body)
         grid.setContentsMargins(10, 9, 10, 9)

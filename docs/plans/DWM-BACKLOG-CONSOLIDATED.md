@@ -1,5 +1,19 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a13 – én datamappe
+
+| ID | Status og krav |
+| --- | --- |
+| DATA-01 | Implementert: samordnet per-bruker datarot, alle kartlagte lokale persistensinnganger. |
+| DATA-02 | Implementert: restartbar migrering med byteoriginaler, SHA-256, journal og konfliktbevaring; ingen migrering av Source eller Work. |
+| DATA-03 | Implementert: gjenbruk depot- og rapportprofilregistre med kolliderende navngitte profiler som separate kopier, logoer, maler og standardtekster, Qt-systemprofiler. |
+| DATA-04 | Implementert: repo-lokal config kopieres til dataroten, Qt-innstillinger til INI i dataroten, gamle registry-verdier beholdes som inaktive. |
+| DATA-05 | Implementert: Setup – Generelt viser datamappen, åpne-knapp og lokal migreringsstatus. |
+| DATA-06 | Syntetisk testet: konflikter, avbrudd, idempotens, sikkerhetsgrenser og isolering. Windows Native, faktisk klientdata, Qt-registry og profilakseptanse gjenstår. |
+| DATA-07 | Åpen: kontrollert håndtering av låst eller annen fysisk disk/redirected roaming-mappe, konfliktgjenoppretting i GUI, samlet ressursregister. |
+
+Se [USER-DATA](../storage/USER-DATA.md) for nøyaktige regler. Utestående RAP-krav beholdes.
+
 ## v0.3.2-a12 – depotprofil, ingress og faktisk rapportkomposisjon
 
 | ID | Status og krav |

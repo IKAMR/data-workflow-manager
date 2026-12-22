@@ -47,12 +47,9 @@ class StorageChanged(RuntimeError):
 
 
 def _report_state_root() -> Path:
-    """Put recovery logs/cache on the master client, NEVER on an unstable disk."""
-    if os.name == 'nt':
-        home = os.environ.get('LOCALAPPDATA')
-        if home:
-            return Path(home) / 'IKAMR' / 'DWM' / 'report_operations'
-    return Path.home() / '.local' / 'state' / 'ikamr-dwm' / 'report_operations'
+    """Recovery state stays local, separate from Source/Work."""
+    from app.user_data_v032_a13 import ensure_data_root
+    return ensure_data_root() / 'report_operations'
 
 
 def _volume_serial(anchor: Path) -> int | None:
