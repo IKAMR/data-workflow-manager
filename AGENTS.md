@@ -1,5 +1,16 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### Standardrapporter og tekstressurser (v0.3.2-a25)
+
+- Enkel/Medium/Full skal fortsatt kunne brukes direkte uten å åpne
+  LEGO-tilpasning. Valg av presentasjon (f.eks. kort sammendragsforside)
+  endrer ikke faglig grunnlag, vedlegg eller registrert beslutning.
+- Tekstressurser har stabile ID-er og uforanderlige revisjoner;
+  gjenbruk portable profiler og per-bruker datarot. Konflikt avvises;
+  frys valgt tekst og revisjonsavtrykk i rapport. Ikke utfyll
+  uverifiserte felt eller evaluer tekst som kode. Lokal historikk og
+  faglig beslutning holdes separat fra gjenbrukbare standardtekster.
+
 ### Varig rapportmålbilde (v0.3.2-a24)
 
 - Behold én innholdsstyrt LEGO-motor og ett kildebundet rapportgrunnlag.

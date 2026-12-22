@@ -221,6 +221,8 @@ def _word_bytes(html, *, depot_name='', logo=b'', compact_logo=b''):
                 if not soup.xpath('//*[@class="dwm-toc-marker"]'):
                     doc.add_paragraph('Innholdsfortegnelse',style='Subtitle')
                     field(doc.add_paragraph(),r'TOC \o "1-1" \h \z \u',contents)
+        elif name=='div' and e.get('class')=='dwm-page-break':
+            doc.add_page_break()
         elif name=='div' and e.get('class')=='dwm-toc-marker':
             doc.add_paragraph('Innholdsfortegnelse',style='Subtitle')
             field(doc.add_paragraph(),r'TOC \o "1-1" \h \z \u',contents)

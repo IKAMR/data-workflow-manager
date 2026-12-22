@@ -1,5 +1,61 @@
 # Rapport-output
 
+## a25 – enkel standardrapport, tekstressurser og ren sammendragsforside
+
+Enkel/Medium/Full skal fortsatt være direkte rapportvalg. LEGO er
+**valgfri tilpasning**: den eksisterende byggeflaten skjuler
+rapportdeler, detaljmoduler og A–D til brukeren velger å vise dem.
+Skjuling endrer ikke aktuelle verdier. Profilens effektive valg og
+formater er fortsatt styrende; ingen parallell rapportmotor.
+PDF/DOCX/ODT kan velges uavhengig, HTML og komplett kildepostregister
+følger alltid.
+
+**Presentasjon «Kort sammendrag som første side»** er et uavhengig
+valg, ikke en automatisk godkjenningsrapport. Den faste, korte
+førstesiden har samme logo, rapport-ID i dokumentbunntekst,
+leveranse, arkivskaper/-eier, depot, utførende, dato, lagret teknisk
+status og valgt samlet vurdering. Lange felt forkortes bare i
+sammendraget; fullstendig grunnlag følger etterpå. Ingen tekniske
+tabeller, lange faglige merknader eller innholdsfortegnelse på
+forsiden. PDF har eksplisitt sideskift; DOCX har det samme i
+dokumentstrukturen, ODT arver fra DOCX. HTML viser samme sammendrag
+før detaljrapport og lenkede vedlegg. Resterende innhold er fortsatt
+integrert faglig dokumentasjon og valgte vedlegg, ikke erstattet
+av en kort vurdering eller automatisk vedtak. Separat Word-mal/
+brevprodukt og eventuell journalreferanse/adressering i brevvisning
+avklares senere; ikke bruk mottaker som innholdsfilter.
+Manifest: `report_front_page` = standard eller summary.
+
+**Standardtekstregister:** gjenbruk samme portable profilformat
+(kind report-text) og lokal DWM-datarot. Opprett eller revider
+ressurstekst med R-modul, språk, eier og kategori. Velg eksakte
+revisjoner eksplisitt for utkastet. Inntil a26 gjengis kun statiske
+tekster bokstavelig som en separat «Valgte standardtekster»-seksjon,
+med tittel, modul, eier, språk og revisjon. Dette er ikke en
+faglig registrering eller formell beslutning. System-/depottekster
+kan registreres her for gjenbruk, men eksisterende systemprofiler
+og depotprofiler er fortsatt autoritative for sine felter; ingen
+automatisk overstyring. Lokal systemhistorikk er fortsatt uttrekksspesifikk.
+
+Dynamiske felter er deklarasjoner i `{{felt}}` med allowlist:
+archive_creator, archive_owner, depot, reviewer, job_id, job_name,
+system_name, system_vendor, system_version, report_date og report_id.
+Felter i teksten må samsvare med deklarasjonen; ingen kode,
+uttrykk, vilkårlig evaluering eller HTML-rendering. Ressurser med
+felter kan lagres/importeres, men ikke velges til rapport før a26
+har reell utfyllings- og bekreftelsesmekanisme. Standardtekstregisteret
+starter uten reelle lokale standardtekster; de kurateres/importeres
+fra godkjent materiale. `report_text_resources` fryser hele
+valgte ressurskonvolutt og SHA-256; publisering bruker eksakte
+forhåndsvisningsbytes og validerer ressursavtrykket. Endring i
+registeret endrer ikke allerede valgt/frosset revisjon.
+
+Akseptanse a25: direkte standardomfang uten LEGO, sammenlign rapport
+med/uten forside og statisk tekst, revider uten å endre eldre pakke,
+verifiser uavhengige formatvalg, utkaststatus, faglig kildegrunnlag,
+PDF første side og Word-sideskift. Native Windows/Writer og visuell
+akseptanse mot manuelle godkjenningsbrev gjenstår.
+
 ## a24 – felles rapportmålbilde og kartlegging R01–R22
 
 **Mål:** Rapportene skal kunne få samme gjennomarbeidede struktur som

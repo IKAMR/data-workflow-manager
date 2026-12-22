@@ -104,6 +104,11 @@ def _verify_final_package(folder, recipient, inventory, manifest):
             raise ValueError('Uventet fil i faglig rapportpakke')
         if REPORT_SCOPE+'-rapport-utkast.html' not in inventory:
             raise ValueError('Hovedrapport mangler')
+        if 'report_text_resources' in manifest:
+            from app.report_text_resources_v032_a25 import verify_frozen
+            verify_frozen(manifest['report_text_resources'])
+        if 'report_front_page' in manifest and manifest['report_front_page'] not in ('standard','summary'):
+            raise ValueError('Ugyldig rapportforside.')
         # Additive metadata for newly generated reports; old exports remain readable.
         if 'report_annex_layout' in manifest:
             from .report_annex_layout_v032_a24 import annex_layout
@@ -259,10 +264,14 @@ class PreparedReport:
         return not self.cleanup_pending
 
 def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE,
-                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',system_version='',delivery_metadata_sha256='',**options):
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',system_version='',delivery_metadata_sha256='',text_resources=(),summary_front_page=False,**options):
     unified = recipient == REPORT_SCOPE
     if recipient not in (*RECIPIENTS,REPORT_SCOPE):
         raise ValueError('Ukjent rapportmodus')
+    if type(summary_front_page) is not bool or (not unified and (summary_front_page or text_resources)):
+        raise ValueError('Kort sammendrag og standardtekster krever faglig rapport.')
+    from app.report_text_resources_v032_a25 import freeze
+    frozen_texts=freeze(text_resources)
     if header not in ('small','medium','full'):
         raise ValueError('Ugyldig rapportheader')
     system_description=clean_text(system_description,'systembeskrivelse',limit=5000)
@@ -383,6 +392,8 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
             system_fragment+='<h3>Lokal systemhistorikk for dette uttrekket</h3><p>'+escape(local_system_history).replace('\n','<br>')+'</p>'
         system_fragment=('<h2>Systembeskrivelse og lokal historikk</h2>'+system_fragment) if system_fragment and 'system' in details else ''
         system_fragment+='<p>Kontroller tekniske rådata, personopplysninger, journalføring og skjerming før deling. Dette er ikke en automatisk anonymisert pakke.</p>'
+        from .report_front_v032_a25 import resource_section
+        system_fragment+=resource_section(frozen_texts)
         scope_counts={}
         for scope in scopes:
             p=folder/(scope+'-rapport-utkast.html')
@@ -419,6 +430,12 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
                 if footer:html=html.replace('</body>','<p>'+escape(footer)+'</p></body>',1)
             html=html.replace('<body>','<body>'+logo_html(logo,depot_name),1)
             html=html.replace('<h2>Rapportmottaker og avsender</h2>','<h2>Rapportmottaker og avsender</h2><p>Rapporttype: '+escape('KS-rapport' if scope=='ks' else 'Depotrapport')+'</p>',1)
+            if unified and summary_front_page:
+                from .report_front_v032_a25 import summary_front
+                selected=lh.fromstring(html).xpath('//h2[text()="Samlet faglig vurdering av uttrekket"]/following-sibling::p[1]')
+                selected=selected[0].text_content() if selected else 'Ingen valgt samlet vurdering'
+                html=summary_front(html,snapshot,report_identity,actors,
+                    status_label((snapshot.get('dwm_technical') or {}).get('status')),selected)
             from .report_presentation_v032_a7 import enhance_main
             html=enhance_main(html,scope,formats,internal=recipient=='internal')
             if unified:
@@ -445,6 +462,8 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
             manifest['published_files']={k:v for k,v in _inventory(folder).items() if k!='evidensmanifest.json'}
             manifest['report_actors']=actors
             manifest['report_annex_layout']=layout
+            manifest['report_text_resources']=frozen_texts
+            manifest['report_front_page']='summary' if summary_front_page else 'standard'
             if delivery_metadata_sha256:manifest['report_delivery_metadata_sha256']=delivery_metadata_sha256
             if system_version:manifest['report_system_version']=system_version
             manifest['a23_process']={'mode':'content','header':header,'pdf_full_findings':bool(pdf_full_findings and 'pdf' in formats)}

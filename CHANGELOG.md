@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.2-a25
+
+- Lokalt versjonert tekstressursregister i eksisterende portable
+  profilformat: opprett, ny revisjon, importer/eksporter, velg
+  konkrete statiske tekster og frys innhold/revisjon i rapportmanifest.
+  Deklarerte dynamiske felt kan registreres, men ikke utfylles ennå.
+- Enkel/Medium/Full beholdes med skjulte valgfrie LEGO-detaljer.
+  Valgfri kort sammendragsforside i HTML/PDF/Word/ODT, etterfulgt
+  av samme faglige grunnlag og vedlegg. Ingen nytt depotvedtak.
+
 ## v0.3.2-a24
 
 - Felles vedleggsoversikt i faglig rapport, faktiske PDF-/Word-/ODT-filer,

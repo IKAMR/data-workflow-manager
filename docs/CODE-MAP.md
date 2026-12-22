@@ -1,5 +1,26 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a25 – versjonert rapporttekst og sammendragsforside
+
+- `app/reusable_profiles_v032_a11.py`: samme portable konvolutt og
+  validatorregister, ny kind report-text. Eksisterende report/system/depot
+  endres ikke i format eller betydning.
+- `app/report_text_resources_v032_a25.py`: immutable ID/revisjon,
+  språk, eier, kategori, R-modul, statisk tekst og deklarerte felter;
+  validation/import/eksport/frosset snapshot. Bruker eksisterende
+  sikker per-bruker datarot og ikke-overskrivende filpublisering.
+- `gui_qt/report_text_resources_v032_a25.py`: administrer og velg eksakte
+  tekstrevisjoner; `gui_qt/report_process_v030_a23.py`: standardomfang,
+  valgfri LEGO-visning og kort forsidemodus, sender valgte tekster
+  til eksisterende backend.
+- `report_front_v032_a25.py`: kort forside og bokstavelig tekstblokk
+  fra frosne ressurser; samme faglige vurdering/tekniske status.
+  `report_process_v030_a23.py`: frys og verifiser ressursmanifest;
+  `report_documents_v032_a4.py`: sideskift i Word (PDF støtter dette fra før).
+- `tests/test_v032_a25_text_resources.py`: revisjonsbevaring,
+  konflikt/portabilitet, feltvalidering, uendrede standardprofiler,
+  verifisert første PDF-side, Word-sideskift og frosne tekstvalg.
+
 ## v0.3.2-a24 – rapportmoduler og vedleggsplassering
 
 - `app/report_profiles_v032_a12.py`, `report_composition_v032_a8.py`:

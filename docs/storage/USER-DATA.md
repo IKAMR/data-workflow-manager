@@ -1,5 +1,26 @@
 # DWM – lokal datalagring og migrering (v0.3.2-a13)
 
+## a25 – lokale rapporttekstressurser
+
+`report-texts/<32 hex ressurs-ID>-r<6 siffer revisjon>.json` under
+eksisterende per-bruker DWM-datarot. Bruk samme portable profilkonvolutt
+`dwm.portable-profile`, versjon 1, kind `report-text`.
+`data`: resource_id, revision, language (nb-NO/nn-NO/en), category
+(standard/system/depot/letter), module (R01–R22), owner, body, fields.
+Tekst 1–5000 tegn; 5000 revisjoner per register, maks 12 valgte.
+Eier er en ressursopplysning, ikke autentisering.
+
+Lagring er atomisk uten overskriving av eksisterende ID/revisjon.
+Identisk import er idempotent; konflikt avvises. Ny revisjon fra
+siste eksisterende revisjon får samme ID og neste revisjonsnummer.
+Ingen automatisk sletting eller omskriving av historikk. Registeret
+er ikke Work-evidens eller en ny system-/depotprofil. Individuell
+portabel import/eksport gir organisasjonsgjenbruk; sentral server og
+felles kuratert distribusjon er senere arbeid. Ikke lagre lokal
+systemhistorikk eller saks-/personopplysninger som gjenbrukbar
+standardtekst. Manifestet fryser valgt konkret tekst/revisjon;
+ingen live lenke til registeret i publisert rapport.
+
 ## a23 – lokal oppryddingsjournal
 
 `report_operations/cleanup/<sha256>.json` under brukerens lokale

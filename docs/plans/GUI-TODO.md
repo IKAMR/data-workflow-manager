@@ -1,5 +1,20 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a25 – standardomfang, gjenbrukbar tekst og forside
+
+- [ ] Velg Enkel/Medium/Full direkte. Ingen krav om å vise LEGO.
+  Åpne «Vis og tilpass LEGO-moduler», endre vedlegg og skjul igjen
+  uten å miste valgene; bytte av standardprofil bruker den valgte profilen.
+- [ ] «Standardtekster»: opprett ny tekst, velg flere statiske revisjoner,
+  ny revisjon uten at tidligere forsvinner, importer identisk og
+  konfliktende revisjon, eksport og gjenimport. Dynamiske felt kan
+  registreres, men ikke velges ennå. Avbryt skal ikke endre aktive valg.
+- [ ] «Kort sammendrag som første side»: prøv samme grunnlag med/uten.
+  Kontroller ren første PDF-side, Word-sideskift, Writer, vedlegg,
+  manglende samlet vurdering og faktisk kontrollstatus.
+- [ ] Senere: velg versjonerte tekster og faste presentasjonsmaler
+  i eksisterende profilbygger; ikke krev LEGO for standardrapporter.
+
 ## v0.3.2-a24 – rapportnavigasjon og målbilde
 
 - [ ] Generer fagrapport med A–D og E i PDF/Word. Filvelgeren viser

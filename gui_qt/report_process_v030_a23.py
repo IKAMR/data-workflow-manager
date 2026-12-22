@@ -111,6 +111,15 @@ class FrozenReportDialog(QDialog):
         form.addRow('Rapportomfang',profile_bar)
         self.profile_status=label('Velg standard eller egen profil. Endringer kan lagres som ny profil.',self)
         form.addRow('',self.profile_status)
+        self.summary_front=QCheckBox('Kort sammendrag som første side',self)
+        self.summary_front.setToolTip('Fast, ren forside. Detaljrapport og valgte vedlegg følger etter; ingen automatisk godkjenning.')
+        form.addRow('Presentasjon',self.summary_front)
+        self.text_resources=[]
+        self.text_resource_button=QPushButton('Standardtekster …',self)
+        self.text_resource_button.clicked.connect(self.manage_text_resources)
+        self.text_resource_status=label('Ingen ekstra standardtekster valgt.',self)
+        textrow=QHBoxLayout();textrow.addWidget(self.text_resource_button);textrow.addWidget(self.text_resource_status,1)
+        form.addRow('Gjenbrukbar rapporttekst',textrow)
         form.addRow('Arkivskaper',self.archive_creator);form.addRow('Arkiveier',self.archive_owner)
         form.addRow('Arkivdepot',self.depot)
         userrow=QHBoxLayout();userrow.addWidget(self.reviewer,1)
@@ -171,6 +180,8 @@ class FrozenReportDialog(QDialog):
             cb=QCheckBox(caption+(' – vedlegg '+annex if annex else ''),self)
             cb.setChecked(key in selected);cb.toggled.connect(self.invalidate)
             self.modules[key]=cb;module_grid.addWidget(cb,i//2,i%2)
+        self.lego_toggle=QCheckBox('Vis og tilpass LEGO-moduler',self)
+        form.addRow('Detaljvalg',self.lego_toggle)
         form.addRow('Rapportdeler',module_grid)
         self.detail_modules={}
         detail_grid=QGridLayout();selected_details=set(self.options.get('detail_modules',DETAIL_MODULES))
@@ -186,8 +197,11 @@ class FrozenReportDialog(QDialog):
             cb.toggled.connect(self.invalidate);cb.toggled.connect(self.profile_modified)
             annex_grid.addWidget(cb,i//2,i%2)
         form.addRow('Vedlegg A–D',annex_grid)
-        # All LEGO controls remain available in the scrollable parameter pane.
-        self.inputs=[self.edit_user,self.system_version,*self.annexes.values(),self.depot_profile,self.depot_setup,self.editable_e,self.depot,self.archive_creator,self.archive_owner,self.reviewer,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.manage_system,self.report_profile,self.profile_apply,self.profile_save,self.profile_manage,self.logo,logo_browse,logo_clear,*self.modules.values(),*self.detail_modules.values()]
+        # Standard profiles work without opening the LEGO detail controls.
+        def show_lego(visible):
+            for row in (module_grid,detail_grid,annex_grid):form.setRowVisible(row,visible)
+        self.lego_toggle.toggled.connect(show_lego);show_lego(False)
+        self.inputs=[self.lego_toggle,self.summary_front,self.text_resource_button,self.edit_user,self.system_version,*self.annexes.values(),self.depot_profile,self.depot_setup,self.editable_e,self.depot,self.archive_creator,self.archive_owner,self.reviewer,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.manage_system,self.report_profile,self.profile_apply,self.profile_save,self.profile_manage,self.logo,logo_browse,logo_clear,*self.modules.values(),*self.detail_modules.values()]
         self.pdf.toggled.connect(self.invalidate);self.word.toggled.connect(self.invalidate);self.odt.toggled.connect(self.invalidate)
         for w in (self.pdf,self.word,self.odt):w.toggled.connect(self._update_format_requirements)
         self.full_findings.toggled.connect(self.invalidate);self.editable_e.toggled.connect(self.invalidate)
@@ -234,6 +248,7 @@ class FrozenReportDialog(QDialog):
         from .action_priority_v031_a20 import emphasize
         for b in (self.build,self.export,self.direct_build):emphasize(b,'primary')
         for b in (self.raw_prev,self.raw_next,close):emphasize(b,'navigation')
+        self.summary_front.toggled.connect(self.invalidate)
         self.header.currentIndexChanged.connect(self.invalidate)
         for w in (self.depot,self.archive_creator,self.archive_owner,self.reviewer,self.folder):w.textChanged.connect(self.invalidate)
         self.refresh_report_profiles()
@@ -494,6 +509,16 @@ class FrozenReportDialog(QDialog):
                     if self.settings.value(self.default_profile_key())==key:self.settings.remove(self.default_profile_key())
                     self.refresh_report_profiles('standard:medium');self.profile_modified()
         except (ValueError,OSError,RuntimeError,KeyError) as exc:QMessageBox.warning(self,'Rapportprofiler',str(exc))
+
+    def manage_text_resources(self):
+        from .report_text_resources_v032_a25 import TextResourcesDialog
+        try:
+            dialog=TextResourcesDialog(self,getattr(self.user_profile,'organization',''),self.text_resources)
+            if dialog.exec()!=QDialog.DialogCode.Accepted:return
+            self.text_resources=dialog.selected
+            self.text_resource_status.setText(str(len(self.text_resources))+' valgte tekstrevisjoner.' if self.text_resources else 'Ingen ekstra standardtekster valgt.')
+            self.invalidate()
+        except (ValueError,OSError,RuntimeError) as exc:QMessageBox.warning(self,'Tekstressurser',str(exc))
 
     def manage_system_profiles(self):
         act=self.profile_action('Systemprofiler',['Importer profil','Importer sentralt systemregister','Eksporter lagret profil','Slett lagret profil'])
@@ -757,6 +782,9 @@ class FrozenReportDialog(QDialog):
             except (ValueError,OSError,RuntimeError) as exc:
                 QMessageBox.warning(self,'Rapportprofil',str(exc));return
         compact_logo_data=self._compact_logo
+        from copy import deepcopy
+        text_resources=deepcopy(self.text_resources)
+        summary_front_page=self.summary_front.isChecked()
         editable_full_findings=self.editable_e.isChecked() and bool(set(formats)&{'docx','odt'})
         self._direct=direct
         self.status.setText('Bygger kontrollert, privat rapportutkast …')
@@ -765,7 +793,7 @@ class FrozenReportDialog(QDialog):
             check_report_access(self.work, target.parent, cancelled=cancelled)
             return core.prepare_report(self.work,self.snapshot,self.index,target,
             selection=self.selection,depot_name=depot,header=header,**actors,
-            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,system_version=system_version,delivery_metadata_sha256=self.delivery_context['sha256'],logo_path=logo_path,logo_data=logo_data,compact_logo_data=compact_logo_data,presentation=presentation,editable_full_findings=editable_full_findings,**options)
+            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,system_version=system_version,delivery_metadata_sha256=self.delivery_context['sha256'],logo_path=logo_path,logo_data=logo_data,compact_logo_data=compact_logo_data,presentation=presentation,editable_full_findings=editable_full_findings,text_resources=text_resources,summary_front_page=summary_front_page,**options)
         self.run_task(prepare_checked,self.prepared_ready)
     def prepared_ready(self,prepared):
         self.prepared=prepared

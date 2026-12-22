@@ -1,12 +1,23 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a25 – ressursregister og ren sammendragsrapport
+
+| ID | Status og krav |
+| --- | --- |
+| RAP-143 | Implementert: portable profiltype report-text, stabil ressurs-ID og uforanderlig revisjon, eier, språk, kategori, R-modul, tekst og deklarerte tillatte felt. Lokal lagring i samme per-Windows-bruker DWM-root. Eksakt import/eksport og ny revisjon uten overskriving. |
+| RAP-144 | Implementert: forvalt og velg eksplisitte revisjoner fra eksisterende rapportdialog. Statisk tekst gjengis bokstavelig, med ressursidentitet/revisjon og SHA-256 i manifest. Tilpasset tekst er ikke teknisk evidens eller et vedtak; dynamiske felt sperrer rapportvalg inntil a26. |
+| RAP-145 | Implementert: standardomfang Enkel/Medium/Full med samme profilnøkler og innhold. Skjul LEGO-moduler inntil bruker vil tilpasse. Skjuling endrer ikke eksisterende valg. |
+| RAP-146 | Implementert: valgfri fast kort sammendragsforside med leveranse, aktører, dato, lagret teknisk status og valgt vurdering; deretter eksisterende faglig grunnlag og valgte vedlegg. Ingen mottakerstyring, ny beslutning eller ny rapportmotor. |
+| RAP-147 | Gjenstår: native Qt/Windows, Word/Writer-paginering, test.bat; kuratert felles standardtekstsamling fra manuelle rapporter. |
+| RAP-148 | a26–a27 planlagt: dynamiske felt og regel-/forslagsmotor med kilde og eksplisitt bekreftelse; videre profilbinding til ressurser, flere presentasjonsmaler og evt. Word-malimport. Behold standardomfang uavhengig av LEGO-tilpasning. |
+
 ## v0.3.2-a24–a29 – innhold og rapportdesign
 
 | ID | Status og krav |
 | --- | --- |
 | RAP-135 | Implementert: vedlegg A–D avledes fra genererte HTML-sider, E fra uavhengige formatvalg. Felles oversikt i hoved-HTML og dokumenter, lesbare filvalg i forhåndsvisning, additivt manifestfelt og verifikasjon. Tidligere rapportrevisjoner uendret. |
 | RAP-136 | Kartlagt: R01–R22 mot eksisterende kildegrunnlag, LEGO-moduler og åpne felt (se REPORT-OUTPUT). R02/R03/R21/R22 må beholde identitet/status/komplett register/manifest. |
-| RAP-137 | a25 planlagt: versjonert ressursregister for standardtekst, språk, dynamiske felter og system-/depotressurser. Gjenbruk profiler; skille sentral ressurs og uttrekksspesifikk historikk. |
+| RAP-137 | a25 levert grunnregister og statisk tekstvalg (RAP-143/144). Dynamisk utfylling og kuraterte felles ressurser følger senere; eksisterende systemprofiler beholdes. |
 | RAP-138 | a26 planlagt: regelstyrt og halvautomatisk tekst; valider plassholdere mot allowlist, kildebinding, forslag og faglig bekreftelse; ingen usporbar automatisk formulering eller null ved manglende data. |
 | RAP-139 | a27 planlagt: utvid eksisterende LEGO-bygger og rapportprofiler med R-moduler, vis avhengigheter, juster rekkefølge og frys profil/tekstversjon/verdier/valg i manifest; fortsett én innholdsstyrt utgang. |
 | RAP-140 | a28 planlagt: eksplisitte relasjoner mellom Noark-produksjon/HIST, migrering, SIARD og tilhørende dokumentversjoner. Ukjente fakta markeres; ikke gjett relasjoner ut fra filnavn. |

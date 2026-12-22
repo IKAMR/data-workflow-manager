@@ -76,7 +76,12 @@ def depot_payload(data):
     return validate_portable(data)
 
 
-VALIDATORS = {'report':report_payload, 'system':system_payload,'depot':depot_payload}
+def report_text_payload(data):
+    from app.report_text_resources_v032_a25 import payload
+    return payload(data)
+
+
+VALIDATORS = {'report':report_payload, 'system':system_payload,'depot':depot_payload,'report-text':report_text_payload}
 
 
 def envelope(kind, label, data):
