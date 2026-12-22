@@ -18,6 +18,11 @@
   bruk lokasjonsoppslag uten å fjerne øvrige hash-/UID-kontroller.
 - `core/publication_stage_v032_a14.py`: unik Windows-staging, benyttes i
   A260 og avleveringsvalidering. Eksisterende publiseringskontrakter beholdes.
+- `app/work_access_v032_a14.py`: avgrenset Work ACL-plan, DACL-diagnose
+  med PowerShell, eksplisitt reset til forelderarv med icacls, backup og
+  byteverifisering; `gui_qt/work_access_v032_a14.py` er dialog/arbeider fra
+  eksisterende jobbmeny. `tests/test_v032_a14_work_access.py` dekker
+  syntetiske sperrer, sikkerhetskopi, arv, innholdsbevaring og native NTFS.
 - `tests/test_v032_a14_joblist_drive_detection.py`: portabilitet, nye og opptatte
   stasjonsbokstaver, avbryt, UID, historiske stier, staging og native integrasjon.
 

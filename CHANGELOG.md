@@ -13,6 +13,10 @@
   gjenbruker lokasjonsoppslaget med øvrige integritetskontroller intakt.
 - A260 og avleveringsvalidering bruker unik publiseringsstaging som på Windows
   arver godkjent Work-mappes tilgangsrettigheter. Ingen automatisk ACL-reset.
+- Eksisterende jobber → Kontroller og reparer Work-tilgang: lesende ACL-diagnose
+  for publiserte A260-/avleveringsfiler, eksplisitt bekreftelse av forelderarv,
+  lokal DACL-sikkerhetskopi og SHA-256-verifisering uten omkjøring eller
+  endret Source, teknisk eller faglig status. Native akseptanse gjenstår.
 
 ## v0.3.2-a13
 

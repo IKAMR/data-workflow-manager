@@ -10,6 +10,8 @@
 | PORT-04 | A260/avleveringskontroll ny staging med arv fra Work-forelder på Windows. Ingen automatisk ACL-reset. |
 | PORT-05 | Jobblokasjon brukes i aktive XML-/Siegfried-/A29-/objektindeks- og rapportbindinger; ikke endre hasher eller jobbrevisjoner. |
 | PORT-06 | Åpen native akseptanse: to klienter, USB/nettverk, opptatt gammel bokstav, rapporter og vurderinger, re-lagring og ny flytting, pakking og ACL-reparasjon. Bredere historisk audit og flyttet mappestruktur gjenstår. |
+| PORT-07 | Implementert r03: eksplisitt kontroll/reparasjon av eksisterende publiserte A260-eksportmapper og tre avleveringsfiler, UID/Source-grense, reparse-/hardlink-sperre, frosset ACL/hash-plan, bekreftet forelderarv, lokal DACL-backup og journal før endring. Ingen rekursiv reset, eierskifte, nye ACE-grupper eller omkjøring. Syntetiske tester bestått. |
+| PORT-08 | Åpen akseptanse: native ACL-test/GUI, opprinnelig bruker og kollega, IT-godkjent forelderpolicy og komplett pakking; originalmanifest og hashkontroll. Delvis feil, manglende rettighet, andre Work-familier, nettverks-/ikke-NTFS-filsystem og gjenoppretting fra lokal DACL-backup må vurderes særskilt. |
 
 ## v0.3.2-a13 – én datamappe
 

@@ -6,9 +6,10 @@
 | --- | --- | --- |
 | a14 | P0 | Faktisk stasjon ved åpning, UID-/stioppslag, ingen alias og ingen blokkering på grunn av opptatt gammel bokstav. Implementert; syntetisk verifisert. |
 | a14 | P0 | Jobblokasjon for historiske kilde-/evidensreferanser, Source/XML, A29, objektindeks og rapportbinding. Beholder originale evidensfiler. |
-| a14 | P0 | Rettet Windows-staging for A260 og avleveringsvalidering; eksisterende ACL-er beholdes. |
+| a14 | P0 | Rettet Windows-staging for A260 og avleveringsvalidering; ingen automatisk ACL-endring. |
+| a14 r03 | P0 | Eksisterende Work: avgrenset ACL-kontroll og uttrykkelig arv-reparasjon, DACL-backup, SHA-256 og lokal journal. Implementert og syntetisk testet; native Windows og annen bruker gjenstår. |
 | Neste | P0 | Native test.bat og to klienter med D:/E: (inkl. E: opptatt); bekreft 19/19, lesing, rapport, etterarbeid, ny lagring, pakking og tilbakeflytting. |
-| Videre | P1 | Bredere historisk portabilitetsaudit, v1–4, flyttet mappestruktur, ACL-diagnose for allerede publiserte filer. |
+| Videre | P1 | Bredere historisk portabilitetsaudit, v1–4, flyttet mappestruktur og ACL-diagnose for andre Work-artefaktfamilier. |
 
 Kontrakt: [Jobber og batcher](JOBS-AND-BATCHES.md).
 

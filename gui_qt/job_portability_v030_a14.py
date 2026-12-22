@@ -152,11 +152,21 @@ def install(window):
                                 f"{old} er tilgjengelig. Åpne eksisterende jobbliste, "
                                 "eller hent en Work-jobb. Lagre eventuelle endringer først.")
 
+    def work_access():
+        if not idle() or pending_basic():
+            if pending_basic():
+                QMessageBox.warning(window, "Work-tilgang", "Avslutt ulagret uttrekksoppsett først.")
+            return
+        from .work_access_v032_a14 import open_work_access
+        open_work_access(window, api)
+
     menu = QMenu("Eksisterende jobber", window)
     action = menu.addAction("Koble til tidligere stasjon…")
     action.triggered.connect(remap)
     action = menu.addAction("Hent jobb fra Work…")
     action.triggered.connect(recover)
+    action = menu.addAction("Kontroller og reparer Work-tilgang…")
+    action.triggered.connect(work_access)
     from .volume_registry_v030_a24 import open_registry
     action = menu.addAction("Diskregister…")
     action.triggered.connect(lambda: open_registry(window))

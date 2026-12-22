@@ -1,5 +1,56 @@
 # Jobs and batches
 
+## Eksisterende Work – kontroll og reparasjon av tilgang (a14 r03)
+
+Inngang: **Eksisterende jobber → Kontroller og reparer Work-tilgang…**
+i Enkel og Avansert modus for valgt eksisterende jobb. Dette er
+klientvedlikehold, ikke etterarbeid, evidensrevisjon eller depotvedtak.
+Krever Windows, ledig GUI/kjøring, autoritativ job.json med riktig UID,
+aktuelle Source- og Work-stier uten overlapp. Kontroll er lesende.
+Junction/reparsepunkt, symlink, hardlink og ufullstendige/ukjente
+A260-mapper sperrer endring. Bruk samme disk og ingen konkurrerende
+skriving fra andre klienter under reparasjon.
+
+- Avgrenset til publiserte A260-mapper under
+  `noark5_evidence/a260_exports_v023_a6/<run>/` med nøyaktig
+  `funn.csv`, `funn.jsonl`, `manifest.json`, samt
+  `delivery-funn.csv`, `delivery-funn.jsonl` og `delivery-validation.json`
+  under `noark5_reports/depot_validation/<run>/`. Andre filer og
+  Work-rot endres ikke. Ingen bred rekursiv reset.
+- Diagnose: beskyttet DACL, eksplisitte ACE-er og manglende forventet
+  forelderarv gir forslag, ikke bevis på feil eller effektiv tilgang
+  for en annen bruker. Forelders DACL vises. Operatøren må bekrefte
+  at denne er depotets godkjente policy; ellers avbryt. Ingen automatisk
+  granting, eierskifte eller privilegieheving.
+- Før første endring sammenlignes planen på nytt. Alle berørte
+  originale DACL-er lagres som SDDL med relative stier og SHA-256 i
+  lokal, separat journal under
+  `%LOCALAPPDATA%/IKAMR/DataWorkflowManager/work-access/`.
+  Denne lokale journalen kan inneholde stier/SID-er, ikke del ukritisk.
+  Ingen journal skrives i Work eller Source. A260-mappe repareres først,
+  deretter de kjente filene; ingen /T. icacls /reset bruker arvet DACL;
+  se [Microsofts icacls-dokumentasjon](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/icacls).
+- Kontrollerer objektidentitet, DACL og filenes SHA-256 før/etter.
+  Dette verifiserer bytebevaring, ikke ny validering mot kildemanifest.
+  På feil stopper reparasjon; tidligere endringer kan være utført.
+  Journalens backup og forsøks-/verifikasjonslinjer gjør dette synlig.
+  Ikke automatisk rollback: autorisert IT kan restaurere DACL fra
+  Access-SDDL med Get-Acl, SetSecurityDescriptorSddlForm(Access) og
+  Set-Acl for eksakt bekreftet objekt, mappe før barn, etter kontroll
+  av gjeldende identitet og SHA-256. Eier/SACL skal bevares.
+- Ved manglende lesetilgang eller ACL-rettighet: bruk opprinnelig
+  autorisert bruker eller IT, ikke ta eierskap til hele Work. Ufullstendig
+  grunnlag blokkerer reparasjon. Forelders policy kan også være feil;
+  dette må avklares separat. Test på kollegaens klient og kontroller
+  manifest/hashes samt fullstendig ZIP før overføring. Historiske
+  filbytes, jobbstatus og faglige beslutninger skal ikke endres.
+
+Implementert og syntetisk testet; native Windows/NTFS og andre kontoer,
+Qt-livssyklus, gjenoppretting fra backup og nettverksvolumer gjenstår som
+praktisk akseptanse. Omfanget er de kartlagte produsentene, ikke generell
+ACL-revisjon av hele Work.
+
+
 ## Etterarbeid og eldre jobber (a9 / planlagt a10)
 
 Eksisterende etterkontroll kan oppdatere avhengige A210–A260-operasjoner
