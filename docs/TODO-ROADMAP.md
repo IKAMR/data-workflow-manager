@@ -1,5 +1,18 @@
 # ToDo og videre plan
 
+## a18 – tydelig bekreftelse etter Work-reparasjon
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| a17 | P0 | Praktisk verifisert: UAC, syv foreslåtte objekter, DACL/SHA-256-journal bekreftet i skjermbilder, ordinær kontroll 252/256 med fire avvik → 259/259 med null avvik. Tre filer tidligere skjult i A260-mappen. |
+| a18 | P0 | Implementert: resultatbanner med før/etter, aktivt antall, historiske lesbare markeringer, restavvik og ukjent dekning. |
+| a18 | P0 | Inkludert tidligere a17-r02 eierrelativ modalplassering, som manglet i pushet a17. |
+| Neste | P0 | Native a18 visuell akseptanse, faktisk 7-Zip-pakking og kollegas tilgang. |
+| Senere | P1 | Samme DWM-visuelle stil i separat UAC-hjelper uten å svekke isolasjon, lesbar norsk DACL med advarsel ved bred forelderpolicy. |
+
+Foreldrenes ACL er depotets policy; praktisk skjermbilde viste bred
+tilgang. Ingen endringer av policy eller utvidelse av reparasjonsomfang i a18.
+
 ## a17 – kontinuitet i Work-tilgang og reparasjon
 
 | Inkrement | Prioritet | Status |

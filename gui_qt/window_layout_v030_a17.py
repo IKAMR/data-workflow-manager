@@ -52,6 +52,94 @@ def fit_window(dialog, key, *, width=1250, height=680):
     dialog.finished.connect(lambda *_: prefs.setValue(key, dialog.saveGeometry()) if qt_valid(dialog) else None)
 
 
+def owned_position(anchor, area, frame_size):
+    """Centre a modal's frame over its actual caller, bounded to that screen.
+
+    All coordinates are Qt logical pixels; monitor origins may be negative.
+    """
+    x, y, w, h = anchor
+    ax, ay, aw, ah = area
+    fw, fh = frame_size
+    left = x + (w - fw) // 2
+    top = y + (h - fh) // 2
+    return (max(ax, min(left, ax + max(0, aw - fw))),
+            max(ay, min(top, ay + max(0, ah - fh))))
+
+
+def exec_owned(dialog, *, key=None, width=None, height=None):
+    """Modal ownership: remember size, never restore absolute coordinates.
+
+    Opt-in for owned dialogs; existing nonmodal/independent window geometry
+    remains unchanged. First use migrates only the legacy normal size.
+    """
+    from PySide6.QtCore import QByteArray, QSettings, QTimer, Qt
+    from PySide6.QtWidgets import QApplication
+
+    parent = dialog.parentWidget()
+    owner = parent.window() if parent is not None else None
+    prefs = QSettings('IKAMR', 'DWM-Qt') if key else None
+    saved_key = 'a17/window/' + key + '/owned-size' if key else None
+    dialog.adjustSize()
+    wanted = (width or dialog.width(), height or dialog.height())
+    if prefs is not None:
+        try:
+            saved = tuple(int(v) for v in prefs.value(saved_key, []))
+        except (TypeError, ValueError):
+            saved = ()
+        if len(saved) == 2 and min(saved) > 0:
+            wanted = saved
+        else:
+            legacy = prefs.value('a17/window/' + key)
+            if isinstance(legacy, QByteArray) and dialog.restoreGeometry(legacy):
+                normal = dialog.normalGeometry()
+                if normal.isValid():
+                    wanted = (normal.width(), normal.height())
+        # A legacy maximized/minimized geometry is not an opening state.
+        mask = (Qt.WindowState.WindowMaximized | Qt.WindowState.WindowMinimized
+                | Qt.WindowState.WindowFullScreen)
+        dialog.setWindowState(dialog.windowState() & ~mask)
+
+    def place():
+        screen = (owner.screen() if qt_valid(owner) else None) or dialog.screen() or QApplication.primaryScreen()
+        if screen is None:
+            dialog.resize(*wanted)
+            return
+        area = screen.availableGeometry()
+        dialog.resize(min(wanted[0], max(1, area.width() - 36)),
+                      min(wanted[1], max(1, area.height() - 72)))
+        anchor = owner.frameGeometry() if qt_valid(owner) and owner.isVisible() else area
+        frame = dialog.frameGeometry()
+        dialog.move(*owned_position((anchor.x(), anchor.y(), anchor.width(), anchor.height()),
+                                    (area.x(), area.y(), area.width(), area.height()),
+                                    (frame.width(), frame.height())))
+
+    place()
+    focus = QTimer(dialog)
+    focus.setSingleShot(True)
+
+    def foreground():
+        if qt_valid(dialog) and dialog.isVisible():
+            # Native window decoration is only known after show.
+            place()
+            dialog.raise_()
+            dialog.activateWindow()
+
+    focus.timeout.connect(foreground)
+    focus.start(0)
+    try:
+        return dialog.exec()
+    finally:
+        if qt_valid(focus):
+            focus.stop()
+        if prefs is not None and qt_valid(dialog) and not dialog.isMinimized() and not dialog.isFullScreen():
+            normal = dialog.normalGeometry()
+            if normal.isValid():
+                prefs.setValue(saved_key, [normal.width(), normal.height()])
+        if qt_valid(owner) and owner.isVisible():
+            owner.raise_()
+            owner.activateWindow()
+
+
 def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None, exact_numeric=False, user_drag_only=False):
     from PySide6.QtCore import QEvent, QObject, QSettings, QSignalBlocker, QTimer, Qt
     from PySide6.QtWidgets import QApplication, QHeaderView, QMenu

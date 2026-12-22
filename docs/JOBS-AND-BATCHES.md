@@ -1,5 +1,21 @@
 # Jobs and batches
 
+## Work-tilgangsdialog (a18)
+
+Resultatbanner viser ordinær lesekontroll, ikke en ny uttrekkskontroll.
+Første måling i dialogøkten er førgrunnlaget; etterkontroll viser
+aktuelle antall. Historikk kan fortsatt ha fire rader når aktive avvik
+er null, men de er merket lesbare med hake. Grønn status krever full
+og komplett kontroll, samme antall observerte som lesbare, ingen aktive
+avvik og ingen uverifisert historikk. Administratoroperasjonens kode
+0 er ikke alene tilstrekkelig. Planstatus (ingen forslag) er separat
+fra ordinær tilgangsstatus. Ingen policy-, kilde- eller ACL-endring
+utføres av presentasjonen. Ingen påstand om kollegas tilgang.
+
+Modale Work-dialoger plasseres over aktuell eier på samme skjerm
+med tidligere normal størrelse, men ikke absolutt posisjon (a17-r02).
+Separat Windows UAC-hjelper er uendret.
+
 ## Work-tilgangsdialog (a17)
 
 I én aktiv dialogøkt beholdes historikk per observert relativ sti.

@@ -1,5 +1,20 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a18 – visuell Work-resultatstatus
+
+- `app/work_access_status_v032_a18.py`: ren presentasjonsklassifisering
+  av audit, historiske rader, baseline og faktisk reparasjonsutfall.
+  Grønn krever komplett positiv ordinær kontroll og ingen uavklarte rader.
+- `gui_qt/work_access_visual_v032_a18.py`: semantisk resultatbanner og
+  fargepalett, tekst/ikon sammen med farge. Tabellmodellen i
+  `work_access_table_v032_a16.py` beholder eksakt radbinding.
+- `gui_qt/work_access_v032_a14.py`: viser før/etter i samme økt,
+  videresender faktisk reparasjonsresultat, skiller plan og lesekontroll.
+- `gui_qt/window_layout_v030_a17.py`: tidligere r02 `exec_owned`/
+  `owned_position` lagt inn igjen; opt-in modal, ikke endring i uavhengig geometri.
+- `tests/test_v032_a18_work_access_status.py` og
+  `tests/test_v032_a17_owned_dialog.py`: visuell status og plassering.
+
 ## v0.3.2-a17 – Work-tilgang, observasjoner og plan
 
 - `app/work_access_review_v032_a17.py`: felles lesende presentasjonsmodell

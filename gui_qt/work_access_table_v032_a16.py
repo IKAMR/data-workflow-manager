@@ -1,5 +1,7 @@
 """Read-only presentation of Work audit/repair rows; stable selection on sort."""
 from app.work_access_review_v032_a17 import AccessRow, audit_rows, repair_rows
+from app.work_access_status_v032_a18 import row_visual
+from .work_access_visual_v032_a18 import STATUS_COLORS
 
 HEADERS = ("Status", "Objekttype", "Navn", "Relativ sti i Work")
 
@@ -8,10 +10,12 @@ def create_table(parent, rows, context, *, include_plan=False):
     """Model/view handles large inventories without one widget per cell."""
     from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSettings, QSortFilterProxyModel, Qt
     from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QMenu, QTableView
+    from PySide6.QtGui import QBrush, QColor
 
     headers = HEADERS + ("Reparasjonsgrunnlag",) if include_plan else HEADERS
     def columns(row):
-        return row.columns + (row.plan_status,) if include_plan else row.columns
+        data = (row_visual(row.status)[0],) + row.columns[1:]
+        return data + (row.plan_status,) if include_plan else data
 
     class Model(QAbstractTableModel):
         def rowCount(self, parent=QModelIndex()):
@@ -29,6 +33,17 @@ def create_table(parent, rows, context, *, include_plan=False):
                 return value
             if role == Qt.ItemDataRole.ToolTipRole:
                 return row.detail if index.column() == 0 else value
+            if index.column() == 0:
+                _, tone = row_visual(row.status)
+                bg, fg, _ = STATUS_COLORS[tone]
+                if role == Qt.ItemDataRole.BackgroundRole:
+                    return QBrush(QColor(bg))
+                if role == Qt.ItemDataRole.ForegroundRole:
+                    return QBrush(QColor(fg))
+                if role == Qt.ItemDataRole.FontRole:
+                    font = table.font()
+                    font.setBold(True)
+                    return font
             return None
 
         def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):

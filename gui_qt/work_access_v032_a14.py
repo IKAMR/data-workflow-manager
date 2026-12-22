@@ -7,6 +7,7 @@ import subprocess
 def _work_task(window, title, fn):
     from PySide6.QtCore import QThread, Qt
     from PySide6.QtWidgets import QDialog, QLabel, QVBoxLayout
+    from .window_layout_v030_a17 import exec_owned
     class Busy(QDialog):
         def reject(self):
             pass
@@ -32,7 +33,7 @@ def _work_task(window, title, fn):
     worker = Worker(dialog)
     worker.finished.connect(dialog.accept)
     worker.start()
-    dialog.exec()
+    exec_owned(dialog)
     worker.wait()
     if worker.error:
         raise worker.error
@@ -41,11 +42,12 @@ def _work_task(window, title, fn):
 
 def _confirm(window, title, text, accept):
     from PySide6.QtWidgets import QMessageBox
+    from .window_layout_v030_a17 import exec_owned
     box = QMessageBox(QMessageBox.Icon.Question, title, text, parent=window)
     yes = box.addButton(accept, QMessageBox.ButtonRole.AcceptRole)
     no = box.addButton("Avbryt", QMessageBox.ButtonRole.RejectRole)
     box.setDefaultButton(no)
-    box.exec()
+    exec_owned(box)
     return box.clickedButton() == yes
 
 
@@ -55,9 +57,11 @@ def repair_dialog(window, root, uid, sources, label, *, relatives=(),
     from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QLabel, QMessageBox,
                                    QPlainTextEdit, QVBoxLayout)
     from .work_access_table_v032_a16 import create_table, repair_rows
+    from .work_access_visual_v032_a18 import status_banner
+    from app.work_access_status_v032_a18 import plan_presentation
     from app.work_access_review_v032_a17 import (explain_observations, inspection_failure,
                                                 observation_payload)
-    from .window_layout_v030_a17 import fit_window
+    from .window_layout_v030_a17 import exec_owned
     from app.work_access_v032_a14 import WindowsACL, scan, repair
     from app.work_access_v032_a15 import selected_file_plan, elevate, is_admin, needs_elevation
     from app.user_profile import user_data_dir
@@ -75,9 +79,15 @@ def repair_dialog(window, root, uid, sources, label, *, relatives=(),
             code = _work_task(parent, "Avventer autorisert reparasjon",
                               lambda: elevate(root, uid, sources, relatives,
                                               observation_payload(observations)))
-            QMessageBox.information(parent, "Work-tilgang",
-                f"Administrator-dialog avsluttet (kode {code}).\n"
-                "Ny kontroll som ordinær bruker følger. Ingen ny uttrekkskjøring.")
+            if code == 0:
+                QMessageBox.information(parent, "Reparasjon fullført",
+                    "Administratoroperasjonen er fullført. DWM kontrollerer nå om "
+                    "tilgangen faktisk er gjenopprettet som ordinær bruker. "
+                    "Ingen ny uttrekkskjøring.")
+            else:
+                QMessageBox.warning(parent, "Reparasjon ikke bekreftet",
+                    f"Administratoroperasjonen ble avbrutt eller stoppet (kode {code}). "
+                    "Ny ordinær tilgangskontroll følger.")
             return code == 0
         except (OSError, RuntimeError) as exc:
             QMessageBox.warning(parent, "Administratorrettigheter",
@@ -101,13 +111,18 @@ def repair_dialog(window, root, uid, sources, label, *, relatives=(),
     heading.setWordWrap(True)
     heading.setTextFormat(Qt.TextFormat.PlainText)
     layout.addWidget(heading)
+    tone, title, explanation = plan_presentation(plan)
+    layout.addWidget(status_banner(dialog, tone, title, (explanation,)))
     info = QLabel("Kun de viste objektene kan endres. Avvik fra arv betyr ikke nødvendigvis "
                   "feil: godkjenn bare tilsiktet forelderpolicy, aldri skjermede filer. "
                   "Source, filinnhold og faglig/teknisk status endres ikke.")
     info.setWordWrap(True)
     layout.addWidget(info)
     snapshot = explain_observations(observations, plan)
-    layout.addWidget(QLabel(f"Tilgangsavvik fra ordinær bruker – {len(snapshot)} observerte rader (beholdt)"))
+    history_label = ("Tidligere tilgangsavvik – nå lesbare"
+                     if snapshot and all(r.status == "Lesbar ved ny kontroll" for r in snapshot)
+                     else "Tilgangsavvik fra ordinær bruker")
+    layout.addWidget(QLabel(f"{history_label} – {len(snapshot)} observerte rader (beholdt)"))
     original_table, original_selected = create_table(dialog, snapshot, "observations", include_plan=True)
     layout.addWidget(original_table, 3)
     rows = repair_rows(plan)
@@ -190,8 +205,7 @@ def repair_dialog(window, root, uid, sources, label, *, relatives=(),
     layout.addWidget(buttons)
     dialog.setSizeGripEnabled(True)
     dialog.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
-    fit_window(dialog, "work-access-repair", width=1280, height=820)
-    answer = dialog.exec()
+    answer = exec_owned(dialog, key="work-access-repair", width=1280, height=820)
     return completed or answer == 2
 
 
@@ -201,7 +215,9 @@ def open_work_access(window, api):
                                    QGroupBox)
     from PySide6.QtCore import Qt
     from .work_access_table_v032_a16 import create_table, audit_rows
-    from .window_layout_v030_a17 import fit_window
+    from .work_access_visual_v032_a18 import status_banner
+    from app.work_access_status_v032_a18 import audit_presentation
+    from .window_layout_v030_a17 import exec_owned
     from app.work_access_v032_a15 import audit
     if os.name != "nt":
         QMessageBox.information(window, "Work-tilgang", "ACL-reparasjon krever Windows.")
@@ -232,7 +248,8 @@ def open_work_access(window, api):
                         for j in api.workspace().jobs))
 
     history = {}
-    subsequent = False
+    baseline = None
+    last_repair_completed = False
     while guard():
         result = _work_task(window, "Full tilgangskontroll av Work",
                             lambda: audit(root, full=True, uid=job.job_uid,
@@ -247,19 +264,18 @@ def open_work_access(window, api):
         label.setWordWrap(True)
         label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(label)
-        summary = QLabel(result.summary)
-        summary.setWordWrap(True)
-        layout.addWidget(summary)
         rows = audit_rows(result, history)
-        verified = sum(r.status == "Lesbar ved ny kontroll" for r in rows)
-        unknown = sum(r.status == "Ikke verifisert på nytt" for r in rows)
-        note = QLabel(f"Historikk i denne dialogøkten: {len(history)} observerte avvik · "
-                      f"{verified} nå lesbare · {unknown} ikke verifisert på nytt.\n"
-                      "Bare observerte objekter telles; utilgjengelige undermapper kan skjule flere. "
-                      + ("Lesbar betyr bekreftet tilgang nå, ikke bevis for årsak eller uendret innhold."
-                         if subsequent else "Ingen rettigheter er endret av denne kontrollen."))
+        presentation = audit_presentation(result, rows, baseline=baseline,
+                                          repair_completed=last_repair_completed)
+        if baseline is None:
+            baseline = result
+        layout.addWidget(status_banner(dialog, presentation.tone, presentation.title,
+                                       (presentation.numbers, presentation.detail)))
+        note = QLabel("Lesbarhet gjelder nåværende ordinær brukerkonto; "
+                      "den bekrefter ikke kollegas tilgang eller uendret filinnhold.")
         note.setWordWrap(True)
         layout.addWidget(note)
+        layout.addWidget(QLabel(presentation.history_heading))
         table, selected = create_table(dialog, rows, "audit")
         layout.addWidget(table, 4)
         detail = QPlainTextEdit()
@@ -269,11 +285,13 @@ def open_work_access(window, api):
         layout.addWidget(detail, 1)
 
         # Repair is a separate action, never an effect of sorting or selecting.
-        group = QGroupBox("Undersøk før eventuell reparasjon")
+        group = QGroupBox("Kontroller tilgangsarv (valgfritt)" if presentation.clean
+                          else "Undersøk før eventuell reparasjon")
         actions = QVBoxLayout(group)
-        explanation = QLabel("Undersøk kjente A260-/avleveringsfiler samlet eller én valgt "
-                             "utilgjengelig fil. Andre mapper, lenker og skjerming krever "
-                             "separat avklaring.")
+        explanation = QLabel("Ingen aktive tilgangsavvik. Du kan fortsatt undersøke kjente filsett."
+                             if presentation.clean else
+                             "Undersøk kjente A260-/avleveringsfiler samlet eller én valgt "
+                             "utilgjengelig fil. Andre mapper, lenker og skjerming krever separat avklaring.")
         explanation.setWordWrap(True)
         actions.addWidget(explanation)
         row_actions = QHBoxLayout()
@@ -291,11 +309,12 @@ def open_work_access(window, api):
             detail.setPlainText(row.detail if row else (
                 "Velg et avvik for detaljer." if rows else "Ingen avvik funnet i kontrollert omfang."))
         def run_review(relatives=()):
+            nonlocal last_repair_completed
             if not guard():
                 dialog.reject()
                 return
-            repair_dialog(dialog, root, job.job_uid, sources, job.name,
-                          relatives=relatives, guard=guard, observations=rows)
+            last_repair_completed = repair_dialog(dialog, root, job.job_uid, sources, job.name,
+                                                   relatives=relatives, guard=guard, observations=rows)
             dialog.done(4)
 
         def choose_file():
@@ -318,9 +337,7 @@ def open_work_access(window, api):
         layout.addWidget(buttons)
         dialog.setSizeGripEnabled(True)
         dialog.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
-        fit_window(dialog, "work-access-audit", width=1180, height=720)
-        answer = dialog.exec()
+        answer = exec_owned(dialog, key="work-access-audit", width=1180, height=720)
         if answer == 4 and guard():
-            subsequent = True
             continue
         return

@@ -1,5 +1,13 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a18 – visuelt resultat etter Work-reparasjon
+
+- [ ] Åpne rehabilitert Work: grønt resultatbanner, 259/259 og 0 aktive avvik. Ny dialogøkt skal ikke påstå en historisk reparasjon uten grunnlag.
+- [ ] Ved en avgrenset syntetisk test med fire avvik og vellykket reparasjon: før/etter, grønn hake på alle fire historiske rader, 0 aktive avvik og klart valgfri planundersøkelse.
+- [ ] Ved restavvik, ufullstendig lesetest eller manglende tidligere sti: rød/gul status, ikke grønn bekreftelse; historikken beholdes.
+- [ ] Kontroller planstatus med 7 kontrollerte objekter / 0 forslag / 0 sperrer. Må ikke forveksles med full lesekontroll.
+- [ ] Test r02-forankring på widescreen og ved flere skjermer, kolonnebredder, kontrast og fokusretur; 7-Zip og kollegas konto.
+
 ## v0.3.2-a17 – Work-tilgang, behold avvik
 
 - [ ] Samme minnepinne: fire tilgangsavvik i ordinær visning, fire originale rader i plan og to navngitte sperrede filsett. Kontroller riktig scope, detalj og kolonnesortering.

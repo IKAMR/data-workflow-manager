@@ -1,5 +1,15 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a18 – Work-tilgang og visuell resultatstatus
+
+| ID | Status og krav |
+| --- | --- |
+| PORT-22 | Implementert på nytt: a17-r02 eierrelativ plassering, normal størrelse, skjermgrense og fokusretur; manglet i pushet a17. |
+| PORT-23 | Implementert: grønt resultat kun ved komplett, positiv ordinær lesekontroll, historiske lesbare rader merkes med hake, aktivt antall vises separat. Før/etter-tall fra samme dialogøkt. |
+| PORT-24 | Implementert: restavvik og ukjent dekning rød/gul; UAC-kode 0 eller tom plan er ikke bevis for ordinær tilgang. Planstatus separat. |
+| PORT-25 | Praktisk a17: 4 observerte avvik, 7 planobjekter, UAC/ACL/innholdskontroll bekreftet i dialog, 259/259 ordinært lesbare. a18-native visuell akseptanse, 7-Zip og kollegas konto gjenstår. |
+| PORT-26 | Planlagt: lesbar norsk DACL og varsel om bred tilgang; vurder felles visuell stil i separat UAC-hjelper uten å gjøre den avhengig av ordinær brukers Qt-installasjon. |
+
 ## v0.3.2-a17 – kontinuitet i Work-tilgang
 
 | ID | Status og krav |
