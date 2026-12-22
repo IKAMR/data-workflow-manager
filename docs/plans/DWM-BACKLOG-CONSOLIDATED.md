@@ -1,5 +1,18 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a24–a29 – innhold og rapportdesign
+
+| ID | Status og krav |
+| --- | --- |
+| RAP-135 | Implementert: vedlegg A–D avledes fra genererte HTML-sider, E fra uavhengige formatvalg. Felles oversikt i hoved-HTML og dokumenter, lesbare filvalg i forhåndsvisning, additivt manifestfelt og verifikasjon. Tidligere rapportrevisjoner uendret. |
+| RAP-136 | Kartlagt: R01–R22 mot eksisterende kildegrunnlag, LEGO-moduler og åpne felt (se REPORT-OUTPUT). R02/R03/R21/R22 må beholde identitet/status/komplett register/manifest. |
+| RAP-137 | a25 planlagt: versjonert ressursregister for standardtekst, språk, dynamiske felter og system-/depotressurser. Gjenbruk profiler; skille sentral ressurs og uttrekksspesifikk historikk. |
+| RAP-138 | a26 planlagt: regelstyrt og halvautomatisk tekst; valider plassholdere mot allowlist, kildebinding, forslag og faglig bekreftelse; ingen usporbar automatisk formulering eller null ved manglende data. |
+| RAP-139 | a27 planlagt: utvid eksisterende LEGO-bygger og rapportprofiler med R-moduler, vis avhengigheter, juster rekkefølge og frys profil/tekstversjon/verdier/valg i manifest; fortsett én innholdsstyrt utgang. |
+| RAP-140 | a28 planlagt: eksplisitte relasjoner mellom Noark-produksjon/HIST, migrering, SIARD og tilhørende dokumentversjoner. Ukjente fakta markeres; ikke gjett relasjoner ut fra filnavn. |
+| RAP-141 | a29 planlagt: sammenlign faktisk HTML/PDF/DOCX/ODT med faglig gjennomgåtte manuelle brev/rapporter; regresjonsmatrise for LEGO, tekster, manglende/konfliktende grunnlag, format og separat teknisk/faglig/formell status. |
+| RAP-142 | Gjenstår: native Windows-visning av vedlegg A–E, faktisk utskrift, Word-TOC/F9 og Writer, test.bat, kontroll av reelle standardtekster/rapporter. |
+
 ## v0.3.2-a23 – rapportopprydding
 
 | ID | Status og krav |

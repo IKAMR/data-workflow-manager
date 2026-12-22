@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.2-a24
+
+- Felles vedleggsoversikt i faglig rapport, faktiske PDF-/Word-/ODT-filer,
+  rapportforhåndsvisning og frosset manifest. Vis integrerte vedlegg
+  og separate registre tydelig; eksisterende LEGO-valg beholdes.
+- Kartlagt R01–R22 mot aktivt rapportgrunnlag og dokumentert målbilde,
+  teksttyper, gjenbruk og trinnvis a25–a29-plan.
+
 ## v0.3.2-a23
 
 - LibreOffice ODT: foretrekk Windows-konsollstarter, vent på stabilt og

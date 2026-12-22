@@ -1,5 +1,18 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### Varig rapportmålbilde (v0.3.2-a24)
+
+- Behold én innholdsstyrt LEGO-motor og ett kildebundet rapportgrunnlag.
+  Nye R-moduler og tekstressurser skal gjenbruke eksisterende
+  profiler, fagregistreringer og eksportkjede. Ikke bruk mottaker
+  til å velge rapportinnhold; et senere brev kan ha adressering.
+- Skill automatisk kildefelt, regelstyrt tekst, faglig bekreftet
+  halvautomatisk forslag og manuelt innhold. Frys effektive valg,
+  kilde-/ressursrevisjoner og eksplisitt faglig tekst ved eksport.
+  Ikke generer vedtak fra teknisk status eller antall avvik.
+- Vedlegg A–D og E skal være sporbare til samme faktiske pakke;
+  verifiser faktisk PDF/Word-innhold, ikke bare filendelse.
+
 ### Varig kontrakt for rapportopprydding (v0.3.2-a23)
 
 - Skill rapportintegritet/publisering fra opprydding av private

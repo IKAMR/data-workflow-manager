@@ -395,7 +395,7 @@ class FrozenReportDialog(QDialog):
             if not editable:self.editable_e.setChecked(False)
         self.full_findings.setEnabled(pdf and self.worker is None)
         self.editable_e.setEnabled(editable and self.worker is None)
-        self.format_status.setText('HTML følger alltid. PDF og Word krever ikke LibreOffice. '
+        self.format_status.setText('HTML følger alltid. Valgte A–D ligger bakerst i PDF/Word/ODT; E velges for PDF og/eller Word/ODT. PDF og Word krever ikke LibreOffice. '
             + ('LibreOffice funnet.' if self._libreoffice_available() else
                'LibreOffice ikke funnet – ODT kan fravelges; portabel Writer kan angis med DWM_LIBREOFFICE.'))
 
@@ -771,10 +771,13 @@ class FrozenReportDialog(QDialog):
         self.prepared=prepared
         paths=[prepared.entry]+[p for p in sorted(prepared.files) if p!=prepared.entry]
         self.files.clear()
-        for p in paths:self.files.addItem(p,p)
+        manifest=json.loads((prepared.folder/'evidensmanifest.json').read_text(encoding='utf-8'))
+        layout=manifest.get('report_annex_layout')
+        from noark5_workflow.reporting.report_annex_layout_v032_a24 import preview_label
+        for p in paths:self.files.addItem(preview_label(p,layout) if layout else p,p)
         self.files.setCurrentIndex(0)
         self.status.setText(f'Faglig rapport · {len(paths)} faktiske filer – UTKAST. Kontroller valgt faginnhold og skjerming før deling.')
-        summary=json.loads((prepared.folder/'evidensmanifest.json').read_text(encoding='utf-8'))['report_scope_summary']
+        summary=manifest['report_scope_summary']
         counts=' · '.join(f"{v['reviewed_source_posts']} valgte kildeposter, samlevurderinger: {v['group_count']}, uttrekksvurderinger: {v['whole_assessments']}, øvrige registreringer: {v['other_professional_records']}"
                           for k,v in summary['selected'].items())
         self.status.setText(self.status.text()+' '+str(summary['finding_count'])+' kildeposter. '+counts)

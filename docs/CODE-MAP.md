@@ -1,5 +1,25 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a24 – rapportmoduler og vedleggsplassering
+
+- `app/report_profiles_v032_a12.py`, `report_composition_v032_a8.py`:
+  behold aktiv LEGO-profil, hoved-/detaljmoduler og ingress. R01–R22
+  er en kartlegging, ikke nye aktive profil-ID-er.
+- `report_context_v031_a25.py`: A–D, omfang, arkivdeler, årsvolum og
+  perioder; felles kilde for vedleggsnavn.
+- `report_annex_layout_v032_a24.py`: én projeksjon fra faktisk generert
+  A–D og effektive E-/formatvalg, visningsnavn og plassering.
+- `report_documents_v032_a4.py` og `report_package_a16.py`: les
+  frosne sider, PDF/Word med integrerte vedlegg og liggende sider;
+  ODT konverteres fra samme redigerbare innhold.
+- `report_process_v030_a23.py`: HTML-notis og manifestets
+  `report_annex_layout`, verifisert ved klargjøring/publisering.
+  `gui_qt/report_process_v030_a23.py`: lesbare filvalg, eksakt sti som data.
+- `tests/test_v032_a24_annex_layout.py`: les faktiske PDF-sider og
+  bokmerker, Word-overskrifter, selektive vedlegg, manifest og HTML.
+- Se R01–R22 og videre ressurs-/tekst-/relasjonsplan i
+  [REPORT-OUTPUT](reporting/REPORT-OUTPUT.md).
+
 ## v0.3.2-a23 – rapportopprydding
 
 - `noark5_workflow/reporting/report_cleanup_v032_a23.py`: avgrenset

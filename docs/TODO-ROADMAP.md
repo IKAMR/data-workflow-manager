@@ -1,12 +1,32 @@
 # ToDo og videre plan
 
+## a24–a29 – felles innholdsstyrt rapportmotor
+
+| Inkrement | Prioritet | Status og akseptanse |
+| --- | --- | --- |
+| a24 | P0 | Implementert: harmonisert vedleggsoversikt i HTML, PDF, DOCX, ODT og rapportdialog; faktisk A–D og uavhengig E i dokumenter; frys oversikten og kontroller mot pakken. Kartlagt R01–R22 og målbildet i [Rapport-output](reporting/REPORT-OUTPUT.md). |
+| a25 | P0 | Planlagt: felles ressursregister for versjonerte standardtekster, system-/leverandørbeskrivelser, roller, tekstfelter og språk. Gjenbruk eksisterende system- og depotprofiler. Import/eksport, validering, revisjon og lokal/organisasjonsgjenbruk. |
+| a26 | P0 | Planlagt: dynamiske felter, enkle deklarative regler og forslag med forklarbart kildegrunnlag; godkjenn/rediger halvautomatisk tekst per uttrekk. Uavklart grunnlag vises som uavklart; ingen automatisk beslutning. |
+| a27 | P0 | Planlagt: utvid samme LEGO-bygger med R-moduler, rekkefølge, innholdstekster og formatvalg; profilvariant kan tilpasses per rapport; frys effektivt oppsett. Ingen parallell rapportmotor eller mottakerlogikk. |
+| a28 | P1 | Planlagt: relasjoner mellom produksjonsuttrekk, historikk, migrerte uttrekk og SIARD-basert databaseuttak; knytt eksplisitte, kildebelagte identiteter og formål uten å summere overlappende arkivinnhold. |
+| a29 | P0 | Planlagt: ende-til-ende-akseptanse mot to reelle produksjons-/HIST-leveranser med tilhørende SIARD, samt andre systemtyper. Kontroller standardtekster, layout, årsvolum, dokumentversjoner, avvik, kildebelegg og faktisk eksport mot manuelle rapporter. |
+
+Målbildet er ett verifisert rapportgrunnlag, én motor og ett
+versjonert/frosset rapportoppsett. Brevformat kan ha et adresseringsfelt,
+men leser/mottaker skal ikke velge faginnhold. Ikke innfør automatisk
+godkjenning eller omskriving av tidligere beslutninger. Rammeverk og
+teknisk kontrakt er fastlagt i a24; nye ressurser og tekstregler kommer
+trinnvis, ikke i a24. Manuelle brev brukes som akseptansegrunnlag uten å
+legge reelle leveransedata eller personopplysninger i repo.
+
 ## a23 – robust rapportopprydding
 
 | Inkrement | Prioritet | Status |
 | --- | --- | --- |
 | a23 | P0 | Implementert: skill verifisert rapport fra privat LibreOffice-profil og staging. Vent kort på stabil ODT og profillås, gjenta opprydding ved WinError 145, 5, 32 og 33. |
 | a23 | P0 | Implementert: journalfør eksakt forlatt mappeidentitet lokalt og prøv automatisk igjen i bakgrunnen og ved neste oppstart. Ikke let etter andre mapper eller slett ferdig rapport, Source eller Work. |
-| Neste | P0 | Full Windows test.bat og praktisk generering/forhåndsvisning/eksport med ODT på klienten der WinError 145 ble observert; verifiser pakke og utsatte rester, også etter omstart. |
+| a23 | P0 | Windows test.bat PASS: 6618 kjørt, 6478 bestått, 140 hoppet over, 0 feil. Pushet testresultat fra 22.12.2026. |
+| Neste | P0 | Praktisk generering/forhåndsvisning/eksport med ODT på klienten der WinError 145 ble observert; verifiser pakke og utsatte rester, også etter omstart. |
 | Senere | P2 | Samordne portabel LibreOffice med SIARD Workflow Manager, behold separat profil og samme sikkerhetskontrakt. |
 
 ## a22 – registrering og senere flerbruker/klient-server

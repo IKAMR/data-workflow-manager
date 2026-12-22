@@ -1,2 +1,2 @@
 APP_NAME = "Data Workflow Manager"
-VERSION = "0.3.2-a23"
+VERSION = "0.3.2-a24"

@@ -11,6 +11,7 @@ from html import escape
 import json
 
 from .report_context_v031_a25 import ANNEXES, _short_control
+from .report_annex_layout_v032_a24 import selected_annexes, document_note
 from .report_layout_v032_a6 import column_weights, note_reference
 from .report_presentation_v032_a7 import status_label
 
@@ -85,14 +86,16 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
     # Put the reference with report metadata instead of orphaning it on
     # a final portrait page just before the landscape annexes.
     marker='<div class="dwm-toc-marker"></div>'
+    available = selected_annexes({p.name for p in folder.iterdir() if p.is_file()}, scope)
+    if scope == 'faglig':
+        ids = [key for key, _, _ in available] + (['E'] if full_findings else [])
+        companion_html = '<p class="dwm-annex-placement">'+escape(document_note(ids))+'</p>'+companion_html
     if marker in sections[0]:sections[0]=sections[0].replace(marker,companion_html+marker,1)
     else:sections.append(companion_html)
-    for template in ANNEXES:
+    for _, name, _ in available:
         _check_cancel(cancelled)
-        name = template.replace('depot-',scope+'-',1)
-        if (folder/name).is_file():
-            soup = lh.document_fromstring((folder/name).read_text(encoding='utf-8'))
-            sections.append(clean(soup))
+        soup = lh.document_fromstring((folder/name).read_text(encoding='utf-8'))
+        sections.append(clean(soup))
     if full_findings:
         sections.append('<h1>Vedlegg E – Komplett teknisk funnregister</h1>'
                         '<p>Alle kildeposter, med faglige vurderinger valgt til rapporten. '

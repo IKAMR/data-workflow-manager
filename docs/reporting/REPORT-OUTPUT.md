@@ -1,5 +1,105 @@
 # Rapport-output
 
+## a24 – felles rapportmålbilde og kartlegging R01–R22
+
+**Mål:** Rapportene skal kunne få samme gjennomarbeidede struktur som
+manuelt utformede kontrollrapporter og godkjenningsbrev, på tvers av
+uttrekk, arkivskaper og system. Bruk standardstrukturer og gjenbrukbare
+fagtekster, fyll dynamiske felt fra dokumenterte kilder og la rådgiver
+forme saks- og uttrekksspesifikke vurderinger. En eventuell brevvisning
+kan ha adressering, dato og journalreferanse, men mottaker velger aldri
+faginnhold. Rapporten og et formelt vedtak er forskjellige produkter;
+eksport er aldri journalføring eller nytt vedtak.
+
+### Kartlegging av eksisterende innhold og gjenstående gap
+
+R-ID-ene er varige planreferanser, **ikke** nye aktive moduler/profilnøkler.
+De grupperer eksisterende og fremtidig innhold i samme motor. Dagens
+`summary/parts/findings/tests/sources`, detaljmoduler og A–E beholdes
+inntil den eksisterende LEGO-byggeren utvides. «Delvis» betyr at
+grunnlaget finnes eller vises i dag, men at standardisert tekst,
+gjenbruk, separat modul eller eksplisitt kobling gjenstår.
+
+| ID | Modul i målbildet | Dagens kilde/produksjonsvei | Status/gap |
+| --- | --- | --- | --- |
+| R01 | Brevhode og mottaker (kun eventuell brevvisning) | Depotprofil: logo, navn, kontakt og ingress; lokal brukerprofil | Delvis; brevets journalfelt/adressering senere, ikke innholdsfilter |
+| R02 | Leveranseidentitet | Importert Work-metadata fra info.xml/METS, Work-ID, rapportidentitet, aktører | Eksisterer; revisjonsbundet, obligatorisk |
+| R03 | Faglig status og beslutning | Lagret teknisk status, valgt samlet vurdering og formell depotbeslutning, A32-katalog | Eksisterer; skill tilstandene og utkast |
+| R04 | Vilkår og oppfølging | Lagret formell beslutning, vilkår, faglige restpunkter | Delvis; gjenbrukbar oppfølgingstekst og eksplisitt bekreftelse |
+| R05 | System- og leverandørhistorikk | Systemprofilregister/metadata, `system` detaljmodul | Delvis; versjonert felles beskrivelse og tekstressurs |
+| R06 | Lokal systemhistorikk | Innleveringsmetadata, uttrekksspesifikk redigerbar tekst | Delvis; eksplisitte kilder og bekreftet lokal tekst |
+| R07 | Driftsperiode | Deklarert/observert periode og lagrede vurderinger, D | Delvis; driftstid må ikke antas fra dokumentdato |
+| R08 | Migrering og uttrekksmetode | Leveranseidentitet/metadata og lokale beskrivelser | Gap; strukturer metode, aktør, dokumentasjon, kilde og dato når faktisk kjent |
+| R09 | Relaterte uttrekk | Jobbliste og Work-UID; separate uttrekk | Gap; eksplisitt relasjon produksjon/HIST/SIARD, ingen automatisk sammenslåing |
+| R10 | Leveransens omfang | `summary`, fysisk inventar, leveransemetadata, A | Eksisterer; skille målt, deklarert og ukjent |
+| R11 | Samlet arkivinnhold | Noark-hovedtall i lagret rapportmodell, A | Eksisterer; ikke ny Source-lesing |
+| R12 | Arkivdeloversikt | `parts`, identitet, periode, lagret fagstatus, B | Eksisterer |
+| R13 | Detaljer per arkivdel | B/D, målinger, år, valgte arkivdel-/periodevurderinger | Eksisterer; delvis mer standardisert presentasjon |
+| R14 | Årsfordeling | `annual`, lagrede årserier, årsdiagram, A/B | Eksisterer; ikke sett manglende serie lik null |
+| R15 | Dokumenter og dokumentversjoner | Dokumentobjekt/-beskrivelse, dokumentinventar, kildereferanser | Delvis; skill fysisk fil, logisk objekt og produksjons-/arkivversjon når dokumentert |
+| R16 | Filformater og PUID | Verifisert A210 SFG/PRONOM og valgt formatprofil, C/formats | Eksisterer; behold historisk og gjeldende profil separat |
+| R17 | Tekniske kontrollresultater | Lagret DWM/Arkade/kontrollkatalog, `tests`, C | Eksisterer; ikke automatisk normativ dekning/godkjenning |
+| R18 | Avvik og samlevurderinger | Komplett funnregister, KS-grupper og faglige vurderinger, C/E | Eksisterer; skill kildepost, gruppe og objekt |
+| R19 | Depotfaglige merknader | Eksisterende valgte fagregistreringer og vurderingskatalog | Eksisterer; ikke ny parallell merknadsdatabase |
+| R20 | Sjekkliste og kontrollomfang | Lagret sjekkliste/METS/krav- og dekningsgrunnlag | Delvis; gjenbruk faktisk dekning, ingen automatisk avkrysning |
+| R21 | Kildebelegg og integritet | Kildebinding, SHA-256, rapportgrunnlag og manifest, `sources` | Eksisterer; obligatorisk manifest og grunnlag |
+| R22 | Vedlegg og detaljregistre | A–D HTML, komplett HTML/CSV/JSONL, valgfritt E per dokumentformat | Eksisterer; a24 tydelig faktisk plassering og verifikasjon |
+
+### Innholdstyper og frosset rapportkontrakt (plan a25–a28)
+
+| Type | Eksempel | Krav |
+| --- | --- | --- |
+| Automatisk | Arkiveier, totalt antall filer, år og PUID | Les verifisert lagret evidens, merk kilden og status; ikke fyll med null ved manglende grunnlag |
+| Regelstyrt | Standardtekst om dokumentversjoner eller formatprofil, hvis betingelsen er dokumentert | Deklarative navngitte felter og betingelser, versjonert regel og ressurs; ingen kjøring av vilkårlig kode |
+| Halvautomatisk | Forslag om lokal systemhistorikk, migrering, restavvik | Vis forslag og kildegrunnlag; eksplisitt faglig aksept/redigering, knytt til uttrekk og revisjon |
+| Manuelt | Faglig begrunnelse, vilkår og konklusjon | Utførende registrerer i eksisterende arbeidsflate; formell beslutning krever eksplisitt myndighet og faktisk registrering |
+
+Ressurser: stabile nøkler, revisjon, språk, eier, tekst, tillatte
+dynamiske felt og kilde; skille felles systembeskrivelse fra lokal
+historikk, standardtekst fra personlig formulering. Profil velger
+innhold/moduler/rekkefølge og presentasjon; felles verifisert grunnlag
+velger aldri faglig konklusjon. Bruker må kunne avvise, redigere eller
+utelate et forslag; ingen usynlig endring av Work. Utkastet fryser
+effektiv profil, ressurs-ID/revisjon, faktisk substituert tekst,
+aktør, verifisert grunnlagsrevisjon og formatvalg. Nytt grunnlag eller
+endret tekst krever ny forhåndsvisning. Ikke omskriv eksportert pakke.
+a24 dokumenterer kontrakten; ressursregister i a25, regler og
+bekreftelse i a26, utvidet LEGO-profil i a27, leveranserelasjoner i a28.
+
+### Harmonisert presentasjon og vedlegg (implementert a24)
+
+Bruk samme tittelform, rollefelt, faglig konklusjon, kontrollstatus,
+omfang, kapittelstruktur, modulnavn og dokumentidentitet i alle formater.
+Hovedrapporten skal være lesbar og avgrenset; tunge detaljtabeller hører
+i vedlegg, ikke som skjermbilder eller kunstig «grønn tabell» for å få
+plass. Standard stil: lys utskriftsflate, logo fra profil, tydelige
+overskrifter, repeterte tabellhoder og liggende sider for brede vedlegg.
+Alle valgte A–D genereres som HTML-sider og integreres i hvert valgt
+dokumentformat. E er alltid komplett separat teknisk register i HTML,
+CSV/JSONL; bare inkludert i selve PDF eller Word/ODT når tilsvarende
+E-valg er gjort. Det faglige registeret følger egen HTML/CSV/JSONL.
+Ingen separate PDF/DOCX-vedleggsfiler. Dokumentoversikt før
+innholdsfortegnelsen sier nøyaktig hvilke integrerte vedlegg som følger;
+hoved-HTML opplyser samme plassering per valgt dokumentformat og
+forhåndsvisning viser lesbare navn uten å endre relative filstier.
+`report_annex_layout` i det frosne manifestet beskriver faktiske
+A–D-filer og E-register samt integrerte ID-er per dokumentformat.
+Semantisk kontroll før publisering sammenholder med faktisk inventar
+og effektive E-valg. Eldre manifest uten feltet forblir lesbare.
+
+### Akseptanse a29 (planlagt)
+
+To relaterte Noark 5-uttrekk (produksjonsbase og HIST) migrert gjennom
+samme migreringsverktøy, med tilhørende SIARD-uttrekk av opprinnelig
+database: dokumenter faktisk relasjon/metode og produksjons-/arkivversjoner
+der dette er kildebelagt. Gjennomgå utkast mot manuelt utformede
+godkjenningsbrev, uten å legge virkelige saks-/persondata i repo.
+Verifiser likt innhold i alle valgte dokumentformater, relevante moduler
+og standardtekster, korrekt vedleggsside, profilgjenbruk med annet
+uttrekk, manglende/konfliktende metadata, faktisk faglig beslutning,
+frosset rapport, visning/utskrift og personvern. Full test.bat og
+native Windows/Writer-verifisering kreves.
+
 ## a23 – ODT og midlertidige mapper
 
 ODT krever fortsatt lokal LibreOffice. Foretrekk soffice.com på Windows

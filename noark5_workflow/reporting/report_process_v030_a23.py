@@ -104,6 +104,20 @@ def _verify_final_package(folder, recipient, inventory, manifest):
             raise ValueError('Uventet fil i faglig rapportpakke')
         if REPORT_SCOPE+'-rapport-utkast.html' not in inventory:
             raise ValueError('Hovedrapport mangler')
+        # Additive metadata for newly generated reports; old exports remain readable.
+        if 'report_annex_layout' in manifest:
+            from .report_annex_layout_v032_a24 import annex_layout
+            modules=manifest.get('report_modules',{})
+            formats=[ext for ext in ('pdf','docx','odt') if REPORT_SCOPE+'-rapport-utkast.'+ext in inventory]
+            expected=annex_layout(inventory,REPORT_SCOPE,formats,
+                pdf_full_findings=modules.get('pdf_full_findings',False),
+                editable_full_findings=modules.get('editable_full_findings',False))
+            if expected != manifest['report_annex_layout'] or expected['complete_register'] not in inventory:
+                raise ValueError('Vedleggsoversikt samsvarer ikke med rapportpakken')
+            if 'report_profile' in manifest:
+                selected=manifest['report_profile']['effective']['annexes']
+                if set(selected) != set(expected['html']):
+                    raise ValueError('Genererte vedlegg samsvarer ikke med valgt rapportprofil')
     elif recipient != 'internal':
         if any(not _belongs(rel,recipient) for rel in inventory if rel!='evidensmanifest.json'):
             raise ValueError('Rapportpakken inneholder filer utenfor valgt mottaker')
@@ -407,6 +421,11 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
             html=html.replace('<h2>Rapportmottaker og avsender</h2>','<h2>Rapportmottaker og avsender</h2><p>Rapporttype: '+escape('KS-rapport' if scope=='ks' else 'Depotrapport')+'</p>',1)
             from .report_presentation_v032_a7 import enhance_main
             html=enhance_main(html,scope,formats,internal=recipient=='internal')
+            if unified:
+                from .report_annex_layout_v032_a24 import annex_layout, html_note
+                layout=annex_layout({f.name for f in folder.iterdir() if f.is_file()},scope,formats,
+                    pdf_full_findings=pdf_full_findings,editable_full_findings=editable_full_findings)
+                html=html.replace('</nav>','</nav>'+html_note(layout),1)
             p.write_text(html,encoding='utf-8')
             pages=[*folder.glob(scope+'-vedlegg-*.html'),folder/(scope+'-faglige-vurderinger.html'),
                    *folder.glob(scope+'-detaljer/*.html'),*folder.glob(scope+'-faglige-sider/*.html')]
@@ -425,6 +444,7 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
         if unified:
             manifest['published_files']={k:v for k,v in _inventory(folder).items() if k!='evidensmanifest.json'}
             manifest['report_actors']=actors
+            manifest['report_annex_layout']=layout
             if delivery_metadata_sha256:manifest['report_delivery_metadata_sha256']=delivery_metadata_sha256
             if system_version:manifest['report_system_version']=system_version
             manifest['a23_process']={'mode':'content','header':header,'pdf_full_findings':bool(pdf_full_findings and 'pdf' in formats)}

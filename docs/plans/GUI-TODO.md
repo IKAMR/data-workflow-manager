@@ -1,5 +1,17 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a24 – rapportnavigasjon og målbilde
+
+- [ ] Generer fagrapport med A–D og E i PDF/Word. Filvelgeren viser
+  hvilken rapport som inneholder hvilke vedlegg; HTML-vedlegg åpnes
+  separat, PDF/Word viser integrerte vedlegg etter hoveddelen.
+- [ ] Test selektive A–D og uavhengig E for PDF og DOCX/ODT, inkludert
+  ingen vedlegg. Kontrollér innholdsfortegnelse, bokmerker og
+  Word F9; faktisk rapport må ha samme innhold som manifest.
+- [ ] Senere a25–a27: samme rapportbygger med ressursregister, godkjente
+  tekstforslag, R-moduler og klargjort effektiv profil; vis kilde,
+  status, manglende grunnlag og valgt format uten ny rapportmotor.
+
 ## v0.3.2-a23 – rapportopprydding
 
 - [ ] Windows: generer komplett rapport med ODT på klienten der
