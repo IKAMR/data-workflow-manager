@@ -335,10 +335,13 @@ Eksempel:
 - Forhåndsvis faktisk rapportpakke med alle sider og valgte vedlegg.
   Eksporter samme bytes etter verifisering av manifest og faglig revisjon;
   endret grunnlag eller valg krever ny forhåndsvisning. Ikke overskriv mål.
-- Mottakerpakker skal ikke inneholde den andre mottakerens rapportfiler
-  eller interne samlemanifest. Bevar full intern pakke som eget uttrykkelig
-  valg. Mottakeravgrensning er ikke anonymisering: kontroll av skjerming,
-  rå tekniske data og journalføring er menneskelig ansvar, aldri automatikk.
+- Ny rapport skal være ett innholdsbasert faglig produkt; ikke styr
+  profil, LEGO-moduler, faglig utvalg eller format etter mottaker.
+  Arkivskaper, arkiveier, arkivdepot og utførende tester/elarkivar/rådgiver
+  er rapportkontekst. HTML alltid; andre formater uavhengige valg.
+  Bevar eldre rapporter og lesbarhet av historiske profiler/vurderinger.
+  Innholdsvalg er ikke anonymisering: kontroll av skjerming, rå tekniske
+  data, eventuell deling og journalføring er menneskelig ansvar.
 - Arkiveiers innholdskontroll, KS-innstilling og formell depotbeslutning
   er separate handlinger. Registrer faktisk korrespondanse med kilde,
   kontakt og journalreferanse; ikke utgi lokal bruker for arkiveiers signatur.

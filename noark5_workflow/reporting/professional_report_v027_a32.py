@@ -26,6 +26,7 @@ MODEL = 'dwm.noark5.professional-report.v027-a32.v1'
 MAX_JSON = 64 * 1024 * 1024
 PREVIEW_LIMIT = 30
 SCOPES = ('ks', 'depot')
+REPORT_SCOPE = complete.REPORT_SCOPE
 LANGUAGES = ('nb-NO', 'nn-NO')
 TYPE_LABELS = {'note': 'Merknad', 'deviation': 'Avvik', 'question': 'Spørsmål',
                'follow_up': 'Oppfølging', 'accepted_deviation': 'Akseptabelt avvik (ikke vedtak)',
@@ -590,6 +591,7 @@ class Selection:
     ks: tuple[str, ...] = ()
     depot: tuple[str, ...] = ()
     language: str = 'nb-NO'
+    report: tuple[str, ...] | None = None
 
 
 def load_catalog(work, snapshot, index, *, cancelled=None):
@@ -616,6 +618,7 @@ def load_catalog(work, snapshot, index, *, cancelled=None):
     qa_revision = complete._event_revision(reviews)
     qa_counts = {scope: sum(event.get('include_in_' + scope) is True for event in reviews.values())
                  for scope in SCOPES}
+    qa_counts[REPORT_SCOPE] = sum(complete.review_selected(event,REPORT_SCOPE) for event in reviews.values())
     rows.sort(key=lambda row: (row['family'], row['target'], row['recorded_at'], row['id']))
     revision = _digest({'rows': rows, 'sources': sources.hashes, 'qa_revision': qa_revision,
                         'job_uid': index['job_uid'], 'depot_sha256': index['depot_sha256']})
@@ -642,7 +645,7 @@ def _qa_review_rows(reviews):
                 text=event.get('comment') or '',member_count=0,
                 author=(event.get('author') or {}).get('display_name') or '',
                 recorded_at=event.get('created_utc') or '',source=event.get('finding_source') or '',
-                reference='',evidence={'note':'Kildeposter. Mottakervalg endres i Funn og vurderinger.'},
+                reference='',evidence={'note':'Kildeposter. Innholdsvalg endres i Funn og vurderinger.'},
                 blocked='',fixed_recipients=recipients)
         groups[identity]['member_count']+=1
         sources=set(filter(None,groups[identity]['source'].split(' + ')))
@@ -658,9 +661,15 @@ def default_depot_choices(catalog):
 
 def select_rows(catalog, selection, scope):
     if (not isinstance(selection, Selection) or selection.revision != catalog.revision
-            or scope not in SCOPES or selection.language not in LANGUAGES):
+            or scope not in (*SCOPES,REPORT_SCOPE) or selection.language not in LANGUAGES):
         raise ProfessionalReportError('Faglig rapportutvalg er endret eller ugyldig. Velg på nytt.')
-    ids = getattr(selection, scope)
+    if scope == REPORT_SCOPE:
+        ids = selection.report
+        if ids is None:
+            # Compatibility for an older caller only; never generate two reports.
+            ids = tuple(dict.fromkeys((*selection.ks,*selection.depot)))
+    else:
+        ids = getattr(selection, scope)
     if not isinstance(ids, tuple) or any(not isinstance(i, str) for i in ids) or len(set(ids)) != len(ids):
         raise ProfessionalReportError('Ugyldige faglige rapportvalg')
     chosen_ids = set(ids)
@@ -670,7 +679,7 @@ def select_rows(catalog, selection, scope):
         if row is None or row['blocked'] or row['fixed_recipients'] is not None:
             raise ProfessionalReportError('Rapportvalget inneholder et ukjent, sperret eller fast sjekklistevalg')
     return tuple(r for r in catalog.rows if not r['blocked'] and
-                 (scope in r['fixed_recipients'] if r['fixed_recipients'] is not None else r['id'] in chosen_ids))
+                 ((bool(r['fixed_recipients']) if scope == REPORT_SCOPE else scope in r['fixed_recipients']) if r['fixed_recipients'] is not None else r['id'] in chosen_ids))
 
 
 def _h(value):
@@ -766,7 +775,7 @@ def preview_professional_summary(work, snapshot, index, selection, *, scope='ks'
         page_rows=complete.DEFAULT_PAGE_ROWS, preview_only=True,
         group_reviews=complete.selected_group_reviews(reviews, scope))
     fragment = _section(rows, selection.language, preview=True)
-    if scope == 'depot':
+    if scope in ('depot',REPORT_SCOPE):
         from .report_context_v031_a25 import summary_html
         fragment += summary_html(catalog, rows, sections=options)
     return _insert(html, fragment)
@@ -834,20 +843,21 @@ def _write_json(path, data):
 
 def export_professional_reports(work, snapshot, index, destination, *, selection,
                                 sections=complete.SECTION_IDS, recommendation='pending', recommendation_note='',
-                                page_rows=complete.DEFAULT_PAGE_ROWS, cancelled=None, progress=None, detail_modules=None, annexes_selected=None):
+                                page_rows=complete.DEFAULT_PAGE_ROWS, cancelled=None, progress=None, detail_modules=None, annexes_selected=None, unified=False):
     """Publish base A13 + A32 supplements together, or publish nothing."""
     _cancel(cancelled)
     sections = frozenset(sections)
     root, _ = complete._check_binding(work, snapshot, index)
     target = complete._safe_destination(root, destination)
     catalog = load_catalog(root, snapshot, index, cancelled=cancelled)
-    chosen = {scope: select_rows(catalog, selection, scope) for scope in SCOPES}
+    scopes = (REPORT_SCOPE,) if unified else SCOPES
+    chosen = {scope: select_rows(catalog, selection, scope) for scope in scopes}
     stage = Path(tempfile.mkdtemp(prefix='.dwm-a32-', dir=target.parent))
     inner = stage / 'complete'
     try:
         result = complete.export_complete_reports(root, snapshot, index, inner,
             sections=sections, recommendation=recommendation, recommendation_note=recommendation_note,
-            page_rows=page_rows, cancelled=cancelled, progress=progress)
+            page_rows=page_rows, cancelled=cancelled, progress=progress, unified=unified)
         _cancel(cancelled)
         manifest_path = inner / 'evidensmanifest.json'
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
@@ -859,7 +869,7 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
             raise ProfessionalReportError('Grunnrapport og faglig rapportvalg samsvarer ikke')
         changes = []
         counts = {}
-        for scope in SCOPES:
+        for scope in scopes:
             changes += _write_supplement(inner, scope, chosen[scope], selection.language)
             counts[scope] = len(chosen[scope])
             _cancel(cancelled)
@@ -867,20 +877,21 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
         reviews = complete.load_review_events(root,index)
         from .report_statistics_v032_a6 import collect
         statistics = collect(root, snapshot, index, cancelled=cancelled)
-        for scope in SCOPES:
+        for scope in scopes:
             changes += write_depot_context(inner, catalog, chosen[scope], selection.language,
                                            sections=sections, section_renderer=_section, cancelled=cancelled,
                                            groups=complete.selected_group_reviews(reviews,scope), scope=scope, statistics=statistics, detail_modules=detail_modules, annexes_selected=annexes_selected)
-        # The projection extension may already have created provisional guides.
-        # Every full A32 export needs final guides, also without that extension.
-        from .observed_assessment_projection_v027_a51 import write_recipient_guide
-        from .report_process_v030_a23 import _refresh_guides
-        for scope in SCOPES:
-            guide=scope+'-delingsoversikt.json'
-            if not (inner/guide).is_file() and (inner/(scope+'-detaljer')).is_dir():
-                write_recipient_guide(inner,scope,chosen[scope],selection.language)
-            if (inner/guide).is_file() and guide not in changes:changes.append(guide)
-        _refresh_guides(inner,required=False)
+        if not unified:
+            # The projection extension may already have created provisional guides.
+            # Every full A32 export needs final guides, also without that extension.
+            from .observed_assessment_projection_v027_a51 import write_recipient_guide
+            from .report_process_v030_a23 import _refresh_guides
+            for scope in SCOPES:
+                guide=scope+'-delingsoversikt.json'
+                if not (inner/guide).is_file() and (inner/(scope+'-detaljer')).is_dir():
+                    write_recipient_guide(inner,scope,chosen[scope],selection.language)
+                if (inner/guide).is_file() and guide not in changes:changes.append(guide)
+            _refresh_guides(inner,required=False)
         projection = {'model_id': MODEL, 'catalog_revision_sha256': catalog.revision,
                       'scope_counts': counts, 'language': selection.language,
                       'counts_are_annotations_not_findings': True,
@@ -894,11 +905,16 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
         _write_json(summary_path, summary)
         changes.append(summary_path.name)
         index_path = inner / 'index.html'
-        index_path.write_text(_insert(index_path.read_text(encoding='utf-8'),
-            '<h2>Faglig rapportinnhold</h2><p>Valgte merknader og samlinger finnes i hver mottakers eget register. '
-            'Denne komplette pakken inneholder også interne depotmerknader. Ikke send hele pakken til arkivskaper.</p>'
-            '<p><a href="ks-faglige-vurderinger.html">KS – faglig register</a> · '
-            '<a href="depot-faglige-vurderinger.html">Depot – faglig register</a></p>'), encoding='utf-8')
+        if unified:
+            index_path.write_text(_insert(index_path.read_text(encoding='utf-8'),
+                '<p><a href="faglig-faglige-vurderinger.html">Faglig register</a> · '
+                '<a href="faglig-detaljer/side-000001.html">Komplett funnregister</a></p>'),encoding='utf-8')
+        else:
+            index_path.write_text(_insert(index_path.read_text(encoding='utf-8'),
+                '<h2>Faglig rapportinnhold</h2><p>Valgte merknader og samlinger finnes i hver mottakers eget register. '
+                'Denne komplette pakken inneholder også interne depotmerknader. Ikke send hele pakken til arkivskaper.</p>'
+                '<p><a href="ks-faglige-vurderinger.html">KS – faglig register</a> · '
+                '<a href="depot-faglige-vurderinger.html">Depot – faglig register</a></p>'), encoding='utf-8')
         changes.append(index_path.name)
         manifest['professional_supplement'] = projection
         manifest['report_statistics_sources'] = statistics['source_hashes']
@@ -921,9 +937,9 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
         publish_atomic(inner, target, replace_existing=False,
                        before_attempt=check_publication)
         result = {**result, 'directory': target, 'index': target / 'index.html',
-                  'ks_html': target / 'ks-rapport-utkast.html', 'depot_html': target / 'depot-rapport-utkast.html',
-                  'manifest': target / 'evidensmanifest.json', 'professional_in_ks': counts['ks'],
-                  'professional_in_depot': counts['depot']}
+                  **{scope+'_html':target/(scope+'-rapport-utkast.html') for scope in scopes},
+                  'manifest': target / 'evidensmanifest.json',
+                  **{'professional_in_'+scope:counts[scope] for scope in scopes}}
         return result
     finally:
         shutil.rmtree(stage, ignore_errors=True)

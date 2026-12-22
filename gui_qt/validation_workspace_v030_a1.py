@@ -737,8 +737,7 @@ class ValidationDialog(QDialog):
         comment=QPlainTextEdit(dialog);comment.setPlainText(row.get('review_comment') or '')
         comment.setPlaceholderText('Faglig kommentar / begrunnelse (påkrevd)');fields.addWidget(comment,1)
         split.addWidget(form);split.setSizes([300,180]);layout.addWidget(split,1)
-        ks=QCheckBox('Ta med i KS-rapport',dialog);ks.setChecked(row.get('include_in_ks',True));layout.addWidget(ks)
-        depot=QCheckBox('Ta med i depotrapport',dialog);depot.setChecked(row.get('include_in_depot',True));layout.addWidget(depot)
+        ks=QCheckBox('Ta med i rapport',dialog);ks.setChecked(row.get('include_in_ks',True) or row.get('include_in_depot',True));layout.addWidget(ks)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel,dialog)
         buttons.button(QDialogButtonBox.StandardButton.Save).setText("Lagre");buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Avbryt")
         layout.addWidget(buttons);buttons.rejected.connect(dialog.reject)
@@ -759,7 +758,7 @@ class ValidationDialog(QDialog):
             QMessageBox.warning(self,'Faglig vurdering',str(exc));return
         session=self.session
         values=dict(status=status.currentData(),comment=comment.toPlainText(),user=actor,
-                    include_in_ks=ks.isChecked(),include_in_depot=depot.isChecked())
+                    include_in_ks=ks.isChecked(),include_in_depot=ks.isChecked())
         # The existing paged writer is atomic. Do not turn a completed write
         # into a silent cancellation; cancel/reload after the write settles.
         def operation(c,p):

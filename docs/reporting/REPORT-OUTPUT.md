@@ -1,5 +1,37 @@
 # Rapport-output
 
+## a20 – gjeldende kontrakt for ny rapport
+
+Rapporten settes sammen etter faglig innhold, ikke etter mottaker.
+Arkivskaper, arkiveier, arkivdepot og utførende (tester/elarkivar/rådgiver)
+er kontekstfelt, ikke mottakerroller eller dokumenterte signaturer.
+Én rapport per generering. Faglig utvalg og LEGO-moduler bestemmer
+innholdet; ingen automatisk deling, skjerming eller vedtaksendring.
+
+| Bestanddel | Kontrakt |
+| --- | --- |
+| Profil | Enkel/Medium/Full, depotidentitet, valgt topp/ingress, hoved- og detaljmoduler, vedlegg, format; samme effektive variant i manifest og eksport. |
+| Faglig utvalg | Én inkluderingsavkrysning per vurdering. Historiske KS/depot-flagg tolkes som union; begge av betyr ikke valgt. Kildepost og revisjon beholdes. |
+| HTML | Alltid, én inngang, obligatoriske identitets-/statusfelt og komplett teknisk funnregister. |
+| PDF, DOCX, ODT | Uavhengige valg. PDF/DOCX uten Writer. ODT bruker eksisterende LibreOffice-kall; manglende Writer påvirker ikke andre valg. |
+| LEGO | Vedlegg A–D selvstendige; E i PDF og/eller redigerbart dokument bare ved aktuelle formater. |
+| Publisering | Ett manifest, samme verifiserte bytes som forhåndsvisning, revisjonskontroll, ingen overskriving av mål. |
+
+Depotprofilen har nye faglige nøkler `faglig:short/medium/full`.
+Gamle varianter beholdes for import og eksplisitt kopiering. Dersom
+én gammel variant finnes (eller alle gamle varianter på nivået er like),
+kan den brukes som kompatibel standard; motstridende varianter gir
+nøytral standard inntil uttrykkelig kopiering. a11-profiler har egne
+LEGO-valg. Profiler inneholder ikke jobbspesifikke aktørverdier.
+
+Ved profilvalg uten tilgjengelig Writer fjernes ODT bare fra øktens
+valg og en forklaring vises. Et eksplisitt nytt ODT-valg uten Writer
+gir feil før oppbygging. DWM_LIBREOFFICE kan peke på portabel
+soffice; samordning med SIARD Workflow Manager er senere arbeid.
+
+Avsnittene nedenfor er historiske kontrakter for eldre rapportpakker;
+mottakerstyrt generering gjelder ikke den aktive a20-rapportdialogen.
+
 ## a12 – depotprofil og legoprinsipp (erstatter a11 som primærmodell)
 
 Depotprofilen eier organisasjonsidentitet, bred og kompakt rasterlogo,

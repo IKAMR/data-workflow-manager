@@ -148,12 +148,10 @@ class KsWorkshopDialog(QDialog):
         for code, label in STATUSES.items():
             self.review_status.addItem(label, code)
         row.addWidget(self.review_status, 1)
-        self.include_ks = QCheckBox('Ta med kommentar i KS-rapport')
+        self.include_ks = QCheckBox('Ta med kommentar i rapport')
         self.include_ks.setChecked(True)
         row.addWidget(self.include_ks)
-        self.include_depot = QCheckBox('Ta med i depotrapport')
-        self.include_depot.setChecked(True)
-        row.addWidget(self.include_depot)
+
         d.addLayout(row)
         self.review_comment = QPlainTextEdit()
         self.review_comment.setPlaceholderText('Faglig forklaring, uavklarte forhold, svar, begrunnelse eller oppfølging…')
@@ -172,7 +170,7 @@ class KsWorkshopDialog(QDialog):
         splitter.setSizes([340, 310])
         layout.addWidget(splitter, 1)
         self.tabs.addTab(page, 'Funn og vurderinger')
-        for w in (self.review_status, self.include_ks, self.include_depot):
+        for w in (self.review_status, self.include_ks):
             w.currentIndexChanged.connect(self._mark_unsaved) if isinstance(w, QComboBox) else w.toggled.connect(self._mark_unsaved)
         self.review_comment.textChanged.connect(self._mark_unsaved)
 
@@ -418,8 +416,7 @@ class KsWorkshopDialog(QDialog):
             self.review_status.setCurrentIndex(max(0, self.review_status.findData(
                 row.get('review_status') if row else '')))
             self.review_comment.setPlainText(str(row.get('review_comment') or '') if row else '')
-            self.include_ks.setChecked(bool(row.get('include_in_ks', True)) if row else True)
-            self.include_depot.setChecked(bool(row.get('include_in_depot', True)) if row else True)
+            self.include_ks.setChecked(bool(row.get('include_in_ks', True) or row.get('include_in_depot', True)) if row else True)
             self.review_save.setEnabled(row is not None)
             self._unsaved = False
         finally:
@@ -448,7 +445,7 @@ class KsWorkshopDialog(QDialog):
                         status=self.review_status.currentData(),
                         comment=self.review_comment.toPlainText(), user=user,
                         include_in_ks=self.include_ks.isChecked(),
-                        include_in_depot=self.include_depot.isChecked())
+                        include_in_depot=self.include_ks.isChecked())
             self._unsaved = False
             self._reload(select_key=self._selected_key)
         except (OSError, ValueError, RuntimeError) as exc:

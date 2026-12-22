@@ -215,10 +215,11 @@ class ProjectionTests(unittest.TestCase):
         self.checklist.append(report._row('checklist:one', 'Sjekkliste', 'Punkt', 'extract', 'Ja',
                 'Intern sjekkliste', {}, '', 'event', None, fixed=['depot']))
         cat = self.catalog()
-        self.assertEqual(cat.qa_counts, {'ks': 1, 'depot': 0})
+        self.assertEqual(cat.qa_counts, {'ks': 1, 'depot': 0, 'faglig': 1})
         selection = self.select(cat)
         self.assertEqual(report.select_rows(cat, selection, 'ks'), ())
         self.assertEqual(len(report.select_rows(cat, selection, 'depot')), 1)
+        self.assertEqual(len(report.select_rows(cat, selection, report.REPORT_SCOPE)), 1)
         with self.assertRaises(report.ProfessionalReportError):
             report.select_rows(cat, report.Selection(cat.revision, ('checklist:one',)), 'ks')
 
@@ -261,15 +262,15 @@ class ProjectionTests(unittest.TestCase):
         self.assertEqual((result['professional_in_ks'], result['professional_in_depot']), (1, 1))
         self.assertEqual(self.ledger.read_bytes(), original)
         for scope in ('ks', 'depot'):
-            self.assertEqual(len((self.target / (scope + '-funn.jsonl')).read_text().splitlines()), 15)
-            payload = [json.loads(line) for line in (self.target / (scope+'-faglige-vurderinger.jsonl')).read_text().splitlines()]
+            self.assertEqual(len((self.target / (scope + '-funn.jsonl')).read_text(encoding='utf-8').splitlines()), 15)
+            payload = [json.loads(line) for line in (self.target / (scope+'-faglige-vurderinger.jsonl')).read_text(encoding='utf-8').splitlines()]
             self.assertEqual(len(payload), 1)
             self.assertEqual(payload[0]['text'], ks['text'] if scope == 'ks' else depot['text'])
             self.assertNotIn('fixed_recipients', payload[0])
             self.assertNotIn('NEVER EXPORTED', json.dumps(payload))
         with (self.target / 'depot-faglige-vurderinger.csv').open(encoding='utf-8-sig', newline='') as fp:
             self.assertTrue(next(csv.DictReader(fp, delimiter=';'))['text'].startswith("'="))
-        manifest = json.loads(result['manifest'].read_text())
+        manifest = json.loads(result['manifest'].read_text(encoding='utf-8'))
         for rel, meta in manifest['published_files'].items():
             self.assertEqual(digest(self.target / rel), meta['sha256'])
         self.assertFalse(manifest['automatic_approval'])
@@ -296,12 +297,12 @@ class ProjectionTests(unittest.TestCase):
         (self.target / 'keep').write_text('keep')
         with self.assertRaises(FileExistsError):
             self.export(selection)
-        self.assertEqual((self.target / 'keep').read_text(), 'keep')
+        self.assertEqual((self.target / 'keep').read_text(encoding='utf-8'), 'keep')
         self.assertFalse(list(self.root.glob('.dwm-a32-*')))
 
     def test_foreign_sidecar_report_hash_is_rejected(self):
         self.note('old')
-        data = json.loads(self.ledger.read_text())
+        data = json.loads(self.ledger.read_text(encoding='utf-8'))
         data['report_sha256'] = '0'*64
         dump(self.ledger, data)
         with self.assertRaises(report.ProfessionalReportError):
@@ -309,7 +310,7 @@ class ProjectionTests(unittest.TestCase):
 
     def test_duplicate_ids_rejected_not_double_counted(self):
         self.note('old')
-        data = json.loads(self.ledger.read_text())
+        data = json.loads(self.ledger.read_text(encoding='utf-8'))
         data['annotations'].append(data['annotations'][0])
         dump(self.ledger, data)
         with self.assertRaises(report.ProfessionalReportError):

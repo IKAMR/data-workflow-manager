@@ -1,5 +1,20 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a20 – innholdsstyrte rapporter
+
+| ID | Status og krav |
+| --- | --- |
+| RAP-119 | Implementert: ett faglig rapportprodukt; ingen mottakervelger; arkivskaper, arkiveier, arkivdepot og utførende som kontekst. |
+| RAP-120 | Implementert: én faglig avkrysning i vurderingsflatene; historisk union uten automatisk endring av Work-data. |
+| RAP-121 | Implementert: tre nye depotprofilvarianter, LEGO-valg frosset som effektiv presentasjon; gamle a11/a12-varianter lesbare, konflikt krever uttrykkelig kopiering. |
+| RAP-122 | Implementert: HTML obligatorisk, uavhengige synlige PDF/DOCX/ODT-valg; E avhenger av valgt format; Writer bare nødvendig for ODT. |
+| RAP-123 | Implementert: ett manifest og register, lenker og eksakt frosset eksport; behold eksisterende kontroll av revisjon og publisering. |
+| RAP-124 | a20-r02: tre rapportregresjoner fra Windows-testen rettet. Ny full test.bat og praktisk akseptanse (begge klienter, reelt rapportgrunnlag, formatmatrise, alle profiler) gjenstår. |
+| RAP-125 | Senere: samordne portabel LibreOffice og kall med SIARD Workflow Manager. |
+
+Tidligere mottakerkrav er erstattet av RAP-119–124 for aktiv rapportflyt.
+Eldre pakker og lagrede vurderinger skal fortsatt kunne leses.
+
 ## v0.3.2-a19 – vedvarende stasjonsvalg
 
 | ID | Status og krav |

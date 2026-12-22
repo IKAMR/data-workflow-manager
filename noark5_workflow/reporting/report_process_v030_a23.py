@@ -18,6 +18,7 @@ from . import professional_report_v027_a32 as professional
 from . import qa_complete_report_v023_a13 as complete
 
 MODEL = 'dwm.report-process.v030-a23.v1'
+REPORT_SCOPE = complete.REPORT_SCOPE
 RECIPIENTS = {'ks': 'Arkiveier / arkivskaper', 'depot': 'Depot', 'internal': 'Komplett intern pakke'}
 OWNER_VIEW = 'a23-owner-content-control'
 OWNER_TYPES = {'question': 'Spørsmål til arkiveier', 'answer': 'Svar fra arkiveier',
@@ -96,7 +97,13 @@ def _verify_final_package(folder, recipient, inventory, manifest):
     """Validate the exact final membership, not only the outer manifest."""
     if manifest.get('published_files') != {k:v for k,v in inventory.items() if k!='evidensmanifest.json'}:
         raise ValueError('Endelig rapportmanifest samsvarer ikke med filene')
-    if recipient != 'internal':
+    if recipient == REPORT_SCOPE:
+        shared = {'index.html','rapportgrunnlag.json','evidensmanifest.json'}
+        if any(rel not in shared and not _belongs(rel,REPORT_SCOPE) for rel in inventory):
+            raise ValueError('Uventet fil i faglig rapportpakke')
+        if REPORT_SCOPE+'-rapport-utkast.html' not in inventory:
+            raise ValueError('Hovedrapport mangler')
+    elif recipient != 'internal':
         if any(not _belongs(rel,recipient) for rel in inventory if rel!='evidensmanifest.json'):
             raise ValueError('Rapportpakken inneholder filer utenfor valgt mottaker')
     else:
@@ -181,10 +188,11 @@ class PreparedReport:
         # Only the unique stage created by prepare_report is cleaned.
         shutil.rmtree(self.stage)
 
-def prepare_report(work,snapshot,index,target,*,selection,recipient,
-                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,**options):
-    if recipient not in RECIPIENTS:
-        raise ValueError('Velg eksplisitt rapportmottaker')
+def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE,
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',**options):
+    unified = recipient == REPORT_SCOPE
+    if recipient not in (*RECIPIENTS,REPORT_SCOPE):
+        raise ValueError('Ukjent rapportmodus')
     if header not in ('small','medium','full'):
         raise ValueError('Ugyldig rapportheader')
     system_description=clean_text(system_description,'systembeskrivelse',limit=5000)
@@ -194,6 +202,17 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
     system_vendor=clean_text(system_vendor,'systemleverandør',limit=250)
     depot_name=clean_text(depot_name,'depotnavn',limit=250)
     recipient_name=clean_text(recipient_name,'mottakernavn',limit=250)
+    actors = {k: clean_text(v,k,limit=250) for k,v in
+              (('archive_creator',archive_creator),('archive_owner',archive_owner),('depot',depot_name),('reviewer',reviewer))}
+    formats = tuple(formats)
+    if not set(formats) <= {'pdf','docx','odt'} or len(set(formats)) != len(formats):
+        raise ValueError('Ugyldig rapportformat.')
+    if 'odt' in formats:
+        from .report_odt_v032_a8 import libreoffice_executable
+        if not libreoffice_executable():
+            raise ValueError('ODT krever LibreOffice. Fjern ODT-valget eller angi DWM_LIBREOFFICE.')
+    if pdf_full_findings and 'pdf' not in formats or editable_full_findings and not set(formats)&{'docx','odt'}:
+        raise ValueError('Vedlegg E krever valgt dokumentformat.')
     from .report_composition_v032_a8 import logo_png, normalize_logo, logo_html, identity_banner, report_counts, restpoint_html, MODULES, DETAIL_MODULES
     details=frozenset(options.get("detail_modules",DETAIL_MODULES))
     if not details <= DETAIL_MODULES.keys():raise ValueError("Ukjent rapportmodul")
@@ -226,7 +245,7 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
     try:
         full=stage/'complete'
         professional.export_professional_reports(root,snapshot,index,full,selection=selection,
-            cancelled=cancelled,progress=progress,**options)
+            cancelled=cancelled,progress=progress,unified=unified,**options)
         manifest=json.loads((full/'evidensmanifest.json').read_text(encoding='utf-8'))
         actual=_inventory(full)
         overview=json.loads((full/'rapportgrunnlag.json').read_text(encoding='utf-8'))
@@ -236,7 +255,9 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
             manifest.get('professional_supplement',{}).get('catalog_revision_sha256')!=selection.revision):
             raise ValueError('Rapportmanifest og generert Katalog samsvarer ikke')
         complete._check_cancel(cancelled)
-        if recipient=='internal':
+        if unified:
+            folder=full;entry=REPORT_SCOPE+'-rapport-utkast.html';scopes=(REPORT_SCOPE,)
+        elif recipient=='internal':
             folder=full; entry='index.html'
             scopes=('ks','depot')
         else:
@@ -257,7 +278,12 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
         report_identity={'id':target.name,'generated_at':created.isoformat(),'dwm_version':VERSION,
                          'report_revision':VERSION.rsplit('-',1)[-1] if '-' in VERSION else VERSION,'status':'UTKAST_IKKE_GODKJENT'}
         fragment='<h2>Rapportmottaker og avsender</h2><p><b>Rapport-ID:</b> '+escape(target.name)+' · DWM '+escape(VERSION)+' · Rapportrevisjon '+escape(report_identity['report_revision'])+'</p><p>Depot: '+escape(depot_name or 'Ikke oppgitt')+'</p><p>Mottaker: '+escape(recipient_name or 'Ikke oppgitt')+'</p><p>Rapportdato: '+created.strftime('%d.%m.%Y %H:%M %z')+'</p>'
-        if header in ('medium','full'):
+        if unified:
+            fragment='<h2>Rapportidentitet og aktører</h2><p><b>Rapport-ID:</b> '+escape(target.name)+' · DWM '+escape(VERSION)+' · Rapportrevisjon '+escape(report_identity['report_revision'])+'</p>'
+            fragment+='<p>Rapportdato: '+created.strftime('%d.%m.%Y %H:%M %z')+'</p>'
+            for key,label in (('archive_creator','Arkivskaper'),('archive_owner','Arkiveier'),('depot','Arkivdepot'),('reviewer','Utførende elarkivar / rådgiver digitalt arkiv')):
+                fragment+='<p><b>'+label+':</b> '+escape(actors[key] or 'Ikke oppgitt')+'</p>'
+        elif header in ('medium','full'):
             ident=snapshot.get('reported_identity') or {}
             fragment+='<p>Arkiveier (kanonisk kilde, ikke bekreftet): '+escape(str(ident.get('archive_owner_from_canonical') or 'Ikke oppgitt'))+'</p>'
         from .report_presentation_v032_a7 import status_label
@@ -314,7 +340,7 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
                     html=html.replace(marker,marker+integrity,1)
             if presentation is not None:
                 from .report_top_v032_a12 import report_top
-                html=report_top(html,scope,snapshot,index,overview,counts,presentation,depot_name,recipient_name)
+                html=report_top(html,scope,snapshot,index,overview,counts,presentation,depot_name,recipient_name,actors=actors if unified else None)
                 footer=presentation['branding'].get('footer_text')
                 if footer:html=html.replace('</body>','<p>'+escape(footer)+'</p></body>',1)
             html=html.replace('<body>','<body>'+logo_html(logo,depot_name),1)
@@ -336,7 +362,11 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient,
             (folder/'index.html').write_text(internal_index(folder,report_identity,snapshot).replace('<body>','<body>'+logo_html(logo,depot_name),1),encoding='utf-8')
             _refresh_guides(folder,report_identity)
         statistics_sources=manifest.get('report_statistics_sources',{})
-        if recipient=='internal':
+        if unified:
+            manifest['published_files']={k:v for k,v in _inventory(folder).items() if k!='evidensmanifest.json'}
+            manifest['report_actors']=actors
+            manifest['a23_process']={'mode':'content','header':header,'pdf_full_findings':bool(pdf_full_findings and 'pdf' in formats)}
+        elif recipient=='internal':
             manifest['published_files']={k:v for k,v in _inventory(folder).items() if k!='evidensmanifest.json'}
             manifest['a23_process']={'recipient':recipient,'depot_name':depot_name,'recipient_name':recipient_name,'header':header,'pdf_full_findings':bool(pdf_full_findings and 'pdf' in formats)}
         else:

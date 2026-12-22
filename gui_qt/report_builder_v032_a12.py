@@ -1,6 +1,6 @@
 """Report LEGO editor used by the existing depot-profile dialog."""
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QComboBox,QCheckBox,
-                               QListWidget,QListWidgetItem,QPushButton,QPlainTextEdit,QTextBrowser,QLabel,QSplitter,QScrollArea)
+                               QListWidget,QListWidgetItem,QPushButton,QPlainTextEdit,QTextBrowser,QLabel,QSplitter,QScrollArea,QInputDialog)
 from PySide6.QtCore import Qt
 from app import report_profiles_v032_a12 as model
 from noark5_workflow.reporting.report_composition_v032_a8 import MODULES,DETAIL_MODULES
@@ -14,14 +14,15 @@ class ReportBuilder(QWidget):
         self.profile=None;self.rows={};self.loading=True;self.host=parent
         outer=QVBoxLayout(self)
         row=QHBoxLayout();outer.addLayout(row)
-        self.scope=QComboBox(self);self.level=QComboBox(self)
-        for key,title in [('ks','KS-rapport'),('depot','Depotrapport'),('internal','Intern pakke')]:self.scope.addItem(title,key)
+        self.level=QComboBox(self)
+        self.legacy_copy=QPushButton('Kopier tidligere oppsett …',self);row.addWidget(self.legacy_copy)
+        self.legacy_copy.clicked.connect(self.copy_legacy)
         for key in model.LEVELS:self.level.addItem(model.LEVEL_LABELS[key],key)
-        self.scope.setCurrentIndex(1);self.level.setCurrentIndex(1)
-        row.addWidget(QLabel('Rapporttype'));row.addWidget(self.scope,1)
+        self.level.setCurrentIndex(1)
         row.addWidget(QLabel('Omfang'));row.addWidget(self.level,1)
         self.reset=QPushButton('Tilbakestill variant til Default',self);row.addWidget(self.reset)
         self.reset.clicked.connect(self.reset_variant)
+        self.legacy_status=QLabel(self);self.legacy_status.setWordWrap(True);outer.addWidget(self.legacy_status)
         split=QSplitter(Qt.Orientation.Horizontal,self);outer.addWidget(split,1)
         scroll=QScrollArea(split);scroll.setWidgetResizable(True);body=QWidget(scroll);scroll.setWidget(body);form=QFormLayout(body)
         self.header=QComboBox();self.logo=QComboBox();self.term=QComboBox()
@@ -45,7 +46,7 @@ class ReportBuilder(QWidget):
         form.addRow(QLabel('Vedlegg i leveransen (uavhengig av hovedkapitler)'))
         for key,title in model.ANNEXES.items():
             cb=QCheckBox('Vedlegg '+key+' – '+title);self.annexes[key]=cb;form.addRow(cb)
-        form.addRow(QLabel('Utdata / vedlegg E – komplett register følger alltid maskinlesbart'))
+        form.addRow(QLabel('Utdata – HTML og maskinlesbart register følger alltid. PDF, DOCX og ODT er valgfrie.'))
         for key,title in [('pdf','PDF'),('docx','Word'),('odt','LibreOffice (ODT)')]:
             cb=QCheckBox(title);self.formats[key]=cb;form.addRow(cb)
         self.pdf_e=QCheckBox('Vedlegg E i PDF');self.edit_e=QCheckBox('Vedlegg E i Word/ODT')
@@ -53,14 +54,14 @@ class ReportBuilder(QWidget):
         self.preview=QTextBrowser(split);self.preview.setOpenExternalLinks(False);self.preview.setOpenLinks(False)
         self.preview.setStyleSheet('QTextBrowser {background:white;color:#20313e;}')
         split.addWidget(scroll);split.addWidget(self.preview);split.setSizes([500,500])
-        self.scope.currentIndexChanged.connect(self.show_variant);self.level.currentIndexChanged.connect(self.show_variant)
+        self.level.currentIndexChanged.connect(self.show_variant)
         for box in (self.header,self.logo,self.term):box.currentIndexChanged.connect(self.changed)
         for box in (*self.sections.values(),*self.details.values(),*self.annexes.values(),*self.formats.values(),self.pdf_e,self.edit_e):box.toggled.connect(self.changed)
         self.intro.textChanged.connect(self.changed);self.top.itemChanged.connect(self.changed)
         self.top.model().rowsMoved.connect(self.changed)
 
     def key(self):
-        return model.variant_key(self.scope.currentData(),self.level.currentData())
+        return model.variant_key(model.REPORT_SCOPE,self.level.currentData())
 
     def load(self,profile):
         self.profile=profile
@@ -71,7 +72,13 @@ class ReportBuilder(QWidget):
     def show_variant(self,*_):
         self.loading=True
         try:
-            data=self.rows.get(self.key(),model.defaults(self.level.currentData()))
+            from dataclasses import replace
+            profile=replace(self.profile,report_variants=self.rows) if self.profile else None
+            level=self.level.currentData()
+            candidates=model.legacy_variants(profile,level)
+            self.legacy_copy.setEnabled(bool(candidates) and not (profile and profile.is_template))
+            self.legacy_status.setText('Ulike tidligere oppsett. Velg eksplisitt hvilket du vil kopiere; Default brukes inntil da.' if model.legacy_conflict(profile,level) else '')
+            data=model.variant(profile,model.REPORT_SCOPE,level)
             for widget,key in ((self.header,'header'),(self.logo,'logo_style'),(self.term,'term')):
                 widget.setCurrentIndex(widget.findData(data[key]))
             for widgets,key in ((self.sections,'sections'),(self.details,'detail_modules'),(self.annexes,'annexes'),(self.formats,'formats')):
@@ -103,7 +110,18 @@ class ReportBuilder(QWidget):
         except ValueError as exc:self.preview.setPlainText(str(exc))
 
     def reset_variant(self):
-        self.rows.pop(self.key(),None);self.show_variant()
+        self.rows[self.key()]=model.defaults(self.level.currentData());self.show_variant()
+
+    def copy_legacy(self):
+        if self.profile is None or self.profile.is_template:return
+        from dataclasses import replace
+        candidates=model.legacy_variants(replace(self.profile,report_variants=self.rows),self.level.currentData())
+        labels={'ks':'Tidligere KS-oppsett','depot':'Tidligere depotoppsett','internal':'Tidligere internt oppsett'}
+        options={labels[k]:v for k,v in candidates.items()}
+        if not options:return
+        label,ok=QInputDialog.getItem(self,'Kopier tidligere oppsett','Velg LEGO-oppsett (originalen beholdes):',list(options),0,False)
+        if ok:
+            self.rows[self.key()]=deepcopy(options[label]);self.show_variant()
 
     def render_preview(self,data):
         # Purely illustrative. Actual report previews remain in FrozenReportDialog.
@@ -113,7 +131,7 @@ class ReportBuilder(QWidget):
         except (AttributeError,ValueError,OSError,RuntimeError):logo=b''
         top=''.join('<p><b>'+escape(model.TOP[k])+':</b> Eksempel – fra valgt jobb</p>' for k in data['top'])
         self.preview.setHtml('<html><body>'+logo_html(logo,'Depotlogo')+
-            '<h2>'+escape(self.scope.currentText())+' – UTKAST</h2><p><b>EKSEMPEL – ikke faktiske kontrollresultater</b></p>'+
+            '<h2>'+escape('Faglig rapport')+' – UTKAST</h2><p><b>EKSEMPEL – ikke faktiske kontrollresultater</b></p>'+
             '<p><b>'+escape(model.TERMS[data['term']])+':</b> lagret teknisk status · valgt fagstatus</p>'+
             '<p>'+escape(data['intro']).replace('\n','<br>')+'</p>'+top+'<hr><h3>Hoveddokument</h3>'+
             ''.join('<p>'+escape(MODULES[k][0])+'</p>' for k in data['sections'])+

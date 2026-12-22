@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.3.2-a20
+
+- r02: Korrigerte Windows-uavhengig UTF-8-lesing i rapportregresjonen,
+  A32-tellekontrakten i testen og A51-projeksjonens kompatibilitet
+  med eksisterende rapportgrensesnitt.
+
+- Ny innholdsbasert faglig rapport: ett rapportprodukt, én valgt
+  rapportvariant og ett frosset manifest, uavhengig av hvem som leser det.
+  Arkivskaper, arkiveier, arkivdepot og utførende rådgiver/tester erstatter
+  mottaker som rapportkontekst.
+- Enkel/Medium/Full og LEGO-modulene styrer samme faktiske rapportinnhold;
+  hovedmoduler, detaljer, vedlegg A–D og fullstendig funnregister E.
+  Én avkrysning for å ta med faglige vurderinger. Gamle utvalgsflagg
+  tolkes som union ved ny rapport; eksisterende revisjoner beholdes.
+- HTML alltid; PDF, DOCX og ODT i synlig separat formatfelt.
+  Bare eksplisitt valgt ODT krever LibreOffice; manglende Writer
+  hindrer ikke øvrige formater. E følger valgte dokumentformater.
+- Depotprofiler lagrer nye varianter uten mottaker. Gamle varianter
+  og eksporterte rapporter bevares; ved konflikt velges ikke en gammel
+  variant automatisk. Eksplisitt kopiering i rapportbygger.
+- Manifest, faglig revisjon, frosset forhåndsvisning og atomisk
+  publisering beholdt. Historiske API-er for eldre pakker er ikke
+  lenger den aktive rapportdialogens valg.
+
 ## v0.3.2-a19
 
 - Husk verifisert stasjonsvalg for aktuell jobbliste, lokalt per bruker

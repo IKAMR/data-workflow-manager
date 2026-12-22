@@ -122,14 +122,11 @@ class QaFindingReviewDialog(QDialog):
             self.status.addItem(label, code)
         self.status.currentIndexChanged.connect(self._mark_dirty)
         row_status.addWidget(self.status, 1)
-        self.include_ks = QCheckBox("Ta med kommentaren i KS-rapport", editor)
+        self.include_ks = QCheckBox("Ta med kommentaren i rapport", editor)
         self.include_ks.setChecked(True)
         self.include_ks.toggled.connect(self._mark_dirty)
         row_status.addWidget(self.include_ks)
-        self.include_depot = QCheckBox("Ta med i depotrapport", editor)
-        self.include_depot.setChecked(True)
-        self.include_depot.toggled.connect(self._mark_dirty)
-        row_status.addWidget(self.include_depot)
+
         form.addLayout(row_status)
         form.addWidget(QLabel("Faglig kommentar / begrunnelse:"))
         self.comment = QPlainTextEdit(editor)
@@ -318,8 +315,7 @@ class QaFindingReviewDialog(QDialog):
         try:
             self.status.setCurrentIndex(self.status.findData(saved["status"]) if saved else 0)
             self.comment.setPlainText(saved["comment"] if saved else "")
-            self.include_ks.setChecked(bool(saved["include_in_ks"]) if saved else True)
-            self.include_depot.setChecked(bool(saved["include_in_depot"]) if saved else True)
+            self.include_ks.setChecked(bool(saved["include_in_ks"] or saved["include_in_depot"]) if saved else True)
         finally:
             self._loading_form = False
             self._dirty = False
@@ -338,7 +334,7 @@ class QaFindingReviewDialog(QDialog):
                 self._work, self._snapshot, finding,
                 status=self.status.currentData(), comment=self.comment.toPlainText(),
                 user=user, include_in_ks=self.include_ks.isChecked(),
-                include_in_depot=self.include_depot.isChecked(),
+                include_in_depot=self.include_ks.isChecked(),
             )
             self._current_reviews[event["finding_key"]] = event
             self.table.item(row, 4).setText(STATUSES[event["status"]])

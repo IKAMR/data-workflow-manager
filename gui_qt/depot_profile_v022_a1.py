@@ -361,7 +361,7 @@ class DepotProfileDialog(QDialog):
 
     def _migrate_legacy(self):
         from app import reusable_profiles_v032_a11 as exchange
-        from app.report_profiles_v032_a12 import migrate_legacy
+        from app.report_profiles_v032_a12 import migrate_legacy, REPORT_SCOPE
         if self._profile.is_template:
             QMessageBox.information(self,"Kopier a11-profil","Opprett eller velg egen depotprofil først.");return
         rows,errors=exchange.ReportProfiles().list()
@@ -372,7 +372,7 @@ class DepotProfileDialog(QDialog):
         if not ok:return
         if QMessageBox.question(self,"Kopier variant","Kopier moduler og eventuell depotlogo til dette utkastet? Originalprofil beholdes.")!=QMessageBox.StandardButton.Yes:return
         try:
-            self._profile=migrate_legacy(self._draft(),rows[names[label]][1],self.builder.scope.currentData(),self.builder.level.currentData(),path=self._path)
+            self._profile=migrate_legacy(self._draft(),rows[names[label]][1],REPORT_SCOPE,self.builder.level.currentData(),path=self._path)
             self._pending_logo=None;self._logo_override=None
             self._show_profile()
         except (ValueError,OSError,RuntimeError) as exc:QMessageBox.warning(self,"a11-profil",str(exc))

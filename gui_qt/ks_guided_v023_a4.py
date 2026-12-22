@@ -144,14 +144,11 @@ class KsWorkshopDialog(_A3KsDialog):
             self.guided_review_status.addItem(name, code)
         self.guided_review_status.currentIndexChanged.connect(self._guided_mark_dirty)
         statusrow.addWidget(self.guided_review_status, 1)
-        self.guided_in_ks = QCheckBox('Inkluder kommentar i KS-rapport', review)
+        self.guided_in_ks = QCheckBox('Inkluder kommentar i rapport', review)
         self.guided_in_ks.setChecked(True)
         self.guided_in_ks.toggled.connect(self._guided_mark_dirty)
         statusrow.addWidget(self.guided_in_ks)
-        self.guided_in_depot = QCheckBox('Inkluder i depotrapport', review)
-        self.guided_in_depot.setChecked(True)
-        self.guided_in_depot.toggled.connect(self._guided_mark_dirty)
-        statusrow.addWidget(self.guided_in_depot)
+
         rl.addLayout(statusrow)
         self.guided_comment = QPlainTextEdit(review)
         self.guided_comment.setObjectName('v023_a4_review_comment')
@@ -296,8 +293,7 @@ class KsWorkshopDialog(_A3KsDialog):
             self.guided_review_status.setCurrentIndex(max(0, self.guided_review_status.findData(
                 row.get('review_status') if row else '')))
             self.guided_comment.setPlainText(str(row.get('review_comment') or '') if row else '')
-            self.guided_in_ks.setChecked(bool(row.get('include_in_ks', True)) if row else True)
-            self.guided_in_depot.setChecked(bool(row.get('include_in_depot', True)) if row else True)
+            self.guided_in_ks.setChecked(bool(row.get('include_in_ks', True) or row.get('include_in_depot', True)) if row else True)
         finally:
             self._guided_loading = False
         self._guided_dirty = False
@@ -519,7 +515,7 @@ class KsWorkshopDialog(_A3KsDialog):
             save_review(self.work, self.snapshot, row,
                         status=status, comment=explanation, user=self._get_actor(),
                         include_in_ks=self.guided_in_ks.isChecked(),
-                        include_in_depot=self.guided_in_depot.isChecked())
+                        include_in_depot=self.guided_in_ks.isChecked())
             self._guided_dirty = False
             self._reload(select_key=str(row['finding_key']))
             self.guided_save_note.setText('Faglig vurdering lagret i Work. Teknisk kontrollstatus er uendret.')

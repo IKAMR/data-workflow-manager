@@ -42,8 +42,7 @@ def review_values(parent,row,group_rows=None,group_summary=""):
     comment=QPlainTextEdit(d);comment.setPlainText(row.get('review_comment') or '')
     comment.setPlaceholderText('Begrunnelse (påkrevd)');fields.addWidget(comment,1)
     split.addWidget(form);split.setStretchFactor(0,2);split.setStretchFactor(1,1);split.setSizes([300,180]);l.addWidget(split,1)
-    ks=QCheckBox('Ta med i KS-rapport',d);ks.setChecked(row['include_in_ks']);l.addWidget(ks)
-    depot=QCheckBox('Ta med i depotrapport',d);depot.setChecked(row['include_in_depot']);l.addWidget(depot)
+    ks=QCheckBox('Ta med i rapport',d);ks.setChecked(row['include_in_ks'] or row['include_in_depot']);l.addWidget(ks)
     buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel,d);l.addWidget(buttons)
     from .action_priority_v031_a20 import emphasize
     save=buttons.button(QDialogButtonBox.StandardButton.Save);save.setText("Lagre");emphasize(save,"primary")
@@ -64,7 +63,7 @@ def review_values(parent,row,group_rows=None,group_summary=""):
     except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:
         QMessageBox.warning(parent,'Vurdering',str(exc));return
     return dict(status=status.currentData(),comment=comment.toPlainText(),user=actor,
-                include_in_ks=ks.isChecked(),include_in_depot=depot.isChecked())
+                include_in_ks=ks.isChecked(),include_in_depot=ks.isChecked())
 
 
 def review_operation(parent, operation, *, saving=False, title='KS-vurdering', initial_message=None):

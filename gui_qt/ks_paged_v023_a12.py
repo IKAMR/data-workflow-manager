@@ -173,7 +173,7 @@ class KsWorkshopDialog(_GuidedA4):
         self.a12_forward.setEnabled(False)
         self.a12_jump.setEnabled(False)
         self._a12_last_filters = self._a12_filter_state()
-        self.a13_export_status = QLabel('A13: Fullstendig KS-/depotrapport kan eksporteres fra Rapportutkast.')
+        self.a13_export_status = QLabel('Fullstendig faglig rapport kan eksporteres fra Rapportutkast.')
         self.a13_export_status.setWordWrap(True)
         self.a13_cancel_export = QPushButton('Avbryt pågående rapporteksport')
         self.a13_cancel_export.setObjectName('v023_a13_cancel_export')
@@ -241,7 +241,7 @@ class KsWorkshopDialog(_GuidedA4):
             self.a12_status.setText(
                 'Kildeverifisert indeks: alle DWM-, Arkade- og andre KS-funn er med. '
                 'Teknisk status endres aldri ved faglig vurdering. '
-                'Komplett KS-/depotrapport kan genereres fra fanen Rapportutkast.')
+                'Komplett faglig rapport kan genereres fra fanen Rapportutkast.')
             self._a12_refill()
         except (OSError, ValueError, RuntimeError) as exc:
             self._a12_failed(str(exc))
@@ -543,8 +543,7 @@ class KsWorkshopDialog(_GuidedA4):
             self.guided_review_status.setCurrentIndex(max(0, self.guided_review_status.findData(
                 row.get('review_status') or '')))
             self.guided_comment.setPlainText(str(row.get('review_comment') or ''))
-            self.guided_in_ks.setChecked(bool(row.get('include_in_ks',True)))
-            self.guided_in_depot.setChecked(bool(row.get('include_in_depot',True)))
+            self.guided_in_ks.setChecked(bool(row.get('include_in_ks',True) or row.get('include_in_depot',True)))
         finally:
             self._guided_loading = False
         self._guided_dirty = False
@@ -669,7 +668,7 @@ class KsWorkshopDialog(_GuidedA4):
             event = save_review_for_page(self.work,self.snapshot,self._a12_info,row,
                                          status=status,comment=comment,user=self._get_actor(),
                                          include_in_ks=self.guided_in_ks.isChecked(),
-                                         include_in_depot=self.guided_in_depot.isChecked())
+                                         include_in_depot=self.guided_in_ks.isChecked())
             self._a12_reviews[row['finding_key']] = event
             self._guided_dirty = False
             # Keep this in-memory preview coherent without loading huge evidence.
@@ -677,7 +676,7 @@ class KsWorkshopDialog(_GuidedA4):
                 if item.get('finding_key') == row['finding_key']:
                     item.update(review_status=status,review_comment=comment,
                                 include_in_ks=self.guided_in_ks.isChecked(),
-                                include_in_depot=self.guided_in_depot.isChecked())
+                                include_in_depot=self.guided_in_ks.isChecked())
             self._a12_refill(desired=next_key or row['finding_key'])
             if next_key:
                 i = find_index(self._guided_rows,next_key)

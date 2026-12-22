@@ -22,7 +22,7 @@ def enhance_main(html, scope, formats, *, internal=False):
         anchor='dwm-section-'+str(n)
         level=m.group(1)
         title=m.group(2)
-        if title!='Rapportmottaker og avsender':
+        if title not in ('Rapportmottaker og avsender','Rapportidentitet og aktører'):
             if level=='h2':
                 major+=1;minor=0
                 title=str(major)+'. '+title

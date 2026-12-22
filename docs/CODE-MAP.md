@@ -1,5 +1,28 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a20 – én innholdsbasert rapport
+
+- `app/report_profiles_v032_a12.py`: faglig variantnøkkel,
+  kompatibilitet med a11/a12, eksplisitt konfliktløsing og effektiv
+  LEGO-presentasjon.
+- `noark5_workflow/reporting/report_process_v030_a23.py`: ny faglig
+  standardflyt, aktørfelt, preflight per format og eksisterende
+  frosset publisering. `professional_report_v027_a32.py`,
+  `qa_complete_report_v023_a13.py` og A51-projeksjonen bygger ett
+  rapportgrunnlag, ett register og valgte tillegg.
+- `report_top_v032_a12.py`, `report_context_v031_a25.py`,
+  `report_documents_v032_a4.py`, `report_presentation_v032_a7.py`
+  og `report_odt_v032_a8.py`: innhold, kontekst og sammensetning
+  for HTML og valgte dokumentformater.
+- `gui_qt/report_process_v030_a23.py`,
+  `gui_qt/report_builder_v032_a12.py` og depotprofileditoren:
+  én variantbane, synlige formater, eksplisitte LEGO-valg.
+- Vurderingseditorer og faglig arbeidsflate bruker ett inkluderingvalg;
+  eksisterende lagrede flagg er kompatible. Ingen automatisk migrering.
+- `tests/test_v032_a20_content_reports.py`: reell syntetisk
+  rapportgenerering, profil/formatmatrise, kompatibilitet,
+  dokumentinnhold, lenker, manifest og publisering.
+
 ## v0.3.2-a19 – lokal stasjonspreferanse
 
 - `app/joblist_drive_preferences_v032_a19.py`: per-listesti atomisk

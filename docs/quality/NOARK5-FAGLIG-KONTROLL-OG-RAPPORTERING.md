@@ -1,5 +1,16 @@
 # Noark 5 – faglig kontroll, vurderinger, kvalitetssikring og bevaring
 
+## a20 – innholdsbasert rapport
+
+Gjeldende rapportkontrakt: [Rapport-output](../reporting/REPORT-OUTPUT.md).
+Ny rapport er ett faglig produkt basert på valgte LEGO-moduler,
+rapportprofil og eksplisitt faglig utvalg, ikke mottakerklasse.
+Arkivskaper, arkiveier, depot og utførende dokumenteres som kontekst.
+Historiske vurderingsflagg leses kompatibelt, uten nye vurderinger,
+teknisk status eller automatisk aksept. Skjerming, journalføring
+og formell depotbeslutning er fortsatt egne menneskelige handlinger.
+Nedenfor følger historisk dokumentasjon av tidligere leveranser.
+
 - a8: Valgfri redigerbar LibreOffice Writer-rapport (.odt) for KS/depot/intern pakke, identiske moduler og frosset filmanifest. Krever lokal LibreOffice Writer; ingen ny Python-avhengighet.
 
 Fra a8: [legoprinsippet og rapportavgrensning](../reporting/REPORT-OUTPUT.md) er den varige kontrakten for begge mottakerrapporter. Samsvarende Arkade/DWM-kildeposter kan foreslås for eksplisitt videreføring av eksisterende samlevurdering; ingen ny kontroll, automatisk statusendring eller objektidentitet.

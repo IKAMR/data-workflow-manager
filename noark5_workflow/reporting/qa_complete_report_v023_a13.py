@@ -135,6 +135,19 @@ def _safe_destination(work: Path, destination: str | Path) -> Path:
     return target
 
 
+REPORT_SCOPE = 'faglig'
+
+
+def review_selected(event, scope):
+    if not event:
+        return False
+    if scope == REPORT_SCOPE:
+        # Historical flags are preserved in Work. Either affirmative flag
+        # means selected as content; both false remains explicitly excluded.
+        return any(event.get('include_in_'+key) is True for key in ('ks','depot'))
+    return event.get('include_in_'+scope) is True
+
+
 def _review_fields(original: dict, event: dict | None, scope: str) -> dict:
     """Show technical evidence in both, but private review text in selected report only."""
     row = dict(original)
@@ -142,7 +155,7 @@ def _review_fields(original: dict, event: dict | None, scope: str) -> dict:
                   'reviewed_by', 'reviewed_at', 'include_in_ks', 'include_in_depot',
                   'review_selected_for_report', 'review_group_id', 'review_group_planned_count'):
         row.pop(stale, None)
-    selected = bool(event and event.get('include_in_' + scope) is True)
+    selected = review_selected(event, scope)
     if not event:
         status = 'Ikke vurdert'
     elif not selected:
@@ -169,7 +182,7 @@ def selected_group_reviews(reviews, scope):
     """Current membership only, independently filtered for the report recipient."""
     groups = {}
     for event in reviews.values():
-        if event.get('group_review') and event.get('include_in_' + scope) is True:
+        if event.get('group_review') and review_selected(event, scope):
             anchor = _group_anchor(event)
             if anchor not in groups:
                 groups[anchor] = [dict(event, _group_sources=set(), _group_counts=Counter()), 0]
@@ -186,7 +199,7 @@ def _group_summary_html(groups, part_names=None):
     if not groups:
         return ''
     html = ['<h2>Samlede avviksvurderinger</h2><p>Hver begrunnelse vises én gang per bekreftet pulje. '
-            'Antallet gjelder gjeldende medlemmer valgt til denne mottakeren; historikk og enkeltfunn beholdes. '
+            'Antallet gjelder gjeldende medlemmer valgt til denne rapporten; historikk og enkeltfunn beholdes. '
             'En faglig vurdering er ikke et depotvedtak.</p>',
             '<table><thead><tr><th>Kilde / test</th><th>Faglig status</th><th>Kildeposter</th><th>Merknad / registrert</th></tr></thead><tbody>']
     for anchor, (event, count) in sorted(groups.items()):
@@ -352,7 +365,7 @@ def _overview_page(scope: str, snapshot: dict, index: dict, *, stats: dict,
     total = index['finding_count']
     pages = max(1, (total + page_rows - 1) // page_rows)
     ident = snapshot.get('work_identity') or {}
-    title = 'KS-rapport til arkivskaper' if scope == 'ks' else 'Depotets validerings- og ferdigstillingsrapport'
+    title = ('Faglig kontroll- og vurderingsrapport' if scope == REPORT_SCOPE else 'KS-rapport til arkivskaper' if scope == 'ks' else 'Depotets validerings- og ferdigstillingsrapport')
     html = [_html_start(title + ' – UTKAST'), '<h1>' + _h(title) + ' – UTKAST</h1>',
             '<p><b>Jobb:</b> ' + _h(ident.get('job_id')) + ' · ' + _h(ident.get('job_name')) + '</p>',
             '<p class="notice"><strong>RAPPORTUTKAST – IKKE GODKJENT som rapport.</strong> Dette er et kildesporbart rapportutkast. '
@@ -399,7 +412,7 @@ def _overview_page(scope: str, snapshot: dict, index: dict, *, stats: dict,
     elif 'findings' in sections:
         html += ['<h2>Alle funn og faglige vurderinger</h2>',
                  '<p><b>Ingen funn er utelatt fra det tekniske registeret.</b> '
-                 'Bare kommentarer valgt til denne rapporttypen vises.</p>',
+                 'Bare kommentarer valgt til denne rapporten vises.</p>',
                  '<p><a href="' + scope + '-detaljer/side-000001.html">'
                  'Åpne sidevis, fullstendig HTML-register (' + str(pages) + (' side' if pages==1 else ' sider') + ')</a></p>',
                  '<p><a href="' + scope + '-funn.csv">Alle funn i CSV</a> · '
@@ -498,7 +511,8 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
                             recommendation_note: str = '',
                             page_rows: int = DEFAULT_PAGE_ROWS,
                             cancelled: Callable[[], bool] | None = None,
-                            progress: Callable[[int], None] | None = None) -> dict:
+                            progress: Callable[[int], None] | None = None,
+                            unified: bool = False) -> dict:
     """Atomic complete KS/depot reports, source-bound to one Work job/revision.
 
     Every row is exported to both recipient-specific registers and HTML pages.
@@ -508,7 +522,7 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
     if (type(page_rows) is not int or not 1 <= page_rows <= MAX_PAGE_ROWS):
         raise CompleteReportError('Ugyldig HTML-sidestørrelse')
     options = frozenset(sections) & SECTION_IDS
-    if not options or recommendation not in RECOMMENDATIONS:
+    if (not options and not unified) or recommendation not in RECOMMENDATIONS:
         raise CompleteReportError('Ugyldig rapportutvalg eller faglig innstilling')
     if not isinstance(recommendation_note, str) or len(recommendation_note) > 5000:
         raise CompleteReportError('Faglig begrunnelse er for lang')
@@ -530,10 +544,9 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
         ids = Counter(p.get('system_id') for p in parts if isinstance(p.get('system_id'),str) and p.get('system_id'))
         titles = {p['system_id']:p['title'] for p in parts if isinstance(p.get('system_id'),str)
                   and ids[p['system_id']]==1 and isinstance(p.get('title'),str) and p['title']}
-        ks = _ScopeWriter(stage, 'ks', total, page_rows, titles)
-        writers.append(ks)
-        depot = _ScopeWriter(stage, 'depot', total, page_rows, titles)
-        writers.append(depot)
+        scopes = (REPORT_SCOPE,) if unified else ('ks','depot')
+        for scope in scopes:
+            writers.append(_ScopeWriter(stage, scope, total, page_rows, titles))
         counts = Counter()
         by_source = Counter()
         n = 0
@@ -547,8 +560,8 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
                         or not original.get('message') or not original.get('severity')):
                     raise CompleteReportError('Indeksfunn har ugyldig kilde- eller vurderingsidentitet')
                 event = reviews.get(original['finding_key'])
-                ks.add(original, event)
-                depot.add(original, event)
+                for writer in writers:
+                    writer.add(original, event)
                 counts[str(original['severity']).upper()] += 1
                 by_source[str(original['source'])] += 1
                 n += 1
@@ -568,7 +581,7 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
             progress(n)
         stats = {'severity': dict(sorted(counts.items())), 'source': dict(sorted(by_source.items())),
                  'clarification':sum(e.get('status')=='requires_clarification' for e in reviews.values())}
-        for scope, writer in (('ks', ks), ('depot', depot)):
+        for scope, writer in zip(scopes,writers):
             overview = _overview_page(scope, snapshot, index, stats=stats,
                                       reviews_in_scope=writer.selected_reviews,
                                       total_reviews=len(reviews), sections=options,
@@ -582,8 +595,7 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
                          'job_uid': index['job_uid'], 'depot_report_sha256': index['depot_sha256'],
                          'finding_count': n, 'reviewed_count': len(reviews),
                          'unreviewed_count': n-len(reviews),
-                         'reviews_in_ks': ks.selected_reviews,
-                         'reviews_in_depot': depot.selected_reviews,
+                         **{'reviews_in_'+scope:writer.selected_reviews for scope,writer in zip(scopes,writers)},
                          'severity_counts': stats['severity'], 'source_counts': stats['source'],
                          'sections': sorted(options), 'recommendation_not_decision': recommendation,
                          'recommendation_note': recommendation_note,
@@ -594,18 +606,25 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
                          'created_utc': generated}
         (stage / 'rapportgrunnlag.json').write_text(
             json.dumps(overview_json, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        (stage / 'index.html').write_text(
-            _html_start('KS og depot – komplett rapportpakke UTKAST')
-            + '<h1>Samlet KS-/depotrapport – UTKAST</h1>'
-            + '<p class="notice"><b>IKKE GODKJENT.</b> ' + str(n)
-            + ' kildebundne funn, alle med i komplette registre. '
-            'Menneskelige vurderinger endrer ikke teknisk status.</p>'
-            + '<nav><a href="ks-rapport-utkast.html">KS-rapport til arkivskaper</a> · '
-            '<a href="depot-rapport-utkast.html">Depotets rapportutkast</a> · '
-            '<a href="rapportgrunnlag.json">Oppsummering JSON</a> · '
-            '<a href="evidensmanifest.json">SHA-256-evidensmanifest</a></nav>'
-            '<p>Kommentarer er inkludert bare når de er valgt for det aktuelle rapportutkastet.</p>'
-            '</body></html>\n', encoding='utf-8')
+        if unified:
+            (stage / 'index.html').write_text(
+                _html_start('Faglig rapport – UTKAST') +
+                '<h1>Faglig rapport – UTKAST</h1><nav><a href="faglig-rapport-utkast.html">Hovedrapport</a> · '
+                '<a href="rapportgrunnlag.json">Oppsummering JSON</a> · '
+                '<a href="evidensmanifest.json">Evidensmanifest</a></nav></body></html>',encoding='utf-8')
+        else:
+            (stage / 'index.html').write_text(
+                _html_start('KS og depot – komplett rapportpakke UTKAST')
+                + '<h1>Samlet KS-/depotrapport – UTKAST</h1>'
+                + '<p class="notice"><b>IKKE GODKJENT.</b> ' + str(n)
+                + ' kildebundne funn, alle med i komplette registre. '
+                'Menneskelige vurderinger endrer ikke teknisk status.</p>'
+                + '<nav><a href="ks-rapport-utkast.html">KS-rapport til arkivskaper</a> · '
+                '<a href="depot-rapport-utkast.html">Depotets rapportutkast</a> · '
+                '<a href="rapportgrunnlag.json">Oppsummering JSON</a> · '
+                '<a href="evidensmanifest.json">SHA-256-evidensmanifest</a></nav>'
+                '<p>Kommentarer er inkludert bare når de er valgt for det aktuelle rapportutkastet.</p>'
+                '</body></html>\n', encoding='utf-8')
         # Count and fingerprint every file, including each complete HTML page.
         published = {}
         for f in sorted(stage.rglob('*')):
@@ -622,7 +641,7 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
                     'format_assessment': index.get('format_assessment'),
                     'review_revision_sha256': before_revision,
                     'reviewed_finding_count': len(reviews),
-                    'finding_count': n, 'html_pages_per_report': ks.pages,
+                    'finding_count': n, 'html_pages_per_report': writers[0].pages,
                     'published_files': published, 'generated_utc': generated,
                     'limitations': ['Utkast; ingen formell godkjenning',
                                     'Faglige vurderinger endrer ikke teknisk teststatus',
@@ -639,12 +658,10 @@ def export_complete_reports(work: str | Path, snapshot: dict, index: dict,
                        before_attempt=check_publication)
         committed = True
         return {'directory': target, 'index': target / 'index.html',
-                'ks_html': target / 'ks-rapport-utkast.html',
-                'depot_html': target / 'depot-rapport-utkast.html',
+                **{scope+'_html':target/(scope+'-rapport-utkast.html') for scope in scopes},
                 'manifest': target / 'evidensmanifest.json',
                 'finding_count': n, 'reviewed_count': len(reviews),
-                'reviews_in_ks': ks.selected_reviews,
-                'reviews_in_depot': depot.selected_reviews,
+                **{'reviews_in_'+scope:writer.selected_reviews for scope,writer in zip(scopes,writers)},
                 'status': 'UTKAST_IKKE_GODKJENT'}
     except (OSError, ValueError, TypeError, sqlite3.Error, UnicodeError) as exc:
         if isinstance(exc, CompleteReportError):

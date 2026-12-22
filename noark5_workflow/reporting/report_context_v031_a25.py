@@ -218,7 +218,7 @@ def summary_html(catalog, rows, *, sections, scope='depot', compact=False, stati
                 and not r['blocked'] and r['evidence'].get('kind')=='control'} & controls
     out += ['<h3>Sjekklistestatus (hele uttrekket)</h3>',
             '<p>'+str(len(answered))+' av '+str(len(controls))+' kontrollpunkter med registrert svar. '
-            'Status er ikke en godkjenningsgrad. Inkludering følger eksplisitte mottakervalg.</p>',
+            'Status er ikke en godkjenningsgrad. Inkludering følger eksplisitte innholdsvalg.</p>',
             '<h3>Rapportavgrensning</h3>',
             table(('Familie', 'Valgt', 'Ikke valgt', 'Sperret'),
                   [(family, sum(r['family']==family for r in rows), excluded[family], blocked[family])

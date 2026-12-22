@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from noark5_workflow.reporting.professional_report_v027_a32 import (
     Selection, load_catalog, select_rows, preview_professional_summary,
-    export_professional_reports, default_depot_choices,
+    export_professional_reports, default_depot_choices, REPORT_SCOPE,
 )
 
 PAGE = 100
@@ -62,7 +62,7 @@ class ReportSelectionDialog(QDialog):
         self.catalog = None
         self.selection = None
         self.previous = previous
-        self.chosen = {'ks': set(), 'depot': set()}
+        self.chosen = set()
         self._page = 0
         self._visible = []
         self.setWindowTitle('Velg faglige vurderinger og merknader til rapporten')
@@ -71,10 +71,9 @@ class ReportSelectionDialog(QDialog):
         self.resize(1150, 750)
         self.setMinimumSize(720, 490)
         outer = QVBoxLayout(self)
-        outer.addWidget(_label('Her vises lagrede faglige vurderinger, inklusive avviksvurderinger. Teknisk kontrollgrunnlag og komplett funnregister følger rapporten separat. Depotrapporten har også arkivstatistikk, arkivdeler og periodevedlegg der grunnlaget finnes.\n\n'
-                               'Velg hvilke lagrede merknader og vurderinger som skal følge KS-rapporten '
-                               'til arkivskaper, depotrapporten eller begge. Nye rapportvalg foreslår alle verifiserte '
-                               'valgfrie fagposter for depot; ingen for arkivskaper. KS-avvik og sjekklisten beholder sine mottakervalg.', self))
+        outer.addWidget(_label('Velg faglige merknader og vurderinger til rapporten. Alle tekniske kildeposter følger separat. '
+                               'Verifiserte valgfrie fagposter foreslås; avviksvurderinger og sjekkliste beholder lagret innholdsvalg. '
+                               'Kontroller innhold og skjermingsbehov før deling.',self))
         self.status = _label('Kontrollerer valgt rapport, faglige registre og samlingsgrunnlag…', self)
         outer.addWidget(self.status)
         controls = QHBoxLayout()
@@ -92,13 +91,13 @@ class ReportSelectionDialog(QDialog):
             self.language.setCurrentIndex(max(0, self.language.findData(previous.language)))
         controls.addWidget(self.language)
         outer.addLayout(controls)
-        self.table = QTableWidget(0, 7, self)
+        self.table = QTableWidget(0, 6, self)
         self.table.setObjectName('v027_a32_professional_choices')
-        self.table.setHorizontalHeaderLabels(('KS', 'Depot', 'Kilde', 'Mål', 'Omfang', 'Antall', 'Vurdering'))
+        self.table.setHorizontalHeaderLabels(('Ta med', 'Kilde', 'Mål', 'Omfang', 'Antall', 'Vurdering'))
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setAlternatingRowColors(True)
-        for col, width in enumerate((50, 65, 150, 290, 175, 70, 240)):
+        for col, width in enumerate((75, 150, 290, 175, 70, 240)):
             self.table.setColumnWidth(col, width)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.verticalHeader().hide()
@@ -114,7 +113,7 @@ class ReportSelectionDialog(QDialog):
         self.next = QPushButton('Neste →', self)
         self.next.clicked.connect(lambda: self._step(1))
         nav.addWidget(self.next)
-        self.mark_depot = QPushButton('Merk siden for depot', self)
+        self.mark_depot = QPushButton('Ta med alle valgbare på siden', self)
         self.mark_depot.clicked.connect(self._mark_depot)
         nav.addWidget(self.mark_depot)
         self.clear = QPushButton('Fjern egne valg', self)
@@ -147,16 +146,16 @@ class ReportSelectionDialog(QDialog):
         self.catalog = catalog
         changed = self.previous is not None and self.previous.revision != catalog.revision
         if self.previous is not None and not changed:
-            self.chosen = {scope: set(getattr(self.previous, scope)) for scope in ('ks', 'depot')}
+            self.chosen = set(self.previous.report if self.previous.report is not None else (*self.previous.ks,*self.previous.depot))
         else:
-            self.chosen = {'ks': set(), 'depot': set(default_depot_choices(catalog))}
+            self.chosen = set(default_depot_choices(catalog))
         with QSignalBlocker(self.family):
             for name in sorted({r['family'] for r in (*catalog.rows,*catalog.qa_review_rows)}):
                 self.family.addItem(name, name)
         blocked = sum(bool(r['blocked']) for r in catalog.rows)
         self.status.setText(f'{len(catalog.rows)} faglige registreringer · {blocked} uten verifiserbart grunnlag (sperret). '
-                            f'{len(catalog.qa_review_rows)} avviksvurderinger vises med lagrede mottakervalg. '
-                            + ('Grunnlaget er endret; depotforslaget er fornyet. KS-valg er nullstilt.' if changed else
+                            f'{len(catalog.qa_review_rows)} avviksvurderinger vises med lagret innholdsvalg. '
+                            + ('Grunnlaget er endret; innholdsforslaget er fornyet.' if changed else
                                'Avkryssing gjelder alle sider; målform endrer bare overskrifter i den nye seksjonen.'))
         self.use.setEnabled(True)
         self._fill()
@@ -189,23 +188,19 @@ class ReportSelectionDialog(QDialog):
         with QSignalBlocker(self.table):
             self.table.setRowCount(len(self._visible))
             for i, row in enumerate(self._visible):
-                for col, scope in enumerate(('ks', 'depot')):
-                    item = QTableWidgetItem('')
-                    fixed = row['fixed_recipients']
-                    enabled = not row['blocked'] and fixed is None
-                    flags = item.flags() & ~Qt.ItemFlag.ItemIsEditable
-                    if enabled:
-                        flags |= Qt.ItemFlag.ItemIsUserCheckable
-                    else:
-                        flags &= ~Qt.ItemFlag.ItemIsUserCheckable
-                    item.setFlags(flags)
-                    checked = scope in fixed if fixed is not None else row['id'] in self.chosen[scope]
-                    item.setCheckState(Qt.CheckState.Checked if checked and not row['blocked'] else Qt.CheckState.Unchecked)
-                    item.setToolTip(row['blocked'] or ('Lagret mottakervalg; endres i opprinnelig vurdering' if fixed is not None else 'Velg mottaker'))
-                    self.table.setItem(i, col, item)
+                item = QTableWidgetItem('')
+                fixed = row['fixed_recipients']
+                enabled = not row['blocked'] and fixed is None
+                flags = item.flags() & ~Qt.ItemFlag.ItemIsEditable
+                flags = flags | Qt.ItemFlag.ItemIsUserCheckable if enabled else flags & ~Qt.ItemFlag.ItemIsUserCheckable
+                item.setFlags(flags)
+                checked = bool(fixed) if fixed is not None else row['id'] in self.chosen
+                item.setCheckState(Qt.CheckState.Checked if checked and not row['blocked'] else Qt.CheckState.Unchecked)
+                item.setToolTip(row['blocked'] or ('Lagret innholdsvalg; endres i opprinnelig vurdering' if fixed is not None else 'Ta med i rapport'))
+                self.table.setItem(i, 0, item)
                 for col, text in enumerate((row['family'], row['target'], row['scope'],
                     '–' if row['member_count'] is None else str(row['member_count']),
-                    ('SPERRET: ' + row['blocked']) if row['blocked'] else row['status']), 2):
+                    ('SPERRET: ' + row['blocked']) if row['blocked'] else row['status']), 1):
                     item = QTableWidgetItem(text)
                     item.setToolTip(text)
                     self.table.setItem(i, col, item)
@@ -241,44 +236,38 @@ class ReportSelectionDialog(QDialog):
             r['blocked'], '', r['text']]))
 
     def _changed(self, item):
-        if item.column() not in (0, 1) or not 0 <= item.row() < len(self._visible):
+        if item.column() != 0 or not 0 <= item.row() < len(self._visible):
             return
         row = self._visible[item.row()]
         if row['blocked'] or row['fixed_recipients'] is not None:
             return
-        scope = ('ks', 'depot')[item.column()]
         if item.checkState() == Qt.CheckState.Checked:
-            self.chosen[scope].add(row['id'])
+            self.chosen.add(row['id'])
         else:
-            self.chosen[scope].discard(row['id'])
+            self.chosen.discard(row['id'])
         self._counts()
 
     def _counts(self):
         if self.catalog is None:
             self.counts.clear()
             return
-        totals = {scope: len(self.chosen[scope]) + sum(scope in (r['fixed_recipients'] or ()) and not r['blocked']
-                    for r in self.catalog.rows) for scope in ('ks', 'depot')}
-        self.counts.setText(f'KS: {totals["ks"]} øvrige faglige registreringer + {self.catalog.qa_counts["ks"]} vurderte kildeposter · '
-                            f'Depot: {totals["depot"]} øvrige faglige registreringer + {self.catalog.qa_counts["depot"]} vurderte kildeposter. '
-                            'Medlemstall summeres ikke.')
+        total=len(self.chosen)+sum(bool(r['fixed_recipients']) and not r['blocked'] for r in self.catalog.rows)
+        self.counts.setText(f'{total} øvrige faglige registreringer · {self.catalog.qa_counts[REPORT_SCOPE]} vurderte kildeposter valgt. Medlemstall summeres ikke.')
 
     def _mark_depot(self):
-        self.chosen['depot'].update(r['id'] for r in self._visible if not r['blocked'] and r['fixed_recipients'] is None)
+        self.chosen.update(r['id'] for r in self._visible if not r['blocked'] and r['fixed_recipients'] is None)
         self._fill()
 
     def _clear(self):
-        self.chosen = {'ks': set(), 'depot': set()}
+        self.chosen = set()
         self._fill()
 
     def _accept(self):
         if self.catalog is None:
             return
-        selection = Selection(self.catalog.revision, tuple(sorted(self.chosen['ks'])),
-                              tuple(sorted(self.chosen['depot'])), self.language.currentData())
+        selection = Selection(self.catalog.revision,language=self.language.currentData(),report=tuple(sorted(self.chosen)))
         try:
-            for scope in ('ks', 'depot'):
-                select_rows(self.catalog, selection, scope)
+            select_rows(self.catalog,selection,REPORT_SCOPE)
         except ValueError as exc:
             QMessageBox.warning(self, 'Rapportvalg', str(exc))
             return
@@ -375,15 +364,11 @@ def extend_ks_workshop(base):
             choose.setObjectName('v027_a32_professional_report_choices')
             choose.clicked.connect(self._a32_choose)
             row.addWidget(choose)
-            self.recommendation_note.setToolTip('Innstilling og begrunnelse kan inngå i begge mottakeres hovedrapport. Ikke skriv interne opplysninger her dersom KS-rapport skal deles.')
+            self.recommendation_note.setToolTip('Innstilling og begrunnelse kan inngå i rapporten. Kontroller skjermingsbehov før deling.')
             correspondence = QPushButton('Arkiveiers innholdskontroll …', self)
             correspondence.clicked.connect(self._a23_owner)
             row.addWidget(correspondence)
             self._a23_last_folder = None
-            self.a32_scope = QComboBox(self)
-            self.a32_scope.addItem('Forhåndsvis KS', 'ks')
-            self.a32_scope.addItem('Forhåndsvis depot', 'depot')
-            row.addWidget(self.a32_scope)
             self.a32_choices = _label('Faglig tilleggsinnhold ikke valgt', self)
             row.addWidget(self.a32_choices, 1)
             page = self.preview_browser.parentWidget()
@@ -415,8 +400,8 @@ def extend_ks_workshop(base):
             if exec_guided(dialog,'report_selection',owner=self) != QDialog.DialogCode.Accepted:
                 return False
             self._a32_selection = dialog.selection
-            counts = {scope: len(select_rows(dialog.catalog, dialog.selection, scope)) for scope in ('ks', 'depot')}
-            self.a32_choices.setText(f'Faglige tillegg: KS {counts["ks"]} · Depot {counts["depot"]}')
+            count=len(select_rows(dialog.catalog,dialog.selection,REPORT_SCOPE))
+            self.a32_choices.setText(f'Faglige registreringer valgt: {count}')
             return True
 
         def _a32_options(self):
@@ -455,7 +440,7 @@ def extend_ks_workshop(base):
                 return
             from .report_process_v030_a23 import FrozenReportDialog
             dialog = FrozenReportDialog(self, self.work, self.snapshot, self._a12_info,
-                self._a32_selection, self._a32_options(), self.a32_scope.currentData(), self._a23_last_folder)
+                self._a32_selection, self._a32_options(), REPORT_SCOPE, self._a23_last_folder)
             exec_guided(dialog,'report_preview',owner=self)
             self._a23_last_folder = dialog.last_folder
             if dialog.published:

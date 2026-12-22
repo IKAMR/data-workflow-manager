@@ -67,7 +67,7 @@ def odt_bytes(docx, *, cancelled=None, private_parent=None):
         # conversion path should follow the document into its exported folder.
         from lxml import etree
         xlink = '{http://www.w3.org/1999/xlink}href'
-        pattern = re.compile(r'(?:ks|depot)-(?:funn\.(?:csv|jsonl)|faglige-vurderinger\.html|detaljer/side-000001\.html)|evidensmanifest\.json')
+        pattern = re.compile(r'(?:ks|depot|faglig)-(?:funn\.(?:csv|jsonl)|faglige-vurderinger\.html|detaljer/side-000001\.html)|evidensmanifest\.json')
         result = BytesIO()
         with ZipFile(out) as zin, ZipFile(result, 'w') as zout:
             for info in zin.infolist():

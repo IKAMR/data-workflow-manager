@@ -290,6 +290,7 @@ def install_projection(report_module=None,status_module=None):
     reconciliation untouched. Both use these shared projection functions.
     Headless callers may explicitly install before using those existing APIs.
     """
+    from .qa_complete_report_v023_a13 import REPORT_SCOPE
     if report_module is None:
         from . import professional_report_v027_a32 as report_module
     if status_module is None:
@@ -310,6 +311,8 @@ def install_projection(report_module=None,status_module=None):
         write=report_module._write_supplement
         def write_supplement(folder,scope,rows,language):
             paths=write(folder,scope,rows,language)
+            if scope == REPORT_SCOPE:
+                return paths
             return [*paths,write_recipient_guide(folder,scope,rows,language)]
         report_module._write_supplement=write_supplement
         report_module._a51_observed_projection=True

@@ -1,5 +1,23 @@
 # ToDo og videre plan
 
+## a20 – innholdsbasert rapport og LEGO-profiler
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| a20 | P0 | Implementert: én faglig rapport med fri innholdsprofil, roller og ett felles funnutvalg, uavhengig av leser. |
+| a20 | P0 | Implementert: HTML alltid, PDF/DOCX/ODT uavhengig og synlig, E styrt av format; manglende LibreOffice sperrer bare ODT. |
+| a20 | P0 | Implementert: samme effektive variant i rapportbygger, forhåndsvisning, dokumenter og manifest; kompatibel lesing av tidligere profiler og Work-vurderinger. |
+| Neste | P0 | Native Windows/Qt: kontroller alle nivåer/profiler, LEGO-vedlegg og formatavkrysning før/etter forhåndsvisning; åpne faktisk HTML/PDF/DOCX/ODT. Full test.bat. |
+| Neste | P1 | Faglig akseptanse av rapportenes innhold på reelt uttrekk og videre finpuss etter skjermbilder. |
+| Senere | P2 | Samordne LibreOffice-kall og portabel Writer-distribusjon med SIARD Workflow Manager. Nå brukes DWM-kallet, med ordinær oppdagelse eller DWM_LIBREOFFICE. |
+
+a20-r02: tre rapportregresjoner fra Windows-testen er rettet. Ny full
+Windows-test gjenstår.
+
+Tidligere krav til mottakerstyrte pakker nedenfor er historikk, ikke
+aktive krav til ny rapport. Skjermingsansvar og faglig beslutningsprosess
+er uendret.
+
 ## a19 – husk verifisert stasjon per jobbliste
 
 | Inkrement | Prioritet | Status |

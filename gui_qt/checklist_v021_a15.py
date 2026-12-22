@@ -106,13 +106,10 @@ class DepotChecklistDialog(QDialog):
         self.status = QComboBox(self)
         self.status.currentIndexChanged.connect(self._mark_dirty)
         fields.addWidget(self.status, 1)
-        self.ks = QCheckBox("Ta med i KS-rapport", self)
+        self.ks = QCheckBox("Ta med i rapport", self)
         self.ks.toggled.connect(self._mark_dirty)
         fields.addWidget(self.ks)
-        self.depot = QCheckBox("Ta med i depotrapport", self)
-        self.depot.setChecked(True)
-        self.depot.toggled.connect(self._mark_dirty)
-        fields.addWidget(self.depot)
+
         e.addLayout(fields)
         e.addWidget(QLabel("Merknad / begrunnelse (kreves ved Nei, Ikke relevant og fritekst):"))
         self.comment = QPlainTextEdit(self)
@@ -311,8 +308,7 @@ class DepotChecklistDialog(QDialog):
                     self.status.addItem(text, key)
                 self.status.setEnabled(True)
                 self.status.setCurrentIndex(self.status.findData(saved["status"]) if saved else 0)
-            self.ks.setChecked(saved["include_in_ks"] if saved else False)
-            self.depot.setChecked(saved["include_in_depot"] if saved else True)
+            self.ks.setChecked((saved["include_in_ks"] or saved["include_in_depot"]) if saved else True)
             self.comment.setPlainText(saved["comment"] if saved else "")
         finally:
             self._loading = False
@@ -333,7 +329,7 @@ class DepotChecklistDialog(QDialog):
                 scope=self._scope, native_id=self._native_id,
                 status=str(self.status.currentData() or ""),
                 comment=self.comment.toPlainText(), user=user,
-                include_in_ks=self.ks.isChecked(), include_in_depot=self.depot.isChecked(),
+                include_in_ks=self.ks.isChecked(), include_in_depot=self.ks.isChecked(),
             )
             self._current[point["id"]] = event
             self._dirty = False

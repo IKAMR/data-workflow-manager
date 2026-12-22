@@ -1,5 +1,25 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a20 – rapportdialog og LEGO
+
+- [ ] Rapportdialog: ingen mottakervelger; fire kontekstroller, ikke
+  signaturer. Sjekk at jobbverdier beholdes ved profilbytte.
+- [ ] Formatfeltet alltid synlig ved skjulte parametere: HTML fast,
+  PDF/DOCX/ODT uavhengige; velg bort alle og generer HTML.
+- [ ] Uten Writer: profil med ODT viser forklaring, ODT tas bort for
+  økten uten å endre lagret profil; HTML/PDF/DOCX fungerer.
+- [ ] Med installert eller portabel Writer (DWM_LIBREOFFICE): velg
+  ODT alene og sammen med PDF/DOCX. Kontroller E-avkrysning.
+- [ ] Bytt Enkel/Medium/Full; endre A–D, hoved- og detaljmoduler;
+  verifiser samme effektive utvalg i HTML og dokumenter. Inkludert
+  hovedrapport/funnregister når alle valgfrie moduler er fravalgt.
+- [ ] Kopier eldre konfliktvariant eksplisitt til ny faglig variant;
+  behold gammel variant. Kontroller lagring, gjenbruk og import/eksport.
+- [ ] Vurderingsdialoger og faglig arbeidsflate: én «Ta med»-avkrysning.
+  Historisk valgt i KS eller depot vises valgt, begge av vises av.
+- [ ] Praktisk akseptanse av forhåndsvisning/eksport, alle formater og
+  begge klienter; kontroller ingen overskriving eller nye tekniske funn.
+
 ## v0.3.2-a19 – husk stasjonen for jobblisten
 
 - [ ] Åpne flyttet v5-jobbliste: bekreft for denne åpningen, husk stasjon

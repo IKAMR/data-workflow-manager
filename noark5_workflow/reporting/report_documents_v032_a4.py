@@ -80,7 +80,7 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
     companions=[scope+'-funn.csv',scope+'-funn.jsonl',scope+'-detaljer/side-000001.html',
                 scope+'-faglige-vurderinger.html']
     # In an internal package the shared manifest is not a recipient file.
-    if not (folder/'index.html').is_file():companions.append('evidensmanifest.json')
+    if scope=='faglig' or not (folder/'index.html').is_file():companions.append('evidensmanifest.json')
     companion_html='<p class="dwm-companions"><b>Filer som følger rapporten:</b> '+ ' · '.join('<a class="dwm-companion" href="'+name+'">'+name+'</a>' for name in companions)+'</p>'
     # Put the reference with report metadata instead of orphaning it on
     # a final portrait page just before the landscape annexes.
@@ -95,7 +95,7 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
             sections.append(clean(soup))
     if full_findings:
         sections.append('<h1>Vedlegg E – Komplett teknisk funnregister</h1>'
-                        '<p>Alle kildeposter, med faglige vurderinger valgt til mottakeren. '
+                        '<p>Alle kildeposter, med faglige vurderinger valgt til rapporten. '
                         'Fellesmerknader vises én gang i hovedrapporten; G-referanser viser til disse. Full kildekontekst, XPath og identifikatorer finnes i de medfølgende registerfilene.</p>')
         with (folder/(scope+'-funn.jsonl')).open(encoding='utf-8-sig') as stream:
             batch = []
@@ -181,7 +181,7 @@ def _word_bytes(html, *, depot_name='', logo=b'', compact_logo=b''):
         logo_par.paragraph_format.keep_with_next=True
     doc.core_properties.title=soup.findtext('head/title') or 'DWM – rapportutkast'
     doc.core_properties.author=depot_name or 'Data Workflow Manager'
-    doc.core_properties.subject='Mottakeravgrenset rapportutkast'
+    doc.core_properties.subject='Faglig rapportutkast'
     doc.core_properties.comments='Generert av DWM; ikke et nytt vedtak.'
     doc.core_properties.created=doc.core_properties.modified=datetime.now(timezone.utc)
     # Word refreshes its native contents field on opening.
@@ -192,7 +192,7 @@ def _word_bytes(html, *, depot_name='', logo=b'', compact_logo=b''):
     for e in soup.xpath('//body//h1|//body//h2')[1:]:
         if any(a.tag=='table' for a in e.iterancestors()):continue
         if e.tag=='h1':annex=True
-        if e.tag=='h1' or (not annex and e.text_content().strip()!='Rapportmottaker og avsender'):
+        if e.tag=='h1' or (not annex and e.text_content().strip() not in ('Rapportmottaker og avsender','Rapportidentitet og aktører')):
             contents.append(e.text_content().strip())
     first=True
     annex=False

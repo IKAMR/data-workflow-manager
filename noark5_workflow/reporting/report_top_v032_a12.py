@@ -7,12 +7,12 @@ RESPONSIBILITY = ('Rapporten dokumenterer kontrollgrunnlaget og registrerte fagl
                   'Arkivskapers ansvar for innhold, bevaring, kassasjon og leveranse må avklares uavhengig av kontrollresultatet.')
 
 
-def report_top(html,scope,snapshot,index,overview,counts,presentation,depot,recipient):
+def report_top(html,scope,snapshot,index,overview,counts,presentation,depot,recipient,*,actors=None):
     from app.report_profiles_v032_a12 import TERMS
     from lxml import html as lh
     effective=presentation['effective']; branding=presentation['branding']
     h=lambda value:escape(str(value or 'Ikke oppgitt'))
-    scope_label='KS-rapport' if scope=='ks' else 'Depotrapport'
+    scope_label='Faglig rapport' if actors is not None else 'KS-rapport' if scope=='ks' else 'Depotrapport'
     tree=lh.fromstring(html)
     # Selected and already recipient-filtered conclusion, never query Work or
     # copy unselected assessment text into the KS report.
@@ -22,7 +22,7 @@ def report_top(html,scope,snapshot,index,overview,counts,presentation,depot,reci
     technical=status_label((snapshot.get('dwm_technical') or {}).get('status'))
     rows={
         'job':('Jobb og leveranse', ' · '.join(str(identity.get(k) or 'Ikke oppgitt') for k in ('job_id','job_name'))),
-        'sender':('Avsender / mottaker',str(depot or 'Ikke oppgitt')+' / '+str(recipient or 'Ikke oppgitt')),
+        'sender':('Aktører og ansvar' if actors is not None else 'Avsender / mottaker',(' · '.join(str(actors[k] or 'Ikke oppgitt') for k in ('archive_creator','archive_owner','depot','reviewer')) if actors is not None else str(depot or 'Ikke oppgitt')+' / '+str(recipient or 'Ikke oppgitt'))),
         'formats':('Valgt formatprofil',str((index.get('format_assessment') or {}).get('label') or 'Ikke dokumentert') + (' – verifisert PRONOM-grunnlag' if (index.get('format_assessment') or {}).get('available') else ' – PRONOM-grunnlag ikke verifisert')),
         'counts':('Funn og oppfølging',f"{overview['finding_count']} tekniske kildeposter · {overview['reviews_in_'+scope]} vurderte kildeposter valgt til rapporten · {counts['group_count']} samlevurderinger · {sum(counts['rest'].values())} kildeposter til oppfølging"),
         'decision':('Valgt samlet vurdering',decision),

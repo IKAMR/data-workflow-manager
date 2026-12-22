@@ -9,11 +9,13 @@ import json
 from app import reusable_profiles_v032_a11 as legacy
 from noark5_workflow.reporting.report_composition_v032_a8 import MODULES, DETAIL_MODULES, normalize_logo
 
-SCOPES = ('ks', 'depot', 'internal')
+REPORT_SCOPE = 'faglig'
+LEGACY_SCOPES = ('ks', 'depot', 'internal')
+SCOPES = (*LEGACY_SCOPES, REPORT_SCOPE)
 LEVELS = ('short', 'medium', 'full')
 ANNEXES = {'A':'Uttrekk og årsvolum','B':'Arkivdeler','C':'Avvik og kontrollgrunnlag','D':'Perioder og vurderinger'}
 LEVEL_LABELS = dict(short='Enkel', medium='Medium', full='Full')
-TOP = {'job':'Jobb og leveranse', 'sender':'Avsender og mottaker', 'formats':'Formatprofil',
+TOP = {'job':'Jobb og leveranse', 'sender':'Aktører og ansvar', 'formats':'Formatprofil',
        'counts':'Funn og faglig oppfølging', 'decision':'Valgt samlet vurdering',
        'responsibility':'Ansvarsavgrensning'}
 LOGOS = ('wide','compact','none')
@@ -65,7 +67,7 @@ def variant_key(scope,level):
 
 
 def validate_variants(rows):
-    if not isinstance(rows,dict) or len(rows)>9:raise ValueError('Ugyldige rapportvarianter.')
+    if not isinstance(rows,dict) or len(rows)>12:raise ValueError('Ugyldige rapportvarianter.')
     return {variant_key(*k.split(':')):validate_variant(v) for k,v in rows.items()
             } if all(isinstance(k,str) and k.count(':')==1 for k in rows) else _invalid()
 
@@ -76,7 +78,42 @@ def _invalid():
 
 def variant(profile,scope,level):
     key=variant_key(scope,level)
-    return validate_variant(deepcopy(profile.report_variants.get(key,defaults(level)))) if profile else defaults(level)
+    if profile is None:
+        return defaults(level)
+    if key in profile.report_variants:
+        return validate_variant(deepcopy(profile.report_variants[key]))
+    if scope == REPORT_SCOPE:
+        candidates = legacy_variants(profile, level)
+        # Unique/identical settings can be reused without inferring an audience.
+        if candidates and all(v == next(iter(candidates.values())) for v in candidates.values()):
+            return validate_variant(deepcopy(next(iter(candidates.values()))))
+    return defaults(level)
+
+
+def legacy_variants(profile, level):
+    if profile is None:
+        return {}
+    return {scope: validate_variant(deepcopy(profile.report_variants[variant_key(scope,level)]))
+            for scope in LEGACY_SCOPES if variant_key(scope,level) in profile.report_variants}
+
+
+def legacy_conflict(profile, level):
+    if profile is None or variant_key(REPORT_SCOPE,level) in profile.report_variants:
+        return False
+    values = list(legacy_variants(profile,level).values())
+    return bool(values and any(v != values[0] for v in values[1:]))
+
+
+def from_a11(row, *, base=None):
+    row = legacy.report_payload(row)
+    data = deepcopy(base if base is not None else defaults('medium'))
+    for k in ('header','sections','detail_modules','formats','pdf_full_findings'):
+        data[k] = row[k]
+    sections, details = row['sections'], row['detail_modules']
+    data['annexes'] = [x for x,include in [('A','summary' in sections),('B','parts' in sections),
+        ('C','findings' in sections or 'tests' in sections),('D','parts' in sections and 'period' in details)] if include]
+    data['editable_full_findings'] = False
+    return validate_variant(data)
 
 
 def default_logo():
@@ -150,12 +187,9 @@ def migrate_legacy(profile,row,scope,level,*,path=None):
     """Explicit copy into a selected depot + variant; keep original a11 files."""
     from app.depot_profiles_v022_a1 import store_logo_bytes
     row=legacy.report_payload(row)
-    data=variant(profile,scope,level)
-    for k in ('header','sections','detail_modules','formats','pdf_full_findings'):data[k]=row[k]
-    # Preserve the a11 implicit annex mapping.
-    sections=row['sections'];details=row['detail_modules']
-    data['annexes']=[x for x,include in [('A','summary' in sections),('B','parts' in sections),
-        ('C','findings' in sections or 'tests' in sections),('D','parts' in sections and 'period' in details)] if include]
+    # Keep compatible header/branding options, not the previous variant's
+    # E selection: an imported a11 profile never specified editable E.
+    data=from_a11(row,base=variant(profile,scope,level))
     variants=dict(profile.report_variants);variants[variant_key(scope,level)]=validate_variant(data)
     updates={'report_variants':variants}
     if row['logo']:updates['logo_ref']=store_logo_bytes(legacy.logo_bytes(row['logo']),path=path)
@@ -179,3 +213,12 @@ def validate_presentation(value,scope):
     if not isinstance(branding,dict) or set(branding)-{'organization_number','department','sender_name','address','postal_code','city','telephone','email','website','footer_text'}:
         raise ValueError('Ugyldige headerfelt.')
     return {**value,'branding':{k:bounded_text(v) for k,v in branding.items()},'effective':validate_variant(value['effective'])}
+
+def a11_presentation(key, title, saved_row, effective):
+    saved=from_a11(saved_row)
+    effective=validate_variant(effective)
+    logo=legacy.logo_bytes(saved_row['logo'])
+    return dict(profile_id=key,profile_name=title,profile_revision=1,
+                profile_sha256=digest(saved_row),variant='medium',scope=REPORT_SCOPE,
+                variant_sha256=digest(saved),effective=effective,modified=effective!=saved,
+                branding={},wide_sha256=sha256(logo).hexdigest() if logo else '',compact_sha256='')

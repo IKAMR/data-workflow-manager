@@ -99,7 +99,7 @@ class CombinedReview(ProfessionalStatusDialog):
         bar=QHBoxLayout();self.layout().insertLayout(self.layout().count()-1,bar)
         self.open_btn=QPushButton('Åpne valgt restpunkt',self);self.open_btn.clicked.connect(lambda:self.open_point(self.rest.currentRow()))
         self.decision=QPushButton('Registrer depotvurdering …',self);self.decision.clicked.connect(self.open_decision)
-        self.report_btn=QPushButton('KS-/depotrapport – hele uttrekket …',self);self.report_btn.clicked.connect(self.open_report)
+        self.report_btn=QPushButton('Faglig rapport – hele uttrekket …',self);self.report_btn.clicked.connect(self.open_report)
         self.checklist_btn=QPushButton('Sjekkliste / METS …',self);self.checklist_btn.clicked.connect(self.open_checklist)
         for b in (self.open_btn,self.checklist_btn,self.decision,self.report_btn):bar.addWidget(b)
         from .action_priority_v031_a20 import emphasize
@@ -417,7 +417,7 @@ class CombinedReview(ProfessionalStatusDialog):
             # Report generation already validates catalogue/review revisions.
             # This entry does not set a new recommendation or formal decision.
             exec_guided(FrozenReportDialog(self,work,qa,index,choose.selection,dict(recommendation='pending'),
-                               initial_scope='depot'),'report_preview',owner=self)
+                               initial_scope='faglig'),'report_preview',owner=self)
             self._start()
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             QMessageBox.warning(self,'Rapportprosess',str(exc))
