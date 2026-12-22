@@ -75,6 +75,17 @@
   Standard rapportforelder er `repository_operations/report` ved siden av
   `dwm`, underlagt eksisterende mål- og integritetssperrer.
 
+## Brukerregistrering og identitet (a22)
+
+- Aktiv desktop-GUI krever komplett lokal DWM-profil (navn, brukernavn,
+  e-post, organisasjon og kortnavn) etter datamigrering og før API,
+  hovedvindu eller arbeid. Gjenbruk samme editor og register som Setup.
+  Avbryt stopper oppstart; eksisterende bruker-ID og historikk beholdes.
+- Senere flerbruker/klient-server: gjenbruk transportnøytral identitet
+  og IdentityProvider; skill registrering fra autentisering/autorisasjon.
+  Frys brukeridentitet per jobb/handling; ikke tilskriv historikk eller
+  pågående kjøring til ny aktiv bruker. Ingen parallell frontend/backend-logikk.
+
 ## Indeksvinduer og status (a31–a33)
 
 - Lesende indeksstatus skal aldri starte indeksbygging eller endre Source,

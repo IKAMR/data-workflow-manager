@@ -1,5 +1,22 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a22 – obligatorisk desktopidentitet
+
+- `app/user_profile.py`: eksisterende lokal profil og uendret
+  bruker-ID, `registration_complete`, verifiserende registreringsport,
+  delvis organisasjonsprofil kan kompletteres; gjenbruk atomisk JSON-lagring.
+- `gui_qt/startup_user_profile_v032_a22.py`: bruker den samme
+  `ReviewUserProfileDialog` som Setup, med oppstartsvariant og
+  avbruddssemantikk; ingen ny profildatabase.
+- `gui_qt/__main__.py`: etter migrering og før API/hovedvindu/jobbliste,
+  også safe mode. `app/identity_provider.py` og `UserIdentity` beholdes.
+- `tests/test_v032_a22_startup_registration.py`: første start, avbrudd,
+  omstart, gammel/delvis profil, korrupte data, lagringsfeil, per-bruker
+  rot og kobling til den aktive Qt-oppstarten.
+- Senere flerbruker: utvid eksisterende IdentityProvider/transportnøytral
+  identitet i samme GUI/CLI/API → jobb/workflow/executor-arkitektur.
+  Se USER-04–07 i konsolidert backlog.
+
 ## v0.3.2-a21 – metadata og eierrelativ dialogpolicy
 
 - `app/report_context_v032_a21.py`: leser kun eksisterende

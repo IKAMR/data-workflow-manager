@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.2-a22
+
+- Obligatorisk registrering eller komplettering av eksisterende DWM-profil
+  ved Qt-oppstart, før API, hovedvindu, jobblister og kjøring. Behold
+  bruker-ID og per-Windows-bruker data; avbrudd gir ingen arbeidsflate.
+- Verifiser lagret profil; ugyldig eksisterende profil erstattes ikke ved
+  ny registrering. Atomisk profillagring.
+- Flerbrukerstøtte og serveridentitet planlagt innenfor eksisterende
+  frontend/backend-, API- og executorarkitektur.
+
 ## v0.3.2-a21
 
 - r02: Normaliser rapportmål og testens midlertidige rot til samme

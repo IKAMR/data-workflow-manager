@@ -1,5 +1,23 @@
 # DWM – lokal datalagring og migrering (v0.3.2-a13)
 
+## a22 – obligatorisk registrering ved oppstart
+
+Etter migrering av eksisterende brukers data, før Qt oppretter API,
+runtime-identitet, hovedvindu eller åpner jobbliste, kreves en lagret
+profil med alle fem felt. Komplett profil åpner direkte; første start
+eller manglende organisasjonsfelt åpner samme editor som Setup.
+Avbryt avslutter DWM uten å åpne arbeidsflaten. Lagring verifiseres
+ved ny lesing; eldre profil-ID bevares. Delvis organisasjonsprofil
+kan kompletteres; ugyldig/uleselig eksisterende fil stoppes for
+gjenoppretting, ikke automatisk erstatning. Profillagring bruker
+eksisterende atomiske JSON-skriver. Ingen krav til GUI-registrering i CLI.
+
+Hver Windows-konto beholder sin per-user rot og lokale Setup.
+Senere: flere DWM-identiteter i samme klientrot, med eksplisitt aktiv
+identitet og stabile ID-er; serverautentisering og autorisasjon følger
+klient/server-planen. Lokal profil er registrert identitet, ikke en
+autentiseringsmekanisme. Historisk identitet må ikke omskrives.
+
 ## a21 – utvidet brukerprofil
 
 Samme `user-profile.json` (formatversjon 1) utvides additivt med

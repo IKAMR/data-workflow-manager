@@ -110,6 +110,12 @@ def main() -> int:
                 'Ingen sikkerhetskopier er slettet. Lukk alle DWM-instanser og kontroller '
                 'datamappen før nytt forsøk.\n\n' + str(exc))
             return 1
+    # Complete local registration after data migration, before the runtime
+    # identity provider/API, main window, joblist or any queued work exists.
+    if hasattr(application, 'aboutToQuit'):
+        from gui_qt.startup_user_profile_v032_a22 import require_startup_registration
+        if not require_startup_registration(application):
+            return 0
     shutdown_monitor = None
     if hasattr(application, 'aboutToQuit'):
         from gui_qt.shutdown_diagnostics_v031_a7 import install as install_shutdown

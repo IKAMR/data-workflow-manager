@@ -1,5 +1,17 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a22 – brukerregistrering
+
+- [ ] Ny Windows-bruker/klient: DWM viser obligatorisk registrering med
+  fem felt før hovedvinduet. Avbryt/lukk: ingen jobb åpnes eller kjøres.
+- [ ] Full profil lagres lokalt; neste start uten ny dialog.
+  Eldre profil preutfylt, kompletter organisasjon/kortnavn uten ny bruker-ID.
+- [ ] Sjekk safe mode, liten skjerm, ugyldige felter og lagringsfeil.
+  Uleselig eksisterende profil skal ikke erstattes automatisk.
+- [ ] Senere: aktiv DWM-bruker synlig i hovedvindu, registrer/velg/bytt
+  blant flere identiteter; avklar serverinnlogging og status ved kjøring
+  sammen med eksisterende frontend/backend-plan (USER-04–07).
+
 ## v0.3.2-a21 – vinduer og rapportkontekst
 
 - [ ] Steg 5–7: åpne, endre størrelse, lukk og åpne igjen; kontroller

@@ -63,16 +63,20 @@ def _review_payload(row: DepotReviewRow) -> dict:
 class ReviewUserProfileDialog(QDialog):
     """Edit the established local identity; never invent an anonymous approver."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, startup=False):
         from app.user_profile import load_user_profile
         super().__init__(parent)
         self.saved = None
         profile = load_user_profile()
-        self.setWindowTitle("Brukerprofil for faglig vurdering")
+        self.setWindowTitle("DWM – Brukerregistrering" if startup else "Brukerprofil")
         self.resize(640, 340)
         layout = QVBoxLayout(self)
-        intro = QLabel("Faglige depotbeslutninger signeres med samme brukerprofil som DWM-legacy. "
-                       "Bruker-ID beholdes ved endring av profil.")
+        intro = QLabel(
+            "Registrer eller kompletter brukerprofilen før du starter DWM. "
+            "Alle fem felt er obligatoriske. Avbryt avslutter DWM."
+            if startup else
+            "Brukerprofil for DWM-kontroller, faglige vurderinger og rapporter. "
+            "Bruker-ID beholdes ved endring av profil.")
         intro.setWordWrap(True)
         layout.addWidget(intro)
         form = QFormLayout()
@@ -103,7 +107,7 @@ class ReviewUserProfileDialog(QDialog):
         try:
             self.saved = save_user_profile(self.name.text(), self.username.text(), self.email.text(),
                 organization=self.organization.text(), organization_short_name=self.organization_short_name.text())
-        except (ValueError, OSError) as exc:
+        except (ValueError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, "Brukerprofil", str(exc))
             return
         self.accept()

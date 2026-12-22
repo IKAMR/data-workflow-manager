@@ -1,5 +1,17 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a22 – identitet og flerbrukerarkitektur
+
+| ID | Status og krav |
+| --- | --- |
+| USER-01 | Implementert: obligatorisk profilport ved aktiv Qt-start, også safe mode, etter per-bruker migrering men før API, hovedvindu, jobbliste og kjøring. Gjenbruk profilredigering, valider fem felt, verifiser lagring, avbrudd stopper start. |
+| USER-02 | Implementert: eldre profiler uten begge organisasjonsfelt kompletteres med eksisterende bruker-ID; delvis profil kan leses; ugyldig eksisterende profil avvises uten overskriving; atomisk profillagring. |
+| USER-03 | Gjenstår: praktisk Windows-akseptanse ved ny Windows-konto og oppgradering, avbrudd, lagringsfeil og safe mode; full test.bat. |
+| USER-04 | Senere: register for flere DWM-identiteter per Windows-konto og migrering av eksisterende profil uten ny bruker-ID. Velg/bytt aktiv identitet eksplisitt; vis aktiv bruker. Avklar delte klientinnstillinger vs brukerpreferanser, ikke bland Windows-identitet med DWM-identitet. |
+| USER-05 | Senere: bruk eksisterende IdentityProvider-kontrakt og transportnøytral UserIdentity; frys bestiller/utførende per jobb og handling, beskytt historisk identitet ved brukerbytte. Bytte må ikke endre pågående kjøring, attestasjon, rapportforhåndsvisning eller tidligere PREMIS/logger. |
+| USER-06 | Senere: serverbasert identitetsprovider, autentisering/autorisasjon per sesjon og rolle, valider bestiller server-side; RemoteExecutor og kø gjenbruker kjøregrensen. Skill innlogget aktør fra serverens tjenestekonto; ikke stol på klientpåstått bruker-ID. |
+| USER-07 | Senere: klient/server-akseptanse med to samtidige brukere, separate rettigheter og innstillinger, kø/avbrudd/gjenopptak, revisjon og uforanderlig historikk. Ingen parallell forretningslogikk i frontend og backend. |
+
 ## v0.3.2-a21 – rapportkontekst og vinduspolicy
 
 | ID | Status og krav |

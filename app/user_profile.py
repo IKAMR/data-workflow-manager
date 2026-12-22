@@ -6,6 +6,7 @@ import re
 import uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Callable
 
 FILE_TYPE = "noark5-workflow-manager-user-profile"
 FORMAT_VERSION = 1
@@ -28,6 +29,11 @@ class UserProfile:
     @property
     def organization_complete(self) -> bool:
         return bool(self.organization.strip() and self.organization_short_name.strip())
+
+    @property
+    def registration_complete(self) -> bool:
+        """Required desktop registration; legacy identity completeness is unchanged."""
+        return self.is_complete and self.organization_complete
 
     def log_identity(self) -> dict[str, str]:
         """Stable identity fields suitable for future log/job provenance."""
@@ -63,11 +69,11 @@ def validate_profile_fields(name: str, username: str, email: str) -> None:
         raise ValueError("E-postadressen ser ikke gyldig ut.")
 
 
-def validate_organization(organization: str, short_name: str) -> None:
+def validate_organization(organization: str, short_name: str, *, required: bool = True) -> None:
     for value, label, maximum in ((organization, "Organisasjon", 250), (short_name, "Organisasjon kortnavn", 80)):
         if not isinstance(value,str) or len(value.strip()) > maximum or any(ord(c)<32 for c in value):
             raise ValueError("Ugyldig " + label.lower())
-    if not organization.strip() or not short_name.strip():
+    if required and (not organization.strip() or not short_name.strip()):
         raise ValueError("Organisasjon og organisasjon kortnavn må fylles ut.")
 
 
@@ -77,7 +83,7 @@ def load_user_profile(path: Path | None = None) -> UserProfile | None:
         return None
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, UnicodeError, json.JSONDecodeError):
         return None
     if not isinstance(payload, dict):
         return None
@@ -97,8 +103,7 @@ def load_user_profile(path: Path | None = None) -> UserProfile | None:
         )
         uuid.UUID(result.user_id)
         validate_profile_fields(result.name, result.username, result.email)
-        if result.organization or result.organization_short_name:
-            validate_organization(result.organization, result.organization_short_name)
+        validate_organization(result.organization, result.organization_short_name, required=False)
     except (KeyError, TypeError, ValueError):
         return None
     return result
@@ -122,13 +127,43 @@ def save_user_profile(
     org = organization if organization is not None else (current.organization if current else "")
     short = organization_short_name if organization_short_name is not None else (current.organization_short_name if current else "")
     if organization is not None or organization_short_name is not None or org or short:
-        validate_organization(org, short)
+        validate_organization(org, short, required=organization is not None or organization_short_name is not None)
     result = UserProfile(user_id, name.strip(), username.strip(), email.strip(), org.strip(), short.strip())
     payload = {
         "file_type": FILE_TYPE,
         "format_version": FORMAT_VERSION,
         "profile": asdict(result),
     }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    from app.user_data_v032_a13 import _write_json
+    _write_json(path, payload)
     return result
+
+
+def require_registered_profile(register: Callable[[], bool], *, path: Path | None = None) -> bool:
+    """Gate desktop startup using the existing persisted local identity.
+
+    The caller supplies its own editor (Qt today). Cancelling never opens the
+    workspace; acceptance must be confirmed by re-reading the stored profile.
+    Never replace an unreadable/invalid existing identity as first registration.
+    """
+    path = Path(path) if path is not None else profile_path()
+    from app.user_data_v032_a13 import _safe
+    try:
+        _safe(path)
+    except FileNotFoundError:
+        previous = None
+    else:
+        previous = load_user_profile(path)
+        if previous is None:
+            raise ValueError("Eksisterende brukerprofil kan ikke leses. Behold filen og gjenopprett den før oppstart.")
+    if previous is not None and previous.registration_complete:
+        return True
+    if not register():
+        return False
+    _safe(path)
+    saved = load_user_profile(path)
+    if saved is None or not saved.registration_complete:
+        raise ValueError("Komplett brukerprofil ble ikke lagret.")
+    if previous is not None and saved.user_id != previous.user_id:
+        raise ValueError("Eksisterende bruker-ID ble endret. Gjenopprett brukerprofilen før oppstart.")
+    return True

@@ -1,5 +1,20 @@
 # ToDo og videre plan
 
+## a22 – registrering og senere flerbruker/klient-server
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| a22 | P0 | Implementert: obligatorisk lokal DWM-brukerregistrering ved første Qt-oppstart; kompletter tidligere profiler som mangler organisasjon/kortnavn, behold bruker-ID. Avbryt avslutter før arbeidsflate/arbeid. |
+| a22 | P0 | Implementert: samme profil som Setup og faglig rapport. Verifiser lagrede fem felt før runtime-identitet og API opprettes. Ugyldig eksisterende profil må gjenopprettes, ikke erstattes. |
+| Neste | P0 | Windows test.bat og ny Windows-bruker/ny klient: registrering, avbrudd, omstart, migrert profil og safe mode. |
+| Senere | P1 | Flerbruker innenfor én Windows-konto: eksplisitt valg/bytte av aktiv DWM-identitet, synlig aktiv bruker, unik uforanderlig bruker-ID, håndter bytte og pågående arbeid. Frys bestiller/utførende i jobber, vurderinger, rapporter og logg. |
+| Senere | P1 | Samordne flerbruker med eksisterende klient/server- og frontend/backend-plan: transportnøytral identitetskontrakt, sentral autentisering/autorisasjon, RemoteExecutor og server-jobbkø. Bruk samme jobb-/workflow-/executorlag. |
+
+Lokal registrering er ikke autentisering. Ikke innfør brukerbytte,
+serverprotokoll eller tilgangsmodell i a22. Jobbkøen skal senere
+bevare identiteten ved innsending; bytte av aktiv klientbruker skal
+ikke omskrive historikk eller identiteten i en pågående jobb.
+
 ## a21 – rapportidentitet, systemregister og dialoger
 
 | Inkrement | Prioritet | Status |
@@ -732,6 +747,11 @@ kontroll -> kvalitetssikring -> godkjenning -> bevaring.
 - Test Windows RDS/Terminal Server før dette erklæres støttet.
 - Headless worker/server på Windows/Linux er prioritert senere.
 - `LocalExecutor` skal kunne suppleres med `RemoteExecutor`.
+- Flerbruker følger samme klient/server-plan: utvid eksisterende
+  `IdentityProvider` og transportnøytral `UserIdentity`, server validerer
+  autentisert aktør og rettigheter. Klientens aktive bruker er ikke
+  serverens tjenestekonto. Identiteten i kø/pågående jobb er frosset
+  ved innsending; historikken beholdes. Se USER-04–07.
 - Store kilder skal normalt refereres via delt lagring, ikke lastes opp til worker.
 - Senere Linux/macOS-launchere og testmatrise ved behov.
 - Docker/Podman er naturlig for backend/worker, ikke som erstatning for desktop-GUI.

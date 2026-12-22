@@ -143,6 +143,29 @@ En organisasjons eksisterende master-regneark kan brukes som test- eller migreri
 
 Følgende er fortsatt åpne designspørsmål: endelig SQLite-skjema, obligatoriske generiske metadatafelt, autoritative kilder per felt, synkroniserings- og konfliktregler, offline-/online-modell, framtidig sentralt API og hvilke resultater/statusendringer som skal utveksles tilbake.
 
+## Identitet og flerbruker – videre klient/server-plan (a22)
+
+Dagens aktive Qt-klient krever ved oppstart komplett lokal brukerprofil.
+Per-Windows-bruker lagring og eksisterende bruker-ID beholdes. Lokal
+registrering er ikke autentisering. CLI, workflow og executorlaget skal
+ikke avhenge av et Qt-vindu.
+
+Fremtidig flerbruker utvider eksisterende `IdentityProvider` og
+transportnøytral `UserIdentity`; lokal registrert identitet og sentral
+autentisert sesjon skal leveres gjennom samme grense. Frontend velger
+aktiv identitet og sender forespørsler, backend eier tilgangskontroll,
+jobbkø og utførelse. Serveren validerer identitet og rettigheter;
+klientpåståtte bruker-ID-er er ikke tilstrekkelig autentisering.
+Sentralt register, sesjons-/rollemodell og RemoteExecutor utformes samlet.
+
+Jobbens bestiller-/aktøridentitet fryses ved innsending og dokumenteres
+separat fra utførende serverprosess/tjenestekonto. Bytte av aktiv bruker
+i klienten påvirker bare nye handlinger; kø, pågående jobb, faglige
+vurderinger, rapporter og tidligere logger/PREMIS beholder identiteten.
+Behold den eksisterende jobb-/workflow-/executorgrensen; ingen dobbel
+forretningslogikk i frontend og backend. USER-04–07 i backlog er
+planlagt, ikke levert i a22.
+
 ## Anbefalt fremtidig servermodell
 
 For store bevaringsuttrekk bør delt lagring brukes fremfor opplasting gjennom klienten:
