@@ -1,5 +1,19 @@
 # Jobs and batches
 
+## Work-tilgangsdialog (a16)
+
+Samme autoritative Work-kontroll og reparasjon, ingen ny operasjonskjede.
+Tabellstatus, objekttype, navn og full relativ sti; valgt rad har
+detaljfelt. Sortering er presentasjon, ikke endring av reparasjonsmål.
+Uklar type ved mislykket stat vises som ukjent og sperrer individuell
+filreparasjon. Kjente publikasjonssett undersøkes med eksisterende
+a14/a15-plan, som nå viser foreslått/ingen endring/sperret og valgt
+objekts DACL/forelder-DACL. Åpning, markering, sortering, Kontroller på
+nytt og Lukk endrer ikke rettigheter. Eventuell reparasjon er fortsatt
+separat og eksplisitt bekreftet; UAC-hjelper er uendret.
+Qt-tabellbredder lagres lokalt per audit/plan, kan tilbakestilles;
+dialoggeometri gjenbruker felles fit_window. Native akseptanse gjenstår.
+
 ## Generell Work-tilgang (a15)
 
 Automatisk kontroll er lesende, aldri ny kjøring eller ACL-reparasjon.

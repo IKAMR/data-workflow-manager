@@ -1,5 +1,13 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a16 – Work-tilgangsdialog
+
+- [ ] Åpne jobb med fire tilgangsavvik; sammenlign telling og full/ufullstendig dekning mot a15.
+- [ ] Sorter status, objekttype, navn, sti; velg spesifikk fil etter sortering og bekreft korrekt sti i reparasjonsplan. Ingen handling ved sortering eller markering.
+- [ ] Velg mappe, fillås, manglende fil, lenke, ukjent type; individuell filreparasjon skal være utilgjengelig.
+- [ ] Kontroller på nytt er lesende; Lukk er norsk; full sti i detaljfelt og verktøytips. Endre kolonnebredde og vindusgeometri, gjenåpne, tilbakestill og test liten skjerm/DPI.
+- [ ] Undersøk kjente filer, se foreslåtte objekter, sperrer og forelder-DACL; test UAC avslag/godkjent og verifiser ordinær tilgang uten ny uttrekkskontroll.
+
 ## v0.3.2-a13 – lokal datamappe
 
 - [ ] Windows: Setup – Generelt – Datamappe viser korrekt rot og åpner Explorer.

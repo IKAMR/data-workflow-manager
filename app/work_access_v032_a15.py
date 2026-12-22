@@ -18,7 +18,7 @@ QUICK_LIMIT = 2_000
 class Problem:
     relative: str
     kind: str
-    directory: bool
+    directory: bool | None
 
 
 @dataclass(frozen=True)
@@ -103,7 +103,7 @@ def audit(root, *, full=False, cancelled=lambda: False, limit=None, uid=None):
         p, depth = pending.pop()
         rel = p.relative_to(root).as_posix()
         checked += 1
-        directory = False
+        directory = None
         try:
             s = p.lstat()
             directory = stat.S_ISDIR(s.st_mode)
@@ -153,7 +153,7 @@ def audit(root, *, full=False, cancelled=lambda: False, limit=None, uid=None):
             readable += 1
         except OSError as exc:
             issues.append(Problem(rel, classify(exc), directory))
-            if directory or isinstance(exc, FileNotFoundError):
+            if directory is not False or isinstance(exc, FileNotFoundError):
                 complete = False
     return Audit(root, checked, readable, tuple(issues), complete, full)
 
@@ -286,3 +286,4 @@ def check_report_access(root, target, *, full=False, cancelled=lambda: False):
                 raise
             target = target.parent
     probe_target(target)
+

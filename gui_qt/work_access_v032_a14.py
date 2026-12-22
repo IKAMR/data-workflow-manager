@@ -50,8 +50,11 @@ def _confirm(window, title, text, accept):
 
 def repair_dialog(window, root, uid, sources, label, *, relatives=(),
                   allow_elevation=True, guard=lambda: True):
+    from PySide6.QtCore import Qt
     from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QLabel, QMessageBox,
                                    QPlainTextEdit, QVBoxLayout)
+    from .work_access_table_v032_a16 import create_table, repair_rows
+    from .window_layout_v030_a17 import fit_window
     from app.work_access_v032_a14 import WindowsACL, scan, repair
     from app.work_access_v032_a15 import selected_file_plan, elevate, is_admin, audit, needs_elevation
     from app.user_profile import user_data_dir
@@ -91,42 +94,54 @@ def repair_dialog(window, root, uid, sources, label, *, relatives=(),
         QMessageBox.warning(window, "Work-tilgang", str(exc))
         return elevate_request() if needs_elevation(exc) else False
     dialog = QDialog(window)
-    dialog.setWindowTitle("Reparasjon av Work-tilgang")
+    dialog.setWindowTitle("Undersøk og bekreft reparasjon av Work-tilgang")
     layout = QVBoxLayout(dialog)
     heading = QLabel(f"{label}\nWork: {plan.root}\n"
                      f"{len(plan.entries)} kontrollerte objekter · {len(plan.candidates)} forslag · "
                      f"{len(plan.errors)} sperrer")
     heading.setWordWrap(True)
+    heading.setTextFormat(Qt.TextFormat.PlainText)
     layout.addWidget(heading)
     info = QLabel("Kun de viste objektene kan endres. Avvik fra arv betyr ikke nødvendigvis "
                   "feil: godkjenn bare tilsiktet forelderpolicy, aldri skjermede filer. "
                   "Source, filinnhold og faglig/teknisk status endres ikke.")
     info.setWordWrap(True)
     layout.addWidget(info)
+    rows = repair_rows(plan)
+    table, selected = create_table(dialog, rows, "repair")
+    layout.addWidget(table, 3)
     details = QPlainTextEdit()
     details.setReadOnly(True)
-    lines = []
-    proposed = {e.relative for e in plan.candidates}
-    for e in plan.entries:
-        action = "FORESLÅTT" if e.relative in proposed else "Ingen endring"
-        lines += [f"{action}: {e.relative}", "  " + ("; ".join(e.reasons) or
-                   ("Barn av foreslått mappe" if e.relative in proposed else "Ingen indikasjon på avvik")),
-                   f"  DACL: {e.acl.sddl}", f"  Forelders DACL: {e.parent.sddl}"]
-    lines += ["SPERRET: " + error for error in plan.errors]
-    details.setPlainText("\n".join(lines) or "Ingen kjente publiserte filsett funnet.")
-    layout.addWidget(details, 1)
-    buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-    fix = buttons.addButton("Reparer foreslåtte DACL-er…", QDialogButtonBox.ButtonRole.AcceptRole)
+    layout.addWidget(QLabel("Detaljer for valgt objekt – nåværende DACL og forelderarv"))
+    layout.addWidget(details, 2)
+
+    def show_details(*_):
+        row = selected()
+        details.setPlainText(row.detail if row else
+            ("Velg en rad for detaljer." if rows else "Ingen kjente publiserte filsett funnet."))
+    table.selectionModel().selectionChanged.connect(show_details)
+    if rows:
+        table.selectRow(0)
+    show_details()
+    if plan.errors:
+        warning = QLabel("Reparasjon er sperret. Undersøk sperrene; ingen rettigheter er endret.")
+        warning.setWordWrap(True)
+        layout.addWidget(warning)
+    buttons = QDialogButtonBox()
+    close = buttons.addButton("Lukk", QDialogButtonBox.ButtonRole.RejectRole)
+    fix = buttons.addButton(f"Reparer {len(plan.candidates)} foreslåtte objekter…",
+                            QDialogButtonBox.ButtonRole.AcceptRole)
     fix.setEnabled(bool(plan.candidates) and not plan.errors)
-    admin = None
     if allow_elevation and not is_admin() and any(needs_elevation(e) for e in plan.errors):
         admin = buttons.addButton("Prøv som administrator…", QDialogButtonBox.ButtonRole.ActionRole)
         admin.clicked.connect(lambda: dialog.done(2))
     buttons.rejected.connect(dialog.reject)
     fix.clicked.connect(dialog.accept)
-    buttons.button(QDialogButtonBox.StandardButton.Close).setDefault(True)
+    close.setDefault(True)
     layout.addWidget(buttons)
-    dialog.resize(900, 620)
+    dialog.setSizeGripEnabled(True)
+    dialog.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
+    fit_window(dialog, "work-access-repair", width=1180, height=710)
     answer = dialog.exec()
     if answer == 2:
         return elevate_request()
@@ -154,8 +169,11 @@ def repair_dialog(window, root, uid, sources, label, *, relatives=(),
 
 def open_work_access(window, api):
     from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QLabel, QMessageBox,
-                                   QListWidget, QVBoxLayout)
+                                   QPlainTextEdit, QPushButton, QHBoxLayout, QVBoxLayout,
+                                   QGroupBox)
     from PySide6.QtCore import Qt
+    from .work_access_table_v032_a16 import create_table, audit_rows
+    from .window_layout_v030_a17 import fit_window
     from app.work_access_v032_a15 import audit
     if os.name != "nt":
         QMessageBox.information(window, "Work-tilgang", "ACL-reparasjon krever Windows.")
@@ -191,36 +209,80 @@ def open_work_access(window, api):
         dialog = QDialog(window)
         dialog.setWindowTitle("Full tilgangskontroll av Work")
         layout = QVBoxLayout(dialog)
-        label = QLabel(f"{job.job_id} · {job.name}\n{root}\n{result.summary}\n"
-                       "Bare observerte objekter telles. Ikke tilgjengelige undermapper kan "
-                       "skjule flere objekter. Ingen rettigheter er endret.")
+        label = QLabel(f"{job.job_id} · {job.name}\n{root}")
+        label.setTextFormat(Qt.TextFormat.PlainText)
         label.setWordWrap(True)
+        label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(label)
-        items = QListWidget()
-        for problem in result.issues:
-            items.addItem(f"{problem.kind}: {problem.relative}")
-        layout.addWidget(items)
-        note = QLabel("Kjent A260-/avleveringsreparasjon eller én konkret fil som mangler "
-                      "tilgang. Andre mapper, lenker og skjerming krever separat avklaring.")
+        summary = QLabel(result.summary)
+        summary.setWordWrap(True)
+        layout.addWidget(summary)
+        note = QLabel("Bare observerte objekter telles. Ikke tilgjengelige undermapper kan "
+                      "skjule flere objekter. Ingen rettigheter er endret.")
         note.setWordWrap(True)
         layout.addWidget(note)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        known = buttons.addButton("Undersøk kjente DWM-filer…", QDialogButtonBox.ButtonRole.ActionRole)
-        one = buttons.addButton("Undersøk valgt fil…", QDialogButtonBox.ButtonRole.ActionRole)
-        one.setEnabled(False)
-        def selection(row):
-            one.setEnabled(0 <= row < len(result.issues) and not result.issues[row].directory
-                           and result.issues[row].kind == "Ingen tilgang"
-                           and "/" in result.issues[row].relative)
-        items.currentRowChanged.connect(selection)
+        rows = audit_rows(result)
+        table, selected = create_table(dialog, rows, "audit")
+        layout.addWidget(table, 4)
+        detail = QPlainTextEdit()
+        detail.setReadOnly(True)
+        detail.setMaximumHeight(116)
+        layout.addWidget(QLabel("Valgt objekt"))
+        layout.addWidget(detail, 1)
+
+        # Repair is a separate action, never an effect of sorting or selecting.
+        group = QGroupBox("Undersøk før eventuell reparasjon")
+        actions = QVBoxLayout(group)
+        explanation = QLabel("Undersøk kjente A260-/avleveringsfiler samlet eller én valgt "
+                             "utilgjengelig fil. Andre mapper, lenker og skjerming krever "
+                             "separat avklaring.")
+        explanation.setWordWrap(True)
+        actions.addWidget(explanation)
+        row_actions = QHBoxLayout()
+        known = QPushButton("Undersøk kjente DWM-filer…")
+        one = QPushButton("Undersøk valgt fil…")
+        row_actions.addWidget(known)
+        row_actions.addWidget(one)
+        row_actions.addStretch(1)
+        actions.addLayout(row_actions)
+        layout.addWidget(group)
+        chosen_relative = None
+
+        def selection(*_):
+            row = selected()
+            one.setEnabled(bool(row and row.eligible))
+            detail.setPlainText(row.detail if row else (
+                "Velg et avvik for detaljer." if rows else "Ingen avvik funnet i kontrollert omfang."))
+        def choose_file():
+            nonlocal chosen_relative
+            row = selected()
+            if row and row.eligible:
+                chosen_relative = row.relative
+                dialog.done(3)
+        table.selectionModel().selectionChanged.connect(selection)
         known.clicked.connect(lambda: dialog.done(2))
-        one.clicked.connect(lambda: dialog.done(3))
+        one.clicked.connect(choose_file)
+        if rows:
+            table.selectRow(0)
+        selection()
+
+        buttons = QDialogButtonBox()
+        refresh = buttons.addButton("Kontroller på nytt", QDialogButtonBox.ButtonRole.ActionRole)
+        close = buttons.addButton("Lukk", QDialogButtonBox.ButtonRole.RejectRole)
+        refresh.clicked.connect(lambda: dialog.done(4))
         buttons.rejected.connect(dialog.reject)
+        close.setDefault(True)
         layout.addWidget(buttons)
-        dialog.resize(920, 620)
+        dialog.setSizeGripEnabled(True)
+        dialog.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
+        fit_window(dialog, "work-access-audit", width=1180, height=720)
         answer = dialog.exec()
+        if answer == 4 and guard():
+            continue
         if answer not in (2, 3) or not guard():
             return
-        relatives = (result.issues[items.currentRow()].relative,) if answer == 3 else ()
+        if answer == 3 and not chosen_relative:
+            return
+        relatives = (chosen_relative,) if answer == 3 else ()
         repair_dialog(window, root, job.job_uid, sources, job.name,
                       relatives=relatives, guard=guard)

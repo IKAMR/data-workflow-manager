@@ -1,5 +1,19 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a16 – GUI for Work-tilgang
+
+- `gui_qt/work_access_table_v032_a16.py`: felles visningsrader for audit
+  og plan, QAbstractTableModel/QSortFilterProxyModel; eksakt radvalg via
+  mapToSource, ikke tabellens visningsindeks. Per-bruker QSettings for
+  kolonnebredder, tilbakestill og full verdi i verktøytips.
+- `gui_qt/work_access_v032_a14.py`: samme eksisterende dialoginngang,
+  tydelige lesende/undersøkende handlinger og separat bekreftelse;
+  gjenbruk `window_layout_v030_a17.fit_window`.
+- `app/work_access_v032_a15.py`: ukjent objekttype ved mislykket stat,
+  ikke oppdiktet filtype. ACL- og UAC-operasjoner ellers uendret.
+- `tests/test_v032_a16_work_access_gui.py`: syntetiske fire avvik,
+  sperrer, ukjent type og native Qt sortering/valg.
+
 ## v0.3.2-a15 – Work-tilgang
 
 - `app/work_access_v032_a15.py`: avgrenset/full lesende inventering,

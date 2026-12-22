@@ -1,5 +1,13 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a16 – Work-tilgangsdialog
+
+| ID | Status og krav |
+| --- | --- |
+| PORT-15 | Implementert: tabell med status, objekttype, navn, relativ sti, fullverdi/valgdetalj, sortering med stabil identitet, lokal kolonne- og dialogpreferanse, Lukk og ny lesekontroll. |
+| PORT-16 | Implementert: separat undersøkelsesgruppe, plan med forslag/ingen endring/sperre og DACL-forelder i detaljfelt; ukjent type ved mislykket stat sperrer individuell filreparasjon. UAC- og ACL-kontrakt uendret. |
+| PORT-17 | Praktisk observert a15: 252/256 lesbare, alle fire rapporterte tilgangsavvik identifisert, ingen ACL-endringer. Native a16 sortering, layout og faktisk UAC/reparasjon/kollegatilgang gjenstår. |
+
 ## v0.3.2-a15 – generell Work-tilgang
 
 | ID | Status og krav |

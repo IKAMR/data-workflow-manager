@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.2-a16
+
+- Work-tilgang: sorterbar, skrivebeskyttet tabell med status, objekttype,
+  navn og relativ sti; separat detaljfelt, norsk Lukk og ny lesekontroll.
+- Reparasjonsplan viser foreslåtte objekter, sperrer og DACL-detaljer
+  separat. Stabil raddata ved sortering, eksplisitt reparasjonsvalg,
+  lokal layoutpreferanse og uendrede Source-/Work- og UAC-grenser.
+
 ## v0.3.2-a15
 
 - Automatisk lesende tilgangskontroll av Work ved første åpning på

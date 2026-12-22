@@ -1,5 +1,17 @@
 # ToDo og videre plan
 
+## a16 – Work-tilgang, praktisk dialogforbedring
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| a16 | P0 | Sorterbar tabell, objekttype, navn, relativ sti, detaljfelt og norsk Lukk. Implementert; native Qt-akseptanse gjenstår. |
+| a16 | P0 | Skille kontroll/undersøkelse/reparasjon; ny lesekontroll; eksakt valgt fil etter sortering og tydelige sperrer i reparasjonsplan. |
+| Neste | P0 | Test reelle fire tilgangsavvik, UAC, reparasjon, ordinær lesetilgang, pakking og kollegas tilgang. |
+
+a15 er committet og pushet. Bruker har praktisk observert automatisk
+tilgangskontroll 252/256 lesbare og fire avvik: tre avleveringsfiler
+og én A260-mappe. Ingen bekreftet reparasjon ennå.
+
 ## a15 – generell Work-tilgang og eksplisitt UAC
 
 | Inkrement | Prioritet | Status |
