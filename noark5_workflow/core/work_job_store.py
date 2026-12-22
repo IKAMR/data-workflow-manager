@@ -178,6 +178,10 @@ class WorkJobStore:
         previous = self._definition() if self.exists() else None
         from .job_store import _job_to_dict
         entire = _job_to_dict(job)
+        from .portable_work_v032_a14 import WorkLocation
+        location = WorkLocation(self.folder, previous) if previous else None
+        if location and location.enabled:
+            entire = location.preserve_recorded(entire)
         state = {key: entire.pop(key) for key in STATE_FIELDS}
         now = _now()
         definition = {
@@ -204,6 +208,8 @@ class WorkJobStore:
             ),
             "job": entire,
         }
+        if location and location.enabled and (len(location.drives) > 1 or previous.get("portable_drive_history")):
+            definition["portable_drive_history"] = sorted(location.drives)
         last_run_id = str(getattr(job, "_active_run_id", "") or "")
         if not last_run_id and self.state_path.is_file():
             try:
@@ -264,7 +270,8 @@ class WorkJobStore:
         expected = _job_to_dict(job)
         for field in (*STATE_FIELDS, 'operation_params'):
             expected.pop(field, None)
-        saved = dict(definition['job'])
+        from .portable_work_v032_a14 import WorkLocation
+        saved = WorkLocation(self.folder, definition).runtime_job(definition['job'])
         params = saved.pop('operation_params', None)
         if (definition['job_uid'] != uid or saved != expected
                 or not isinstance(params, dict)):
@@ -307,7 +314,8 @@ class WorkJobStore:
             state = _read_previous_state(self.events_path, uid)
         if state is None:
             raise WorkJobStoreError("Work mangler jobbstatus og gjenopprettbar hendelseshistorikk")
-        merged = dict(definition["job"])
+        from .portable_work_v032_a14 import WorkLocation
+        merged = WorkLocation(self.folder, definition).runtime_job(definition["job"])
         merged.update({key: state[key] for key in STATE_FIELDS if key in state})
         merged["job_uid"] = uid
         from .job_store import _job_from_dict

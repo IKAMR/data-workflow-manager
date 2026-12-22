@@ -244,11 +244,13 @@ def bind_context(snapshot, *, cancelled=None):
     master_rel = run_rel + '/master-results.json'
     manifest_refs = ((bits[2], '/'.join(bits[:-1]) + '/artifact_manifest.json', 'build_noark5_depot_report'),
                      (leaf, run_rel + '/artifact_manifest.json', 'run_noark5_xpath_tests_2026'))
-    recorded_sources = {_source_token(props.get(key)) for key in ('source_extraction', 'source_root', 'source_unzipped')} - {''}
+    from noark5_workflow.core.portable_work_v032_a14 import WorkLocation
+    location = WorkLocation(work, job)
+    recorded_sources = {_source_token(location.live(props.get(key))) for key in ('source_extraction', 'source_root', 'source_unzipped')} - {''}
     manifest_sources = set()
     for folder, rel, operation in manifest_refs:
         m = read(rel)
-        token = _source_token(m.get('source_extraction'))
+        token = _source_token(location.live(m.get('source_extraction')))
         if (m.get('schema_version') != 2 or m.get('job_id') != job_id or m.get('job_uid') != uid
                 or m.get('operation_id') != operation or m.get('run_id') != folder.split('__', 1)[1]
                 or not token or token not in recorded_sources):

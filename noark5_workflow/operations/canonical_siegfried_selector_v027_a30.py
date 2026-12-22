@@ -70,9 +70,12 @@ def select_external_sources(root: Path, identity: dict) -> dict[str, dict]:
             continue
         if str(m.get('job_uid') or '') not in ('', identity['job_uid']):
             raise base.EvidenceError('Siegfried-historikk tilhorer en annen varig jobb-ID.')
-        job = base._read(root / 'job.json').get('job') or {}
-        if base._source_token(m.get('source_root')) != base._source_token(
-                job.get('source_extraction') or job.get('source_root')):
+        definition = base._read(root / 'job.json')
+        job = definition.get('job') or {}
+        from noark5_workflow.core.portable_work_v032_a14 import WorkLocation
+        location = WorkLocation(root, definition)
+        if base._source_token(location.live(m.get('source_root'))) != base._source_token(
+                location.live(job.get('source_extraction') or job.get('source_root'))):
             raise base.EvidenceError('Siegfried-rapporten gjelder en annen Source.')
         stat = path.parent / 'pronom_statistics.json'
         if not stat.is_file() or stat.is_symlink():

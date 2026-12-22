@@ -225,12 +225,26 @@ def _verify_manifest(snapshot: Any, meta: dict, *, db_digest: bool = False) -> P
     return db
 
 
+def _same_index_source(work, source, meta, signature):
+    from noark5_workflow.core.portable_work_v032_a14 import location_for_work
+    recorded = meta.get('source_path')
+    if str(source) == recorded:
+        return signature == meta.get('source_signature')
+    location = location_for_work(work)
+    if (not location or not location.enabled or not recorded
+            or Path(location.live(recorded)) != Path(source)):
+        return False
+    # Do not consider differing path/device or copied file verified by name.
+    # Require the existing XML SHA binding for a relocated index.
+    return bool(meta.get('source_sha256') and _sha(Path(source)) == meta['source_sha256'])
+
+
 def current_source_status(snapshot: Any, meta: dict) -> str:
     """Source status for display; never silently upgrade historical evidence."""
     _verify_manifest(snapshot, meta)
     try:
         source = _source(snapshot)
-        if str(source) != meta.get('source_path') or list(_signature(source)) != meta.get('source_signature'):
+        if not _same_index_source(snapshot.work, source, meta, list(_signature(source))):
             return 'Kilde er endret eller flyttet etter indeksering'
     except (OSError, ValueError):
         return 'Original Source er frakoblet; viser bare lagret Work-indeks'
@@ -262,8 +276,7 @@ def find_cached_index(snapshot: Any, *, expanded: bool = False) -> dict | None:
                 if bool(doc.get('projection') == EXPANDED_PROJECTION) != expanded:
                     continue
                 if (doc.get('job_uid') != uid or doc.get('report_sha256') != report_sha
-                        or (source_path and (doc.get('source_path') != source_path
-                                             or doc.get('source_signature') != sig))):
+                        or (source_path and not _same_index_source(work, source_path, doc, sig))):
                     continue
                 _verify_manifest(snapshot, doc, db_digest=True)
                 return doc

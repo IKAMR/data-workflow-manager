@@ -100,4 +100,9 @@ def artifact_belongs_to_context(output_dir: Path, ctx) -> bool:
 
     expected_source = str(Path(ctx.extraction_root))
     actual_source = str(data.get("source_extraction", "") or "")
-    return not actual_source or Path(actual_source) == Path(expected_source)
+    if not actual_source or Path(actual_source) == Path(expected_source):
+        return True
+    if expected_uid and actual_uid == expected_uid and ctx.work_operations:
+        from .portable_work_v032_a14 import same_live_path
+        return same_live_path(ctx.work_operations, actual_source, expected_source)
+    return False

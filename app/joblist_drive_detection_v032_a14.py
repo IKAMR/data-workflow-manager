@@ -1,6 +1,6 @@
 """Read-only discovery of compatible Windows roots for v5 Work references.
 
-No historical path rewrite, job execution or implicit Windows mapping.
+No historical path rewrite, job execution or Windows alias.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path, PureWindowsPath
 from uuid import UUID
 
 from app.client_drive_mapping_v030_a14 import (
-    DriveMappingError, WindowsDriveBackend, connect_previous_drive,
+    DriveMappingError, WindowsDriveBackend,
 )
 
 
@@ -37,14 +37,14 @@ def _matches(ref, letter, *, read, is_dir):
                 or UUID(str(definition.get("job_uid"))) != UUID(uid)):
             return False
         job = definition["job"]
-        old = _drive(path)
         work = job.get("work_operations") or job.get("work_root")
-        if not work or _drive(work) != old:
+        if not work or not _drive(work):
             return False
-        if PureWindowsPath(work) != PureWindowsPath(path).parent:
+        from noark5_workflow.core.portable_work_v032_a14 import same_tail, windows_absolute
+        if not same_tail(windows_absolute(work), PureWindowsPath(path).parent):
             return False
         source = job.get("source_extraction") or job.get("source_root")
-        if source and _drive(source) == old and not is_dir(_relocate(source, letter)):
+        if source and _drive(source) == _drive(work) and not is_dir(_relocate(source, letter)):
             return False
         return True
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
@@ -55,8 +55,8 @@ def discover_joblist_drives(joblist, *, backend, read=_read, is_dir=os.path.isdi
     """Return old/current pairs; unresolved or ambiguous roots are not guessed.
 
     A group is mapped only if every Work reference on that old root matches.
-    Existing valid references win; offline-only lists retain existing behavior.
-    An occupied unrelated root is never replaced, even if a candidate exists.
+    The opened list's verified drive is preferred, then the recorded drive.
+    Multiple other possible roots are ambiguous. Windows mappings are never changed.
     """
     try:
         data = read(str(joblist))
@@ -94,6 +94,12 @@ def discover_joblist_drives(joblist, *, backend, read=_read, is_dir=os.path.isdi
             continue
         def matches(letter):
             return all(_matches(ref, letter, read=read, is_dir=is_dir) for ref in refs)
+        # The opened list on the moved volume is an explicit preferred
+        # location; verify every UID and require confirmation before use.
+        if (preferred and preferred != old and backend.accessible(preferred)
+                and matches(preferred)):
+            pairs.append((old, preferred))
+            continue
         if backend.accessible(old) and matches(old):
             continue
         candidates = []
@@ -108,20 +114,13 @@ def discover_joblist_drives(joblist, *, backend, read=_read, is_dir=os.path.isdi
             raise DriveMappingError(
                 f"Flere stasjoner matcher Work for {old}: {', '.join(candidates)}. "
                 "Velg riktig disk manuelt før jobblisten åpnes.")
-        current = candidates[0]
-        if backend.occupied(old) or backend.network_share(old):
-            raise DriveMappingError(
-                f"Jobben finnes på {current}, men tidligere {old} er opptatt eller reservert. "
-                "Ingen stasjon endres. Frigjør den opprinnelige bokstaven i Windows "
-                "hvis det er forsvarlig, eller åpne på en annen klient. "
-                "Ikke endre Source/Work eller kjør kontrollene på nytt.")
-        pairs.append((old, current))
+        pairs.append((old, candidates[0]))
     return tuple(pairs)
 
 
 def prepare_joblist_open(joblist, *, confirm, backend=None, read=_read,
                          is_dir=os.path.isdir):
-    """Discover, require explicit consent, use existing alias implementation."""
+    """Return verified runtime relocations; never modify Windows mappings."""
     if backend is None:
         if os.name != "nt":
             return ()
@@ -130,21 +129,7 @@ def prepare_joblist_open(joblist, *, confirm, backend=None, read=_read,
     if not pairs:
         return ()
     if not confirm(pairs):
-        raise DriveMappingError("Åpning avbrutt. Ingen stasjonsmapping endret.")
+        raise DriveMappingError("Åpning avbrutt. Ingen jobbdata endret.")
     if discover_joblist_drives(joblist, backend=backend, read=read, is_dir=is_dir) != pairs:
         raise DriveMappingError("Stasjonsbildet er endret. Åpne jobblisten på nytt.")
-    for old, current in pairs:
-        connect_previous_drive(old, current, backend=backend)
-    # Recheck the referenced Work identities through the old paths before
-    # invoking the normal loader, also when the current disk vanished meanwhile.
-    data = read(str(joblist))
-    aliases = dict(pairs)
-    refs = [item for item in data["jobs"] if isinstance(item, dict)
-            and item.get("entry_type") == "work_ref"
-            and _drive(item.get("work_manifest_path")) in aliases]
-    if not refs or not all(
-            _matches((item["work_manifest_path"], item["job_uid"]),
-                     _drive(item["work_manifest_path"]), read=read, is_dir=is_dir)
-            for item in refs):
-        raise DriveMappingError("Stasjonsmapping kunne ikke verifiseres.")
     return pairs

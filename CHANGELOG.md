@@ -2,14 +2,17 @@
 
 ## v0.3.2-a14
 
-- Automatisk, lesende oppdagelse av endret Windows-stasjonsbokstav ved
-  åpning av v5-jobbliste i Qt (inkludert automatisk gjenåpning). Kontrollerer
-  Work-ID og relative stier; oppretter kompatibilitetsalias etter bekreftelse.
-  Ingen omskriving av lagrede stier, ny kontroll eller erstatning av opptatt
-  stasjon. Tvetydige treff krever manuelt valg.
+- Ved åpning av v5-jobbliste på annen Windows-stasjon finner DWM den
+  eksisterende Work-jobben via UID og samme relative sti. Etter bekreftelse
+  brukes faktisk stasjon direkte, også når tidligere bokstav er opptatt.
+  Ingen SUBST eller Windows-mapping; Source/Work vises med aktuell sti.
+- Work-definisjonens registrerte stier og historiske evidensfiler beholdes;
+  verifiserte jobblokasjoner oversettes ved lesing. Normal lagring beholder
+  registrerte stier og registrerer brukte bokstaver, mens jobblisten bruker
+  aktuell Work-referanse. XML, Siegfried/A29, objektindeks og rapportbinding
+  gjenbruker lokasjonsoppslaget med øvrige integritetskontroller intakt.
 - A260 og avleveringsvalidering bruker unik publiseringsstaging som på Windows
-  arver godkjent Work-mappes tilgangsrettigheter, ikke private temp-ACL-er.
-  Eksisterende evidens og rettigheter endres ikke automatisk.
+  arver godkjent Work-mappes tilgangsrettigheter. Ingen automatisk ACL-reset.
 
 ## v0.3.2-a13
 

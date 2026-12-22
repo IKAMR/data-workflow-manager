@@ -72,22 +72,22 @@ den allerede peker til samme rot; en opptatt/reservert bokstav erstattes
 ikke. Ingen passord innhentes. Etterpå åpnes eksisterende jobbliste på nytt
 eller en ny opprettes. Mapping må eventuelt gjentas etter ny innlogging.
 
-Fra v0.3.2-a14 undersøker Qt automatisk v5-jobblistens Work-referanser ved
-åpning, også når sist åpnede jobbliste gjenåpnes. Dersom gammel stasjon mangler,
-prøves tilsvarende relative manifeststi på tilgjengelige stasjoner. Samme
-stabile jobb-UID, Work-sti og eventuell Source-mappe på samme stasjon kreves
-for alle berørte referanser. Ved entydig treff spør DWM om å opprette alias
-med eksisterende klientmapping. Historiske filer og .n5jobs omskrives ikke.
-Avbryt lar gjeldende jobbliste urørt. En separat kopi kan ha samme UID; brukeren
-må derfor bekrefte riktig fysisk disk. Ved flere forskjellige treff, opptatt
-eller reservert bokstav må brukeren avklare stasjonen manuelt. Ingen treff
-beholder ordinær frakoblet håndtering. Automatisk oppdagelse gjelder v5 Work-
-referanser, ikke gamle inline-jobber eller flytting til annen mappestruktur.
+Fra v0.3.2-a14 undersøker Qt automatisk v5-jobblistens Work-referanser
+ved åpning, også ved gjenåpning ved oppstart. DWM prøver samme relative
+manifeststi og verifiserer stabil jobb-UID, Work-sti og eventuell Source-mappe
+på samme stasjon. Verifisert stasjon for den åpnete jobblisten foretrekkes.
+Ved bekreftelse brukes den faktiske stasjonen direkte for den valgte jobben.
+Tidligere bokstav kan være opptatt: ingen SUBST, endring av stasjonsbokstav
+eller nettverksmapping er nødvendig. Flere alternative treff uten en
+verifisert jobblistestasjon krever manuell avklaring.
 
-Ved permanent bokstavkonflikt: ikke overskriv stasjon, ikke endre historiske
-stier og ikke start omkjøring; frigjør den gamle bokstaven i Windows bare hvis
-det er forsvarlig, eller bruk en annen klient. Generell stiuavhengig lesing
-under konflikt krever videre utvikling.
+Ved vanlig åpning beholdes Work-definisjon og historiske byteoriginaler.
+Operative stier rebases bare under registrerte jobbrøtter. Ved normal lagring
+beholdes uendrede opprinnelige definisjonsstier, brukte bokstaver registreres
+og jobblisten peker til den faktiske Work-manifeststien. Lesere gjenbruker
+jobblokasjon med eksisterende UID-, hash- og Source-kontroller. Ikke endre
+historiske rapporter, manifest-hasher eller teknisk/faglig status. Dette
+gjelder v5 og samme relative mappestruktur; andre flyttinger krever avklaring.
 
 A260 og avleveringsvalidering publiserer permanente Work-filer fra unik staging.
 På Windows brukes fra a14 standard mappeopprettelse (arv fra Work-forelder)
@@ -114,8 +114,9 @@ arbeidsjobb samtidig fra flere klienter.
 Ingen automatisk rekjøring, endring av kildedata, omskriving av historiske
 absolutte stier eller flytting av filer. Dette er kompatibilitet for samme
 rot, ikke tillatelse til å koble en annen uttrekkskopi under gammel bokstav.
-Hvis tidligere bokstav ikke kan frigjøres, eller den relative plasseringen
-er endret, kreves en særskilt kontrollert flytting. Eksisterende verifikasjon
+Hvis den relative plasseringen er endret, kreves en særskilt kontrollert
+flytting. Den gamle manuelle aliasfunksjonen er et valgfritt eldre verktøy,
+ikke en forutsetning for v5-portabilitet. Eksisterende verifikasjon
 av kilde/evidens/indekser gjelder fremdeles; alias alene er ikke
 integritetsverifikasjon.
 

@@ -19,9 +19,9 @@ def install_open_preflight(window):
             window, "Tidligere stasjon oppdaget",
             "Eksisterende Work-identitet er funnet på en annen stasjon:\n"
             + mappings + "\n\n"
-            "Bekreft at dette er riktig disk. DWM oppretter bare en ekstra "
-            "Windows-alias. Jobbliste, Source, Work og historikk omskrives ikke. "
-            "Ingen ny kontroll startes.",
+            "Bekreft at dette er riktig disk. DWM bruker de faktiske stiene "
+            "på den nye stasjonen. Ingen Windows-alias opprettes, og historiske "
+            "resultatfiler omskrives ikke. Ingen ny kontroll startes.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         ) == QMessageBox.StandardButton.Yes

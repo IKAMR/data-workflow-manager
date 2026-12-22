@@ -118,21 +118,23 @@ def _source_root(work: Path, raw: str) -> Path:
     """
     if not isinstance(raw, str) or not raw:
         raise DocumentWorkbenchError('Siegfried mangler registrert Source')
-    path = Path(raw)
-    if not path.is_absolute() or _linked(path) or not path.is_dir():
-        raise DocumentWorkbenchError('Siegfried sin Source er ikke tilkoblet eller sikker')
-    root = path.resolve(strict=True)
     definition = _json(work / 'job.json')
     if definition.get('file_type') != 'dwm-work-job':
         raise DocumentWorkbenchError('Work har ugyldig jobbdefinisjon')
     job = definition.get('job')
     if not isinstance(job, dict):
         raise DocumentWorkbenchError('Work mangler registrerte Source-felt')
+    from noark5_workflow.core.portable_work_v032_a14 import WorkLocation
+    location = WorkLocation(work, definition)
+    path = Path(location.live(raw))
+    if not path.is_absolute() or _linked(path) or not path.is_dir():
+        raise DocumentWorkbenchError('Siegfried sin Source er ikke tilkoblet eller sikker')
+    root = path.resolve(strict=True)
     for key in ('source_extraction', 'source_unzipped', 'source_root'):
         recorded = job.get(key)
         if not isinstance(recorded, str) or not recorded.strip():
             continue
-        candidate = Path(recorded)
+        candidate = Path(location.live(recorded))
         if not candidate.is_absolute() or _linked(candidate):
             continue
         try:
@@ -348,6 +350,8 @@ def build_document_index(snapshot: Any, *, cancelled: Callable[[], bool] | None 
         counts: Counter = Counter()
         raw_hash, inventory_hash = sha256(), sha256()
         total = 0
+        from noark5_workflow.core.portable_work_v032_a14 import location_for_work
+        location = location_for_work(run['work'])
         with run['raw'].open('rb') as raw, run['inventory'].open('rb') as inventory:
             while True:
                 raw_line = raw.readline(MAX_LINE_BYTES + 1)
@@ -376,7 +380,7 @@ def build_document_index(snapshot: Any, *, cancelled: Callable[[], bool] | None 
                 # the canonical Source path on Windows.  Resolve both; never
                 # accept a different document that merely shares a basename or
                 # file contents (including a distinct hard link).
-                if not _same_source_filename(result.get('filename'), expected):
+                if not _same_source_filename(location.live(result.get('filename')) if location else result.get('filename'), expected):
                     raise DocumentWorkbenchError('Siegfried-resultat og filinventar viser ulike filer')
                 puid, fmt, version, state = _raw_record(result)
                 part = doc_id = desc = ''
@@ -726,9 +730,10 @@ def _copy_selected_files(snapshot: Any, meta: dict, *, selected_puids: Iterable[
     if not selected or any(x not in meta.get('by_puid', {}) for x in selected):
         raise DocumentWorkbenchError('Velg minst én filtype fra den fullførte indeksen')
     run = _run(snapshot)
+    from noark5_workflow.core.portable_work_v032_a14 import same_live_path
     if (run['raw_sha'] != meta.get('run_raw_sha256')
             or run['inventory_sha'] != meta.get('run_inventory_sha256')
-            or str(run['source']) != meta.get('source_root')):
+            or not same_live_path(run['work'], run['source'], meta.get('source_root'))):
         raise DocumentWorkbenchError('Siegfried-kjøringen er ikke den som ble indeksert')
     _checked_db(snapshot, meta, digest=True)
     if _sha(run['raw']) != run['raw_sha'] or _sha(run['inventory']) != run['inventory_sha']:

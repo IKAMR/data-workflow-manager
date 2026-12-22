@@ -102,12 +102,14 @@ def _job_sources(work: Path) -> list[Path]:
             or not job.get('job_uid') or not isinstance(props, dict)
             or (props.get('job_uid') and props['job_uid'] != job['job_uid'])):
         raise XmlEvidenceError('Work og jobbidentitet stemmer ikke overens')
+    from noark5_workflow.core.portable_work_v032_a14 import WorkLocation
+    location = WorkLocation(work, job)
     sources = []
     for key in ('source_extraction', 'source_unzipped', 'source_root'):
         raw = props.get(key)
         if not isinstance(raw, str) or not raw.strip():
             continue
-        path = Path(raw)
+        path = Path(location.live(raw))
         if not path.is_absolute() or path.is_symlink():
             continue
         try:

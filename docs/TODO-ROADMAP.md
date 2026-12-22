@@ -4,10 +4,11 @@
 
 | Inkrement | Prioritet | Status |
 | --- | --- | --- |
-| a14 | P0 | Automatisk oppdagelse av kompatibel stasjon ved åpning av v5-jobbliste, eksplisitt aliasbekreftelse, UID-kontroll, sperre ved konflikt. Implementert og syntetisk testet. |
-| a14 | P0 | Rettet publiseringsstaging for A260 og avleveringsvalideringen; ingen generell ACL-endring. Syntetisk testet. |
-| Neste | P0 | Windows: to klienter, forskjellige bokstaver, opptatt/reservert bokstav, fysisk USB og nettverk; bekreft gjeldende jobbhistorikk, faglige vurderinger, rapporter og pakking. Native test.bat gjenstår. |
-| Videre | P1 | Kontrollert ACL-diagnose/reparasjon av eksisterende Work og eventuell stiuavhengig lesing når tidligere bokstav ikke kan frigjøres. Ingen historikkmigrering uten særskilt kontrakt. |
+| a14 | P0 | Faktisk stasjon ved åpning, UID-/stioppslag, ingen alias og ingen blokkering på grunn av opptatt gammel bokstav. Implementert; syntetisk verifisert. |
+| a14 | P0 | Jobblokasjon for historiske kilde-/evidensreferanser, Source/XML, A29, objektindeks og rapportbinding. Beholder originale evidensfiler. |
+| a14 | P0 | Rettet Windows-staging for A260 og avleveringsvalidering; eksisterende ACL-er beholdes. |
+| Neste | P0 | Native test.bat og to klienter med D:/E: (inkl. E: opptatt); bekreft 19/19, lesing, rapport, etterarbeid, ny lagring, pakking og tilbakeflytting. |
+| Videre | P1 | Bredere historisk portabilitetsaudit, v1–4, flyttet mappestruktur, ACL-diagnose for allerede publiserte filer. |
 
 Kontrakt: [Jobber og batcher](JOBS-AND-BATCHES.md).
 

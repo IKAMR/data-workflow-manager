@@ -73,10 +73,11 @@ class Binding:
     files_total: int
 
 
-def _raw_binding(work, job, dwm_run_id):
+def _raw_binding(work, job, dwm_run_id, *, location=None):
     """Stream only exact A140 raw-result matches for this durable job."""
     ids = set()
-    source = _token(job.get('source_extraction') or job.get('source_root'))
+    token = lambda value: _token(location.live(value) if location else value)
+    source = token(job.get('source_extraction') or job.get('source_root'))
     uid = str(job.get('job_uid') or '')
     jid = str(job.get('job_id') or '')
     require(uid and jid and source, 'Work-jobben mangler kildeidentitet.')
@@ -90,7 +91,7 @@ def _raw_binding(work, job, dwm_run_id):
             if row.get('operation_id') != A140:
                 continue
             require(row.get('job_uid') == uid and row.get('job_id') == jid
-                    and _token(row.get('source_root')) == source,
+                    and token(row.get('source_root')) == source,
                     'A140-råresultat har en annen jobb- eller kildeidentitet.')
             require(row.get('ok') is True, 'A140-råresultatet er ikke vellykket.')
             data = row.get('data')
@@ -125,7 +126,10 @@ def resolve_binding(work, dwm_run_id, *, verify_inventory=False):
             and meta.get('job_uid') == job.get('job_uid')
             and meta.get('run_kind') == 'subjob' and meta.get('operation_id') == A140
             and meta.get('status') == 'finished', 'A140 mangler verifisert ferdig DWM-kjøring.')
-    evidence_id, count = _raw_binding(work, job, dwm_run_id)
+    from noark5_workflow.core.portable_work_v032_a14 import WorkLocation
+    location = WorkLocation(work, root)
+    token = lambda value: _token(location.live(value))
+    evidence_id, count = _raw_binding(work, job, dwm_run_id, location=location)
     folder = 'external_evidence/siegfried/' + evidence_id + '/'
     manifest = member(work, folder + 'manifest.json')
     statistics = member(work, folder + 'pronom_statistics.json')
@@ -133,7 +137,7 @@ def resolve_binding(work, dwm_run_id, *, verify_inventory=False):
     require(m.get('file_type') == 'dwm-siegfried-run' and m.get('run_id') == evidence_id
             and s.get('run_id') == evidence_id and m.get('job_id') == jid
             and m.get('job_uid') == job.get('job_uid')
-            and _token(m.get('source_root')) == _token(job.get('source_extraction') or job.get('source_root'))
+            and token(m.get('source_root')) == token(job.get('source_extraction') or job.get('source_root'))
             and m.get('files_total') == count and s.get('files_total') == count,
             'Siegfried-evidensen stemmer ikke med A140-råresultatet.')
     scope = scope_name(m.get('source_scope'))

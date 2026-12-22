@@ -4,11 +4,12 @@
 
 | ID | Status og krav |
 | --- | --- |
-| PORT-01 | Implementert: lesende oppdagelse av v5 Work-referanse på annen tilgjengelig Windows-stasjon; alle berørte UID-er og Work-/Source-stier må stemme. |
-| PORT-02 | Implementert: gjenbruk eksisterende klientalias med eksplisitt samtykke; ingen ny jobb, endret kjøreplan, kilde-/resultatendring eller historikkmigrering. |
-| PORT-03 | Implementert: opptatt/reservert stasjon erstattes aldri, tvetydige treff sperres. Uten treff beholdes ordinær frakoblet håndtering. |
-| PORT-04 | Implementert: unik Windows-staging med arv fra Work-forelder for A260 og avleveringskontroll. Mulig rotårsak til observert tilgangsfeil på annen klient (Python 3.13+/NTFS). Eksisterende ACL-er beholdes. |
-| PORT-05 | Åpen native akseptanse: to klienter og brukere, USB, nettverk, opptatt bokstav, pakking og hashverifisering; kontrollert reparasjon av eksisterende ACL og stiuavhengig lesing ved permanent bokstavkonflikt. |
+| PORT-01 | Oppdag v5 Work på aktuell bokstav, kontroller alle UID-er og relative Work-/Source-stier. |
+| PORT-02 | Bruk faktisk stasjon direkte etter bekreftelse; behold jobbstatus og historisk evidens. Ingen Windows-alias nødvendig. |
+| PORT-03 | Gammel bokstav kan være opptatt/reservert. Preferer verifisert stasjon som jobblisten ble åpnet fra; flere alternative røtter uten entydig treff sperres. |
+| PORT-04 | A260/avleveringskontroll ny staging med arv fra Work-forelder på Windows. Ingen automatisk ACL-reset. |
+| PORT-05 | Jobblokasjon brukes i aktive XML-/Siegfried-/A29-/objektindeks- og rapportbindinger; ikke endre hasher eller jobbrevisjoner. |
+| PORT-06 | Åpen native akseptanse: to klienter, USB/nettverk, opptatt gammel bokstav, rapporter og vurderinger, re-lagring og ny flytting, pakking og ACL-reparasjon. Bredere historisk audit og flyttet mappestruktur gjenstår. |
 
 ## v0.3.2-a13 – én datamappe
 

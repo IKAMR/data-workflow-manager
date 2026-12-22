@@ -360,7 +360,7 @@ def _offline_placeholder(ref: dict[str, Any]) -> Job:
     return job
 
 
-def load_job_list(path: Path) -> LoadedJobList:
+def load_job_list(path: Path, *, drive_relocations=None) -> LoadedJobList:
     path = Path(path)
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -398,6 +398,11 @@ def load_job_list(path: Path) -> LoadedJobList:
                 raw_path = str(raw.get("work_manifest_path", "") or "").strip()
                 if not raw_path:
                     raise JobListFormatError("Work-referanse mangler manifeststi")
+                if drive_relocations:
+                    from .portable_work_v032_a14 import windows_absolute, on_drive
+                    original = windows_absolute(raw_path)
+                    if original is not None and original.drive.upper() in drive_relocations:
+                        raw_path = on_drive(original, drive_relocations[original.drive.upper()])
                 ref = Path(raw_path)
                 if not ref.is_absolute():
                     ref = path.parent / ref

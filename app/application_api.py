@@ -170,17 +170,18 @@ class DwmApplication:
             raise DwmApiError("En jobb kjører. Endringer i jobblisten er låst.")
 
     def open_job_list(self, path: str | Path) -> WorkspaceView:
-        # The desktop may ask for a client-local drive alias before loading.
+        # The desktop may confirm verified job-local drive relocation before loading.
         # Do not hold the API guard across a modal Qt confirmation.
         callback = getattr(self, "_joblist_open_preflight", None)
+        relocations = {}
         if callback is not None:
             with self._guard:
                 self._assert_idle()
-            callback(path)
+            relocations = dict(callback(path) or ())
         with self._guard:
             self._assert_idle()
             target = Path(path)
-            loaded = load_job_list(target)
+            loaded = load_job_list(target, drive_relocations=relocations) if relocations else load_job_list(target)
             self._batch = loaded.batch
             self._path = target
             self._active_job_id = loaded.active_job_id

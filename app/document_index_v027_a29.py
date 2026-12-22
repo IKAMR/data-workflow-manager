@@ -35,14 +35,18 @@ def _source_matches(meta, run):
     # Preserve both the verified canonical path and the recorded spelling.
     def token(value):
         return os.path.normcase(os.path.normpath(str(value or '')))
+    from noark5_workflow.core.portable_work_v032_a14 import location_for_work
+    location = location_for_work(run['work']) if run.get('work') else None
+    def portable_token(value):
+        return token(location.live(value) if location else value)
     recorded = run['manifest'].get('source_root')
     saved_recorded = meta.get('source_root_recorded')
     if saved_recorded is not None:
-        if not recorded or token(saved_recorded) != token(recorded):
+        if not recorded or portable_token(saved_recorded) != portable_token(recorded):
             return False
         if run.get('work_only'):
             return True
-    return token(meta.get('source_root')) == token(run['source'])
+    return portable_token(meta.get('source_root')) == portable_token(run['source'])
 
 
 def _cached(snapshot, run, scope, *, diagnostics=None, cancelled=None):
@@ -383,6 +387,8 @@ def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True,
         counts = Counter()
         raw_hash, inventory_hash = sha256(), sha256()
         total = 0
+        from noark5_workflow.core.portable_work_v032_a14 import location_for_work
+        location = location_for_work(run['work'])
         with run['raw'].open('rb') as raw, run['inventory'].open('rb') as inventory_stream:
             while True:
                 raw_line = raw.readline(a6.MAX_LINE_BYTES + 1)
@@ -405,7 +411,7 @@ def build_document_index(snapshot, *, cancelled=None, progress=None, reuse=True,
                 key = inventory_key(rel, scope)
                 db.execute('INSERT INTO inventory_keys VALUES(?)', (key,))
                 expected = a6._safe_file(run['source'], rel)
-                if not a6._same_source_filename(result.get('filename'), expected):
+                if not a6._same_source_filename(location.live(result.get('filename')) if location else result.get('filename'), expected):
                     raise a6.DocumentWorkbenchError('Siegfried-resultat og filinventar viser ulike filer')
                 puid, fmt, version, state = a6._raw_record(result)
                 part, doc_id, desc, line = ('', '', '', 0)
