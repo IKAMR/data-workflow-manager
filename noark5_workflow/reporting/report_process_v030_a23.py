@@ -16,6 +16,7 @@ import tempfile
 from noark5_workflow.core.atomic_publish_v030_a26 import publish_atomic
 from . import professional_report_v027_a32 as professional
 from . import qa_complete_report_v023_a13 as complete
+from .report_cleanup_v032_a23 import dispose_private_tree
 
 MODEL = 'dwm.report-process.v030-a23.v1'
 REPORT_SCOPE = complete.REPORT_SCOPE
@@ -203,6 +204,8 @@ class PreparedReport:
     files: dict
     entry: str
     published: bool = False
+    cleanup_pending: bool = False
+    _disposal_requested: bool = False
 
     def verify(self, cancelled=None):
         complete._check_cancel(cancelled)
@@ -229,11 +232,17 @@ class PreparedReport:
         publish_atomic(self.folder, self.target, replace_existing=False,
                        before_attempt=check_publication)
         self.published=True
+        # The verified folder has moved; only its former private container
+        # can now be disposed. A locked residual cannot undo publication.
+        self.close()
         return self.target
 
     def close(self):
         # Only the unique stage created by prepare_report is cleaned.
-        shutil.rmtree(self.stage)
+        if not self._disposal_requested:
+            self._disposal_requested=True
+            self.cleanup_pending=not dispose_private_tree(self.stage)
+        return not self.cleanup_pending
 
 def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE,
                    depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',system_version='',delivery_metadata_sha256='',**options):
@@ -449,9 +458,13 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
         _json(folder/'evidensmanifest.json',manifest)
         prepared=PreparedReport(stage,folder,target,root,snapshot,index,selection,recipient,_inventory(folder),entry)
         prepared.verify(cancelled)
+        try:
+            prepared.cleanup_pending=any(stage.glob('dwm-odt-*'))
+        except OSError:
+            prepared.cleanup_pending=True
         return prepared
     except BaseException:
-        shutil.rmtree(stage)
+        dispose_private_tree(stage)
         raise
 
 def record_owner_exchange(work,snapshot,index,*,kind,text,party,journal_reference,user,

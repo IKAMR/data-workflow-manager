@@ -1,5 +1,17 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a23 – rapportopprydding
+
+- `noark5_workflow/reporting/report_cleanup_v032_a23.py`: avgrenset
+  opprydding, journal og bakgrunnsretry av eksakt forlatt privat mappe.
+- `report_odt_v032_a8.py`: separat Writer-profil, komplett stabil ODT,
+  behold data og reell konverteringsfeil uavhengig av opprydding.
+- `report_process_v030_a23.py` (backend og Qt): verifisert pakke
+  publiseres atomisk, separat status for utsatt opprydding.
+- `gui_qt/__main__.py`: lokal oppstartsretry etter profilport.
+- `tests/test_v032_a23_report_cleanup.py`: simulerte Windows-låser,
+  journal/omstart, identitet, ODT og byteidentisk publisering.
+
 ## v0.3.2-a22 – obligatorisk desktopidentitet
 
 - `app/user_profile.py`: eksisterende lokal profil og uendret

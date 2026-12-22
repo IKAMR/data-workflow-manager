@@ -1,5 +1,17 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a23 – rapportopprydding
+
+- [ ] Windows: generer komplett rapport med ODT på klienten der
+  WinError 145 ble observert. Verifiser forhåndsvisning, eksport og
+  åpning av alle valgte formater; ingen rapportfeil bare ved låst
+  midlertidig Writer-profil.
+- [ ] Ved vedvarende lås: se separat status om utsatt opprydding og
+  kontroller at rapporten beholdes; kontroller automatisk ny rydding
+  etter at låsen slippes og ved ny DWM-oppstart.
+- [ ] Kontroller at faktisk konverteringsfeil og avbrudd fortsatt
+  vises og at tidligere rapporter ikke røres.
+
 ## v0.3.2-a22 – brukerregistrering
 
 - [ ] Ny Windows-bruker/klient: DWM viser obligatorisk registrering med

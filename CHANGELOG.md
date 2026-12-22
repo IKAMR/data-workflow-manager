@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.2-a23
+
+- LibreOffice ODT: foretrekk Windows-konsollstarter, vent på stabilt og
+  lesbart ODT-arkiv og kort på privat profillås.
+- WinError 145, delingsbrudd og andre midlertidige låser ved opprydding
+  skal ikke forkaste en ferdig rapport. Begrensede nye forsøk, lokal
+  journal og automatisk bakgrunnsopprydding, også ved neste Qt-oppstart.
+- Eksport flytter verifisert pakke atomisk før privat restmappe ryddes;
+  opprydding er ikke rapportfeil. Behold reelle konverteringsfeil.
+
 ## v0.3.2-a22
 
 - Obligatorisk registrering eller komplettering av eksisterende DWM-profil

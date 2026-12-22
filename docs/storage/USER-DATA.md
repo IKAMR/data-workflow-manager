@@ -1,5 +1,16 @@
 # DWM – lokal datalagring og migrering (v0.3.2-a13)
 
+## a23 – lokal oppryddingsjournal
+
+`report_operations/cleanup/<sha256>.json` under brukerens lokale
+DWM-datarot registrerer eksakt forlatt privat rapportmappe og fysisk
+identitet. Journalen er ikke rapportinnhold eller Work-evidens og
+skal ikke eksporteres. Bare kjente private mapper ryddes, med ny
+identitets- og lenkekontroll. Ingen bred skanning; erstattet mappe
+beholdes. Ferdig journal slettes; låste rester forsøkes på nytt
+automatisk, også ved senere oppstart. Hvis journalen ikke kan
+skrives, forsøkes rydding i samme prosess og loggen varsler om det.
+
 ## a22 – obligatorisk registrering ved oppstart
 
 Etter migrering av eksisterende brukers data, før Qt oppretter API,

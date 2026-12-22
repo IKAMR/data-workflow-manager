@@ -1,5 +1,25 @@
 # Rapport-output
 
+## a23 – ODT og midlertidige mapper
+
+ODT krever fortsatt lokal LibreOffice. Foretrekk soffice.com på Windows
+der dette er tilgjengelig. Konverter med separat privat profil; vent
+avgrenset på stabilt gyldig ZIP-arkiv og kort på eventuell profillås.
+Ikke endre brukerens ordinære LibreOffice-profil eller avslutt andre
+Writer-prosesser.
+
+WinError 145 (mappe ikke tom) og midlertidige delings-/tilgangsfeil
+ved sletting av private rester er ikke rapportgenereringsfeil.
+Prøv flere ganger innen avgrenset tid. Legg vedvarende rester i lokal
+oppryddingsjournal, med ny bakgrunnsretry og retry ved neste Qt-start.
+En eksplisitt forlatt mappe med verifisert fysisk identitet kan ryddes;
+ingen skanning av rapportmål eller sletting av publisert pakke.
+Generering verifiserer rapportens manifest og publisering flytter
+eksakt pakke atomisk før staging ryddes. Reelle genereringsfeil og
+avbrudd skal fortsatt rapporteres. Ingen ny godkjenning eller endret
+Work. Ved vedvarende lås utsettes sletting; native Windows-akseptanse
+av denne feilen gjenstår.
+
 ## a21 – kildebasert rapportkontekst
 
 Bruk valgt jobbs eksisterende importerte DIAS/METS-sidecar i Work

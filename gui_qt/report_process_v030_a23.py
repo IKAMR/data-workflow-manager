@@ -686,8 +686,7 @@ class FrozenReportDialog(QDialog):
         self.export.setEnabled(False);self.open_pdf.setEnabled(False);self.open_word.setEnabled(False);self.open_odt.setEnabled(False);self.files.clear();self.browser.clear();self.open_file.setEnabled(False);self._current=None
         if self.pdf_document:self.pdf_document.close()
         if self.prepared:
-            try:self.prepared.close()
-            except OSError as exc:self.status.setText('Midlertidig rapport må ryddes manuelt: '+str(exc))
+            self.prepared.close()
             self.prepared=None
         self.status.setText('Valg endret – generer ny full forhåndsvisning. Tidligere eksport kan fortsatt åpnes via hovedrapport/mappe.')
     def busy(self,state):
@@ -779,6 +778,7 @@ class FrozenReportDialog(QDialog):
         counts=' · '.join(f"{v['reviewed_source_posts']} valgte kildeposter, samlevurderinger: {v['group_count']}, uttrekksvurderinger: {v['whole_assessments']}, øvrige registreringer: {v['other_professional_records']}"
                           for k,v in summary['selected'].items())
         self.status.setText(self.status.text()+' '+str(summary['finding_count'])+' kildeposter. '+counts)
+        if prepared.cleanup_pending:self.status.setText(self.status.text()+' · Midlertidige filer ryddes automatisk.')
         self.update_format_buttons()
         self.parameter_toggle.setChecked(False)
         self.show_file()
@@ -888,8 +888,7 @@ class FrozenReportDialog(QDialog):
         if not self._profile_logo:self.settings.setValue(self.logo_key(),self.logo.text())
         self.published_entry=self.prepared.entry;self.open_report.setEnabled(True)
         self.status.setText('Eksport fullført – '+str(path))
-        try:self.prepared.close()
-        except OSError as exc:self.status.setText('Eksportert; midlertidig mappe kunne ikke ryddes: '+str(exc))
+        if self.prepared.cleanup_pending:self.status.setText(self.status.text()+' · Midlertidige filer ryddes automatisk.')
         self.prepared=None
         self.files.setCurrentIndex(max(0,self.files.findData(self.published_entry)));self.show_file()
         self.update_format_buttons()
@@ -914,8 +913,7 @@ class FrozenReportDialog(QDialog):
             return
         if self.pdf_document:self.pdf_document.close()
         if self.prepared:
-            try:self.prepared.close()
-            except OSError as exc:QMessageBox.warning(self,'Opprydding',str(exc))
+            self.prepared.close()
             self.prepared=None
         super().done(result)
     def closeEvent(self,event):

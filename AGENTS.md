@@ -1,5 +1,16 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### Varig kontrakt for rapportopprydding (v0.3.2-a23)
+
+- Skill rapportintegritet/publisering fra opprydding av private
+  konverterings- og stagingmapper. En verifisert rapport skal ikke
+  forkastes ved midlertidig Windows-lås. Behold konverteringsfeil,
+  avbrudd og alle eksisterende manifest- og publiseringssperrer.
+- Avgrens retry; journalfør kun eksplisitt forlatt, identitetsverifisert
+  privat mappe, og retry automatisk også ved neste start. Aldri skann
+  rapportmål eller slett andre mapper, Source, Work eller ferdig rapport.
+  Test vedvarende WinError 145, faktisk rapportbyte og utsatt retry.
+
 ## Gjeldende utviklingsstatus og varig dokumentasjon
 
 - Start med `docs/README.md`, gjeldende øverste plan i

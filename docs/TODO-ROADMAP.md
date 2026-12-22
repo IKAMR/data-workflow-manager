@@ -1,5 +1,14 @@
 # ToDo og videre plan
 
+## a23 – robust rapportopprydding
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| a23 | P0 | Implementert: skill verifisert rapport fra privat LibreOffice-profil og staging. Vent kort på stabil ODT og profillås, gjenta opprydding ved WinError 145, 5, 32 og 33. |
+| a23 | P0 | Implementert: journalfør eksakt forlatt mappeidentitet lokalt og prøv automatisk igjen i bakgrunnen og ved neste oppstart. Ikke let etter andre mapper eller slett ferdig rapport, Source eller Work. |
+| Neste | P0 | Full Windows test.bat og praktisk generering/forhåndsvisning/eksport med ODT på klienten der WinError 145 ble observert; verifiser pakke og utsatte rester, også etter omstart. |
+| Senere | P2 | Samordne portabel LibreOffice med SIARD Workflow Manager, behold separat profil og samme sikkerhetskontrakt. |
+
 ## a22 – registrering og senere flerbruker/klient-server
 
 | Inkrement | Prioritet | Status |

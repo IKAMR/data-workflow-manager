@@ -1,5 +1,14 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a23 – rapportopprydding
+
+| ID | Status og krav |
+| --- | --- |
+| RAP-131 | Implementert: ODT-verifikasjon fra stabile ZIP-bytes, Windows-konsollstarter dersom tilgjengelig, avgrenset ventetid for privat Writer-profil. Reell konverteringsfeil/avbrudd beholdes. |
+| RAP-132 | Implementert: eksakt privat mappe, begrenset retry ved midlertidige Windows-låser, lokal utsatt journal med fysisk identitet og ny bakgrunnsopprydding ved oppstart. Ingen skanning av rapportmål. |
+| RAP-133 | Implementert: ferdig verifisert rapport og atomisk publisering uavhengig av opprydding; behold byteidentisk publisert pakke selv ved vedvarende lås. Vis eventuell utsatt opprydding. |
+| RAP-134 | Gjenstår: native Windows-akseptanse av WinError 145, gjentatte ODT-eksporter, avbrudd og omstart etter vedvarende lås; full test.bat. |
+
 ## v0.3.2-a22 – identitet og flerbrukerarkitektur
 
 | ID | Status og krav |

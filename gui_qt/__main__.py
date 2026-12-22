@@ -116,6 +116,8 @@ def main() -> int:
         from gui_qt.startup_user_profile_v032_a22 import require_startup_registration
         if not require_startup_registration(application):
             return 0
+        from noark5_workflow.reporting.report_cleanup_v032_a23 import schedule_cleanup_retry
+        schedule_cleanup_retry()
     shutdown_monitor = None
     if hasattr(application, 'aboutToQuit'):
         from gui_qt.shutdown_diagnostics_v031_a7 import install as install_shutdown
