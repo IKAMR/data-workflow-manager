@@ -1,5 +1,24 @@
 # Jobs and batches
 
+## Work-tilgangsdialog (a17)
+
+I én aktiv dialogøkt beholdes historikk per observert relativ sti.
+Ordinær tilgangskontroll viser faktiske avvik og positive leseresultater;
+tidligere rader som ikke leses på nytt er ikke verifisert. Ingen antakelse
+om at fravær fra ny avviksliste betyr reparert, eller at lesbar sti
+beviser årsak eller innholdsintegritet. Historikken er ikke et persistent
+reparasjonsregister og endrer ikke lagrede kontrollresultater.
+
+Reparasjonsplanen har separat omfang: hele kjente publiserte filsett eller
+én eksplisitt valgt fil. Strukturerte sperrer knytter scope og konkret
+feilobjekt til ordinære observasjoner. Alle errors sperrer alle endringer
+som tidligere. Ved UAC vises lokal ordinær snapshot som kontekst,
+ikke rettighetsgrunnlag; for store snapshots beholdes hele listen i
+ordinær DWM uten å overføre den i Windows-kommandolinjen. Forhøyet
+hjelper leser egen plan og må få uttrykkelig bekreftelse. Etter forsøk
+(også avslag eller avbrudd) følger ny lesekontroll i ordinær brukerprosess.
+Kilde-/Work-binding, ACL-backup, hash- og journalføringskontrakt er uendret.
+
 ## Work-tilgangsdialog (a16)
 
 Samme autoritative Work-kontroll og reparasjon, ingen ny operasjonskjede.

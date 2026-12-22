@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.3.2-a17
+
+- Work-tilgang: behold opprinnelige avvik under undersøkelse, sperret
+  plan og administratorforsøk. Egen tabell for observasjoner med
+  reparasjonsgrunnlag og egen tabell for filsett, forslag og sperrer.
+- Strukturerte sperrer med omfang og konkret feilobjekt; ikke reduser
+  fire avvik til to anonyme feilmeldinger. Ingen endring av ACL ved sperre.
+- Ordinær ny lesekontroll beholder tidligere rader i dialogøkten; skiller
+  fortsatt avvik, bekreftet lesbar sti og ikke verifisert. Fravær fra
+  ny avviksliste er ikke bevis for reparasjon.
+- Den separate UAC-hjelperen viser samme ordinære observasjoner som
+  lesende kontekst, med uendret avgrenset, eksplisitt reparasjonsplan.
+
 ## v0.3.2-a16
 
 - Work-tilgang: sorterbar, skrivebeskyttet tabell med status, objekttype,

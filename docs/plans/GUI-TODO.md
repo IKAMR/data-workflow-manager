@@ -1,5 +1,13 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a17 – Work-tilgang, behold avvik
+
+- [ ] Samme minnepinne: fire tilgangsavvik i ordinær visning, fire originale rader i plan og to navngitte sperrede filsett. Kontroller riktig scope, detalj og kolonnesortering.
+- [ ] Velg én fil og undersøk: behold øvrige tre rader, også hvis ACL-lesing feiler. Reparasjon sperret ved ufullstendig plan.
+- [ ] Prøv som administrator: behold ordinær snapshot, skill administratorplan og ordinær lesbarhet. Test UAC avslag, ingen automatisk reparasjon.
+- [ ] Ved bekreftet reparasjon: ordinær ny kontroll, vis tidligere rader med lesbar/fortsatt avvik/ikke verifisert; test delvis eller avbrutt kontroll.
+- [ ] Kontrollér liten skjerm, kolonnebredder, Lukk/tilbake, gjentatt åpning. Verifiser med kollegaen og 7-Zip.
+
 ## v0.3.2-a16 – Work-tilgangsdialog
 
 - [ ] Åpne jobb med fire tilgangsavvik; sammenlign telling og full/ufullstendig dekning mot a15.

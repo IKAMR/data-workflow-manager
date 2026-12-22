@@ -1,6 +1,7 @@
 """Full Work access inspection, scoped repair and optional UAC helper."""
 from pathlib import Path
 import os
+import subprocess
 
 
 def _work_task(window, title, fn):
@@ -49,38 +50,37 @@ def _confirm(window, title, text, accept):
 
 
 def repair_dialog(window, root, uid, sources, label, *, relatives=(),
-                  allow_elevation=True, guard=lambda: True):
+                  allow_elevation=True, guard=lambda: True, observations=()):
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QLabel, QMessageBox,
                                    QPlainTextEdit, QVBoxLayout)
     from .work_access_table_v032_a16 import create_table, repair_rows
+    from app.work_access_review_v032_a17 import (explain_observations, inspection_failure,
+                                                observation_payload)
     from .window_layout_v030_a17 import fit_window
     from app.work_access_v032_a14 import WindowsACL, scan, repair
-    from app.work_access_v032_a15 import selected_file_plan, elevate, is_admin, audit, needs_elevation
+    from app.work_access_v032_a15 import selected_file_plan, elevate, is_admin, needs_elevation
     from app.user_profile import user_data_dir
 
-    def elevate_request():
+    def elevate_request(parent):
         if not allow_elevation or is_admin() or not guard():
             return False
-        if not _confirm(window, "Administratorrettigheter",
+        if not _confirm(parent, "Administratorrettigheter",
                 "Start en separat DWM-reparasjonsdialog med Windows UAC? "
                 "Windows kan be om godkjenning eller administratorkonto. "
                 "Den nye dialogen kontrollerer på nytt; ingen reparasjon skjer uten bekreftelse.",
                 "Be om administratortilgang"):
             return False
         try:
-            code = _work_task(window, "Avventer autorisert reparasjon",
-                              lambda: elevate(root, uid, sources, relatives))
-            # Always verify effective access in original user's process.
-            result = _work_task(window, "Kontroller tilgang som ordinær bruker",
-                                lambda: audit(root, full=True, uid=uid))
-            QMessageBox.information(window, "Work-tilgang",
+            code = _work_task(parent, "Avventer autorisert reparasjon",
+                              lambda: elevate(root, uid, sources, relatives,
+                                              observation_payload(observations)))
+            QMessageBox.information(parent, "Work-tilgang",
                 f"Administrator-dialog avsluttet (kode {code}).\n"
-                f"Ny kontroll i denne brukerkontoen: {result.summary}\n"
-                "Åpne full kontroll igjen for detaljer. Ingen ny uttrekkskjøring.")
+                "Ny kontroll som ordinær bruker følger. Ingen ny uttrekkskjøring.")
             return code == 0
-        except OSError as exc:
-            QMessageBox.warning(window, "Administratorrettigheter",
+        except (OSError, RuntimeError) as exc:
+            QMessageBox.warning(parent, "Administratorrettigheter",
                 "Administratoroperasjonen ble avbrutt eller kunne ikke startes: " + str(exc))
             return False
 
@@ -90,9 +90,8 @@ def repair_dialog(window, root, uid, sources, label, *, relatives=(),
         scanner = (lambda r, u, s, b: selected_file_plan(r, u, s, b, relatives)) if relatives else scan
         plan = _work_task(window, "Kontroller tilgangsarv",
                           lambda: scanner(root, uid, sources, backend))
-    except (OSError, ValueError, RuntimeError) as exc:
-        QMessageBox.warning(window, "Work-tilgang", str(exc))
-        return elevate_request() if needs_elevation(exc) else False
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        plan = inspection_failure(root, uid, sources, relatives, exc)
     dialog = QDialog(window)
     dialog.setWindowTitle("Undersøk og bekreft reparasjon av Work-tilgang")
     layout = QVBoxLayout(dialog)
@@ -107,64 +106,93 @@ def repair_dialog(window, root, uid, sources, label, *, relatives=(),
                   "Source, filinnhold og faglig/teknisk status endres ikke.")
     info.setWordWrap(True)
     layout.addWidget(info)
+    snapshot = explain_observations(observations, plan)
+    layout.addWidget(QLabel(f"Tilgangsavvik fra ordinær bruker – {len(snapshot)} observerte rader (beholdt)"))
+    original_table, original_selected = create_table(dialog, snapshot, "observations", include_plan=True)
+    layout.addWidget(original_table, 3)
     rows = repair_rows(plan)
+    layout.addWidget(QLabel("Reparasjonsgrunnlag – forslag, kontrollerte objekter og sperrer per filsett"))
     table, selected = create_table(dialog, rows, "repair")
     layout.addWidget(table, 3)
     details = QPlainTextEdit()
     details.setReadOnly(True)
-    layout.addWidget(QLabel("Detaljer for valgt objekt – nåværende DACL og forelderarv"))
+    layout.addWidget(QLabel("Detaljer for valgt rad – tilgang, sperre eller DACL"))
     layout.addWidget(details, 2)
 
     def show_details(*_):
         row = selected()
         details.setPlainText(row.detail if row else
             ("Velg en rad for detaljer." if rows else "Ingen kjente publiserte filsett funnet."))
+    def show_observation(*_):
+        row = original_selected()
+        if row:
+            details.setPlainText(row.detail)
     table.selectionModel().selectionChanged.connect(show_details)
+    original_table.selectionModel().selectionChanged.connect(show_observation)
+    table.clicked.connect(show_details)
+    original_table.clicked.connect(show_observation)
     if rows:
         table.selectRow(0)
-    show_details()
+        show_details()
+    elif snapshot:
+        original_table.selectRow(0)
+        show_observation()
+    else:
+        show_details()
     if plan.errors:
         warning = QLabel("Reparasjon er sperret. Undersøk sperrene; ingen rettigheter er endret.")
         warning.setWordWrap(True)
         layout.addWidget(warning)
     buttons = QDialogButtonBox()
-    close = buttons.addButton("Lukk", QDialogButtonBox.ButtonRole.RejectRole)
+    close = buttons.addButton("Tilbake til tilgangskontroll", QDialogButtonBox.ButtonRole.RejectRole)
     fix = buttons.addButton(f"Reparer {len(plan.candidates)} foreslåtte objekter…",
                             QDialogButtonBox.ButtonRole.AcceptRole)
     fix.setEnabled(bool(plan.candidates) and not plan.errors)
     if allow_elevation and not is_admin() and any(needs_elevation(e) for e in plan.errors):
         admin = buttons.addButton("Prøv som administrator…", QDialogButtonBox.ButtonRole.ActionRole)
-        admin.clicked.connect(lambda: dialog.done(2))
+        def run_admin():
+            if elevate_request(dialog):
+                dialog.done(2)
+            else:
+                # Even aborted or stopped elevated attempts need ordinary-user recheck.
+                dialog.done(3)
+        admin.clicked.connect(run_admin)
     buttons.rejected.connect(dialog.reject)
-    fix.clicked.connect(dialog.accept)
+    completed = False
+    def run_repair():
+        nonlocal completed
+        if not _confirm(dialog, "Bekreft reparasjon",
+                "Jeg har kontrollert at foreldrenes tilgangspolicy skal arves. "
+                "DACL-er sikkerhetskopieres til lokal AppData før endring. "
+                "Dette endrer ikke eier eller filinnhold.", "Reparer tilgang"):
+            return
+        if not guard():
+            QMessageBox.warning(dialog, "Work-tilgang", "Jobb eller kjøringsstatus endret.")
+            dialog.reject()
+            return
+        try:
+            journal = _work_task(dialog, "Reparer Work-tilgang",
+                lambda: repair(plan, backend, log_dir, rescan=scanner))
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(dialog, "Reparasjon stoppet", str(exc))
+            if needs_elevation(exc):
+                completed = elevate_request(dialog)
+            dialog.done(2 if completed else 3)
+            return
+        QMessageBox.information(dialog, "Work-tilgang",
+            f"Reparasjon og SHA-256-kontroll utført.\nJournal: {journal}\n\n"
+            "Ny kontroll som ordinær bruker følger. Dette er ikke en ny validering.")
+        completed = True
+        dialog.accept()
+    fix.clicked.connect(run_repair)
     close.setDefault(True)
+    fix.setAutoDefault(False)
     layout.addWidget(buttons)
     dialog.setSizeGripEnabled(True)
     dialog.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
-    fit_window(dialog, "work-access-repair", width=1180, height=710)
+    fit_window(dialog, "work-access-repair", width=1280, height=820)
     answer = dialog.exec()
-    if answer == 2:
-        return elevate_request()
-    if answer != QDialog.DialogCode.Accepted:
-        return False
-    if not _confirm(window, "Bekreft reparasjon",
-            "Jeg har kontrollert at foreldrenes tilgangspolicy skal arves. "
-            "DACL-er sikkerhetskopieres til lokal AppData før endring. "
-            "Dette endrer ikke eier eller filinnhold.", "Reparer tilgang"):
-        return False
-    if not guard():
-        QMessageBox.warning(window, "Work-tilgang", "Jobb eller kjøringsstatus endret.")
-        return False
-    try:
-        journal = _work_task(window, "Reparer Work-tilgang",
-            lambda: repair(plan, backend, log_dir, rescan=scanner))
-    except (OSError, ValueError, RuntimeError) as exc:
-        QMessageBox.warning(window, "Reparasjon stoppet", str(exc))
-        return elevate_request() if needs_elevation(exc) else False
-    QMessageBox.information(window, "Work-tilgang",
-        f"Reparasjon og SHA-256-kontroll utført.\nJournal: {journal}\n\n"
-        "Kontroller tilgang som ordinær bruker. Dette er ikke en ny validering.")
-    return True
+    return completed or answer == 2
 
 
 def open_work_access(window, api):
@@ -203,9 +231,14 @@ def open_work_access(window, api):
                 and any(j.job_uid == job.job_uid and j.effective_work_operations == str(root)
                         for j in api.workspace().jobs))
 
+    history = {}
+    subsequent = False
     while guard():
         result = _work_task(window, "Full tilgangskontroll av Work",
-                            lambda: audit(root, full=True, uid=job.job_uid))
+                            lambda: audit(root, full=True, uid=job.job_uid,
+                                          track=tuple(history.values())))
+        for problem in result.issues:
+            history.setdefault(problem.relative, problem)
         dialog = QDialog(window)
         dialog.setWindowTitle("Full tilgangskontroll av Work")
         layout = QVBoxLayout(dialog)
@@ -217,11 +250,16 @@ def open_work_access(window, api):
         summary = QLabel(result.summary)
         summary.setWordWrap(True)
         layout.addWidget(summary)
-        note = QLabel("Bare observerte objekter telles. Ikke tilgjengelige undermapper kan "
-                      "skjule flere objekter. Ingen rettigheter er endret.")
+        rows = audit_rows(result, history)
+        verified = sum(r.status == "Lesbar ved ny kontroll" for r in rows)
+        unknown = sum(r.status == "Ikke verifisert på nytt" for r in rows)
+        note = QLabel(f"Historikk i denne dialogøkten: {len(history)} observerte avvik · "
+                      f"{verified} nå lesbare · {unknown} ikke verifisert på nytt.\n"
+                      "Bare observerte objekter telles; utilgjengelige undermapper kan skjule flere. "
+                      + ("Lesbar betyr bekreftet tilgang nå, ikke bevis for årsak eller uendret innhold."
+                         if subsequent else "Ingen rettigheter er endret av denne kontrollen."))
         note.setWordWrap(True)
         layout.addWidget(note)
-        rows = audit_rows(result)
         table, selected = create_table(dialog, rows, "audit")
         layout.addWidget(table, 4)
         detail = QPlainTextEdit()
@@ -246,21 +284,26 @@ def open_work_access(window, api):
         row_actions.addStretch(1)
         actions.addLayout(row_actions)
         layout.addWidget(group)
-        chosen_relative = None
 
         def selection(*_):
             row = selected()
             one.setEnabled(bool(row and row.eligible))
             detail.setPlainText(row.detail if row else (
                 "Velg et avvik for detaljer." if rows else "Ingen avvik funnet i kontrollert omfang."))
+        def run_review(relatives=()):
+            if not guard():
+                dialog.reject()
+                return
+            repair_dialog(dialog, root, job.job_uid, sources, job.name,
+                          relatives=relatives, guard=guard, observations=rows)
+            dialog.done(4)
+
         def choose_file():
-            nonlocal chosen_relative
             row = selected()
             if row and row.eligible:
-                chosen_relative = row.relative
-                dialog.done(3)
+                run_review((row.relative,))
         table.selectionModel().selectionChanged.connect(selection)
-        known.clicked.connect(lambda: dialog.done(2))
+        known.clicked.connect(lambda: run_review())
         one.clicked.connect(choose_file)
         if rows:
             table.selectRow(0)
@@ -278,11 +321,6 @@ def open_work_access(window, api):
         fit_window(dialog, "work-access-audit", width=1180, height=720)
         answer = dialog.exec()
         if answer == 4 and guard():
+            subsequent = True
             continue
-        if answer not in (2, 3) or not guard():
-            return
-        if answer == 3 and not chosen_relative:
-            return
-        relatives = (chosen_relative,) if answer == 3 else ()
-        repair_dialog(window, root, job.job_uid, sources, job.name,
-                      relatives=relatives, guard=guard)
+        return

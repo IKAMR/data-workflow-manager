@@ -1,78 +1,30 @@
 """Read-only presentation of Work audit/repair rows; stable selection on sort."""
-from dataclasses import dataclass
-from pathlib import PurePosixPath
-
+from app.work_access_review_v032_a17 import AccessRow, audit_rows, repair_rows
 
 HEADERS = ("Status", "Objekttype", "Navn", "Relativ sti i Work")
 
 
-@dataclass(frozen=True)
-class AccessRow:
-    status: str
-    object_type: str
-    name: str
-    relative: str
-    detail: str
-    eligible: bool = False
-
-    @property
-    def columns(self):
-        return self.status, self.object_type, self.name, self.relative
-
-
-def audit_rows(result):
-    rows = []
-    for p in result.issues:
-        name = PurePosixPath(p.relative).name if p.relative != "." else "Work-rot"
-        kind = "Mappe" if p.directory is True else "Fil" if p.directory is False else "Ukjent"
-        eligible = p.directory is False and p.kind == "Ingen tilgang" and "/" in p.relative
-        if p.relative == ".":
-            kind = "Work-rot"
-        elif p.kind.startswith("Lenke/reparsepunkt"):
-            kind = "Lenke"
-        elif p.kind == "Ukjent objekttype":
-            kind = "Ukjent"
-        reason = ("Kan undersøkes individuelt før en eventuell reparasjon."
-                  if eligible else "Ingen individuell filreparasjon fra dette funnet.")
-        rows.append(AccessRow(p.kind, kind, name, p.relative,
-                              f"{p.kind}\n{p.relative}\n{reason}", eligible))
-    return tuple(rows)
-
-
-def repair_rows(plan):
-    proposed = {e.relative for e in plan.candidates}
-    rows = []
-    for e in plan.entries:
-        chosen = e.relative in proposed
-        status = "Foreslått endring" if chosen else "Ingen endring"
-        reason = "; ".join(e.reasons) or (
-            "Barn av foreslått mappe" if chosen else "Ingen indikasjon på avvik")
-        rows.append(AccessRow(status, "Mappe" if e.directory else "Fil",
-                              PurePosixPath(e.relative).name, e.relative,
-                              f"{status}\n{e.relative}\n{reason}\n\n"
-                              f"DACL: {e.acl.sddl}\nForelders DACL: {e.parent.sddl}"))
-    for error in plan.errors:
-        rows.append(AccessRow("Sperret", "–", "–", "–", str(error)))
-    return tuple(rows)
-
-
-def create_table(parent, rows, context):
+def create_table(parent, rows, context, *, include_plan=False):
     """Model/view handles large inventories without one widget per cell."""
     from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSettings, QSortFilterProxyModel, Qt
     from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QMenu, QTableView
+
+    headers = HEADERS + ("Reparasjonsgrunnlag",) if include_plan else HEADERS
+    def columns(row):
+        return row.columns + (row.plan_status,) if include_plan else row.columns
 
     class Model(QAbstractTableModel):
         def rowCount(self, parent=QModelIndex()):
             return 0 if parent.isValid() else len(rows)
 
         def columnCount(self, parent=QModelIndex()):
-            return 0 if parent.isValid() else len(HEADERS)
+            return 0 if parent.isValid() else len(headers)
 
         def data(self, index, role=Qt.ItemDataRole.DisplayRole):
             if not index.isValid() or not 0 <= index.row() < len(rows):
                 return None
             row = rows[index.row()]
-            value = row.columns[index.column()]
+            value = columns(row)[index.column()]
             if role == Qt.ItemDataRole.DisplayRole:
                 return value
             if role == Qt.ItemDataRole.ToolTipRole:
@@ -81,7 +33,7 @@ def create_table(parent, rows, context):
 
         def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
             if role == Qt.ItemDataRole.DisplayRole and orientation == Qt.Orientation.Horizontal:
-                return HEADERS[section] if 0 <= section < len(HEADERS) else None
+                return headers[section] if 0 <= section < len(headers) else None
             return None
 
     table = QTableView(parent)
@@ -110,14 +62,14 @@ def create_table(parent, rows, context):
     updating = False
     def defaults():
         fm = table.fontMetrics()
-        caps = (190, 120, 320, 850)
-        minimum = (135, 100, 190, 360)
+        caps = (190, 120, 320, 850) + ((240,) if include_plan else ())
+        minimum = (135, 100, 190, 360) + ((170,) if include_plan else ())
         widths = []
-        for c, title in enumerate(HEADERS):
+        for c, title in enumerate(headers):
             measured = max([fm.horizontalAdvance(title)] +
-                           [fm.horizontalAdvance(r.columns[c]) for r in rows[:200]]) + 30
+                           [fm.horizontalAdvance(columns(r)[c]) for r in rows[:200]]) + 30
             widths.append(max(minimum[c], min(caps[c], measured)))
-        widths[-1] += max(0, table.viewport().width() - sum(widths) - 2)
+        widths[3] += max(0, table.viewport().width() - sum(widths) - 2)
         return widths
 
     def apply(widths):
@@ -131,7 +83,7 @@ def create_table(parent, rows, context):
 
     try:
         saved = [int(x) for x in prefs.value(key, [])]
-        if len(saved) != len(HEADERS) or any(x < 35 or x > 4000 for x in saved):
+        if len(saved) != len(headers) or any(x < 35 or x > 4000 for x in saved):
             saved = []
     except (TypeError, ValueError):
         saved = []
@@ -139,7 +91,7 @@ def create_table(parent, rows, context):
 
     def changed(*_):
         if not updating:
-            prefs.setValue(key, [table.columnWidth(i) for i in range(len(HEADERS))])
+            prefs.setValue(key, [table.columnWidth(i) for i in range(len(headers))])
     header.sectionResized.connect(changed)
 
     def reset(pos):

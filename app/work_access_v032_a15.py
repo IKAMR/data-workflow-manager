@@ -29,6 +29,7 @@ class Audit:
     issues: tuple[Problem, ...]
     complete: bool
     full: bool
+    tracked_readable: tuple[str, ...] = ()
 
     @property
     def summary(self):
@@ -76,12 +77,14 @@ def _probe_file(path):
         kernel.CloseHandle(handle)
 
 
-def audit(root, *, full=False, cancelled=lambda: False, limit=None, uid=None):
+def audit(root, *, full=False, cancelled=lambda: False, limit=None, uid=None, track=()):
     """Read one byte per ordinary file, enumerate directories; never follow links.
     Counts are for observed objects, not a promise about inaccessible descendants.
     """
     root = Path(root).absolute()
     issues, checked, readable = [], 0, 0
+    tracked = {p.relative: p.directory for p in track}
+    verified = []
     complete = True
     cap = limit if limit is not None else (MAX_OBJECTS if full else QUICK_LIMIT)
     try:
@@ -117,6 +120,7 @@ def audit(root, *, full=False, cancelled=lambda: False, limit=None, uid=None):
                 deep = rel == "." or any(rel == prefix or rel.startswith(prefix + "/")
                     or prefix.startswith(rel + "/") for prefix in
                     ("noark5_evidence/a260_exports_v023_a6", "noark5_reports/depot_validation"))
+                enumerated = False
                 with os.scandir(p) as it:
                     if full or deep:
                         names = set()
@@ -151,11 +155,14 @@ def audit(root, *, full=False, cancelled=lambda: False, limit=None, uid=None):
                 complete = False
                 continue
             readable += 1
+            if rel in tracked and (tracked[rel] is None or tracked[rel] == directory):
+                if not directory or enumerated:
+                    verified.append(rel)
         except OSError as exc:
             issues.append(Problem(rel, classify(exc), directory))
             if directory is not False or isinstance(exc, FileNotFoundError):
                 complete = False
-    return Audit(root, checked, readable, tuple(issues), complete, full)
+    return Audit(root, checked, readable, tuple(issues), complete, full, tuple(verified))
 
 
 def selected_file_plan(root, uid, sources, backend, relatives):
@@ -214,7 +221,7 @@ def is_admin():
     return bool(ctypes.windll.shell32.IsUserAnAdmin())
 
 
-def elevate(root, uid, sources, relatives=()):
+def elevate(root, uid, sources, relatives=(), observations=()):
     """Launch only the fixed, interactive helper. Wait for actual exit.
     No arbitrary command, no automatic ACL write on UAC approval.
     """
@@ -230,8 +237,15 @@ def elevate(root, uid, sources, relatives=()):
                     ("dwHotKey",w.DWORD),("hIcon",w.HANDLE),("hProcess",w.HANDLE)]
     import json
     helper = Path(__file__).with_name("work_access_elevated_v032_a15.py").resolve()
-    payload = json.dumps({"root":str(root),"uid":uid,"sources":list(map(str,sources)),
-                          "relatives":list(relatives)}, ensure_ascii=True)
+    request = {"root":str(root),"uid":uid,"sources":list(map(str,sources)),
+               "relatives":list(relatives)}
+    # Presentation only; the helper never uses the observations as repair targets.
+    # Keep the complete ordinary-user table visible if Windows command line is too short.
+    request["observations"] = list(observations)
+    payload = json.dumps(request, ensure_ascii=True)
+    if len(subprocess.list2cmdline(["-I", str(helper), payload])) > 26000:
+        request["observations"] = None
+        payload = json.dumps(request, ensure_ascii=True)
     shell = ctypes.WinDLL("shell32", use_last_error=True)
     fn = shell.ShellExecuteExW
     fn.argtypes = [ctypes.POINTER(ExecuteInfo)]

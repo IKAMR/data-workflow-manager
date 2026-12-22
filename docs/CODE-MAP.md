@@ -1,5 +1,24 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a17 – Work-tilgang, observasjoner og plan
+
+- `app/work_access_review_v032_a17.py`: felles lesende presentasjonsmodell
+  for ordinær avvikshistorikk i dialogøkten, planstatus, strukturerte
+  sperrer og begrenset lokal UAC-visningskontekst.
+- `app/work_access_v032_a14.py`: Plan.blockers med sperret scope og
+  konkret feilobjekt; eksisterende entries/errors/candidates
+  beholdes; ingen reparasjon når errors foreligger.
+- `app/work_access_v032_a15.py`: audit(track=...) registrerer bare
+  faktisk lesbare tidligere stier med kompatibel objekttype.
+  UAC-snapshot er visningsdata, ikke reparasjonsmål.
+- `gui_qt/work_access_v032_a14.py` og `work_access_table_v032_a16.py`:
+  behold ordinær tabell, separat plan, femte planstatuskolonne,
+  ny ordinær kontroll; `app/work_access_elevated_v032_a15.py` viser
+  snapshot og forhøyet plan separat.
+- `tests/test_v032_a17_work_access_review.py`: fire avvik/to sperrer,
+  individuelt omfang, historikk og positive lesetester, delvis kontroll,
+  UAC-kontekst og native Qt-planvisning.
+
 ## v0.3.2-a16 – GUI for Work-tilgang
 
 - `gui_qt/work_access_table_v032_a16.py`: felles visningsrader for audit

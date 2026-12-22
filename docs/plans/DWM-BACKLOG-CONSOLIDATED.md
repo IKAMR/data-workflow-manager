@@ -1,5 +1,14 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a17 – kontinuitet i Work-tilgang
+
+| ID | Status og krav |
+| --- | --- |
+| PORT-18 | Implementert: ordinær avviksliste beholdes i reparasjonsdialog; egen planstatus per rad, strukturert sperre med omfang og feilobjekt. Fire observasjoner og to sperrer telles separat. |
+| PORT-19 | Implementert: UAC-hjelper får kun lokal visningskontekst; ingen autorisasjon fra snapshot; stor liste beholdes i ordinær dialog. Ingen ACL-endring uten gjeldende avgrenset plan og egen bekreftelse. |
+| PORT-20 | Implementert: ny ordinær lesekontroll sporer tidligere stier og nye avvik, ikke verifisert ved manglende positiv lesing eller objekttypeavvik. Ingen ny uttrekkskjøring. |
+| PORT-21 | Praktisk a16 viste 4 avvik / 2 sperrer. Native a17 Qt, UAC, eventuell reparasjon, tilgang fra kollegas konto og pakking gjenstår. |
+
 ## v0.3.2-a16 – Work-tilgangsdialog
 
 | ID | Status og krav |

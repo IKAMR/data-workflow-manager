@@ -132,12 +132,22 @@ class Entry:
 
 
 @dataclass(frozen=True)
+class Blocker:
+    # Scope is the complete atomic publication group (or individual file).
+    relative: str
+    directory: bool | None
+    reason: str
+    failed_relative: str | None = None
+
+
+@dataclass(frozen=True)
 class Plan:
     root: Path
     uid: str
     sources: tuple
     entries: tuple
     errors: tuple
+    blockers: tuple[Blocker, ...] = ()
 
     @property
     def candidates(self):
@@ -181,7 +191,13 @@ def scan(root, uid, sources, backend):
     """Read only: all recognized published runs, not all Work recursively."""
     sources = tuple(Path(s).absolute() for s in sources)
     root = _binding(root, uid, sources)
-    entries, errors = [], []
+    entries, errors, blockers = [], [], []
+
+    def blocked(scope, exc, failed):
+        reason = f"{scope}: {exc}"
+        errors.append(reason)
+        blockers.append(Blocker(scope.relative_to(root).as_posix(), True, str(exc),
+                                failed.relative_to(root).as_posix()))
     for parts, pattern, names, directory in (
         (("noark5_evidence", "a260_exports_v023_a6"), A260, A260_FILES, True),
         (("noark5_reports", "depot_validation"), DELIVERY, DELIVERY_FILES, False),
@@ -197,9 +213,10 @@ def scan(root, uid, sources, backend):
         except FileNotFoundError:
             continue
         except (OSError, ValueError) as exc:
-            errors.append(f"{base}: {exc}")
+            blocked(base, exc, base)
             continue
         for run in runs:
+            failed = run
             try:
                 _safe(run, directory=True)
                 found = {p.name for p in run.iterdir()}
@@ -210,11 +227,13 @@ def scan(root, uid, sources, backend):
                 if not names <= found:
                     raise ValueError("Ufullstendig publisert filsett.")
                 group = [_entry(root, run, True, backend)] if directory else []
-                group.extend(_entry(root, run / n, False, backend) for n in sorted(names))
+                for n in sorted(names):
+                    failed = run / n
+                    group.append(_entry(root, failed, False, backend))
                 entries.extend(group)
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-                errors.append(f"{run}: {exc}")
-    return Plan(root, uid, sources, tuple(entries), tuple(errors))
+                blocked(run, exc, failed)
+    return Plan(root, uid, sources, tuple(entries), tuple(errors), tuple(blockers))
 
 
 def _write_log(file, entry):

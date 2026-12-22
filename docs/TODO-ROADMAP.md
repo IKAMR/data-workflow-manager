@@ -1,5 +1,18 @@
 # ToDo og videre plan
 
+## a17 – kontinuitet i Work-tilgang og reparasjon
+
+| Inkrement | Prioritet | Status |
+| --- | --- | --- |
+| a17 | P0 | Implementert: behold alle observerte tilgangsavvik i dialogøkten gjennom reparasjonsplan, sperre og ny kontroll. Vis scope/feilobjekt og status i egne tabeller. |
+| a17 | P0 | Implementert: også ordinær snapshot i UAC-dialog; ved stor liste beholdes hele tabellen i ordinær DWM, uten avkortet liste i UAC. |
+| a17 | P0 | Implementert: verifiser lesbar sti positivt; behandle uobservert, manglende, fortsatt sperret eller nytt avvik separat. |
+| Neste | P0 | Native Qt/Windows UAC, avslag, delvis reparasjon, ordinær og kollegas tilgang, 7-Zip; full test.bat. |
+
+a16 er bekreftet pushet. Praktisk observert i a16: fire tilgangsavvik,
+0 kontrollerte planobjekter, 2 sperrede filsett. Ingen bekreftet
+reparasjon. a17 skiller de to tellegrunnlagene uten å svekke sperren.
+
 ## a16 – Work-tilgang, praktisk dialogforbedring
 
 | Inkrement | Prioritet | Status |
