@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.3.2-a32
+
+- Frikoblet depotvurdering fra steg 5 og 7, med selvstendig kladd,
+  gjenåpning av samme editor, kontroll av gjeldende vurdering og
+  kildegrunnlag ved lagring; eiermodal faglig navigasjon.
+- Trinn 6 Funn og vurderinger: rediger tidligere samlet merknad,
+  med eksplisitt puljevalg, eksakt gjeldende medlemskap og historikk.
+  Individuelt revurderte eller nye uvurderte funn endres ikke.
+- Dobbeltklikk/Enter og kildeinnsyn: gruppemedlemsliste, rapportert
+  XML-linje og system-ID, lagret DWM-test/Arkade-kontroll, PUID og
+  eksisterende metadata-/forekomstvisning og M-ID-katalog.
+- Oppsummeringsfunn for standardverdier viser lagrede sammenligninger,
+  referanseversjon, ekstra verdier med antall og standardliste;
+  Arkade-oppsummeringer viser lagrede unike kontrollområder.
+  Manglende entydig evidens forklares uten ny kontroll.
+
 ## v0.3.2-a31
 
 - Hovedvurdering for hele uttrekket: egen ingress og hovedtekst/begrunnelse,

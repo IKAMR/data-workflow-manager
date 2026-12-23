@@ -515,6 +515,9 @@ def exec_guided(dialog, role, *, owner=None, scroll=True):
         if qt_valid(dialog) and dialog.isVisible():
             dialog.raise_();dialog.activateWindow()
     focus.timeout.connect(foreground);focus.start(0)
+    # Window-modal protects the originating chain, without blocking detached
+    # decision editors on another screen. Confirmations still use their owner.
+    dialog.setWindowModality(Qt.WindowModality.WindowModal)
     try:return dialog.exec()
     finally:
         if owner is not dialog and qt_valid(owner) and owner.isVisible():

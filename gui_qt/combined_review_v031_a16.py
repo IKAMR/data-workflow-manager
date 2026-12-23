@@ -10,7 +10,7 @@ from .professional_status_v027_a33 import ProfessionalStatusDialog, _label, _tab
 from .window_layout_v030_a17 import exec_guided,fit_table
 
 
-def open_scope_decision(parent,snap,report_sha,part,guard):
+def open_scope_decision(parent,snap,report_sha,part,guard,*,on_saved=None):
     from app.identity_provider import LocalUserProfileIdentityProvider
     from app.result_center_v018_a12 import ResultOverview
     from app.result_evidence_v018_a13 import WorkJob,WorkSnapshot
@@ -18,10 +18,26 @@ def open_scope_decision(parent,snap,report_sha,part,guard):
     from .depot_review_v019_a2 import DepotDecisionDialog, ReviewUserProfileDialog
     shot=WorkSnapshot(WorkJob(snap.job_id,snap.job_name,Path(snap.work),snap.job_uid),
                       ResultOverview(Path(snap.work),(),snap.report,snap.report_path,()))
-    matches=[r for r in build_depot_review_rows((shot,)) if r.native_id==part and
-             r.editable and r.job_uid==snap.job_uid and
-             r.details.get('rapport_sha256')==report_sha]
-    if len(matches)!=1:raise ValueError('Depotvurdering er ikke entydig bundet til rapporten.')
+    def fresh():
+        if guard() is False:raise ValueError('Jobb eller Work er endret.')
+        matches=[r for r in build_depot_review_rows((shot,)) if r.native_id==part and
+                 r.editable and r.job_uid==snap.job_uid and
+                 r.details.get('rapport_sha256')==report_sha]
+        if len(matches)!=1:raise ValueError('Depotvurdering er ikke entydig bundet til rapporten.')
+        return matches[0]
+    from PySide6.QtWidgets import QApplication
+    from .window_layout_v030_a17 import qt_valid,open_guided_geometry,remember_guided_size
+    from .index_windows_v030_a17 import bring_forward
+    app=QApplication.instance()
+    editors=getattr(app,'_dwm_decision_editors',None)
+    if editors is None:editors=app._dwm_decision_editors={}
+    key=(str(Path(snap.work).resolve()),snap.job_uid,report_sha,part)
+    existing=editors.get(key)
+    if qt_valid(existing):
+        bring_forward(existing)
+        if on_saved is not None:existing._a32_saved_callbacks.append(on_saved)
+        return existing
+    row=fresh()
     provider=LocalUserProfileIdentityProvider()
     user=provider.current_identity()
     if user is None:
@@ -30,12 +46,43 @@ def open_scope_decision(parent,snap,report_sha,part,guard):
     if user is None:return
     class GuardedDecision(DepotDecisionDialog):
         def _save(self):
-            try:guard()
+            try:
+                actual=fresh()
+                if actual.details.get('faglig_beslutning')!=self.row.details.get('faglig_beslutning'):
+                    raise ValueError('Gjeldende depotvurdering er endret siden editoren ble åpnet. Kopier eventuell kladd, lukk og åpne på nytt.')
             except (OSError,ValueError,RuntimeError) as exc:
                 QMessageBox.warning(self,'Depotvurdering',str(exc));return
             super()._save()
-    if exec_guided(GuardedDecision(matches[0],user,parent),'decision',owner=parent)==QDialog.DialogCode.Accepted:return True
-    return False
+        def draft(self):
+            controls=(self.ingress,self.reason,getattr(self,'authority',None),getattr(self,'journal',None),getattr(self,'conditions',None))
+            return (self.status.currentData(),self.formal.currentData() if self.formal else '',
+                tuple(x.toPlainText() if hasattr(x,'toPlainText') else x.text() if x is not None else '' for x in controls))
+        def reject(self):
+            if self.draft()!=self._a32_initial and QMessageBox.question(self,'Ulagret kladd',
+                'Forkaste ulagrede endringer i denne depotvurderingen?',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:return
+            super().reject()
+    # A separate top-level window, not a child of a suspended/modal step.
+    # The scope and guard are immutable; do not follow the current row.
+    dialog=GuardedDecision(row,user,None)
+    dialog.setWindowFlag(Qt.WindowType.Window,True)
+    dialog.setWindowFlag(Qt.WindowType.WindowMinMaxButtonsHint,True)
+    dialog.setWindowModality(Qt.WindowModality.NonModal)
+    dialog.setStyleSheet(parent.styleSheet());dialog.setFont(parent.font())
+    dialog._a32_initial=dialog.draft()
+    dialog._a32_saved_callbacks=[on_saved] if on_saved is not None else []
+    editors[key]=dialog
+    open_guided_geometry(dialog,parent,'decision_detached',scroll=False)
+    def finished(code):
+        remember_guided_size(dialog,'decision_detached')
+        editors.pop(key,None)
+        callbacks=dialog._a32_saved_callbacks[:]
+        dialog.deleteLater()
+        if code==QDialog.DialogCode.Accepted and dialog.result:
+            for callback in callbacks:callback()
+    dialog.finished.connect(finished)
+    dialog.show();bring_forward(dialog)
+    return dialog
 
 
 class CombinedReview(ProfessionalStatusDialog):
@@ -420,6 +467,8 @@ class CombinedReview(ProfessionalStatusDialog):
             return super().done(self._close_result)
         super()._finished()
         self._scope_changed()
+        if getattr(self,'_a32_decision_refresh',False):
+            self._a32_decision_refresh=False;self._start()
 
     def done(self,result):
         if self.worker is not None:
@@ -498,7 +547,22 @@ class CombinedReview(ProfessionalStatusDialog):
     def open_decision(self):
         try:
             part=self.checked_part()
-            if open_scope_decision(self,self.session.snapshot,self.session.report_sha,part,lambda:self.checked_part(expected=part)):self._start()
+            # Capture the session/omfang, not the later selection in step 7.
+            session=self.session;job_guard=self.guard
+            def pinned():
+                if not job_guard():raise ValueError('Jobb eller Work er endret.')
+                check_revision(session)
+                if part and part not in dict(session.choices):raise ValueError('Arkivdel er ikke entydig.')
+                return True
+            import weakref
+            from .window_layout_v030_a17 import qt_valid
+            ref=weakref.ref(self)
+            def saved():
+                owner=ref()
+                if qt_valid(owner) and owner.isVisible() and owner._close_result is None:
+                    if owner.worker is None:owner._start()
+                    else:owner._a32_decision_refresh=True
+            open_scope_decision(self,session.snapshot,session.report_sha,part,pinned,on_saved=saved)
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             QMessageBox.warning(self,'Depotvurdering',str(exc))
 

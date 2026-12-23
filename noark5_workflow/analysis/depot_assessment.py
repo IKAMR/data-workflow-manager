@@ -208,6 +208,7 @@ def record_depot_assessment(
     formal_decision: dict | None = None,
     ingress: str | None = None,
     expected_report_sha256: str | None = None,
+    expected_current: dict | None = None,
 ) -> dict[str, Any]:
     report_path = Path(report_path)
     if not report_path.is_file():
@@ -254,6 +255,8 @@ def record_depot_assessment(
             "history": [],
         }
 
+    if expected_current is not None and (document.get("current") or {}) != expected_current:
+        raise ValueError("Gjeldende depotvurdering er endret siden redigering startet.")
     if ingress is None and isinstance(document.get("current"), dict):
         ingress = document["current"].get("ingress")
     if ingress is not None:

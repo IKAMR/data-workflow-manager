@@ -1,5 +1,19 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### Kildebundet funninnsyn og frikoblet depotkladd (v0.3.2-a32)
+
+- Depoteditor fra trinn 5/7 er ett selvstendig vindu per jobb, rapportavtrykk
+  og eksakt omfang. Eiermodal navigasjon skal ikke låse denne editoren.
+  Lagre kun mot uendret grunnlag og gjeldende beslutning; ingen automatisk
+  lagring eller flytting av kladd ved bytte av omfang.
+- Revisjon av samlet KS-merknad bruker eksakt lagret gruppe-ID og gjeldende
+  medlemmer; behold historikk og individuelt revurderte funn. Sperr endret
+  grunnlag eller medlemskap; ingen implisitt vurdering av nye medlemmer.
+- Radaktivering åpner kildepost(er) og eksisterende detaljvisninger.
+  Oppsummeringsfunn skal vise dokumenterte underliggende kontroller; skille
+  referanseversjoner, forekomster, kildestatus og faglig vurdering.
+  Ikke gjett XML-linje, system-ID, M-ID, standardverdi eller PRONOM-kobling.
+
 ### Varig hovedvurdering og responsiv arbeidsflate (v0.3.2-a31)
 
 - Hovedvurderingen gjelder eksakt hele uttrekket. Én eksisterende

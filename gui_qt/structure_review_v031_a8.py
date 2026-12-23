@@ -53,9 +53,9 @@ def matrix_dialog(parent, result, version, scope):
 
 
 class ObjectBrowserA8(ObjectBrowserV37):
-    def __init__(self,session,parent,*,guard,initial_kind='',archive_part=''):
+    def __init__(self,session,parent,*,guard,initial_kind='',archive_part='',initial_native_id=''):
         self.session=session;self.guard=guard
-        super().__init__(session.snapshot,parent,initial_kind=initial_kind,archive_part=archive_part)
+        super().__init__(session.snapshot,parent,initial_kind=initial_kind,archive_part=archive_part,initial_native_id=initial_native_id)
         self.review_button=button('Vurder objekt / egenskaper …',self.comment_button.parentWidget().layout(),
                                   self,self.open_review)
         self._buttons()

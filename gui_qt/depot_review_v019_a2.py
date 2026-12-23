@@ -293,6 +293,7 @@ class DepotDecisionDialog(QDialog):
                 ingress_kwargs["ingress"] = validate_ingress(self.ingress.toPlainText())
             except ValueError as exc:
                 QMessageBox.warning(self, "Ingress", str(exc));return
+        ingress_kwargs["expected_current"]=self.row.details.get("faglig_beslutning") or {}
         formal = None
         if self.formal is not None and self.formal.currentData():
             from noark5_workflow.analysis.depot_assessment import validate_formal_decision

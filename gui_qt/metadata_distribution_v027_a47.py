@@ -142,11 +142,13 @@ class Worker(QThread):
 
 class MetadataDialog(QDialog):
     """All eight XML levels; physical document/PUID remains in existing view."""
-    def __init__(self,snapshot,parent=None,*,kind='registrering',part_id=''):
+    def __init__(self,snapshot,parent=None,*,kind='registrering',part_id='',initial_search='',initial_value=None):
         super().__init__(parent,Qt.WindowType.Window)
         self.snapshot=snapshot; self.index=None; self.worker=None; self._done=None
         self.close_later=False; self.cancel_requested=False; self.field_id=None; self.group_result=None
         self._a48_preferred_field = None
+        self._a32_preferred_value=initial_value
+        self._a32_value=initial_value; self._a32_mid=initial_search
         self.reference = None
         self.reference_error = ""
         self.setObjectName('dwm_metadata_observations_v027_a47')
@@ -178,6 +180,7 @@ class MetadataDialog(QDialog):
         outer.addLayout(bar)
         self.status=_label('Leser og verifiserer valgt Work og Source…',self); outer.addWidget(self.status)
         tool=QHBoxLayout(); self.search=QLineEdit(self); self.search.setClearButtonEnabled(True)
+        self.search.setText(initial_search)
         self.search.setPlaceholderText('Finn M-ID eller egenskap, f.eks. M053, journalstatus, avskrivning…')
         self.search_button=QPushButton('Søk',self); self.search_button.clicked.connect(self._new_fields)
         self.search.returnPressed.connect(self._new_fields)
@@ -212,7 +215,10 @@ class MetadataDialog(QDialog):
         self.missing=QPushButton('Vis eiere uten felt…',values); self.missing.clicked.connect(self._open_missing); self.missing.setEnabled(False)
         self.review_button=QPushButton('Faglige vurderinger…',values); self.review_button.setEnabled(False)
         self.review_button.clicked.connect(self._a50_group_review)
-        buttons.addWidget(self.occurrences); buttons.addWidget(self.missing); buttons.addWidget(self.review_button); vl.addLayout(buttons)
+        buttons.addWidget(self.occurrences);
+        self.reported_value=QPushButton('Vis rapportert verdi …',values); self.reported_value.setVisible(initial_value is not None); self.reported_value.setEnabled(False)
+        self.reported_value.clicked.connect(self._open_reported_value); buttons.addWidget(self.reported_value)
+        buttons.addWidget(self.missing); buttons.addWidget(self.review_button); vl.addLayout(buttons)
         self.split.addWidget(fields); self.split.addWidget(values); outer.addWidget(self.split,1)
         from .panel_orientation_v027_a47 import PanelOrientation
         self.panel_layout=PanelOrientation(self.split,self.layout_choice,reset,'metadata/a47',default='right')
@@ -227,6 +233,7 @@ class MetadataDialog(QDialog):
         self.cancel.setEnabled(busy)
         self.catalogue_button.setEnabled(not busy and self.reference is not None)
         self.occurrences.setEnabled(not busy and bool(self.values.selected()) and self.group_result is not None)
+        self.reported_value.setEnabled(not busy and self._a32_exact_field())
         self.missing.setEnabled(not busy and bool(self.group_result and self.group_result['missing']))
         self.review_button.setEnabled(not busy and bool(self.values.selected()) and self.group_result is not None)
 
@@ -297,7 +304,7 @@ class MetadataDialog(QDialog):
         with QSignalBlocker(self.values): self.values.clear()
         self.value_pages.update_page(0,0); self.detail.clear()
         self.value_heading.setText('2. Verdier – velg en egenskap')
-        self.occurrences.setEnabled(False); self.missing.setEnabled(False); self.review_button.setEnabled(False)
+        self.occurrences.setEnabled(False); self.missing.setEnabled(False); self.review_button.setEnabled(False); self.reported_value.setEnabled(False)
 
     def _clear_fields(self):
         self.field_id=None
@@ -387,6 +394,14 @@ class MetadataDialog(QDialog):
         with QSignalBlocker(self.values):
             self.values.fill(((_short(_value(r['state'],r['value'])),data.STATE_LABELS[r['state']],r['occurrences'],r['owners'],
                                *(self.reference.relations(lookup,r['state'],r['value'],r['value_length']==len(r['value'])) if self.reference else ('Ikke koblet','Ikke koblet')),r.get('status',''),r.get('badge','')),r) for r in result['rows'])
+            wanted=self._a32_preferred_value
+            if wanted is not None:
+                self._a32_preferred_value=None
+                for i in range(self.values.topLevelItemCount()):
+                    item=self.values.topLevelItem(i)
+                    row=self.values._payloads[item.data(0,Qt.ItemDataRole.UserRole)]
+                    if row['value']==wanted and row['value_length']==len(wanted):
+                        self.values.setCurrentItem(item);break
             preferred=getattr(self,'_a50_preferred_group',None)
             if preferred is not None:
                 for i in range(self.values.topLevelItemCount()):
@@ -402,6 +417,7 @@ class MetadataDialog(QDialog):
         self.detail.setPlainText(self._field_reference_text()+'\n\nXML-felt: '+result['path']+'\nIngen verdi er automatisk vurdert som riktig eller feil. '
                                  'Manglende felt gjelder alle eiere på valgt nivå, også der feltet kan være irrelevant.')
         if self.values.currentItem() is not None: self._value_selected()
+        self.reported_value.setEnabled(self._a32_exact_field() and self.worker is None)
 
     def _value_selected(self,*_):
         r=self.values.selected(); self.occurrences.setEnabled(bool(r) and self.worker is None)
@@ -446,7 +462,8 @@ class MetadataDialog(QDialog):
             return
         from .metadata_reference_v027_a49 import CatalogueDialog
         lookup=self._reference_lookup()
-        CatalogueDialog(self.reference,self,initial=lookup).exec()
+        from .window_layout_v030_a17 import exec_guided
+        exec_guided(CatalogueDialog(self.reference,self,initial=lookup),'metadata_catalogue',owner=self)
 
     def _open_occurrences(self,*_):
         r=self.values.selected()
@@ -455,10 +472,18 @@ class MetadataDialog(QDialog):
     def _open_missing(self,*_):
         if not self.worker and self.group_result and self.group_result['missing']: self._occurrences('missing','')
 
+    def _a32_exact_field(self):
+        return bool(self.group_result and self._a32_value is not None and self._a32_mid and self._reference_lookup().identifier==self._a32_mid)
+
+    def _open_reported_value(self,*_):
+        if not self.worker and self._a32_exact_field():
+            v=self._a32_value; self._occurrences('empty' if not v else 'whitespace' if not v.strip() else 'value',v)
+
     def _occurrences(self,state,value,sample=None):
         dialog=OccurrencesDialog(self.index,self.level.currentData(),self.field_id,str(self.scope.currentData() or ''),
                           self.group_result,state,value,self,sample=sample)
-        dialog.exec()
+        from .window_layout_v030_a17 import exec_guided
+        exec_guided(dialog,'metadata_occurrences',owner=self)
         if dialog.a50_changed: self._load_groups(self.value_pages.page,preserve=True)
 
     def reject(self):

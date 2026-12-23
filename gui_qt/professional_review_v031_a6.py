@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt, QSignalBlocker, QTimer, Slot
 from PySide6.QtGui import QShortcut, QKeySequence, QColor, QBrush
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
     QComboBox, QPushButton, QPlainTextEdit, QCheckBox, QMessageBox, QDialogButtonBox,
-    QWidget, QHeaderView, QTabWidget, QSplitter, QApplication, QListWidget, QProgressBar)
+    QWidget, QHeaderView, QTabWidget, QSplitter, QApplication, QListWidget, QProgressBar, QInputDialog)
 from app import professional_review_v031_a6 as data
 from app import validation_workspace_v030_a1 as validation
 from app import document_workflow_v031_a7 as documents
@@ -255,11 +255,11 @@ class GuidedReview(QDialog):
         self.heading=label('',findings);fl.addWidget(self.heading)
         self.table=Rows(('Alvorlighet','Kilde / test','Funngruppe','Funnposter'),self)
         self.table.currentItemChanged.connect(self.changed_row)
-        self.table.itemDoubleClicked.connect(lambda *_:self.open_selected())
+        self.table.itemDoubleClicked.connect(lambda *_:self.open_finding_source())
         for key in ('Return','Enter'):
             shortcut=QShortcut(QKeySequence(key),self.table)
             shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-            shortcut.activated.connect(self.open_selected)
+            shortcut.activated.connect(self.open_finding_source)
         finding_split=QSplitter(Qt.Orientation.Vertical,findings);finding_split.setChildrenCollapsible(False)
         fl.addWidget(finding_split,1);finding_split.addWidget(self.table)
         self.progress=label('',self);fl.addWidget(self.progress)
@@ -274,11 +274,12 @@ class GuidedReview(QDialog):
         self.prev=self.nav_button(nav,0,1,'← Forrige',lambda:self.move_finding(-1))
         self.next=self.nav_button(nav,0,2,'Neste / hopp over →',lambda:self.move_finding(1))
         self.open_btn=self.nav_button(nav,1,0,'Se enkeltfunn og kildeevidens',self.open_selected)
-        self.details=self.nav_button(nav,1,0,'Vis / skjul detaljer',self.toggle_details)
+        self.details=self.nav_button(nav,1,0,'Vis kilde / forekomst …',self.open_finding_source)
         self.save_btn=self.nav_button(nav,1,1,'Vurder / lagre …',lambda:self.review(self.auto_advance.isChecked()))
         self.save_next=self.nav_button(nav,1,2,'Vurder / lagre og neste …',lambda:self.review(True))
         self.priority_btn=self.nav_button(nav,2,0,'Prioriter tema',self.toggle_priority)
         self.batch_btn=self.nav_button(nav,2,1,'Vurder funngruppe samlet …',self.review_group)
+        self.edit_batch_btn=self.nav_button(nav,2,2,'Rediger samlet merknad …',self.edit_group)
         self.views.addTab(review_page(findings,self.views),'Funn og vurderinger')
         self.views.currentChanged.connect(self.view_changed)
         self.footer=QWidget(self);self.footer.setObjectName('guided_review_footer')
@@ -375,6 +376,9 @@ class GuidedReview(QDialog):
         self.priority_btn.setVisible(grouped);self.priority_btn.setEnabled(bool(row) and grouped)
         self.priority_btn.setText('Fjern egen prioritet' if row and row.get('key') in self.priorities else 'Prioriter tema')
         self.batch_btn.setVisible(grouped)
+        batches=(row.get('edit_batches') or {}) if row and grouped else ({row['review_group']['id']:1} if row and row.get('review_group') else {})
+        self.edit_batch_btn.setVisible(bool(batches) and not self.unassigned)
+        self.edit_batch_btn.setEnabled(bool(batches) and available and not self.unassigned)
         self.batch_btn.setEnabled(bool(row) and grouped and not self.unassigned and
             self.status_filter.currentData() in ('new','open','all') and row.get('unreviewed',0)>0)
         n=min(row.get('display_counts',{}).get('unreviewed',0),data.GROUP_BATCH_SIZE) if row and grouped else 0
@@ -936,7 +940,7 @@ class GuidedReview(QDialog):
         if not self.group:
             self._last_group_key=row['key'];self._group_page=self.page;self._group_index=self.position()%data.PAGE_SIZE
             self.group=row['key'];self.detail.show();self.show_summary();self.refresh(0)
-        else:self.toggle_details()
+        else:self.open_finding_source()
 
     def back_to_groups(self):
         self.group='';self.detail.show();self.show_summary()
@@ -954,6 +958,74 @@ class GuidedReview(QDialog):
         self.remember()
         with QSignalBlocker(self.order):self.order.setCurrentIndex(self.order.findData('priority'))
         self.refresh(0,key=key)
+
+    def open_finding_source(self):
+        row=self.table.selected()
+        if not row or self.worker is not None or not self.guard():return
+        if not self.group and row['scope_total']!=1:
+            # Multiple source records require an explicit member selection.
+            self.open_selected();return
+        session=self.session
+        try:
+            if not self.group:
+                params=dict(part=self.part.currentData(),level=self.level.currentData(),
+                    severity=self.severity.currentData(),group=row['key'],grouped=False,
+                    status='all',page=0,unassigned=self.unassigned)
+                result=review_operation(self,lambda c,p:data.page(session,**params,cancelled=c))
+                if result['total']!=1:raise ValueError('Velg enkeltfunn; gruppens grunnlag er endret.')
+                row=result['rows'][0]
+            from app.finding_navigation_v032_a32 import evidence
+            model=review_operation(self,lambda c,p:evidence(session,row,cancelled=c),
+                title='Kildeinnsyn',initial_message='Verifiserer eksakt lagret funn og kilde …')
+            from .finding_navigation_v032_a32 import open_evidence
+            open_evidence(self,session,row,model,guard=self.guard,settings=self.settings,format_source=self.format_source)
+            self._refresh_after_specialist()
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
+            QMessageBox.warning(self,'Kildeinnsyn',str(exc))
+
+    def edit_group(self):
+        row=self.table.selected()
+        if not row or self.worker is not None or not self.guard() or self.unassigned:return
+        batches=row.get('edit_batches') or {} if not self.group else (
+            {row['review_group']['id']:1} if row.get('review_group') else {})
+        if not batches:return
+        session=self.session;group=self.group or row['key']
+        params=dict(group=group,part=self.part.currentData(),level=self.level.currentData())
+        from app import review_group_revision_v032_a32 as revision
+        try:
+            # Present each real persisted batch identity, not merely same text.
+            if len(batches)==1:
+                batch_id=next(iter(batches))
+            else:
+                notes=row.get('edit_batch_notes') or {}
+                options=[f'{key} · {n} gjeldende medlem · {notes.get(key,chr(8211))}' for key,n in batches.items()]
+                chosen,ok=QInputDialog.getItem(self,'Rediger samlet merknad','Velg tidligere lagret vurderingspulje:',options,0,False)
+                if not ok:return
+                batch_id=chosen.split(' · ',1)[0]
+            plan=review_operation(self,lambda c,p:revision.preview(session,batch_id,**params,cancelled=c))
+            rows=plan['rows']; first=rows[0]
+            signatures={(r['review_status'],r['review_comment'],r['include_in_ks'],r['include_in_depot']) for r in rows}
+            summary=(f"Rediger tidligere samlet vurdering {batch_id} – {len(rows)} gjeldende kildeposter.\n"
+                "Lagring oppretter nye historikkposter bare for de gjeldende medlemmene. "
+                "Individuelt revurderte funn og uvurderte funn inngår ikke.\n")
+            if len(signatures)>1:
+                summary+='Medlemmene har ulike gjeldende tekster/status/rapportvalg. Kontroller listen; ny felles tekst erstatter gjeldende valg for de viste medlemmene.\n'
+                first=dict(first,review_status='',review_comment='')
+            values=review_values(self,first,group_rows=rows,group_summary=summary)
+            if values is None or not self.guard():return
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
+            QMessageBox.warning(self,'Rediger samlet merknad',str(exc));return
+        position=self.position(); key=row.get('finding_key') or row.get('key','')
+        def done(result):
+            self.content_cache.clear()
+            message=f"{result['saved']} av {result['total']} reviderte kildeposter lagret."
+            if result['error']:QMessageBox.warning(self,'Rediger samlet merknad',message+' '+result['error'])
+            else:self.save_feedback.setText(message);self.save_feedback.show()
+            p,i=divmod(position,data.PAGE_SIZE)
+            self.refresh(p,key=key,index=i,refresh_status=True)
+        stop=Event()
+        self.start(lambda c,p:revision.save(session,plan,**params,values=values,cancelled=stop.is_set,progress=p),
+                   done,saving=True,batch_stop=stop)
 
     def review_group(self):
         row=self.table.selected()

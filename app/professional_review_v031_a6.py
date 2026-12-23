@@ -244,10 +244,16 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
                 # Aggregate only distinct current notes for visible groups; do not
                 # copy one common note for every member. Include mixed assessments.
                 notes={g:{} for g in lookup}
+                edits={g:{} for g in lookup}
+                edit_notes={g:{} for g in lookup}
                 for g,k in conn.execute('SELECT group_json(payload),finding_key FROM findings'+base+clause+
                         'group_json(payload) IN ('+placeholders+')',(*base_args,*lookup)):
                     ev=reviews.get(k) or {}
                     comment=ev.get('comment') or ''
+                    batch=ev.get('group_review') or {}
+                    if batch.get('id'):
+                        edits[g][batch['id']]=edits[g].get(batch['id'],0)+1
+                        edit_notes[g].setdefault(batch['id'],comment[:140])
                     if not comment:continue
                     note_key=(ev.get('status',''),comment)
                     bucket=notes[g]
@@ -256,6 +262,8 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
                     else:lookup[g]['notes_truncated']=True
                 for g,r in lookup.items():
                     r['notes']=[dict(status=k[0],comment=k[1],count=n) for k,n in notes[g].items()]
+                    r['edit_batches']=edits[g]
+                    r['edit_batch_notes']=edit_notes[g]
                 for r,(_,_,ordinal) in zip(output,rows):
                     sample=conn.execute('SELECT payload FROM findings WHERE ordinal=?',(ordinal,)).fetchone()
                     r.update(themes.describe(r['group'],r['scope_total'],version,linked_groups.get(r['key']),json.loads(sample[0]).get('message','') if sample else ''))

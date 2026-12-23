@@ -1,5 +1,23 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a32 – ekte funninnsyn og samlet revisjon
+
+- gui_qt/combined_review_v031_a16.py: selvstendig depoteditor fra 5/7;
+  nøkler for åpent vindu, kladd og tilbakekalling. window_layout_v030_a17.py:
+  eiermodal dialogpolicy. app/depot_review_v019_a2.py og
+  noark5_workflow/analysis/depot_assessment.py: gjeldende beslutningssperre.
+- app/review_group_revision_v032_a32.py / qa_paged_review_v023_a12.py:
+  aktuelle gruppehendelser, eksakt medlemskap og eksisterende writer-lock,
+  historikkført revisjon. professional_review_v031_a6.py (app/GUI):
+  gruppevis redigering, valg og radaktivering.
+- app/finding_navigation_v032_a32.py: verifiser eksakt KS-kildepost,
+  dekomponer lagrede standardverdi- og Arkade-kontroller.
+  gui_qt/finding_navigation_v032_a32.py: ruter til A19/A48 XML,
+  A47/A49 egenskaper/katalog, A8 eksakt objekt og A46 PUID/test.
+  A47 støtter eksakt rapportert verdi, A8/A37 eksakt system-ID.
+- tests/test_v032_a32_finding_navigation.py: gruppehistorikk, endret
+  medlemskap, aggregater, kildeverifikasjon, kladdsperre og Qt-modalitet.
+
 ## v0.3.2-a31 – hovedvurdering og responsiv status
 
 - `analysis/depot_assessment.py` (under noark5_workflow) beholder

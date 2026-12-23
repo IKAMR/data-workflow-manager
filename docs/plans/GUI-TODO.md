@@ -1,5 +1,18 @@
 # DWM – løpende GUI-ToDo
 
+## a32 – konkret akseptanse
+
+- GUI-231: steg 7 → Registrer depotvurdering → flytt til skjerm 2, skriv
+  kladd; gå tilbake til steg 6 og undersøk arkivdel på skjerm 1; lagre
+  kladd mot opprinnelig omfang. Kontroller advarsel ved forkasting/endring.
+- GUI-232: steg 6 → Funn og vurderinger → vurderingsstatus Alle →
+  tidligere vurdert gruppe → Rediger samlet merknad. Individuelt
+  revurdert medlem og nye uvurderte medlemmer skal ikke endres.
+- GUI-233–235: dobbeltklikk gruppe, deretter enkeltfunn; se dokumentert
+  XML-kontekst eller kilde. Åpne standardverdioppsummering, velg
+  sammenligning/verdi og faktisk forekomst, M-ID-katalog og Arkade/PUID.
+  Ingen falske koblinger ved utilstrekkelig kildegrunnlag.
+
 ## v0.3.2-a31 – trinn 7 og rapportvalg
 
 - [ ] Velg hele uttrekket, deretter en arkivdel: pin hovedstatus og «Vis

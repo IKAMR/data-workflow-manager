@@ -1,5 +1,14 @@
 # Noark 5 – faglig kontroll, vurderinger, kvalitetssikring og bevaring
 
+## a32 – rediger faglig merknad, vis grunnlaget
+
+Samlet merknad revideres på den opprinnelig lagrede gruppe-ID-en, gjennom
+eksplisitt lagring av nye historikkposter for gjeldende medlemmer.
+Individuelt revurderte og nye medlemmer utelates. Flere referanseversjoner
+kan gi flere standardverdikontroller for samme XML-felt; dette er ikke
+antall objekter eller ekstra feil. Vis lagrede verdier med antall,
+standardliste, faktisk forekomst og kilde der binding er mulig.
+
 ## a31 – presisering fra workshop
 
 «Akseptabelt avvik» er en kort direkte KS-status, ikke et vedtak.

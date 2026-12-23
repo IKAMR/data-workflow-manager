@@ -1,5 +1,16 @@
 # DWM – detaljnavigasjon og innsyn
 
+## a32 – konkret kildeinnsyn fra trinn 6
+
+Dobbeltklikk/Enter på gruppen åpner medlemseleksjon når flere kildeposter
+finnes; én kildepost åpner direkte innsyn. Vis lagrede sammenligninger og
+Arkade-kontrollområder for oppsummeringsrader. Velg XML-linje for
+eksisterende XML-innsyn, system-ID for eksakt objekt, M-ID for katalog og
+observert verdi for forekomstvisning. PUID leder til etablert formatvisning.
+Bruk dokumentert, eksakt Work-/Source-binding. Manglende evidens skal
+forklares; ingen kontroll startes på nytt. Ved behov og eksplisitt bekreftelse
+kan eksisterende arbeidsindeks klargjøres i Work.
+
 ## Radaktivering og faglig navigasjon (a12)
 
 Enkeltklikk markerer og viser detaljer. Dobbeltklikk på en entydig rad med

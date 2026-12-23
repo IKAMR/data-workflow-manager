@@ -1,5 +1,16 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a32 – frikoblet depoteditor og kildeinnsyn
+
+| ID | Status og krav |
+| --- | --- |
+| GUI-231 | Implementert for steg 5/7: selvstendig depoteditor, eksakt omfang, kladdbekreftelse, eiermodal navigasjon og kontroll av utdatert beslutning. Windows/to skjermer og øvrige innganger gjenstår. |
+| GUI-232 | Implementert: rediger tidligere samlet merknad fra gruppe/enkeltfunn, eksakt pulje, forhåndsvisning, gjeldende medlemskap, historikk og kontroll mot endringer under redigering. |
+| GUI-233 | Implementert: dobbeltklikk/Enter på gruppetabell eller enkeltfunn, eksplisitt medlem ved flere treff, gjenbruk kilde/XML/objekt/M-ID/PUID. |
+| GUI-234 | Implementert: standardverdioppsummering som lagrede sammenligninger per test, M-ID, versjon og verdi/antall; nøyaktig verdioppslag i eksisterende metadataindeks når feltkobling er sikker. |
+| GUI-235 | Implementert: Arkade-oppsummering med eksplisitte kontroll-ID-er og lagrede importkoblinger; sidevis valgt KS-indeks, ikke automatisk dekning. |
+| QA-032 | Gjenstår: native Qt, skjermbytte og DPI, ekte Work med brukerens 11 standardkontroller og full Windows test.bat. |
+
 ## v0.3.2-a31 – workshop og uttrekksvurdering
 
 | ID | Status og krav |

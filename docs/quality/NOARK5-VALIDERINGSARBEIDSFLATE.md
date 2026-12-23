@@ -1,5 +1,13 @@
 # Faglig valideringsarbeidsflate
 
+## a32 – samtidig depotkladd og faglig innsyn
+
+Fra steg 5/7 åpnes depoteditor som selvstendig vindu. Den kan flyttes til
+annen skjerm mens det navigeres tilbake til faglig gjennomgang.
+Omfang, rapport og gjeldende beslutning er bundet; ikke følg ny rad.
+Steg 6 har «Rediger samlet merknad …» for tidligere vurdert gruppe og
+«Vis kilde / forekomst …» (og dobbeltklikk) for lagret evidens.
+
 ## a31 – trinn 7, workshop
 
 Gjeldende uttrekksvurdering vises i toppfeltet ved alle valg av omfang.

@@ -1,5 +1,16 @@
 # ToDo og videre plan
 
+## a32 – depotkladd, gruppevis revisjon og funninnsyn
+
+| Inkrement | Prioritet | Status og akseptanse |
+| --- | --- | --- |
+| a31 | P0 | Committet/pushet; grunnlag 1cc327e4f78abc9f5fcee611b45bd05d242699b4. |
+| a32 | P0 | Implementert: selvstendig depoteditor fra steg 5/7; behold kladd ved faglig navigasjon i andre vinduer, kontrollér uendret beslutning og grunnlag. |
+| a32 | P0 | Implementert: revider eksisterende grupper i steg 6 med historikk og gjeldende eksakte medlemmer. |
+| a32 | P0 | Implementert: dobbeltklikk på gruppe/enkeltfunn, kildeinnsyn, XML, objekt, M-ID, lagrede DWM/Arkade-resultater og PUID; dekomponer standardverdi- og Arkade-oppsummeringer. |
+| Neste | P0 | Native Windows/PySide6 med to skjermer: kladd og navigasjon 5/6/7, rediger ferdig gruppe med filter Alle, test ekte 11 standardkontroller og individuelle forekomster, PUID og Arkade. Full test.bat og rapportakseptanse fra a29–a31 gjenstår. |
+| Senere | P1 | Utvide frittstående editor til øvrige innganger i resultatsenteret; avklare separat flerbrukerlåsing. |
+
 ## a31 – workshop: hovedvurdering, ingress og arbeidsflate
 
 | Inkrement | Prioritet | Status og akseptanse |

@@ -36,11 +36,12 @@ class ExpandedObjectWorker(ObjectIndexWorker):
 
 class ObjectBrowserV37(NoarkObjectBrowserDialog):
     """The same Source-bound index, paging, detail renderer and comment ledger."""
-    def __init__(self, snapshot, parent=None, *, initial_kind='', archive_part='', repeated=False):
+    def __init__(self, snapshot, parent=None, *, initial_kind='', archive_part='', repeated=False, initial_native_id=''):
         self._a37_ready = False
         self._a37_part = archive_part
         self._a37_initial_kind = initial_kind
         self._a37_first_load = True
+        self._a32_native_id=initial_native_id
         self._a37_global_entry = None
         super().__init__(snapshot, parent)
         self.setObjectName('dwm_noark_objects_v027_a37')
@@ -64,7 +65,7 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
         self.search.setClearButtonEnabled(True)
         row = QHBoxLayout()
         self.global_scope = QCheckBox('Hele valgt omfang', self)
-        self.global_scope.setChecked(bool(initial_kind or archive_part or repeated))
+        self.global_scope.setChecked(bool(initial_kind or archive_part or repeated or initial_native_id))
         self.global_scope.setToolTip('Søk i alle objekter i valgt uttrekk/arkivdel, ikke bare direkte underobjekter.')
         self.prev_kind = QPushButton('← Forrige objektnivå', self)
         self.next_kind = QPushButton('Neste objektnivå →', self)
@@ -98,6 +99,9 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
         self.build_button.clicked.disconnect(self._start)
         self.build_button.clicked.connect(self._rebuild)
         self._a37_ready = True
+        if initial_native_id:
+            with QSignalBlocker(self.search):self.search.setText(initial_native_id)
+            self.search.setToolTip('Eksakt rapportert system-ID. Endre søket for vanlig fritekstsøk.')
         self._buttons()
 
     def _start(self, *, reuse=True):
@@ -198,6 +202,7 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
             self.back_button.setEnabled(False)
 
     def _search_changed(self, text):
+        if text!=self._a32_native_id:self._a32_native_id=''
         if self._a37_ready:
             self._search_timer.start()
 
@@ -220,7 +225,8 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
                                page=self._page, page_size=100, search=self.search.text(),
                                kind=str(self.kind.currentData() or ''),
                                archive_part=self._a37_part,
-                               repeated_reference=self.repeat_refs.isChecked())
+                               repeated_reference=self.repeat_refs.isChecked(),
+                               **({'native_id':self._a32_native_id} if whole and self._a32_native_id and self.search.text()==self._a32_native_id else {}))
         except (OSError, ValueError) as exc:
             self.status.setText('Kan ikke vise valgt objektutvalg: ' + str(exc))
             self._items = []
@@ -246,7 +252,7 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
         self.setWindowTitle('Noark 5-objekter – '+self.kind.currentText()+' – '+self.snapshot.job_id)
         self.breadcrumb.setText(('Hele valgt omfang' if whole else self._parent_title)
                                 + ' · ' + self.kind.currentText())
-        self.page_label.setText(f"{data['total']:,} treff · side {self._page + 1} av {max(1, data['pages'])} "
+        self.page_label.setText(('Eksakt system-ID · ' if whole and self._a32_native_id and self.search.text()==self._a32_native_id else '')+f"{data['total']:,} treff · side {self._page + 1} av {max(1, data['pages'])} "
                                 f"· {self.meta['row_count']:,} objekter i hele indeksen")
         self._selected()
         if not self._items:

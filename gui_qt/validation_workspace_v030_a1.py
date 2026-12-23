@@ -1156,7 +1156,12 @@ def install(window):
                     if key=='review_records':return open_combined(part=part_id,binding=binding,model=model,initial_records=True)
                     if key=='review_decision':
                         from .combined_review_v031_a16 import open_scope_decision
-                        return open_scope_decision(window,snap,model['report_sha'],part_id,guard)
+                        def saved():
+                            from .window_layout_v030_a17 import qt_valid
+                            panel=getattr(window,'_a5_extraction_panel',None)
+                            if qt_valid(panel) and panel.active and panel.binding==binding:
+                                panel.refresh_assessments()
+                        return open_scope_decision(window,snap,model['report_sha'],part_id,guard,on_saved=saved)
                     from .extraction_review_v031_a36 import open_note,open_history
                     if key=='review_note':return open_note(window,snap,model['report_sha'],part_id,guard)
                     return open_history(window,snap,part_id)
