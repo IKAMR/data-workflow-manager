@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.3.2-a35
+
+- Steg 6 åpnes som eget ikke-modalt vindu; steg 5 beholdes operativt
+  på en annen skjerm. Jobb og Work er bundet, og modal dialog tilhører
+  sin arbeidsflate. Gjenåpning beholder aktiv gjennomgang; periodeinnsyn
+  fra steg 5 gjenbruker årsdiagram og periodeavstemming uten ny gjennomgang.
+- XML-innsyn direkte fra steg 5/6 og eksisterende detaljviser: kombiner
+  element, eksakt/delverdi, M-ID i valgt XSD-versjon og system-ID.
+  Sidevis treffliste med eksakt struktur-node, lesbar avgrenset kontekst
+  og originaltekst, også for XML på én linje. Kildedata er uendret.
+- Kontekstanalyse av valgt funngruppe/enkeltfunn: knytt bare attestert
+  objekt-ID til dokumentert XML-eier og arkivdel, vis registrerte
+  saksroller, administrativ enhet, status, avskrivning, år og klasse.
+  Skille manglende/flertydig/ikke koblet; kildeposter er ikke unike
+  arkivobjekter. Ingen utledning av leder eller skyld.
+- Velg delgruppe og bekreft felles merknad via eksisterende KS-editor,
+  opp til 100 uvurderte direkte kildeposter per pulje. Behold tidligere
+  vurderinger og redaksjonell historikk; ingen automatisk vurdering av
+  Arkade-sammendrag. Avgrenset analyse til 1000 kildeposter med synlig grense.
+
 ## v0.3.2-a34
 
 - Hovedtall i steg 6 åpner eksisterende spesialistvisninger for alle

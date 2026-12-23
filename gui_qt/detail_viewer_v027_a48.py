@@ -80,9 +80,10 @@ class Highlight(QSyntaxHighlighter):
 
 
 class DetailDialog(QDialog):
-    def __init__(self, ref, parent=None, *, line=0, context='', summary='', protected=()):
+    def __init__(self, ref, parent=None, *, line=0, context='', summary='', protected=(), version='', scope_id='', existing_index=None, initial_node=None):
         super().__init__(parent, Qt.WindowType.Window)
         self.ref, self.initial_line = ref, line
+        self.borrowed_index=existing_index is not None; self.initial_node=initial_node
         self.protected = (ref.root,*protected)
         # QDialog.done() is a Qt lifecycle method, not a callback slot.
         self.index = None; self.worker = None; self._task_done_callback = None; self.closing = False; self.aborted = False
@@ -144,6 +145,11 @@ class DetailDialog(QDialog):
         row = QHBoxLayout(); self.open_node = button('Åpne undernivå',self._enter,row,self.structured)
         self.open_line = button('Vis i originaltekst',self._node_line,row,self.structured); sl.addLayout(row)
         self.tabs.addTab(self.structured,'Struktur')
+        self.xml_search=None
+        if data.kind_for(ref.relative)=='xml':
+            from .xml_search_v032_a35 import XmlSearch
+            self.xml_search=XmlSearch(self,version=version,scope_id=scope_id)
+            self.tabs.addTab(self.xml_search,'XML-søk og avgrensning')
         self.technical = QPlainTextEdit(self.tabs); self.technical.setReadOnly(True)
         self.tabs.addTab(self.technical,'Kilde og integritet')
         self.html_report=None
@@ -161,7 +167,9 @@ class DetailDialog(QDialog):
         button('Kopier sti',self._copy_path,bottom,self)
         button('Filplassering',self._folder,bottom,self)
         bottom.addStretch(1); button('Lukk',self.reject,bottom,self); outer.addLayout(bottom)
-        self._run(lambda c,p: data.prepare(ref,cancelled=c,progress=p,protected=self.protected),self._prepared)
+        if existing_index is None:
+            self._run(lambda c,p: data.prepare(ref,cancelled=c,progress=p,protected=self.protected),self._prepared)
+        else:self._prepared(existing_index)
 
     def _busy(self, busy):
         self.tabs.setEnabled(not busy and self.index is not None)
@@ -194,9 +202,13 @@ class DetailDialog(QDialog):
         if self.aborted:
             if isinstance(result,data.Inspection): result.close()
             elif isinstance(result,Path): result.unlink(missing_ok=True)
-            self.status.setText('Innlasting avbrutt.'); return
+            self.status.setText('Innlasting avbrutt.')
+            if self.xml_search is not None and self.tabs.currentWidget() is self.xml_search:self.xml_search.count.setText('Søk avbrutt.')
+            return
         if error:
-            self.status.setText(error); return
+            self.status.setText(error)
+            if self.xml_search is not None and self.tabs.currentWidget() is self.xml_search:self.xml_search.count.setText('Søk ikke fullført – se status øverst.')
+            return
         try:
             if callback: callback(result)
         except Exception as exc:
@@ -213,7 +225,11 @@ class DetailDialog(QDialog):
         self.tabs.setTabEnabled(1,bool(index.nodes))
         self._raw(1)
         if index.nodes: self._tree(0,0)
-        if self.initial_line:
+        if self.xml_search is not None:
+            self.tabs.setTabEnabled(self.tabs.indexOf(self.xml_search),bool(index.nodes))
+        if self.initial_node is not None and index.nodes:
+            self.show_xml_node(self.initial_node)
+        elif self.initial_line:
             self.line.setText(str(self.initial_line)); self._goto()
         elif index.nodes:
             self.tabs.setCurrentIndex(1)
@@ -230,6 +246,16 @@ class DetailDialog(QDialog):
                 self._run(render,display)
             else:
                 self.html_report.setPlainText('Rapporten er for stor for passiv HTML-visning. Bruk originaltekst.')
+
+    def show_xml_node(self, ident):
+        from app.xml_insight_v032_a35 import node_location
+        parent,page=node_location(self.index,ident)
+        self._tree(parent,page)
+        for i in range(self.tree.topLevelItemCount()):
+            item=self.tree.topLevelItem(i)
+            if item.data(0,Qt.ItemDataRole.UserRole)==ident:
+                self.tree.setCurrentItem(item);self.tree.scrollToItem(item);break
+        self.tabs.setCurrentWidget(self.structured)
 
     def _raw(self, segment):
         if not self.index: return
@@ -297,6 +323,11 @@ class DetailDialog(QDialog):
     def _selected(self,*_):
         row = self._row()
         self.open_node.setEnabled(bool(row and row['children'])); self.open_line.setEnabled(bool(row and row['line']))
+        if row and data.kind_for(self.ref.relative)=='xml':
+            from app.xml_insight_v032_a35 import readable_context
+            try:self.node_detail.setPlainText(readable_context(self.index,row['id']))
+            except (ValueError,OSError,RuntimeError) as exc:self.node_detail.setPlainText(str(exc))
+            return
         self.node_detail.setPlainText('' if not row else f'{row["label"]}\nType: {row["kind"]}\n{row["value"]}\nUnderordnede noder: {row["children"]}\n'+
                                      ('Kildelinje: '+str(row['line']) if row['line'] else 'Ingen eksakt linjekobling i strukturvisningen'))
 
@@ -360,7 +391,8 @@ class DetailDialog(QDialog):
 
     def _dispose(self):
         if self.index:
-            try: self.index.close()
+            try:
+                if not self.borrowed_index:self.index.close()
             except OSError as exc: QMessageBox.warning(self,'Midlertidige filer', 'Kunne ikke fjerne lokal visningskopi: '+str(exc))
             self.index=None
 

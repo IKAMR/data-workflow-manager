@@ -1,5 +1,16 @@
 # ToDo og videre plan
 
+## a35 – parallelle arbeidsflater, XML-søk og kontekstanalyse
+
+| Inkrement | Prioritet | Status og akseptanse |
+| --- | --- | --- |
+| a34 | P0 | Pushet cc5d8efb039709c2c53f3c3dd6d3b12798e9255e. Windows test.bat etter r02: 6693 kjørt, 6543 bestått, 150 hoppet over, 0 feil. |
+| a35 | P0 | Implementert: steg 5 og steg 6 uavhengige, én aktiv gjennomgang, bundet jobb, eiermodal redigering. Fra steg 5: objekt-, XML-, PUID- og periodeinnsyn mens steg 6 er åpen. |
+| a35 | P0 | Implementert: A48 XML-kriterier, M-ID via eksakt versjonert XSD, paginering, lesbar kontekst og eksakt node selv ved én linje. |
+| a35 | P0 | Implementert: kildebundet kontekstanalyse, separate saks-/journal-/korrespondanseroller, arkivdel, klasse, år, status, avskrivning; delgruppe til eksisterende KS-register. |
+| Neste | P0 | Full Windows test.bat og praktisk toskjermstest med åpen teksteditor, flere lesevinduer og diagrammer; verifiser stor/minifisert XML og konkrete DWM-funn, delgruppe, rapport og historikk. |
+| Senere | P1 | Akseptanse og måling av ytelse for svært store XML-er; videre sidevis analyse utover 1000 poster og kontekstanalyse av aggregerte/eksterne funn når eksakte objektreferanser foreligger. Lederen skal aldri utledes fra dokumentflyt alene. |
+
 ## a34 – navigasjon fra hovedtall og standardverdiinnsyn
 
 | Inkrement | Prioritet | Status og akseptanse |

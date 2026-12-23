@@ -1,5 +1,26 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a35 – parallelle arbeidsvinduer og kontekstanalyse
+
+- gui_qt/parallel_review_v032_a35.py: selvstendig steg 6 med jobbinding,
+  geometri, livsløp, selectorreservasjon og oppfrisking; periodeinnsyn
+  gjenbruker AnnualCounts/PeriodMatrix (A16). Faktiske innganger via
+  validation_workspace_v030_a1 og extraction_home_v031_a5.
+- gui_qt/window_layout_v030_a17.py og dialog_ownership_v032_a21.py:
+  eierkjede, ikke fremmed modalgren. index_windows_v030_a17:
+  eksisterende mutasjonsvern med separat steg 6-reservasjon.
+- app/detail_viewer_v027_a48.py: midlertidig SQLite-projeksjon av
+  attestert XML, behold eksakt XML-verdi og paginert tre.
+  app/xml_insight_v032_a35.py: kombinert søk, A49 XSD M-ID, nodeposisjon
+  og lesbar kontekst. GUI XmlSearch i A48, ingen ny permanent indeks.
+- app/finding_context_v032_a35.py: eksakt QA-indeksmedlemskap, XML-eier
+  og registrerte roller, grupper med separate antall; A13 låst
+  batch writer for eksplisitt delgruppe. gui_qt/finding_context_v032_a35:
+  undersøk og åpne eksisterende A48 med samme midlertidige lesemodell;
+  professional_review_v031_a6.review_values er felles KS-editor.
+- Tester: tests/test_v032_a35_xml_context.py; A48, A47/A49, A34, A32/A33,
+  steg 5 og periode-/rapporttester beholdes.
+
 ## v0.3.2-a34 – kontekstnavigasjon og stabil fremdrift
 
 - app/context_navigation_v032_a34.py: semantiske hovedtallsruter,

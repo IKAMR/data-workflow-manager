@@ -510,8 +510,12 @@ def exec_guided(dialog, role, *, owner=None, scroll=True):
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication
     modal=QApplication.activeModalWidget()
-    owner=owner or (modal if modal is not dialog and modal is not None and modal.isVisible()
-                    else dialog.parentWidget())
+    declared=dialog.parentWidget()
+    if owner is None:
+        cursor=modal
+        while cursor is not None and cursor is not declared:
+            cursor=cursor.parentWidget()
+        owner=modal if (declared is not None and cursor is declared and modal is not dialog and modal.isVisible()) else declared
     if owner is None:owner=dialog
     # Native ownership must follow the actual front-most originating dialog,
     # not the root main window. Never make a child globally always-on-top.

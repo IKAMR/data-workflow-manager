@@ -14,7 +14,7 @@ def centered_frame(anchor, available, size):
 
 def install_dialog_ownership(application):
     from PySide6.QtCore import QEvent, QObject, Qt, QTimer
-    from PySide6.QtWidgets import QApplication, QDialog
+    from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QInputDialog, QFileDialog
     from .window_layout_v030_a17 import qt_valid
     if getattr(application,'_dwm_owned_dialog_filter',None) is not None:
         return application._dwm_owned_dialog_filter
@@ -83,6 +83,13 @@ def install_dialog_ownership(application):
                 self.last_active=weakref.ref(watched)
             if not isinstance(watched,QDialog):
                 return False
+            # Qt convenience dialogs (message boxes etc.) normally enter exec
+            # as application-modal. In the two-screen workflow, scope them to
+            # their declared top-level owner before native Show.
+            if kind==QEvent.Type.Polish and watched.parentWidget() is not None:
+                if any(getattr(w,'_a35_review_window',None) is not None for w in QApplication.topLevelWidgets()):
+                    if watched.windowModality()!=Qt.WindowModality.NonModal or isinstance(watched,(QMessageBox,QInputDialog,QFileDialog)):
+                        watched.setWindowModality(Qt.WindowModality.WindowModal)
             # QDialog.exec/open set modal before Show. Nonmodal independent
             # index/resource windows must not be handled as modal dialogs.
             if kind==QEvent.Type.Show and (watched.isModal() or watched.windowModality()!=Qt.WindowModality.NonModal):

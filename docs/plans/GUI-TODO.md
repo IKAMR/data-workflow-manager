@@ -1,5 +1,27 @@
 # DWM – løpende GUI-ToDo
 
+## a35 – praktisk akseptanse
+
+- GUI-244/245: åpne steg 5 på skjerm 1, steg 6 på skjerm 2. Hold
+  «Vurder / lagre …», «Rediger samlet merknad …» og depotkladd åpne
+  etter tur. Bytt arkivdel i steg 5, søk i arkivstruktur, vis år/perioder
+  med stolper og matrise, åpne PUID/objekt og XML. Steg 6 skal beholde
+  rad/filter/kladd, og vindu 5 skal ikke blokkeres av redigering i 6.
+  Lukk og gjenåpne 6; kontrollér jobblås, ingen dobbelt editor og
+  oppfrisket oversikt etter lagring. Native Windows/DPI ikke bekreftet her.
+- GUI-246: «XML-innsyn …» i steg 5 eller 6. Søk
+  arkivdelstatus + Aktiv periode, avgrens til arkivdelens system-ID.
+  Søk M053 i 5.0 med verdi, dobbeltklikk et treff, se riktig objektsti,
+  lesbar kontekst og originaltekst. Prøv minifisert XML, duplikat-ID,
+  manglende kildetilgang, lange verdier og avbrudd.
+- GUI-247/QA-035: 6 → Funn og vurderinger → Kontekstanalyse av funn.
+  Velg status-/avskrivningsgruppe, grupper på saksansvarlig og
+  saksbehandler, se registrerte roller, unike saker og JP, velg konkret
+  delgruppe, «Samlet faglig merknad for delgruppen …». Kontroller
+  forhåndsviste kildeposter, historikk og rapportvalg. Test både
+  uavklarte og tidligere vurderte, duplikate ID-er og Arkade-sammendrag
+  uten eksakt XML-kobling. Ingen navn i generert forslag.
+
 ## a34 – praktisk akseptanse
 
 - GUI-239: steg 6, Helhetsoversikt og Måleverdier (alle); dobbeltklikk

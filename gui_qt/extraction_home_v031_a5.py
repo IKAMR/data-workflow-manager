@@ -292,10 +292,10 @@ class ExtractionHomePanel(QWidget):
         action_row=QGridLayout();self.action_grid=action_row;root.addLayout(action_row)
         self.buttons={}
         for key,title in (('structure','Utforsk arkivstruktur …'),('formats','Dokumenter og formater …'),
-                          ('period','Periode og årsfordeling …'),('quality','Kvalitet og avvik …'),('reports','KS og rapportering …'),('analysis','Analyse …')):
+                          ('period','Periode og årsfordeling …'),('xml','XML-innsyn …'),('quality','Kvalitet og avvik …'),('reports','KS og rapportering …'),('analysis','Analyse …')):
             b=QPushButton(title,self);b.setAutoDefault(False);b.clicked.connect(lambda _,k=key:self.choose(k))
             icon_types={'structure':QStyle.StandardPixmap.SP_DirOpenIcon,'formats':QStyle.StandardPixmap.SP_FileIcon,
-                        'period':QStyle.StandardPixmap.SP_FileDialogDetailedView,'quality':QStyle.StandardPixmap.SP_DialogApplyButton,
+                        'period':QStyle.StandardPixmap.SP_FileDialogDetailedView,'xml':QStyle.StandardPixmap.SP_FileDialogDetailedView,'quality':QStyle.StandardPixmap.SP_DialogApplyButton,
                         'reports':QStyle.StandardPixmap.SP_FileDialogContentsView,'analysis':QStyle.StandardPixmap.SP_FileDialogInfoView}
             b.setIcon(self.style().standardIcon(icon_types[key]))
             action_row.addWidget(b,0,len(self.buttons));self.buttons[key]=b

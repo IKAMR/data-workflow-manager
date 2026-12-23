@@ -314,8 +314,7 @@ def install_basic_home(window, overview, entry, open_home, launch, *, context=No
                 finally:
                     panel.update_resume();panel.refresh_assessments()
             if key in ('review','review_resume') and review is not None:
-                # A dedicated modal pins the job; the underlying step 5
-                # remains in place and has no empty return page.
+                # Independent step 6 retains its job/revision; step 5 remains usable.
                 if nav.busy(window):
                     return nav.info(window,'Avslutt aktiv kjøring først.')
                 if current!='extraction':

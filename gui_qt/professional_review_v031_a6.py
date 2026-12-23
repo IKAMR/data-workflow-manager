@@ -293,12 +293,14 @@ class GuidedReview(QDialog):
         self.batch_btn=self.nav_button(nav,2,1,'Vurder funngruppe samlet …',self.review_group)
         self.edit_batch_btn=self.nav_button(nav,2,2,'Revurder samlet faglig …',lambda:self.edit_group(False))
         self.correct_group_btn=self.nav_button(nav,3,1,'Rediger samlet merknad …',lambda:self.edit_group(True))
+        self.context_btn=self.nav_button(nav,3,0,'Kontekstanalyse av funn …',self.open_finding_context)
         self.correct_single_btn=self.nav_button(nav,3,2,'Rediger individuell merknad …',self.edit_individual_text)
         self.views.addTab(review_page(findings,self.views),'Funn og vurderinger')
         self.views.currentChanged.connect(self.view_changed)
         self.footer=QWidget(self);self.footer.setObjectName('guided_review_footer')
         footer=ReviewFooterLayout(self.footer);root.addWidget(self.footer)
         self.analysis_btn=button('Analyse …',footer,self,self.open_analysis)
+        self.xml_btn=button('XML-innsyn …',footer,self,self.open_xml_insight)
         self.checklist_btn=button('Sjekkliste / METS …',footer,self,self.open_checklist)
         self.reload=button('Oppdater grunnlag',footer,self,self.load)
         self.coverage=button('Krav og dekning …',footer,self,self.show_matrix)
@@ -349,6 +351,8 @@ class GuidedReview(QDialog):
         self.prev_level.setText('← '+validation.LEVELS[lev-1] if lev>0 else '← Forrige område')
         self.next_level.setText(validation.LEVELS[lev+1]+' →' if 0<=lev<9 else '7. Samlet faglig vurdering →')
         self.analysis_btn.setEnabled(ready and callable(self.analysis_route))
+        self.xml_btn.setEnabled(ready and not self.unassigned)
+        self.context_btn.setEnabled(bool(row) and available and not self.unassigned)
         self.period_review_btn.setEnabled(ready and not self.unassigned and callable(self.period_route))
         self.checklist_btn.setVisible(not self.unassigned)
         self.checklist_btn.setEnabled(ready and not self.unassigned)
@@ -458,7 +462,9 @@ class GuidedReview(QDialog):
                 # On ambiguous failure never present the old status as current.
                 self._page_result=None;self.table.fill([]);self.progress.clear();self.review_summary.clear();self.progress_bar.hide()
             self._actions();return
-        try:cb(value)
+        try:
+            cb(value)
+            if was_save and callable(getattr(self,'_a35_saved',None)):self._a35_saved()
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             self._pending_level_specialist=None
             self.status.setText(str(exc))
@@ -1014,6 +1020,32 @@ class GuidedReview(QDialog):
             self._refresh_after_specialist()
         except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
             QMessageBox.warning(self,'Kildeinnsyn',str(exc))
+
+    def open_xml_insight(self):
+        if self.worker is not None or not self.session or not self.guard():return
+        try:
+            from app.xml_insight_v032_a35 import archive_ref
+            from .detail_viewer_v027_a48 import open_ref
+            ref,version=review_operation(self,lambda c,p:archive_ref(self.session.snapshot,self.session.report_sha,c),title='XML-innsyn')
+            if self.guard():
+                open_ref(self,ref,version=version,scope_id=self.part.currentData() or '',protected=(self.session.snapshot.work,))
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+            QMessageBox.warning(self,'XML-innsyn',str(exc))
+
+    def open_finding_context(self):
+        row=self.table.selected()
+        if self.unassigned or not row or self.worker is not None or not self.guard():return
+        if QMessageBox.question(self,'Kontekstanalyse',
+            'Leser attestert arkivstruktur.xml og bygger en midlertidig lesemodell. Store XML-filer kan ta tid. Ingen ny kontroll eller endring av Source. Fortsette?')!=QMessageBox.StandardButton.Yes:return
+        params=dict(part=self.part.currentData() or '',level=self.level.currentData(),severity=self.severity.currentData(),
+                    group=self.group or row['key'])
+        try:
+            from .finding_context_v032_a35 import open_context
+            if open_context(self,self.session,params,row['finding_key'] if self.group else '',guard=self.guard):
+                self._refresh_after_specialist(register_changed=True)
+                if callable(getattr(self,'_a35_saved',None)):self._a35_saved()
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
+            QMessageBox.warning(self,'Kontekstanalyse',str(exc))
 
     def edit_group(self,text_only=False):
         row=self.table.selected()

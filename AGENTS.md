@@ -1,5 +1,26 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### Uavhengige arbeidsflater og kildebundet kontekstanalyse (v0.3.2-a35)
+
+- Steg 5 og 6 skal fungere samtidig på ulike skjermer, også under
+  merknadsredigering. Steg 6 er separat, beholder eksakt jobb og
+  rapportrevisjon; én aktiv gjennomgang per hovedvindu. Dialoger
+  blokkerer bare sin faktiske eierkjede. Gjenbruk read-only periode-/
+  objekt-/XML-innsyn uten å endre aktiv gjennomgang.
+- XML-innsyn gjenbruker attestert A48-projeksjon, paginert søk og
+  eksakte nodeidentiteter (også minifisert XML), versjonert A49
+  feltsti for M-ID, original alltid skrivebeskyttet. Ikke utled
+  historisk kravdekning fra XSD-søk.
+- Kontekstanalyse bruker eksakt KS-post/objekt-ID/Source-attest og
+  registrerte felt på riktig eier. Ingen gjetning om roller, leder,
+  skyld eller sammenheng fra oppsummeringsfunn. Skill kildepost og
+  unike objekter; manglende og multiple verdier synlig. Personnavn
+  skal ikke automatisk inngå i forslag.
+- Felles merknad til eksplisitt delgruppe bruker eksisterende KS
+  forhåndsvisning, writer-lock, historikk og rapportvalg.
+  Uvurderte direkte poster bare; ingen implisitt Arkade-sammendrag
+  eller overskriving. Store populasjoner/puljer avgrenses synlig.
+
 ### Kontekstbasert navigasjon og stabil arbeidsflate (v0.3.2-a34)
 
 - Hovedtall i steg 6 skal lede til den eksisterende objekt-/filvisningen

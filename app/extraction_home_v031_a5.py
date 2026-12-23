@@ -111,7 +111,7 @@ def action_scope(key, parts, selected_index=None, explicit_part=''):
         if explicit_part and sum(p['id']==explicit_part for p in parts)!=1:
             raise ValueError('Arkivdelen er ikke entydig.')
         return explicit_part
-    if key not in ('quality','findings','period','formats','review_note','review_decision','review_records','review_history') or selected_index is None:
+    if key not in ('quality','findings','period','formats','xml','review_note','review_decision','review_records','review_history') or selected_index is None:
         return ''
     if type(selected_index) is not int or not 0 <= selected_index < len(parts):
         raise ValueError('Valgt arkivdel er ikke tilgjengelig.')

@@ -1,5 +1,24 @@
 # Noark 5 – faglig kontroll, vurderinger, kvalitetssikring og bevaring
 
+## a35 – kontekst og felles faglig merknad for delgruppe
+
+Kontekstanalyse er forklarende innsyn i eksakt kildeverifisert
+sammenheng. Skill registrert saksansvarlig, saksbehandler (direkte
+journalpost eller korrespondansepart), administrativ enhet, avskrevet
+av og dokumentflyt; disse er ikke konklusjoner om skyld/lederansvar.
+Vis antall kildeposter og unike objekter/mapper/registreringer samt
+ukjent, ikke registrert og flere verdier. Oppsummeringsfunn uten
+attestert objektkobling skal ikke konstrueres til enkeltfunn.
+
+Valgt delgruppe kan få én samlet faglig merknad via eksisterende
+forhåndsvisning/editor og A13-registrering; kun valgte uvurderte
+direkte kildeposter, maks 100, kontrollér kilde og medlemskap under
+skriverlås. Tidligere merknader, status, rapportvalg og historikk
+beholdes. Ikke inkluder eksterne sammendrag automatisk. Åpen
+faglig sammenheng er ikke automatisk vedtak. Forslaget inneholder
+ikke personnavn; arkivar kontrollerer rapportvalg og skjerming før
+eventuell deling.
+
 ## a33 – redaksjonell korreksjon kontra faglig revurdering
 
 En merknad kan rettes språklig uten ny faglig vurdering. Original

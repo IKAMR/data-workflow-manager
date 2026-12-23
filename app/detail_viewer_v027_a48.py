@@ -267,11 +267,11 @@ class Nodes:
     def __init__(self, db, cancelled):
         self.db, self.cancelled, self.count = db, cancelled, 0
 
-    def add(self, parent, label, kind, value='', line=0):
+    def add(self, parent, label, kind, value='', line=0, *, exact=False):
         check(self.cancelled)
         self.count += 1
         self.db.execute('INSERT INTO nodes VALUES (?,?,?,?,?,?)',
-                        (self.count, parent, _preview(label), kind, _preview(value), line))
+                        (self.count, parent, label if exact else _preview(label), kind, value if exact else _preview(value), line))
         return self.count
 
     def xml(self, stream):
@@ -281,17 +281,19 @@ class Nodes:
                 resolve_entities=False, load_dtd=False, no_network=True, huge_tree=False):
             check(self.cancelled)
             if event == 'start':
+                if not stack and element.getroottree().docinfo.doctype:
+                    raise DetailError('XML med DTD vises bare som originaltekst')
                 if len(stack) >= MAX_DEPTH:
                     raise DetailError('XML-hierarkiet er for dypt')
                 node = self.add(stack[-1] if stack else 0, element.tag, 'element',
-                                line=int(element.sourceline or 0))
+                                line=int(element.sourceline or 0), exact=True)
                 stack.append(node)
                 for key, value in element.attrib.items():
-                    self.add(node, '@'+key, 'attributt', value, int(element.sourceline or 0))
+                    self.add(node, '@'+key, 'attributt', value, int(element.sourceline or 0), exact=True)
             else:
                 node = stack.pop()
                 if element.text is not None:
-                    self.db.execute('UPDATE nodes SET value=? WHERE id=?', (_preview(element.text), node))
+                    self.db.execute('UPDATE nodes SET value=? WHERE id=?', (element.text, node))
                 # Preserve mixed-content tail as its own node; raw text remains authoritative.
                 if element.tail and element.tail.strip() and stack:
                     self.add(stack[-1], '#tail', 'tekst', element.tail, int(element.sourceline or 0))
@@ -390,7 +392,10 @@ def prepare(ref, *, cancelled=None, progress=None, structured=True, protected=()
             conn.executescript('''CREATE TABLE raw(id INTEGER PRIMARY KEY, line INTEGER, piece INTEGER, text TEXT, tail TEXT);
                 CREATE INDEX raw_line ON raw(line,id);
                 CREATE TABLE nodes(id INTEGER PRIMARY KEY,parent INTEGER,label TEXT,kind TEXT,value TEXT,line INTEGER);
-                CREATE INDEX nodes_parent ON nodes(parent,id);''')
+                CREATE INDEX nodes_parent ON nodes(parent,id);
+                CREATE INDEX nodes_label ON nodes(label,id);
+                CREATE INDEX nodes_owner_system_id ON nodes(value,parent)
+                WHERE kind='element' AND label='{http://www.arkivverket.no/standarder/noark5/arkivstruktur}systemID';''')
             with read_bytes(path, cancelled) as (stream, digest):
                 text = io.TextIOWrapper(stream, encoding=enc, errors='strict', newline=None)
                 line = 1; piece = 0; total = 0; last_line = 0; tail = ''
@@ -498,7 +503,7 @@ def tree_page(index, parent=0, page=0, *, cancelled=None):
     with index.connection(cancelled) as c:
         total = c.execute('SELECT count(*) FROM nodes WHERE parent=?',(parent,)).fetchone()[0]
         page = max(0,min(int(page),max(0,(total-1)//TREE_PAGE)))
-        rows = [dict(r) for r in c.execute('''SELECT n.*,(SELECT count(*) FROM nodes x WHERE x.parent=n.id) children
+        rows = [dict(r) for r in c.execute('''SELECT n.id,n.parent,n.label,n.kind,substr(n.value,1,8000) AS value,n.line,(SELECT count(*) FROM nodes x WHERE x.parent=n.id) children
             FROM nodes n WHERE parent=? ORDER BY id LIMIT ? OFFSET ?''',(parent,TREE_PAGE,page*TREE_PAGE))]
         trail = []
         while parent:

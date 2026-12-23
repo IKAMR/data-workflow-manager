@@ -1,5 +1,16 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a35 – uavhengig innsyn og kontekstbasert vurdering
+
+| ID | Status og krav |
+| --- | --- |
+| GUI-244 | Implementert: steg 6 er eget vindu, 5 forblir operativt, valg av jobb/Work låses eller avvises ved endring. Separate eiermodale dialoger og samme gjennomgang ved gjenåpning; oppdater steg 5 ved lagring/retur. |
+| GUI-245 | Implementert: steg 5 periode-/årsinnsyn med gjenbrukte diagrammer/matrise og arkivdelvalg, separat objekt-/XML-innsyn når 6 er åpen. Praktisk toskjermstest gjenstår. |
+| GUI-246 | Implementert: A48 struktur-søk på element, verdi, M-ID og eksakt objekt-ID, kombinerte filtre, sidevis og eksakt nodekontekst. Original og verifisert kilde uendret. |
+| GUI-247 | Implementert: beskrivende kontekstanalyse på attestert KS-funn-ID og objekt-ID; registrerte roller holdes atskilt, null/multiple/flertydig eksplisitt. Oppsummer kildeposter, unike objekter, mapper og registreringer. |
+| QA-035 | Implementert: velg delgruppe, forhåndsvis inntil 100 uvurderte direkte kildeposter, gjenbruk A13 writer og felles merknad, kontroller igjen ved lagring. Ikke implicit Arkade-sammendrag eller tidligere vurderte. |
+| QA-036 | Åpen: reelt stort uttrekk, native Windows/to skjermer, måling av ressursbruk, større grupper enn 1000 kildeposter, aggregerte funn uten eksakt objekt-ID. |
+
 ## v0.3.2-a34 – kontekst og stabil arbeidsflate
 
 | ID | Status og krav |

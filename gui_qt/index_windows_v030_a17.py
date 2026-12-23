@@ -49,8 +49,8 @@ def allowed(origin):
 
 def blocked(window):
     """Reject a competing main-window mutation and restore the same session."""
-    current = active(window)
-    if current is None:
+    current = active(window) or getattr(window,'_a35_review_window',None)
+    if not qt_valid(current):
         return False
     bring_forward(current)
     return True

@@ -970,7 +970,7 @@ def install(window):
             profile=next(label for key,label,_ in FORMAT_SOURCES if key==mode)
             return binding,profile
 
-        def thematic_analysis(snapshot, part_id='', *, binding=None, model=None, from_review=False, theme=None):
+        def thematic_analysis(snapshot, part_id='', *, binding=None, model=None, from_review=False, theme=None, owner=None):
             # Resolve the actual installed class at invocation (including
             # DAKM, detail integration and PUID/export wrappers).
             from app.review_overview_v031_a13 import analysis_part_index
@@ -1007,11 +1007,11 @@ def install(window):
                 guided_review('findings',selected,expected=binding,model=model,initial_level=0)
             ks.clicked.connect(open_ks)
             dialog.layout().addWidget(ks)
-            try:exec_guided(dialog,'analysis')
+            try:exec_guided(dialog,'analysis',owner=owner or window)
             finally:dialog.deleteLater()
             return go_to_ks[0]
 
-        def guided_review(mode=None, part_id='', expected=None, model=None, initial_level=None, initial_theme=None, from_combined=False, unassigned=False, expected_index=None, bound_session=None, from_home_period=False):
+        def guided_review(mode=None, part_id='', expected=None, model=None, initial_level=None, initial_theme=None, from_combined=False, unassigned=False, expected_index=None, bound_session=None, from_home_period=False, owner=None):
             try:
                 if nav.busy(window) or not nav.selected(window):
                     return nav.info(window,'Velg en registrert jobb og avslutt aktiv kjøring.')
@@ -1019,6 +1019,22 @@ def install(window):
                 if expected is not None and binding!=expected:
                     return nav.info(window,'Valgt jobb er endret. Oppdater uttrekksoversikten.')
                 target=binding[1]
+                from . import parallel_review_v032_a35 as parallel
+                existing=parallel.current(window)
+                if owner is None and existing is not None:
+                    if existing._a35_binding!=binding:
+                        return nav.info(window,'En faglig gjennomgang for en annen jobb er åpen. Lukk den før du bytter grunnlag.')
+                    if from_home_period:
+                        # Keep the active step 6 selection/kladd unchanged.
+                        session=existing.session
+                        if session is None:raise ValueError('Vent til faglig gjennomgang har lastet grunnlaget.')
+                        data.check_revision(session)
+                        if not model or model.get('report_sha')!=session.report_sha or (part_id and part_id not in dict(session.choices)):
+                            raise ValueError('Rapport eller arkivdel er endret.')
+                        return parallel.open_period_insight(window,session,part_id)
+                    from .index_windows_v030_a17 import bring_forward
+                    bring_forward(existing)
+                    return existing
                 def guard():
                     valid=(not nav.busy(window) and nav.selected(window)==target.job_id
                            and data.same_validation_target(window.api,binding))
@@ -1038,7 +1054,7 @@ def install(window):
                     if not guard():return
                     from app.validation_workspace_v030_a1 import check_revision
                     check_revision(session)
-                    return thematic_analysis(session.snapshot,part,from_review=True,theme=theme)
+                    return thematic_analysis(session.snapshot,part,from_review=True,theme=theme,owner=dialog)
                 def open_period(parent,session,part):
                     from noark5_workflow.reporting.period_assessment_a16 import assessment_path, work_assessment_path
                     from .result_center_v018_a13 import PeriodReviewDialog
@@ -1067,24 +1083,28 @@ def install(window):
                     guided_review('findings',expected=binding,
                         model={'report_rel':session.report_rel,'report_sha':session.report_sha},
                         initial_level=0,unassigned=True,bound_session=session,
-                        expected_index=tuple(session.qa_index.get(k) for k in ('index_sha256','fingerprint')))
+                        expected_index=tuple(session.qa_index.get(k) for k in ('index_sha256','fingerprint')),owner=dialog)
                 from .professional_review_v031_a6 import GuidedReview
                 dialog=GuidedReview(target,chosen_format_source(window.api.settings),window,
                                     guard=guard,mode=mode,part=part_id,settings=window.api.settings,
                                     initial_level=initial_level,open_analysis=open_review_analysis,open_period=open_period,
                                     initial_theme=initial_theme,unassigned=unassigned,open_unassigned=open_unassigned,expected_index=expected_index,bound_session=bound_session,open_combined=None if from_combined else lambda session,part:open_combined(session=session,part=part,binding=binding,
-                                        return_label='← Tilbake til faglig gjennomgang'),
+                                        return_label='← Tilbake til faglig gjennomgang',owner=dialog),
                                     expected_report_sha=model.get('report_sha','') if (part_id or initial_level is not None) and model else '')
                 if from_combined:dialog.close_btn.setText('← Tilbake til samlet faglig vurdering')
                 elif from_home_period:dialog.close_btn.setText('← Tilbake til uttrekksoversikt')
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
-                try:exec_guided(dialog,'review')
+                if owner is None:
+                    try:return parallel.open_review(window,dialog,binding)
+                    except BaseException:
+                        dialog.start_timer.stop();dialog.deleteLater();raise
+                try:exec_guided(dialog,'review',owner=owner)
                 finally:dialog.deleteLater()
             except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
                 QMessageBox.warning(window,'Faglig gjennomgang',str(exc))
 
         def open_combined(*,session=None,part='',binding=None,model=None,
-                          return_label='← Tilbake til uttrekksoversikt',initial_records=False):
+                          return_label='← Tilbake til uttrekksoversikt',initial_records=False,owner=None):
             try:
                 current=data.validation_target(window.api,nav.selected(window))
                 if binding is not None and current!=binding:
@@ -1107,6 +1127,9 @@ def install(window):
                 if part and part not in dict(session.choices):
                     raise ValueError('Arkivdel er ikke entydig.')
                 def route(key,scope,*,unassigned=False):
+                    from .parallel_review_v032_a35 import current as current_review
+                    if current_review(window) is not None and owner is None:
+                        raise ValueError('Faglig gjennomgang er allerede åpen. Lukk steg 7 for å fortsette i den.')
                     if not guard():raise ValueError('Jobb eller Work er endret.')
                     data.check_revision(session)
                     guided_review('findings' if unassigned or key in ('new','clarification','findings') else 'structure',scope,
@@ -1114,12 +1137,12 @@ def install(window):
                         initial_level=0 if unassigned or key in ('new','clarification','findings') else 9 if key=='formats' else 8 if key=='references' else 1,
                         initial_theme={'period':'period','preservation':'thematic','formats':'formats','references':'references','new':'new','clarification':'clarification','findings':'all'}.get(key),from_combined=True,unassigned=unassigned,
                         expected_index=tuple(session.qa_index.get(k) for k in ('index_sha256','fingerprint')) if unassigned else None,
-                        bound_session=session if unassigned else None)
+                        bound_session=session if unassigned else None,owner=dialog)
                 from .combined_review_v031_a16 import CombinedReview
-                dialog=CombinedReview(window,session,part=part,guard=guard,route=route,return_label=return_label,initial_records=initial_records)
+                dialog=CombinedReview(owner or window,session,part=part,guard=guard,route=route,return_label=return_label,initial_records=initial_records)
                 dialog.setStyleSheet(stylesheet_for(window.api.settings));dialog.setFont(window.font())
                 try:
-                    exec_guided(dialog,'combined')
+                    exec_guided(dialog,'combined',owner=owner or window)
                     if initial_records and guard():return dialog.model
                 finally:dialog.deleteLater()
             except (OSError,ValueError,RuntimeError,TypeError,AttributeError,KeyError) as exc:
@@ -1130,6 +1153,22 @@ def install(window):
                 target=binding[1]
                 if nav.busy(window) or nav.selected(window)!=target.job_id or not data.same_validation_target(window.api,binding):
                     return nav.info(window,'Jobb eller Work er endret. Oppdater uttrekksoversikten.')
+                from .parallel_review_v032_a35 import current as current_review
+                if current_review(window) is not None and (key=='structure' or key in {f'level:{n}' for n in range(1,9)}):
+                    from .structure_review_v031_a8 import ObjectBrowserA8
+                    def verify():
+                        return (not nav.busy(window) and nav.selected(window)==target.job_id and data.same_validation_target(window.api,binding))
+                    existing=current_review(window)
+                    session=existing.session
+                    if session is None or existing._a35_binding!=binding:raise ValueError('Faglig gjennomgang har ikke lastet samme grunnlag.')
+                    data.check_revision(session)
+                    if not verify() or not model or model.get('report_sha')!=session.report_sha or (part_id and part_id not in dict(session.choices)):
+                        raise ValueError('Rapport eller arkivdel er endret.')
+                    kind=data.CODES[int(key.split(':')[1])-1] if key.startswith('level:') else ('arkivdel' if part_id else 'arkiv')
+                    specialist=ObjectBrowserA8(session,window,guard=verify,initial_kind=kind,archive_part=part_id)
+                    try:exec_guided(specialist,'objects',owner=window)
+                    finally:specialist.deleteLater()
+                    return
                 if key in {f'level:{n}' for n in range(1,10)}:
                     level=int(key.split(':')[1])
                     if not model or not model.get('report_sha'):
@@ -1170,6 +1209,15 @@ def install(window):
                 if key in ('quality','findings'):return guided_review('findings',part_id,expected=binding,model=model,initial_level=0)
                 if key=='structure':return guided_review('structure',part_id,expected=binding,model=model)
                 if key=='period':return guided_review('structure',part_id,expected=binding,model=model,initial_level=0,initial_theme='period',from_home_period=True)
+                if key=='xml':
+                    from app.analysis_workspace_v027_a2 import load_analysis
+                    from app.xml_insight_v032_a35 import archive_ref
+                    from .professional_review_v031_a6 import review_operation
+                    from .detail_viewer_v027_a48 import open_ref
+                    snap=load_analysis(target.work,target.job_id,target.name,target.uid)
+                    if not model or not model.get('report_sha'):raise ValueError('Rapportgrunnlag mangler.')
+                    ref,version=review_operation(window,lambda c,p:archive_ref(snap,model['report_sha'],c),title='XML-innsyn')
+                    return open_ref(window,ref,version=version,scope_id=part_id,protected=(target.work,))
                 if key=='analysis':
                     from app.analysis_workspace_v027_a2 import load_analysis
                     from app import individual_analysis_v027_a46 as a46

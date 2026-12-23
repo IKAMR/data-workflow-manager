@@ -1,5 +1,47 @@
 # Faglig valideringsarbeidsflate
 
+## a35 – parallelle arbeidsflater, XML og kontekstanalyse
+
+Steg 6 er et selvstendig ikke-modalt vindu. Steg 5 kan brukes samtidig,
+og dets periode-/årsinnsyn har samme diagrammer og matrise som 6;
+objekt- og XML-innsyn kan åpnes fra 5 uten å endre 6 sin aktive rad.
+Jobbvalg reserveres mens faglig gjennomgang er åpen. Dialoger under
+hver arbeidsflate er eiermodale, og lagring verifiserer valgt Work/
+rapport og eksakt KS-grunnlag. Åpne steg 6 på nytt henter eksisterende
+vindu frem, ikke en ny faglig sesjon.
+
+XML-søk bruker eksisterende A48 lesemodell, ingen ny kontroll eller
+permanent indeks. Bare attestert arkivstruktur fra valgt Source når
+inngangen er steg 5/6. Søk i eksakte XML-elementer og full verdi,
+kombiner lokalt elementnavn eller QName, delverdi/eksakt verdi,
+M-ID (eksakt versjonsbundet QName-sti fra A49) og entydig system-ID;
+bare XML-elementer, ikke linjetelling eller antall funn. Treff kan
+åpnes i lesbar nodekontekst, også ved minifisert XML. Originaltekst
+er autoritativ; lesbar kontekst er avgrenset, ikke en XML-eksport.
+Eksterne redigeringsprogrammer får fortsatt kun kopi.
+
+Kontekstanalyse av valgte KS-kildeposter bruker eksakt lagret
+objekt-ID, fil, SHA-256, støttet objektnivå og eventuell arkivdel.
+Ikke rekonstruer enkeltobjekter fra en oppsummert rapport.
+Saksansvarlig (M306), saksbehandler (M307), korrespondansepartens
+saksbehandler, administrativ enhet (M305), avskrevetAv (M618),
+flytTil/Fra (M660/M665), status, avskrivningsmåte, klasse og år er
+separate observerte felt; dokumentflyt er ikke bevis for lederrolle.
+Ukjent/flertydig og manglende/flere verdier er eksplisitte grupper.
+Kildeposter, målets unike objekter, mapper og registreringer er
+separate antall. Maks 1000 kildeposter i gruppeanalysen; større
+populasjon merkes, enkeltfunn kan åpnes direkte. Maks 100 nye
+kildeposter per bekreftet felles KS-merknad. Navn ikke i forslag,
+ingen overskriving av vurderinger, ingen depotgodkjenning.
+
+Kildesjekk: IKAMR/digital-archive-workflow commit
+8d28e312e1e38af8cb93bfe05cecef11e09af34f,
+`docs/kilder/noark/noark5/v{3.1,4.0,5.0}/schemas/{arkivstruktur,metadatakatalog}.xsd`.
+A49 registerets eksakte feltstier for nevnte M-ID-er kontrollert i
+alle tre versjoner. KDRS_Query master a68d809ee04c8aceb75976c668bf9746e26d67cb,
+`doc/xml-queries_noark5_2026-05-26.txt` og U1/U2-varianter konsultert.
+Ingen endring av normative kilder eller eksisterende Noark-tester.
+
 ## a34 – fra måling til kilde i kontekst
 
 Hovedtall leder til riktig strukturelt nivå eller dokumentfilregister,
