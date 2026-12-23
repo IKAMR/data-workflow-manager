@@ -121,7 +121,7 @@ def _document_html(folder, scope, cancelled=None, *, full_findings=False):
                     sections.append(table(batch));batch=[]
             if batch:sections.append(table(batch))
     identity=next((p.text_content().split('·')[0].strip() for p in main.xpath('//p[b[text()="Rapport-ID:"]]')),'DWM – rapportutkast')
-    return '<html><head><meta name="dwm-report-id" content="'+escape(identity,quote=True)+'"><title>'+escape(main.findtext('head/title') or 'DWM – rapportutkast')+'</title></head><body>'+''.join(sections)+'</body></html>'
+    return '<html><head><meta name="dwm-report-scope" content="'+escape(scope,quote=True)+'"><meta name="dwm-report-id" content="'+escape(identity,quote=True)+'"><title>'+escape(main.findtext('head/title') or 'DWM – rapportutkast')+'</title></head><body>'+''.join(sections)+'</body></html>'
 
 
 def _finding_note(row):
@@ -244,6 +244,12 @@ def _word_bytes(html, *, depot_name='', logo=b'', compact_logo=b''):
                     node=OxmlElement('w:hyperlink');node.set(qn('r:id'),rel)
                     run=par.add_run(link.text_content());run.font.color.rgb=RGBColor(31,80,140);run.underline=True
                     node.append(run._r);par._p.append(node)
+            elif any(a.get('class')=='dwm-summary-front' for a in e.iterancestors()):
+                par=doc.add_paragraph()
+                if e.text:par.add_run(e.text)
+                for child in e:
+                    par.add_run(child.text_content()).bold=child.tag=='b'
+                    if child.tail:par.add_run(child.tail)
             else:doc.add_paragraph(' '.join(t.strip() for t in e.itertext() if t.strip()))
         elif name=='table':
             data=[[' '.join(t.strip() for t in td.itertext() if t.strip()) for td in tr if td.tag in ('td','th')] for tr in e.iter('tr')]

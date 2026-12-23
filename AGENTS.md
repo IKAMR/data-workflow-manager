@@ -1,5 +1,20 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### Varig brev- og sluttkontrollkontrakt (v0.3.2-a29)
+
+- Brevfeltene avtale, pakkenummer, journalreferanse og faktisk mottaksdato
+  er individuelle rapportparametere, ikke profiltekst. Bare entydig
+  importert avtale/pakkenummer kan foreslås fra valgt Work; ikke bruk
+  uttrekksdato som mottaksdato eller generisk referanse som journalreferanse.
+- Frys valgte brevfelt og avtrykk sammen med rapporten. Behold eksplisitt
+  utkaststatus og separat teknisk status og faglig vurdering. Ingen
+  godkjenning eller kassasjonsfullmakt fra mal eller standardtekst.
+- Sluttkontroll: sammenlign faktisk rapport i alle valgte formater mot
+  grunnlag og reelle eksempelbrev; skill dokumentstruktur fra visuell
+  kontroll i faktisk leser. Reelle navn, utdrag og testfiler skal ikke
+  følge med i delta eller Git. Manglende akseptanse dokumenteres.
+
+
 ### Varig leveransekontekst (v0.3.2-a28)
 
 - Registrer produksjons-/HIST-base, migrering, relaterte uttrekk og

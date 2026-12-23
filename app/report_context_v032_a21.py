@@ -36,7 +36,7 @@ def read_delivery_context(work, snapshot):
     result = dict(archive_creator=text(ident.get('archive_creators_from_canonical') or ident.get('archive_creator_from_canonical')),
                   archive_owner=text(ident.get('archive_owner_from_canonical')),
                   depot='', system_name='', system_version='', system_id='', local_history='',
-                  sha256='', warning='', sources={})
+                  submission_agreement='', package_number='', sha256='', warning='', sources={})
     if not path.exists() and not path.is_symlink():
         return result
     try:
@@ -69,7 +69,9 @@ def read_delivery_context(work, snapshot):
             ('system_name',('system',),250),
             ('system_version',('system_version',),250),
             ('system_id',('system_id',),250),
-            ('local_history',('delivery_information',),5000)):
+            ('local_history',('delivery_information',),5000),
+            ('submission_agreement',('submission_agreement',),120),
+            ('package_number',('package_number',),120)):
             value = next((v for key in keys if (v := text(current.get(key),maximum))), '')
             if value:
                 result[out] = value; result['sources'][out] = 'Work: current'; continue

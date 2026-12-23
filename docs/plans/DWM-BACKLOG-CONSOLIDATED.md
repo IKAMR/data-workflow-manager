@@ -1,5 +1,16 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a29 – faglig og visuell sluttkontroll
+
+| ID | Status og krav |
+| --- | --- |
+| RAP-166 | Implementert: brevforside med egne valgfrie avtale-/pakke-/journalfelt og faktisk mottaksdato; forslag kun fra valgt Work for avtale og pakkenummer. Ingen inferens. |
+| RAP-167 | Implementert: vurdering før omfang; faktisk antall tekniske kildeposter og A–D, komplett register. Utkaststatus og detaljrapport beholdes. Standard og kort sammendrag fortsatt tilgjengelig. |
+| RAP-168 | Implementert: frosset jobbspesifikk brevfeltverdi og SHA-256, verifikasjon og avvisning av brevfelt for annen mal. Korrekt faglig PDF-emne. |
+| RAP-169 | Delvis akseptert: sammenligning med manuelle produksjons-/HIST-brev og generering fra ekte lagret Work; reelle tilhørende Work/SIARD, brukerens faglige kontroll, Windows og Word/Writer gjenstår. |
+| RAP-170 | Senere: Word-malimport og adressering/journalintegrasjon, eksplisitt ferdigstilling/signering; ingen mottakerstyring av innhold, ingen automatisk godkjenning. |
+
+
 ## v0.3.2-a28 – leveransekontekst
 
 | ID | Status og krav |

@@ -406,7 +406,8 @@ def _pdf_bytes(html_text, *, consolidated=False, author="", logo=b"", compact_lo
     if consolidated:
         doc.title=soup.findtext('head/title') or 'DWM – rapportutkast'
         doc.author=author or 'Data Workflow Manager'
-        doc.subject='Mottakeravgrenset rapportutkast'
+        doc.subject=('Faglig rapportutkast' if soup.xpath('//meta[@name="dwm-report-scope"]/@content')==['faglig']
+                     else 'Mottakeravgrenset rapportutkast')
         from reportlab.platypus.tableofcontents import TableOfContents
         toc=TableOfContents()
         toc.levelStyles=[ParagraphStyle('ContentsEntry',fontName='Helvetica',fontSize=9,leading=10,spaceBefore=0,spaceAfter=0)]
@@ -470,7 +471,13 @@ def _pdf_bytes(html_text, *, consolidated=False, author="", logo=b"", compact_lo
             if consolidated:flow.keepWithNext=True
             story.append(flow)
         elif tag(elem)=='p' or (consolidated and tag(elem)=='li'):
-            para=Paragraph((escape if consolidated else esc)(txt(elem)),item)
+            content=(escape if consolidated else esc)(txt(elem))
+            if consolidated and any(a.get('class')=='dwm-summary-front' for a in elem.iterancestors()):
+                # Only trusted structural bold labels; escape all supplied text.
+                content=escape(elem.text or '')+''.join(
+                    ('<b>'+escape(txt(child))+'</b>' if child.tag=='b' else escape(txt(child)))+
+                    escape(child.tail or '') for child in elem)
+            para=Paragraph(content,item)
             if consolidated and not in_annex and elem.getnext() is not None and tag(elem.getnext())=='table':
                 para.keepWithNext=True
             story.append(para)

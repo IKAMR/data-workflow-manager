@@ -7,12 +7,24 @@ def _short(value,limit=145):
     return escape(text if len(text)<=limit else text[:limit-1]+'…')
 
 
-def summary_front(html,snapshot,identity,actors,technical,selected,*,template='summary'):
+def summary_front(html,snapshot,identity,actors,technical,selected,*,template='summary',letter_context=None,finding_count=None,annex_ids=(),archive_part_count=None):
     """No inferred approval or replacement of the selected full assessment."""
     job=snapshot.get('work_identity') or {}
     start=html.find('<h1>');position=html.find('</h1>')
     if start<0 or position<start:raise ValueError('Rapporthode mangler.')
     letter=template=='letter'
+    letter_fields=''
+    scope=''
+    if letter:
+        from app.report_letter_v032_a29 import FIELDS, defaults
+        for key,label in FIELDS.items():
+            value=(letter_context or defaults())[key]
+            if value:
+                letter_fields+='<p><b>'+escape(label)+':</b> '+escape(value)+'</p>'
+        part_text=('<b>Arkivdeler (rapportgrunnlag):</b> '+str(archive_part_count)+' · ' if archive_part_count is not None else '')
+        scope=('<p><b>Omfang og vedlegg</b></p><p>'+part_text+'<b>Tekniske kildeposter:</b> '+escape(str(finding_count))+
+               ' · <b>Vedlegg A–D:</b> '+escape(', '.join(annex_ids) or 'Ingen valgt')+
+               '. Komplett funnregister følger rapportpakken.</p>')
     front=('<div class="dwm-summary-front">'+
            ('<p><b>Emne:</b> Faglig kontroll og vurdering av arkivuttrekk</p>' if letter else '')+
            '<p><b>Leveranse:</b> '+_short(job.get('job_id'),60)+' · '+_short(job.get('job_name') or job.get('extraction_label'))+'</p>'
@@ -20,12 +32,14 @@ def summary_front(html,snapshot,identity,actors,technical,selected,*,template='s
            '<p><b>Arkiveier:</b> '+_short(actors['archive_owner'])+'</p>'
            '<p><b>Arkivdepot:</b> '+_short(actors['depot'])+'</p>'
            '<p><b>Utførende:</b> '+_short(actors['reviewer'])+'</p>'
-           '<p><b>Rapportdato:</b> '+_short(identity['generated_at'][:10])+'</p>'
+           '<p><b>Rapportdato:</b> '+_short(identity['generated_at'][:10])+'</p>'+
+           letter_fields+
+           ('<p><b>Faglig vurdering</b></p>' if letter else '')+
            '<p><b>Teknisk status (lagret):</b> '+_short(technical)+'</p>'
            '<p><b>Valgt samlet vurdering:</b> '+_short(selected,200)+'</p>'
            '<p>Rapporten er et utkast. Eksport er ikke et nytt depotvedtak. '
            'Fullstendige felt, faglig begrunnelse og kontrollgrunnlag følger '
-           'etter sammendraget og i valgte vedlegg.</p></div>'
+           'etter sammendraget og i valgte vedlegg.</p>'+scope+'</div>'+
            '<div class="dwm-page-break"></div><h2>Faglig kontroll- og vurderingsgrunnlag</h2>')
     style='<style>.dwm-summary-front{max-width:900px;padding:12px 0}.dwm-summary-front p{margin:10px 0}.dwm-page-break{border-top:1px solid #cad9e5;margin:22px 0}@media print{.dwm-page-break{break-after:page;border:none;margin:0}}</style>'
     title='Faglig brevutkast – UTKAST' if letter else 'Kort faglig sammendrag – UTKAST'

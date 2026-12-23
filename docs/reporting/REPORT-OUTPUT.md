@@ -1,5 +1,21 @@
 # Rapport-output
 
+## a29 – brevforside og sluttkontroll
+
+Faglig brevutkast er fortsatt en presentasjonsmal, ikke et godkjenningsbrev
+eller nytt vedtak. Forsiden viser identitet, valgfrie referanser (avtale,
+pakke, journal og faktisk mottaksdato), lagret teknisk status og valgt
+faglig vurdering før omfang og valgte A–D. Alle tekniske kildeposter
+følger komplett register uavhengig av omfang; E styres som før per
+dokumentformat. Brevfelt fra valgt Work er forslag, ikke verifisert
+journalinformasjon. Uoppgitte referanser er ikke oppdiktet.
+
+`report_letter_context` og `report_letter_context_sha256` fryses i
+manifestet for brevmal; eldre rapporter forblir lesbare. Ingen brevfelt
+lagres i portabel rapportprofil eller endrer Source, Work, tellinger eller
+depotvedtak. Standard- og sammendragsmal forblir tilgjengelige.
+
+
 ## a28 – leveranserelasjoner og dokumentversjoner
 
 I rapportprosessen kan utførende registrere jobbkontekst med eksplisitte

@@ -104,6 +104,9 @@ def _verify_final_package(folder, recipient, inventory, manifest):
             raise ValueError('Uventet fil i faglig rapportpakke')
         if REPORT_SCOPE+'-rapport-utkast.html' not in inventory:
             raise ValueError('Hovedrapport mangler')
+        if 'report_letter_context' in manifest or 'report_letter_context_sha256' in manifest:
+            from app.report_letter_v032_a29 import verify_manifest
+            verify_manifest(manifest)
         if 'report_delivery_relations' in manifest or 'report_delivery_relations_sha256' in manifest:
             from app.report_delivery_relations_v032_a28 import verify_manifest
             verify_manifest(manifest)
@@ -277,11 +280,11 @@ class PreparedReport:
         return not self.cleanup_pending
 
 def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE,
-                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',system_version='',delivery_metadata_sha256='',text_resources=(),summary_front_page=False,text_decisions=(),report_created_at=None,report_layout=None,delivery_relations=None,**options):
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',system_version='',delivery_metadata_sha256='',text_resources=(),summary_front_page=False,text_decisions=(),report_created_at=None,report_layout=None,delivery_relations=None,letter_context=None,**options):
     unified = recipient == REPORT_SCOPE
     if recipient not in (*RECIPIENTS,REPORT_SCOPE):
         raise ValueError('Ukjent rapportmodus')
-    if type(summary_front_page) is not bool or (not unified and (summary_front_page or text_resources or text_decisions or report_created_at is not None or report_layout is not None or delivery_relations is not None)):
+    if type(summary_front_page) is not bool or (not unified and (summary_front_page or text_resources or text_decisions or report_created_at is not None or report_layout is not None or delivery_relations is not None or letter_context is not None)):
         raise ValueError('Kort sammendrag og standardtekster krever faglig rapport.')
     if header not in ('small','medium','full'):
         raise ValueError('Ugyldig rapportheader')
@@ -357,6 +360,11 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
         if summary_front_page and report_layout['template']=='standard':
             raise ValueError('Motstridende rapportmalvalg.')
         front_template=report_layout['template']
+    from app import report_letter_v032_a29 as letter_model
+    if front_template=='letter':
+        letter_context=letter_model.validate(letter_model.defaults() if letter_context is None else letter_context)
+    elif letter_context is not None:
+        raise ValueError('Brevfelt krever faglig brevutkast.')
     if any(needs_resolution(row) for row in selected_texts):
         ctx=text_resolution.context(snapshot,index,actors=actors,system_name=system_name,
             system_vendor=system_vendor,system_version=system_version,target_name=target.name,
@@ -482,8 +490,12 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
                 from .report_front_v032_a25 import summary_front
                 selected=lh.fromstring(html).xpath('//h2[text()="Samlet faglig vurdering av uttrekket"]/following-sibling::p[1]')
                 selected=selected[0].text_content() if selected else 'Ingen valgt samlet vurdering'
+                from .report_annex_layout_v032_a24 import selected_annexes
+                annex_ids=[key for key,_,_ in selected_annexes({f.name for f in folder.iterdir() if f.is_file()},scope)]
                 html=summary_front(html,snapshot,report_identity,actors,
-                    status_label((snapshot.get('dwm_technical') or {}).get('status')),selected,template=front_template)
+                    status_label((snapshot.get('dwm_technical') or {}).get('status')),selected,template=front_template,
+                    letter_context=letter_context,finding_count=overview['finding_count'],annex_ids=annex_ids,
+                    archive_part_count=len(overview['archive_parts']) if overview.get('archive_parts') else None)
             from .report_presentation_v032_a7 import enhance_main
             html=enhance_main(html,scope,formats,internal=recipient=='internal')
             if unified:
@@ -513,6 +525,9 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
             manifest['report_text_resources']=frozen_texts
             if resolved_texts:manifest['report_text_resolution']=resolved_texts
             manifest['report_front_page']=front_template
+            if letter_context is not None:
+                manifest['report_letter_context']=letter_context
+                manifest['report_letter_context_sha256']=letter_model.digest(letter_context)
             if delivery_relations is not None:
                 manifest['report_delivery_relations']=delivery_relations
                 manifest['report_delivery_relations_sha256']=relations.digest(delivery_relations)

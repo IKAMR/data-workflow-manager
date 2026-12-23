@@ -1,5 +1,17 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a29 – brevfelter og sluttkontroll
+
+- `app/report_letter_v032_a29.py`: validering, datoformat, avtrykk
+  og kontroll av frosne per-rapport-felt.
+- `app/report_context_v032_a21.py`: entydig avtale og pakkenummer fra Work.
+- `gui_qt/report_process_v030_a23.py`: brevfelt vises bare ved brevmal.
+- `noark5_workflow/reporting/report_front_v032_a25.py`: kort brevforside
+  med vurdering, omfang og faktiske A–D. Samme dokumentmotor og vedlegg.
+- `tests/test_v032_a29_report_acceptance.py`: syntetisk felt-/format-/
+  manifestkontroll, ikke private testdata.
+
+
 ## v0.3.2-a28 – eksplisitt leveransekontekst
 
 - `app/report_delivery_relations_v032_a28.py`: validering av roller,

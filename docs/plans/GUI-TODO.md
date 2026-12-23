@@ -1,5 +1,17 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a29 – brevutkast og sluttkontroll
+
+- [ ] Velg Faglig brevutkast; kontroller forslag til avtale/pakkenummer
+  og registrer eventuell faktisk journalreferanse og mottaksdato.
+  Bytt mal og profil: feltene gjelder jobben/rapporten, ikke profilen.
+- [ ] Generer alle standardomfang med og uten rapportbygger; kontroller
+  første side, faktisk vedleggsvalg, fullstendig register og samme
+  faglige status i PDF/Word/Writer. Endret brevfelt krever ny preview.
+- [ ] Reelle produksjons-/HIST-/SIARD-leveranser: sammenlign kilder,
+  relasjoner og dokumentversjoner mot brev og faglig kontroll.
+
+
 ## v0.3.2-a28 – leveransekontekst
 
 - [ ] Rapportprosess → Migrering, uttrekk og dokumentversjoner →

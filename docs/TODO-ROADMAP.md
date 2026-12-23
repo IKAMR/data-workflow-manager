@@ -1,5 +1,17 @@
 # ToDo og videre plan
 
+## a29 – faglig og visuell sluttkontroll
+
+| Inkrement | Prioritet | Status og akseptanse |
+| --- | --- | --- |
+| a28 | P0 | Committet/pushet. Windows testresultat ikke publisert i verifisert grunncommit. |
+| a29 | P0 | Implementert: kort faglig brevforside med leveransereferanser, vurdering før omfang, faktiske vedlegg og uendret teknisk/faglig status. Brevfeltene er per rapport, ikke i profil. |
+| a29 | P0 | Reelt lagret kontrollgrunnlag og to manuelle brev (produksjon og HIST) gjennomgått. Kontrollér faktisk filial av rapportmotor, vedlegg og frosset grunnlag; full faglig produksjon/HIST/SIARD-akseptanse krever tilhørende Work og bruker. |
+| a29 teststatus | P0 | 186 rapport-/regresjonstester: 180 bestått, 6 hoppet over; siste målrettede kjøring 17: 16 bestått, 1 hoppet over. Reelt lagret grunnlag generert i standardomfang og alle tre presentasjonsmaler; ingen ny kontroll. |
+| Neste | P0 | Windows test.bat, praktisk Qt og reelle utgaver i Word/Writer, faglig godkjenning av tekster og brev mot tilhørende produksjons-/HIST-/SIARD-leveranser. |
+| Senere | P1 | Avklar import av Word-mal, adresse-/journalintegrasjon og eksplisitt ferdigstilling/signering uavhengig av rapportutkast. |
+
+
 ## a28 – leveransekontekst og relasjoner
 
 | Inkrement | Prioritet | Status og akseptanse |

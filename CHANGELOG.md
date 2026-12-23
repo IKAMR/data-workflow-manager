@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.2-a29
+
+- Faglig brevforside med egne valgfrie leveransereferanser og faktisk
+  mottaksdato, tydelig vurdering før omfang og vedleggsoversikt.
+- Forslag fra valgt Work, frosset brevfeltavtrykk og konsistent
+  HTML/PDF/DOCX; forbedret lesbarhet og faglig PDF-metadata.
+- Sluttkontroll mot reelt lagret kontrollgrunnlag og manuelle
+  godkjenningsbrev; gjenstående native og faglig akseptanse synliggjort.
+
+
 ## v0.3.2-a28
 
 - Jobbspesifikk leveransekontekst: kildebase, migrering, relaterte
