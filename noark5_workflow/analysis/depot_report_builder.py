@@ -579,6 +579,7 @@ h3 {{ margin: 2px 0 4px; font-size: 1.15rem; }}
   <div class="assessment">
     <strong>{esc(decision_kind)} – {esc(assessment_label)}</strong>
     {review_details}
+    {f"<p><strong>Ingress:</strong> {esc(model['assessment']['ingress'])}</p>" if model['assessment'].get('ingress') else ""}
     <p>{esc(model['assessment']['reason'])}</p>
     {formal_html}
     <p>Dette er den materialiserte uttrekksrapporten, ikke en komplett mottakeravgrenset depotrapport. Se faglig rapport for valgte arkivdelvurderinger, funn og øvrige registre.</p>

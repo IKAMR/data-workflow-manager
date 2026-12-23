@@ -25,6 +25,15 @@ def summary_front(html,snapshot,identity,actors,technical,selected,*,template='s
         scope=('<p><b>Omfang og vedlegg</b></p><p>'+part_text+'<b>Tekniske kildeposter:</b> '+escape(str(finding_count))+
                ' · <b>Vedlegg A–D:</b> '+escape(', '.join(annex_ids) or 'Ingen valgt')+
                '. Komplett funnregister følger rapportpakken.</p>')
+    # Take only the already recipient-filtered text; move it, do not copy.
+    import re
+    assessment = []
+    for name in ('dwm-assessment-ingress','dwm-assessment-main-top','dwm-assessment-conflict'):
+        pattern = r'<div class="'+name+r'">(.*?)</div>'
+        match = re.search(pattern,html,re.S)
+        if match:
+            assessment.append(match.group(1))
+            html=html[:match.start()]+html[match.end():]
     front=('<div class="dwm-summary-front">'+
            ('<p><b>Emne:</b> Faglig kontroll og vurdering av arkivuttrekk</p>' if letter else '')+
            '<p><b>Leveranse:</b> '+_short(job.get('job_id'),60)+' · '+_short(job.get('job_name') or job.get('extraction_label'))+'</p>'
@@ -36,9 +45,9 @@ def summary_front(html,snapshot,identity,actors,technical,selected,*,template='s
            letter_fields+
            ('<p><b>Faglig vurdering</b></p>' if letter else '')+
            '<p><b>Teknisk status (lagret):</b> '+_short(technical)+'</p>'
-           '<p><b>Valgt samlet vurdering:</b> '+_short(selected,200)+'</p>'
+           '<p><b>Valgt samlet vurdering:</b> '+_short(selected,200)+'</p>'+''.join(assessment)+
            '<p>Rapporten er et utkast. Eksport er ikke et nytt depotvedtak. '
-           'Fullstendige felt, faglig begrunnelse og kontrollgrunnlag følger '
+           'Fullstendige valgte felt og kontrollgrunnlag følger '
            'etter sammendraget og i valgte vedlegg.</p>'+scope+'</div>'+
            '<div class="dwm-page-break"></div><h2>Faglig kontroll- og vurderingsgrunnlag</h2>')
     style='<style>.dwm-summary-front{max-width:900px;padding:12px 0}.dwm-summary-front p{margin:10px 0}.dwm-page-break{border-top:1px solid #cad9e5;margin:22px 0}@media print{.dwm-page-break{break-after:page;border:none;margin:0}}</style>'

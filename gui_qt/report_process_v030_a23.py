@@ -117,6 +117,14 @@ class FrozenReportDialog(QDialog):
         for key,title in layout_model.TEMPLATES.items():self.front_template.addItem(title,key)
         self.front_template.setToolTip('Forside og mal endrer ikke faggrunnlag eller vedlegg. Ingen automatisk godkjenning.')
         form.addRow('Presentasjon',self.front_template)
+        from noark5_workflow.reporting.report_assessment_text_v032_a31 import POSITIONS
+        self.assessment_ingress=QCheckBox('Vis lagret ingress øverst i rapporten',self)
+        self.assessment_ingress.setChecked(True)
+        self.assessment_main=QComboBox(self)
+        for key,title in POSITIONS.items():self.assessment_main.addItem(title,key)
+        form.addRow('Hovedvurdering – ingress',self.assessment_ingress)
+        form.addRow('Hovedvurdering – hovedtekst',self.assessment_main)
+        self.assessment_main.setToolTip('Gjelder bare valgt depotvurdering for hele uttrekket. Ikke ta med utelater teksten også fra faglig register i rapportpakken. Beslutningen beholdes.')
         from app.report_letter_v032_a29 import FIELDS
         self.letter_fields={}
         for key,title in FIELDS.items():
@@ -230,7 +238,7 @@ class FrozenReportDialog(QDialog):
         def show_lego(visible):
             for row in (module_grid,detail_grid,annex_grid):form.setRowVisible(row,visible)
         self.lego_toggle.toggled.connect(show_lego);show_lego(False)
-        self.inputs=[*self.letter_fields.values(),self.relations_button,self.relations_include,self.lego_toggle,self.front_template,self.layout_button,self.text_resource_button,self.edit_user,self.system_version,*self.annexes.values(),self.depot_profile,self.depot_setup,self.editable_e,self.depot,self.archive_creator,self.archive_owner,self.reviewer,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.manage_system,self.report_profile,self.profile_apply,self.profile_save,self.profile_manage,self.logo,logo_browse,logo_clear,*self.modules.values(),*self.detail_modules.values()]
+        self.inputs=[self.assessment_ingress,self.assessment_main,*self.letter_fields.values(),self.relations_button,self.relations_include,self.lego_toggle,self.front_template,self.layout_button,self.text_resource_button,self.edit_user,self.system_version,*self.annexes.values(),self.depot_profile,self.depot_setup,self.editable_e,self.depot,self.archive_creator,self.archive_owner,self.reviewer,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.manage_system,self.report_profile,self.profile_apply,self.profile_save,self.profile_manage,self.logo,logo_browse,logo_clear,*self.modules.values(),*self.detail_modules.values()]
         self.pdf.toggled.connect(self.invalidate);self.word.toggled.connect(self.invalidate);self.odt.toggled.connect(self.invalidate)
         for w in (self.pdf,self.word,self.odt):w.toggled.connect(self._update_format_requirements)
         self.full_findings.toggled.connect(self.invalidate);self.editable_e.toggled.connect(self.invalidate)
@@ -278,6 +286,8 @@ class FrozenReportDialog(QDialog):
         for b in (self.build,self.export,self.direct_build):emphasize(b,'primary')
         for b in (self.raw_prev,self.raw_next,close):emphasize(b,'navigation')
         self.front_template.currentIndexChanged.connect(self.invalidate)
+        self.assessment_ingress.toggled.connect(self.invalidate)
+        self.assessment_main.currentIndexChanged.connect(self.invalidate)
         self.front_template.currentIndexChanged.connect(self.profile_modified)
         self.header.currentIndexChanged.connect(self.invalidate)
         for w in (self.depot,self.archive_creator,self.archive_owner,self.reviewer,self.folder,*self.letter_fields.values()):w.textChanged.connect(self.invalidate)
@@ -904,6 +914,7 @@ class FrozenReportDialog(QDialog):
                 if text_decisions is None:return
             except (ValueError,OSError,RuntimeError) as exc:
                 QMessageBox.warning(self,'Standardtekster',str(exc));return
+        assessment_text={'ingress':self.assessment_ingress.isChecked(),'main':self.assessment_main.currentData()}
         summary_front_page=report_layout['template']=='summary'
         editable_full_findings=self.editable_e.isChecked() and bool(set(formats)&{'docx','odt'})
         self._direct=direct
@@ -913,7 +924,7 @@ class FrozenReportDialog(QDialog):
             check_report_access(self.work, target.parent, cancelled=cancelled)
             return core.prepare_report(self.work,self.snapshot,self.index,target,
             selection=self.selection,depot_name=depot,header=header,**actors,
-            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,system_version=system_version,delivery_metadata_sha256=self.delivery_context['sha256'],logo_path=logo_path,logo_data=logo_data,compact_logo_data=compact_logo_data,presentation=presentation,editable_full_findings=editable_full_findings,text_resources=text_resources,summary_front_page=summary_front_page,text_decisions=text_decisions,report_created_at=created.isoformat(),report_layout=report_layout,delivery_relations=delivery_relations,letter_context=letter_context,**options)
+            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,system_version=system_version,delivery_metadata_sha256=self.delivery_context['sha256'],logo_path=logo_path,logo_data=logo_data,compact_logo_data=compact_logo_data,presentation=presentation,editable_full_findings=editable_full_findings,text_resources=text_resources,summary_front_page=summary_front_page,text_decisions=text_decisions,report_created_at=created.isoformat(),report_layout=report_layout,delivery_relations=delivery_relations,letter_context=letter_context,assessment_text=assessment_text,**options)
         self.run_task(prepare_checked,self.prepared_ready)
     def prepared_ready(self,prepared):
         self.prepared=prepared

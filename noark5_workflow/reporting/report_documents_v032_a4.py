@@ -244,11 +244,12 @@ def _word_bytes(html, *, depot_name='', logo=b'', compact_logo=b''):
                     node=OxmlElement('w:hyperlink');node.set(qn('r:id'),rel)
                     run=par.add_run(link.text_content());run.font.color.rgb=RGBColor(31,80,140);run.underline=True
                     node.append(run._r);par._p.append(node)
-            elif any(a.get('class')=='dwm-summary-front' for a in e.iterancestors()):
+            elif e.get('class')=='dwm-assessment-main-later' or any(a.get('class') in ('dwm-summary-front','dwm-assessment-ingress','dwm-assessment-main-top') for a in e.iterancestors()):
                 par=doc.add_paragraph()
                 if e.text:par.add_run(e.text)
                 for child in e:
-                    par.add_run(child.text_content()).bold=child.tag=='b'
+                    if child.tag=='br':par.add_run().add_break()
+                    else:par.add_run(child.text_content()).bold=child.tag=='b'
                     if child.tail:par.add_run(child.tail)
             else:doc.add_paragraph(' '.join(t.strip() for t in e.itertext() if t.strip()))
         elif name=='table':

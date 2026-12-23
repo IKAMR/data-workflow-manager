@@ -99,7 +99,8 @@ class ReportSelectionDialog(QDialog):
         self.table.setAlternatingRowColors(True)
         for col, width in enumerate((75, 150, 290, 175, 70, 240)):
             self.table.setColumnWidth(col, width)
-        self.table.horizontalHeader().setStretchLastSection(True)
+        from .window_layout_v030_a17 import fit_table
+        fit_table(self.table,'report_selection_a31',flexible=2,compact=(0,4),responsive=True,limits={1:(100,330),2:(160,650),3:(125,500),5:(150,850)})
         self.table.verticalHeader().hide()
         self.table.itemChanged.connect(self._changed)
         self.table.currentCellChanged.connect(self._detail)
@@ -153,7 +154,7 @@ class ReportSelectionDialog(QDialog):
             for name in sorted({r['family'] for r in (*catalog.rows,*catalog.qa_review_rows)}):
                 self.family.addItem(name, name)
         blocked = sum(bool(r['blocked']) for r in catalog.rows)
-        self.status.setText(f'{len(catalog.rows)} faglige registreringer · {blocked} uten verifiserbart grunnlag (sperret). '
+        self.status.setText(f'{len(catalog.rows)} faglige registreringer · {blocked} uten verifiserbart grunnlag (sperret – kan ikke velges; marker raden for årsak). '
                             f'{len(catalog.qa_review_rows)} avviksvurderinger vises med lagret innholdsvalg. '
                             + ('Grunnlaget er endret; innholdsforslaget er fornyet.' if changed else
                                'Avkryssing gjelder alle sider; målform endrer bare overskrifter i den nye seksjonen.'))
@@ -170,7 +171,7 @@ class ReportSelectionDialog(QDialog):
         family, text = self.family.currentData(), self.search.text().strip().casefold()
         return [r for r in sorted((*self.catalog.rows,*self.catalog.qa_review_rows),key=lambda r: {'Depotvurdering':0,'Arkivdelvurdering':1,'Avviksvurdering':2}.get(r['family'],3)) if (not family or r['family'] == family)
                 and (not text or text in ' '.join(str(r[k]) for k in
-                     ('target', 'text', 'scope', 'family', 'status', 'author')).casefold())]
+                     ('target', 'text', 'scope', 'family', 'status', 'author')).casefold() or text in str(r['evidence'].get('ingress') or '').casefold())]
 
     def _reset(self, *_):
         self._page = 0
@@ -200,7 +201,7 @@ class ReportSelectionDialog(QDialog):
                 self.table.setItem(i, 0, item)
                 for col, text in enumerate((row['family'], row['target'], row['scope'],
                     '–' if row['member_count'] is None else str(row['member_count']),
-                    ('SPERRET: ' + row['blocked']) if row['blocked'] else row['status']), 1):
+                    ('SPERRET: ' + row['blocked']) if row['blocked'] else row['status']+(' · Kontroller mulig motstrid' if self._conflict(row) else '')), 1):
                     item = QTableWidgetItem(text)
                     item.setToolTip(text)
                     self.table.setItem(i, col, item)
@@ -213,6 +214,11 @@ class ReportSelectionDialog(QDialog):
         self.clear.setEnabled(self.catalog is not None)
         self._detail()
         self._counts()
+
+    @staticmethod
+    def _conflict(row):
+        from noark5_workflow.reporting.professional_report_v027_a32 import decision_text_warning
+        return row.get('family')=='Depotvurdering' and decision_text_warning(row)
 
     def _detail(self, *_):
         i = self.table.currentRow()
@@ -233,7 +239,10 @@ class ReportSelectionDialog(QDialog):
             r['author'] + ' · ' + r['recorded_at'], r['source'], r['reference'],
             str(r['evidence'].get('note') or ''),
             *structure_lines,
-            r['blocked'], '', r['text']]))
+            ('Sperret: lagret vurdering kan ikke knyttes sikkert til valgt grunnlag. Original tekst og historikk beholdes; kontroller kilde/indeks og omfang i opprinnelig arbeidsflate. Årsak: '+r['blocked']) if r['blocked'] else '',
+            ('Ingress: '+r['evidence']['ingress']) if r['evidence'].get('ingress') else '',
+            ('Kontroller beslutning og tekst: mulig motstrid. Ved valgt post følger konfliktvarsel med rapporten.' if self._conflict(r) else ''),
+            '', r['text']]))
 
     def _changed(self, item):
         if item.column() != 0 or not 0 <= item.row() < len(self._visible):

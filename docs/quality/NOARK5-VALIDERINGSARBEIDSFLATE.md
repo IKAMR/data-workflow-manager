@@ -1,5 +1,20 @@
 # Faglig valideringsarbeidsflate
 
+## a31 – trinn 7, workshop
+
+Gjeldende uttrekksvurdering vises i toppfeltet ved alle valg av omfang.
+«Vis hovedvurdering …» velger hele uttrekket og Samlet faglig konklusjon,
+viser ingress/hovedtekst, status og ev. formell beslutning; «Registrer
+depotvurdering …» gjenåpner gjeldende innhold for eksplisitt ny revisjon.
+Eksakt arkivdelvurdering vises separat. Ingen sikker arkivdeltilordning
+er en funngruppe, ikke et beslutningsomfang.
+
+Tabellbreddene følger innhold, faktisk viewport og DPI; panelene følger
+tilgjengelig plass med manuelt skille og Tilpass paneler. Manuelle
+kolonnevalg kan tilbakestilles via høyreklikk i kolonneheader. Tidligere
+problematiske automatisk lagrede bredder i disse visningene nullstilles
+ved ny a31-kontekst, og ny manuell tilpasning beholdes.
+
 ## v0.3.2-a30 – avgrenset rulling i trinn 6
 
 Faglig gjennomgang beholder toppinformasjon, styring, nivåmeny og

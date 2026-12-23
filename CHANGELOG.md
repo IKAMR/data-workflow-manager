@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.3.2-a31
+
+- Hovedvurdering for hele uttrekket: egen ingress og hovedtekst/begrunnelse,
+  åpne tidligere lagret vurdering, behold tidligere beslutning og
+  historikk; eksplisitt ny registrering ved lagring.
+- Faglig rapport: uavhengig valg av ingress og plassering av hovedtekst
+  øverst, senere eller helt utelatt (inkl. fagregister). Valgt status,
+  formelle vilkår, tekniske kildeposter og utkastregler uendret. Frosset
+  valg og avtrykk; ingress på førstesiden av faglig brev/sammendrag.
+- Trinn 7: alltid synlig uttrekksstatus og direkte «Vis hovedvurdering»;
+  eksakt arkivdelstatus, ny betegnelse Ingen sikker arkivdeltilordning.
+  Innholdstilpass nedre kolonner, adaptiv panelbredde og manuell reset.
+- Rapportvalg: automatisk kolonnebredde, tydelig sperreårsak og
+  konfliktindikasjon; kort status «Akseptabelt avvik». Ved mulig
+  beslutningskonflikt med valgt vurdering vises eksplisitt varsel, ikke
+  nytt vedtak. Full Windows/Qt og reell rapportakseptanse gjenstår.
+
 ## v0.3.2-a30
 
 - Trinn 6: fast topp, nivåmeny og bunnhandlinger; rulling avgrenset til

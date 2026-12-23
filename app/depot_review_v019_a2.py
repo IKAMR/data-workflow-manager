@@ -376,7 +376,7 @@ def build_depot_review_rows(snapshots: Iterable[Any], *, sources=()) -> tuple[De
     return tuple(rows)
 
 
-def record_depot_review(row: DepotReviewRow, *, status: str, reason: str, user, formal_decision=None) -> dict[str, Any]:
+def record_depot_review(row: DepotReviewRow, *, status: str, reason: str, user, formal_decision=None, ingress=None) -> dict[str, Any]:
     """Submit one explicit human decision through its scope-specific service."""
     if not row.editable or row.report_path is None:
         raise ValueError("Vurderingen er skrivebeskyttet fordi rapporten eller identiteten er ugyldig.")
@@ -387,11 +387,15 @@ def record_depot_review(row: DepotReviewRow, *, status: str, reason: str, user, 
         raise ValueError("Rapportinnholdet er endret. Oppdater visningen og kontroller grunnlaget.")
     if row.scope == "uttrekk":
         from noark5_workflow.analysis.depot_assessment import record_depot_assessment
-        kwargs = {} if formal_decision is None else {"formal_decision": formal_decision, "expected_report_sha256": original}
+        kwargs = {"expected_report_sha256": original}
+        if formal_decision is not None:
+            kwargs["formal_decision"] = formal_decision
+        if ingress is not None:
+            kwargs["ingress"] = ingress
         return record_depot_assessment(row.report_path, status=status, reason=reason,
                                        user=user, render_html=True, **kwargs)
-    if formal_decision is not None:
-        raise ValueError("Formell depotbeslutning registreres for hele uttrekket.")
+    if formal_decision is not None or ingress is not None:
+        raise ValueError("Formell depotbeslutning og ingress registreres for hele uttrekket.")
     if row.scope == "arkivdel" and row.native_id and not row.native_id.startswith("missing:"):
         return record_part_decision(row.report_path, row.native_id, status=status, reason=reason,
                                     user=user, job_uid=row.job_uid)

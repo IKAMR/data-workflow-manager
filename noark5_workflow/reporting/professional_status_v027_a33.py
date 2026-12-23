@@ -354,7 +354,7 @@ def build_status(work, snapshot, index, *, cancelled=None, progress=None):
     known = {p['native_id'] for p in parts if p['identity_verified']}
     buckets = {EXTRACT: _bucket(EXTRACT, 'Hele uttrekket', technical_status=str(
                    (model.get('technical_validation') or {}).get('status') or 'Ikke dokumentert')),
-               UNASSIGNED: _bucket(UNASSIGNED, 'Uten sikker arkivdel / uttrekksfunn', verified=False,
+               UNASSIGNED: _bucket(UNASSIGNED, 'Ingen sikker arkivdeltilordning', verified=False,
                                    technical_status='Ingen sikker arkivdeltilordning',
                                    warning='Funn og registreringer uten entydig arkivdel. Ingen fordeling etter tittel eller linjenummer.')}
     for p in parts:

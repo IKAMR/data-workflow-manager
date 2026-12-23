@@ -275,16 +275,26 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
     # Use the existing selected A32 row, never a separate decision or an
     # unselected comment. Present the actual professional conclusion first.
     main = '<h2>Samlet faglig vurdering av uttrekket</h2>'
+    later = ''
     decisions = [r for r in rows if r['family']=='Depotvurdering' and r['scope_id']=='extract']
     if len(decisions)==1:
         r=decisions[0];ev=r['evidence'];formal=ev.get('formal_decision') or {}
-        main += '<p><b>'+('Registrert formell beslutning: ' if formal else 'Registrert faglig konklusjon: ')+h(r['status'])+'</b></p><h3>Faglig begrunnelse</h3><p>'+h(r['text']).replace('\n','<br>')+'</p>'
+        main += '<p><b>'+('Registrert formell beslutning: ' if formal else 'Registrert faglig konklusjon: ')+h(r['status'])+'</b></p>'
+        if ev.get('ingress'):
+            main += '<div class="dwm-assessment-ingress"><p><b>Ingress</b></p><p>'+h(ev['ingress']).replace('\n','<br>')+'</p></div>'
+        position = ev.get('main_text_position','top')
+        if position == 'top':
+            main += '<div class="dwm-assessment-main-top"><p><b>Faglig begrunnelse (hovedtekst)</b></p><p>'+h(r['text']).replace('\n','<br>')+'</p></div>'
+        elif position == 'later':
+            later = '<h2>Faglig begrunnelse – hovedtekst</h2><p class="dwm-assessment-main-later">'+h(r['text']).replace('\n','<br>')+'</p>'
+        else:
+            main += '<p>Hovedtekst ikke valgt til denne rapporten.</p>'
         if formal:
             main += '<h3>Vilkår og beslutningsgrunnlag</h3>'+table(('Myndighet / fullmakt','Journalreferanse','Vilkår / restavvik'),
                           [(formal.get('authority'),formal.get('journal_reference'),formal.get('conditions'))])
         from .professional_report_v027_a32 import decision_text_warning
-        if decision_text_warning(r):
-            main += '<p class="notice"><b>Kontroller beslutning og begrunnelse:</b> Teksten omtaler aksept, mens registrert status krever avklaring eller nytt uttrekk. Vurderingen er ikke endret.</p>'
+        if ev.get('decision_text_conflict') or decision_text_warning(r):
+            main += '<div class="dwm-assessment-conflict"><p class="notice"><b>Kontroller beslutning og begrunnelse:</b> Teksten omtaler aksept, mens registrert status krever avklaring eller nytt uttrekk. Vurderingen er ikke endret.</p></div>'
         main += '<p>'+h(r['author'])+' · '+h(r['recorded_at'])+'</p><p class="small">'+h('Tidligere faglig vurdering. Rapporteksport er ikke et nytt vedtak.' if formal else ev.get('note'))+'</p>'
     else:
         main += '<p>'+h(_status(catalog,chosen,'Depotvurdering','extract'))+'</p>'
@@ -323,7 +333,7 @@ def write_depot_context(folder, catalog, rows, language, *, sections, section_re
 
     where=html.find('<h2>')  # generated first technical heading
     if where<0:where=html.index('</body>')
-    html=html[:where]+nav+main+context+group_html+('<div class="dwm-professional-preview">'+other_section+'</div>' if other_section else '')+html[where:]
+    html=html[:where]+nav+main+context+later+group_html+('<div class="dwm-professional-preview">'+other_section+'</div>' if other_section else '')+html[where:]
     overview.write_text(html,encoding='utf-8')
     for name in available:
         complete._check_cancel(cancelled)

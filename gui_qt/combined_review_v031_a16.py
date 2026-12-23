@@ -62,15 +62,20 @@ class CombinedReview(ProfessionalStatusDialog):
             self.structure_filter.addItem(label,key)
         self.structure_filter.currentIndexChanged.connect(self._reset_records)
         self.record_controls.insertWidget(2,self.structure_filter)
-        fit_table(self.summary,'combined_summary',numeric=(2,3,4,5,6,7,8,9,10,11),exact_numeric=True,compact=(2,3,4,5,6,7,8,9,10,11,12))
+        fit_table(self.summary,'combined_summary_a31',numeric=(2,3,4,5,6,7,8,9,10,11),exact_numeric=True,compact=(2,3,4,5,6,7,8,9,10,11,12),responsive=True)
         self._set_columns(False)
         scope_buttons=QHBoxLayout()
         self.whole_btn=QPushButton('Hele uttrekket',self)
         self.whole_btn.clicked.connect(lambda:self.select_scope('extract'))
-        self.unassigned_btn=QPushButton('Uten sikker arkivdel / uttrekksfunn',self)
+        self.unassigned_btn=QPushButton('Ingen sikker arkivdeltilordning',self)
         self.unassigned_btn.clicked.connect(lambda:self.select_scope('unassigned'))
         scope_buttons.addWidget(self.whole_btn);scope_buttons.addWidget(self.unassigned_btn)
-        scope_buttons.addStretch(1)
+        self.whole_status=_label('Hovedvurdering: leser lagret grunnlag …',self)
+        scope_buttons.addWidget(self.whole_status,1)
+        self.whole_review=QPushButton('Vis hovedvurdering …',self)
+        self.whole_review.clicked.connect(self.show_whole_review)
+        scope_buttons.addWidget(self.whole_review)
+        self.whole_review.setEnabled(False)
         self.layout().insertLayout(self.layout().indexOf(self.findChild(QSplitter)),scope_buttons)
         self.summary.cellDoubleClicked.connect(self._open_scope)
         tabs=self.findChild(QTabWidget)
@@ -86,7 +91,11 @@ class CombinedReview(ProfessionalStatusDialog):
         self._info_settings=QSettings('IKAMR','DWM-Qt')
         saved=str(self._info_settings.value('a21/combined/info_position','right'))
         self.info_position.setCurrentIndex(1 if saved=='bottom' else 0)
-        controls.addWidget(self.info_position);layout.addLayout(controls)
+        controls.addWidget(self.info_position)
+        self.fit_panels=QPushButton('Tilpass paneler',page)
+        self.fit_panels.setToolTip('Tilbakestill manuelt panelskille og tilpass innhold og vindusbredde.')
+        self.fit_panels.clicked.connect(self._reset_info_sizes)
+        controls.addWidget(self.fit_panels);layout.addLayout(controls)
         self.theme=QComboBox(page)
         for i,(title,_) in enumerate(THEMES):self.theme.addItem(title,i)
         self.theme.setCurrentIndex(6)
@@ -97,8 +106,8 @@ class CombinedReview(ProfessionalStatusDialog):
         self.rest=_table(page,('Restpunkt / grunnlag','Verdi','Betydning'))
         self.rest.horizontalHeader().setStretchLastSection(True)
         self.rest.setColumnWidth(0,300);self.rest.setColumnWidth(1,150)
-        fit_table(self.rest,'combined_rest',flexible=2,compact=(1,))
-        fit_table(self.records,'combined_records',flexible=1,compact=(0,4,6))
+        fit_table(self.rest,'combined_rest_a31',flexible=2,responsive=True,limits={0:(160,740),1:(90,850),2:(110,850)})
+        fit_table(self.records,'combined_records_a31',flexible=1,compact=(4,6),responsive=True)
         self.rest.cellDoubleClicked.connect(lambda row,col:self.open_point(row))
         self.rest.itemSelectionChanged.connect(self._point_changed)
         self.info_split=QSplitter(page);self.info_split.setChildrenCollapsible(False)
@@ -128,23 +137,55 @@ class CombinedReview(ProfessionalStatusDialog):
         mode=self.info_position.currentData()
         self._info_settings.setValue('a21/combined/info_position',mode)
         self.info_split.setOrientation(Qt.Orientation.Horizontal if mode=='right' else Qt.Orientation.Vertical)
-        self.info_split.setStretchFactor(0,3 if mode=='right' else 2)
+        self.info_split.setStretchFactor(0,1)
         self.info_split.setStretchFactor(1,1)
         self._restore_info_sizes()
 
+    def _info_size_key(self):
+        return 'a31/combined/info_sizes/'+self.info_position.currentData()
+
     def _restore_info_sizes(self):
         mode=self.info_position.currentData()
+        total=self.info_split.width() if mode=='right' else self.info_split.height()
+        if total<=0:return
         try:
-            values=[int(x) for x in self._info_settings.value('a21/combined/info_sizes/'+mode,[])]
+            values=[int(x) for x in self._info_settings.value(self._info_size_key(),[])]
             if len(values)!=2 or min(values)<=0:raise ValueError()
+            first=round(total*values[0]/sum(values))
         except (ValueError,TypeError):
-            values=[900,400] if mode=='right' else [500,220]
-        self.info_split.setSizes(values)
+            if mode=='right':
+                # Fit the actual displayed text, while reserving useful
+                # detail width. A narrow screen can still scroll the table.
+                fm=self.rest.fontMetrics()
+                natural=0
+                for col in range(self.rest.columnCount()):
+                    texts=[self.rest.horizontalHeaderItem(col).text()]
+                    texts.extend(self.rest.item(row,col).text() for row in range(self.rest.rowCount())
+                                 if self.rest.item(row,col) is not None)
+                    natural+=min(850,max(fm.horizontalAdvance(t) for t in texts)+28)
+                first=min(round(total*.74),max(round(total*.57),natural+24))
+            else:first=round(total*.64)
+        self.info_split.setSizes([first,max(1,total-first)])
 
     def _remember_info_sizes(self,*_):
         values=self.info_split.sizes()
         if len(values)==2 and min(values)>0:
-            self._info_settings.setValue('a21/combined/info_sizes/'+self.info_position.currentData(),values)
+            self._info_settings.setValue(self._info_size_key(),values)
+
+    def _reset_info_sizes(self):
+        self._info_settings.remove(self._info_size_key())
+        self._restore_info_sizes()
+
+    def resizeEvent(self,event):
+        super().resizeEvent(event)
+        if hasattr(self,'_info_timer'):self._info_timer.start(0)
+
+    def show_whole_review(self):
+        # Explicit action clears part filters and preserves the exact scope.
+        self.select_scope('extract')
+        pos=self.theme.findText('Samlet faglig konklusjon')
+        if pos>=0:self.theme.setCurrentIndex(pos)
+        self._scope_changed()
 
     def select_scope(self,key):
         # Explicit buttons may clear the detail filter; passive refresh cannot.
@@ -154,6 +195,8 @@ class CombinedReview(ProfessionalStatusDialog):
         with QSignalBlocker(self.filter),QSignalBlocker(self.search_scope):
             self.filter.setCurrentIndex(0);self.search_scope.clear()
         self._fill_summary()
+        item=self.summary.item(self.summary.currentRow(),0)
+        if item is not None:self.summary.scrollToItem(item)
         self.findChild(QTabWidget).setCurrentIndex(0)
 
     def _point_changed(self):
@@ -179,6 +222,8 @@ class CombinedReview(ProfessionalStatusDialog):
                 for col,width in enumerate(fit.widths):
                     if not self.summary.isColumnHidden(col):self.summary.setColumnWidth(col,width)
         if fit is not None:fit.queue()
+        item=self.summary.item(self.summary.currentRow(),0)
+        if item is not None:self.summary.scrollToItem(item)
 
     def _summary_selection(self, desired):
         return exact_scope_row(
@@ -205,6 +250,8 @@ class CombinedReview(ProfessionalStatusDialog):
         self.content.clear()
         self.rest_title.setText('Velg omfang eksplisitt. Ingen verifisert status for valgt rad.')
         self.metrics.clear()
+        self.whole_review.setEnabled(False)
+        self.whole_status.setText('Hovedvurdering: leser / velg omfang …')
         for b in (self.open_btn,self.decision,self.report_btn,self.whole_btn,self.unassigned_btn,self.checklist_btn):b.setEnabled(False)
 
     def _start(self,*args):
@@ -255,11 +302,16 @@ class CombinedReview(ProfessionalStatusDialog):
         b=self.bucket()
         scope_ready=self.model is not None and self.worker is None and self._close_result is None
         self.whole_btn.setEnabled(scope_ready);self.unassigned_btn.setEnabled(scope_ready)
+        from .professional_status_v027_a33 import _assessment
+        whole=next((x for x in self.model['scopes'] if x['scope_id']=='extract'),None) if self.model else None
+        self.whole_review.setEnabled(scope_ready and whole is not None)
+        if whole is not None:
+            self.whole_status.setText('Hovedvurdering – hele uttrekket: '+_assessment(whole['depot_assessment']))
         if not b:return
         part=scope_part(b)
         from .professional_status_v027_a33 import _assessment
         self.rest_title.setText(b['title']+' · Teknisk: '+b['technical_status']+
-            ' · Depotvurdering: '+_assessment(b['depot_assessment'])+
+            ' · Depotvurdering: '+('Ikke aktuelt for denne funngruppen' if b['scope_id']=='unassigned' else _assessment(b['depot_assessment']))+
             ' · Ingen automatisk godkjenning.')
         def count(key):
             n=b.get(key)
@@ -274,6 +326,8 @@ class CombinedReview(ProfessionalStatusDialog):
                 item=QTableWidgetItem(txt)
                 if col==0:item.setData(Qt.ItemDataRole.UserRole,route)
                 self.rest.setItem(i,col,item)
+        if hasattr(self,'_info_timer') and not self._info_settings.value(self._info_size_key(),[]):
+            self._info_timer.start(0)
         if points:
             anchor=self._rest_anchor
             row=next((i for i,p in enumerate(points) if anchor==(b['scope_id'],p[3])),0)
@@ -333,7 +387,13 @@ class CombinedReview(ProfessionalStatusDialog):
                 matches=[r for r in self.model['records'] if r.get('id')==current.get('id')]
                 if len(matches)==1:
                     record=matches[0]
-                    lines.extend((str(record.get('text') or ''), 'Registrert: '+str(current.get('recorded_at') or '')))
+                    ev=record.get('evidence') or {}
+                    lines.extend(('Ingress: '+str(ev.get('ingress') or 'Ikke registrert'),
+                                  '', 'Hovedtekst / begrunnelse:', str(record.get('text') or ''),
+                                  '', 'Registrert: '+str(current.get('recorded_at') or '')))
+                    from noark5_workflow.reporting.professional_report_v027_a32 import decision_text_warning
+                    if decision_text_warning(record):
+                        lines.append('Kontroller beslutning og begrunnelse: mulig motstrid.')
                     formal=(record.get('evidence') or {}).get('formal_decision')
                     if formal:
                         lines.extend(('Formell beslutning: '+str(current['status']),

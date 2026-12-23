@@ -1,5 +1,16 @@
 # ToDo og videre plan
 
+## a31 – workshop: hovedvurdering, ingress og arbeidsflate
+
+| Inkrement | Prioritet | Status og akseptanse |
+| --- | --- | --- |
+| a30 | P0 | Committet/pushet; trinn 6 fast topp/bunn. Praktisk Windows-akseptanse fortsatt i GUI-TODO. |
+| a31 | P0 | Implementert: separat ingress/hovedtekst i samme uttrekksvurdering; tidligere tekst fylles inn; hovedvurdering synlig i trinn 7. |
+| a31 | P0 | Implementert: per-rapport vis ingress, hovedtekst øverst/senere/utelatt, frosset valg. Uavhengig av standardprofil/presentasjonsmal. |
+| a31 | P0 | Implementert: tilpass venstre/høyre panel og kolonner i trinn 7 og rapportvalg; direkte eksakt omfang, forklar sperret og mulig motstrid, kort avviksstatus. |
+| Neste | P0 | Full test.bat, desktop/DPI/splitter med reelle jobber; ingress og hovedtekst i faktiske Word/PDF/Writer-brev, ingen lekkasje ved utelatelse, verifiser konfliktvarsel i rapport og faglig godkjenning. |
+| Senere | P1 | Eventuelt lagre visningsvalgene som profilstandard, ut over per-rapport-valg. Fortsett a29s åpne faglige produksjons-/HIST-/SIARD-akseptanse. |
+
 ## a30 – trinn 6: fast navigasjon og bunnfelt
 
 | Inkrement | Prioritet | Status og akseptanse |

@@ -1,5 +1,28 @@
 # Rapport-output
 
+## a31 – uttrekkets faglige ingress og hovedtekst
+
+Hovedvurderingen registreres under trinn 7, Hele uttrekket, Registrer
+depotvurdering. Lagret felt reason er fortsatt hovedtekst; valgfri ingress
+lagres som eget felt i samme revisjon av depot_assessment.json. Eldre
+poster uten ingress leses uten konvertering. Åpne gjeldende tekst og
+lagre eksplisitt ny vurdering. Formell beslutning og vilkår er separate.
+
+Rapportparametere har egne per-rapport valg: vis ingress øverst (ja/nei)
+og hovedtekst under ingress / i eget senere kapittel / ikke ta med.
+Standard begge med øverst. Profilens generelle innledning er ikke
+uttrekkets ingress. Hele posten må være faglig valgt i eksisterende
+rapportvalg. Ved utelatelse blankes den valgte tekstverdien i
+publiseringskopien før alle faglige registerfiler og formater genereres,
+ikke bare i PDF/HTML. Valgt status og formell dokumentasjon beholdes.
+Ingen endring av kilde, historikk eller kontrollstatus.
+
+Valget `report_assessment_text` og SHA-256 fryses i manifest, samt
+katalogrevisjon og faktiske filhash som før. Første side i PDF/Word
+syntetisk verifisert med kort ingress. Lange tekster kan naturlig
+fortsette på neste side. HTML er grunnlaget for ODT; Writer-akseptanse
+gjenstår. Motstrid er et eksplisitt varsel, ikke en ny faglig beslutning.
+
 ## a29 – brevforside og sluttkontroll
 
 Faglig brevutkast er fortsatt en presentasjonsmal, ikke et godkjenningsbrev

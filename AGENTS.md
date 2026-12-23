@@ -1,5 +1,28 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### Varig hovedvurdering og responsiv arbeidsflate (v0.3.2-a31)
+
+- Hovedvurderingen gjelder eksakt hele uttrekket. Én eksisterende
+  historikkført depotvurdering, med separat valgfri ingress og obligatorisk
+  hovedtekst (eldre reason). Åpne gjeldende tekst for redigering, lagre
+  eksplisitt ny revisjon; aldri kopier vedtak til arkivdel. Ingen automatisk
+  omskriving av gammel vurdering, testresultat eller Source.
+- Rapportens per-rapport-valg for ingress og hovedtekst (øverst, senere,
+  utelatt) skal virke i alle presentasjonsmaler og formater. Utelatt tekst
+  fjernes også fra fagregister/CSV/JSONL, ikke bare skjules i hovedrapporten.
+  Behold valgt status, vilkår, kildebelegg og komplett teknisk register;
+  frys valg og katalogrevisjon. Skille profilens standard-innledning og
+  uttrekkets ingress. Endret vurdering krever ny forhåndsvisning.
+- Gjeldende hovedvurdering er synlig separat i trinn 7 uansett valgt
+  arkivdel. Ingen sikker arkivdeltilordning er ikke et beslutningsomfang.
+  Sperret observert vurdering er ikke attestert mot eksakt grunnlag;
+  forklar årsak og behold historikk. Kort avviksstatus er ikke godkjenning.
+  Mulig motstrid mellom tekst og status må være synlig som varsel;
+  ikke endre eller skjul lagret valgt konklusjon automatisk.
+- Innholdstilpass kolonner ved fylling, font- og viewportendring, ikke
+  lagre automatisk bredde som manuell. Behold eksplisitt manuell justering
+  og tilbakestilling; panelene følger tilgjengelig vindusstørrelse.
+
 ### Varig arbeidsflatekontrakt (v0.3.2-a30)
 
 - Trinn 6 Faglig gjennomgang skal aldri pakkes inn i en dialogomfattende

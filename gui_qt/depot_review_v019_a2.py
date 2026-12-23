@@ -13,7 +13,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
     QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPlainTextEdit,
-    QPushButton, QSizePolicy, QSplitter, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QTabWidget,
+    QPushButton, QSizePolicy, QSplitter, QScrollArea, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QTabWidget,
 )
 
 from app.depot_review_v019_a2 import (
@@ -204,11 +204,18 @@ class DepotDecisionDialog(QDialog):
             self.status.addItem(label, code)
         form.addRow("Beslutning", self.status)
         form.addRow("Signeres av", QLabel(user.name + " (" + user.username + ")"))
+        self.ingress = None
+        if row.scope == "uttrekk":
+            self.ingress = QPlainTextEdit(self)
+            self.ingress.setPlaceholderText("Kort faglig oppsummering til rapportens topp (valgfri)")
+            self.ingress.setMinimumHeight(65)
+            self.ingress.setMaximumHeight(110)
+            form.addRow("Ingress (valgfri)", self.ingress)
         self.reason = QPlainTextEdit()
         self.reason.setPlaceholderText("Dokumenter grunnlaget, avvik, manglende evidens og begrunnelse for beslutningen")
         self.reason.setMinimumHeight(100)
         
-        form.addRow("Begrunnelse (p\u00e5krevd)", self.reason)
+        form.addRow("Hovedtekst / begrunnelse (påkrevd)" if self.ingress is not None else "Begrunnelse (påkrevd)", self.reason)
         self.formal = None
         if row.scope == "uttrekk":
             from noark5_workflow.analysis.depot_assessment import FORMAL_OUTCOMES
@@ -234,18 +241,34 @@ class DepotDecisionDialog(QDialog):
             self.formal.currentIndexChanged.connect(sync_formal)
             sync_formal()
 
+        # Existing exact-scope decision is editable as a new history entry,
+        # never a silent replacement. Preserve old text and default empty ingress.
+        saved = row.details.get("faglig_beslutning") or {}
+        if saved:
+            self.status.setCurrentIndex(max(0,self.status.findData(saved.get("status"))))
+            self.reason.setPlainText(str(saved.get("reason") or ""))
+            if self.ingress is not None:
+                self.ingress.setPlainText(str(saved.get("ingress") or ""))
+                formal = saved.get("formal_decision") or {}
+                self.formal.setCurrentIndex(max(0,self.formal.findData(formal.get("outcome"))))
+                self.authority.setText(str(formal.get("authority") or ""))
+                self.journal.setText(str(formal.get("journal_reference") or ""))
+                self.conditions.setPlainText(str(formal.get("conditions") or ""))
         from noark5_workflow.reporting.professional_report_v027_a32 import decision_text_warning
         self.decision_warning=QLabel('Kontroller beslutning og begrunnelse: teksten omtaler aksept, mens status krever avklaring eller nytt uttrekk.',self)
         self.decision_warning.setWordWrap(True)
         self.decision_warning.setStyleSheet('color: #b87822; font-weight: bold;')
         def check_reason():
-            self.decision_warning.setVisible(decision_text_warning({'status_code':self.status.currentData(),'text':self.reason.toPlainText()}))
+            self.decision_warning.setVisible(decision_text_warning({'status_code':self.status.currentData(),'text':self.reason.toPlainText(),'evidence':{'ingress':self.ingress.toPlainText() if self.ingress is not None else ''}}))
+        if self.ingress is not None:self.ingress.textChanged.connect(check_reason)
         self.reason.textChanged.connect(check_reason)
         self.status.currentIndexChanged.connect(check_reason)
         form.addRow(self.decision_warning);check_reason()
         panel=QWidget(self);panel.setLayout(form)
         split=QSplitter(Qt.Orientation.Vertical,self);split.setChildrenCollapsible(False)
-        layout.removeWidget(tabs);split.addWidget(tabs);split.addWidget(panel);split.setSizes([320,350]);layout.addWidget(split,1)
+        layout.removeWidget(tabs);split.addWidget(tabs)
+        panel_scroll=QScrollArea(split);panel_scroll.setWidgetResizable(True);panel_scroll.setWidget(panel)
+        split.addWidget(panel_scroll);split.setSizes([300,430]);layout.addWidget(split,1)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
                                    QDialogButtonBox.StandardButton.Cancel)
         buttons.button(QDialogButtonBox.StandardButton.Save).setText("Lagre faglig beslutning")
@@ -263,6 +286,13 @@ class DepotDecisionDialog(QDialog):
         if not note:
             QMessageBox.warning(self, "Depotvurdering", "Skriv en faglig begrunnelse.")
             return
+        ingress_kwargs = {}
+        if self.ingress is not None:
+            from noark5_workflow.analysis.depot_assessment import validate_ingress
+            try:
+                ingress_kwargs["ingress"] = validate_ingress(self.ingress.toPlainText())
+            except ValueError as exc:
+                QMessageBox.warning(self, "Ingress", str(exc));return
         formal = None
         if self.formal is not None and self.formal.currentData():
             from noark5_workflow.analysis.depot_assessment import validate_formal_decision
@@ -274,7 +304,7 @@ class DepotDecisionDialog(QDialog):
                 QMessageBox.warning(self, "Formell beslutning", str(exc))
                 return
         from noark5_workflow.reporting.professional_report_v027_a32 import decision_text_warning
-        contradiction = decision_text_warning({"status_code":code,"text":note})
+        contradiction = decision_text_warning({"status_code":code,"text":note,"evidence":ingress_kwargs})
         warning = "\n\nBegrunnelsen omtaler aksept, mens status krever avklaring. Kontroller at teksten og beslutningen samsvarer." if contradiction else ""
         reply = QMessageBox.question(
             self, "Bekreft faglig beslutning",
@@ -289,9 +319,9 @@ class DepotDecisionDialog(QDialog):
         try:
             if formal:
                 self.result = record_depot_review(self.row, status=code, reason=note,
-                                                  user=self.user, formal_decision=formal)
+                                                  user=self.user, formal_decision=formal, **ingress_kwargs)
             else:
-                self.result = record_depot_review(self.row, status=code, reason=note, user=self.user)
+                self.result = record_depot_review(self.row, status=code, reason=note, user=self.user, **ingress_kwargs)
         except (OSError, ValueError, TypeError, json.JSONDecodeError, RuntimeError) as exc:
             QMessageBox.warning(self, "Depotvurdering", str(exc))
             return

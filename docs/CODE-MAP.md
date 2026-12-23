@@ -1,5 +1,25 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a31 – hovedvurdering og responsiv status
+
+- `analysis/depot_assessment.py` (under noark5_workflow) beholder
+  reason, legger til valgfri ingress i samme historikk, validerer og
+  materialiserer. `app/depot_review_v019_a2.record_depot_review` og
+  `gui_qt/depot_review_v019_a2.DepotDecisionDialog` gjenbruker samme
+  lagring og laster gjeldende eksakt vurdering inn i editoren.
+- `professional_report_v027_a32._depot_rows` tar med ingress, og
+  `report_assessment_text_v032_a31` projiserer allerede valgte rader til
+  publiseringsvalg; aldri endre katalogen. `report_context_v031_a25`
+  og `report_front_v032_a25` plasserer valgt tekst. A23-prosessen
+  fryser effektive valg og avtrykk, gjenbruker HTML/PDF/DOCX/ODT.
+- `gui_qt/combined_review_v031_a16` direkte heluttrekksstatus,
+  tema snarvei, tilpass paneler. `professional_status_v027_a33`
+  og `assessment_status_v031_a24` beholder eksakt scope, viser
+  ikke-aktuelt for unassigned. `window_layout_v030_a17.fit_table`
+  har opt-in responsive med manuelle drag, også i ReportSelectionDialog.
+- `tests/test_v032_a31_main_assessment.py`: syntetisk historikk,
+  utelatelse, katalogfrys, scope, HTML/PDF/Word, Qt-regresjoner.
+
 ## v0.3.2-a30 – fast bunnfelt i faglig gjennomgang
 
 - `gui_qt/window_layout_v030_a17.py:open_guided_geometry`: behold den

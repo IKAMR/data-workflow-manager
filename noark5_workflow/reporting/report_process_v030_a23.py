@@ -98,6 +98,8 @@ def _verify_final_package(folder, recipient, inventory, manifest):
     """Validate the exact final membership, not only the outer manifest."""
     if manifest.get('published_files') != {k:v for k,v in inventory.items() if k!='evidensmanifest.json'}:
         raise ValueError('Endelig rapportmanifest samsvarer ikke med filene')
+    from .report_assessment_text_v032_a31 import verify_manifest as verify_assessment_text
+    verify_assessment_text(manifest)
     if recipient == REPORT_SCOPE:
         shared = {'index.html','rapportgrunnlag.json','evidensmanifest.json'}
         if any(rel not in shared and not _belongs(rel,REPORT_SCOPE) for rel in inventory):
@@ -280,7 +282,9 @@ class PreparedReport:
         return not self.cleanup_pending
 
 def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE,
-                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',system_version='',delivery_metadata_sha256='',text_resources=(),summary_front_page=False,text_decisions=(),report_created_at=None,report_layout=None,delivery_relations=None,letter_context=None,**options):
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',system_version='',delivery_metadata_sha256='',text_resources=(),summary_front_page=False,text_decisions=(),report_created_at=None,report_layout=None,delivery_relations=None,letter_context=None,assessment_text=None,**options):
+    from . import report_assessment_text_v032_a31 as assessment_options
+    assessment_text=assessment_options.validate(assessment_text)
     unified = recipient == REPORT_SCOPE
     if recipient not in (*RECIPIENTS,REPORT_SCOPE):
         raise ValueError('Ukjent rapportmodus')
@@ -378,7 +382,7 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
     try:
         full=stage/'complete'
         professional.export_professional_reports(root,snapshot,index,full,selection=selection,
-            cancelled=cancelled,progress=progress,unified=unified,**options)
+            cancelled=cancelled,progress=progress,unified=unified,assessment_text=assessment_text,**options)
         manifest=json.loads((full/'evidensmanifest.json').read_text(encoding='utf-8'))
         actual=_inventory(full)
         overview=json.loads((full/'rapportgrunnlag.json').read_text(encoding='utf-8'))
@@ -453,9 +457,11 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
             html=p.read_text(encoding='utf-8')
             marker='<h2>Samlet faglig vurdering av uttrekket</h2>'
             if marker in html:
-                html=html.replace(marker,fragment+'<div class="dwm-toc-marker"></div>'+marker,1)
+                html=html.replace(marker,fragment+marker,1)
                 context_marker='<h2>Uttrekkets innhold og omfang</h2>'
-                html=html.replace(context_marker,system_fragment+context_marker,1)
+                html=html.replace(context_marker,'<div class="dwm-toc-marker"></div>'+system_fragment+context_marker,1)
+                if '<div class="dwm-toc-marker"></div>' not in html:
+                    html=html.replace(marker,'<div class="dwm-toc-marker"></div>'+marker,1)
             else:
                 html=professional._insert(html,fragment+system_fragment)
             counts=report_counts(folder,scope,cancelled)
@@ -561,6 +567,8 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
         if compact_logo:manifest['depot_compact_logo']={'sha256':sha256(compact_logo).hexdigest(),'format':'PNG','embedded':True}
         if presentation is not None:manifest['report_profile']=presentation
         manifest['report_modules']['editable_full_findings']=bool(editable_full_findings and set(formats)&{'docx','odt'})
+        manifest['report_assessment_text']=assessment_text
+        manifest['report_assessment_text_sha256']=assessment_options.digest(assessment_text)
         manifest['report_formats']=['html',*sorted(set(formats))]
         manifest['report_identity']=report_identity
         manifest['report_statistics_sources']=statistics_sources

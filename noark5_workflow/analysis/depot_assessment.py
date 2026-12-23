@@ -127,6 +127,8 @@ def validate_current_assessment(stored, *, allow_legacy_idless=False):
             or not isinstance(current.get("reason"), str) or not current["reason"].strip()
             or not isinstance(history, list) or (history and history[-1] != current)):
         raise ValueError("Lagret depotvurdering har ugyldig gjeldende vurdering eller historikk.")
+    if "ingress" in current:
+        validate_ingress(current["ingress"])
     legacy_idless = (allow_legacy_idless
                      and "depot_assessment_format_version" not in stored
                      and "assessment_id" not in current
@@ -134,6 +136,16 @@ def validate_current_assessment(stored, *, allow_legacy_idless=False):
     if not current.get("assessment_id") and not legacy_idless:
         raise ValueError("Lagret depotvurdering mangler vurderings-ID.")
     return current
+
+
+MAX_INGRESS = 5000
+
+
+def validate_ingress(value):
+    """Optional, literal text for the exact extraction assessment."""
+    if not isinstance(value, str) or len(value) > MAX_INGRESS:
+        raise ValueError("Ingress må være tekst på maksimalt 5000 tegn.")
+    return value.strip()
 
 
 def materialize_assessed_report(
@@ -157,6 +169,7 @@ def materialize_assessed_report(
             "status": current["status"],
             "automatic_decision": False,
             "reason": current["reason"],
+            **({"ingress": current["ingress"]} if "ingress" in current else {}),
             "reviewed_at": current["assessed_at"],
             "reviewed_by": current["user"],
             "assessment_id": current["assessment_id"],
@@ -193,6 +206,7 @@ def record_depot_assessment(
     assessed_at: str | None = None,
     render_html: bool = True,
     formal_decision: dict | None = None,
+    ingress: str | None = None,
     expected_report_sha256: str | None = None,
 ) -> dict[str, Any]:
     report_path = Path(report_path)
@@ -240,6 +254,10 @@ def record_depot_assessment(
             "history": [],
         }
 
+    if ingress is None and isinstance(document.get("current"), dict):
+        ingress = document["current"].get("ingress")
+    if ingress is not None:
+        ingress = validate_ingress(ingress)
     entry = {
         "assessment_id": uuid.uuid4().hex,
         "status": status,
@@ -247,6 +265,8 @@ def record_depot_assessment(
         "assessed_at": _timestamp(assessed_at),
         "user": user.as_dict(),
     }
+    if ingress is not None:
+        entry["ingress"] = ingress
     if formal is not None:
         entry["formal_decision"] = formal
     document.setdefault("history", []).append(entry)

@@ -39,6 +39,16 @@ def _assessment(value):
     return 'Ikke verifisert' if value.get('blocked') else value['status']
 
 
+def _scope_assessment(bucket, field):
+    if bucket['scope_id'] == UNASSIGNED:
+        return 'Ikke aktuelt'
+    if not bucket['identity_verified']:
+        return 'Ikke verifisert'
+    if bucket[field] is None and bucket['scope_id'] != EXTRACT:
+        return 'Ikke registrert for arkivdelen'
+    return _assessment(bucket[field])
+
+
 def _table(parent, headers):
     widget = QTableWidget(0, len(headers), parent)
     widget.setHorizontalHeaderLabels(headers)
@@ -309,7 +319,7 @@ class ProfessionalStatusDialog(QDialog):
                             b['severity_counts'].get('WARNING', 0) if total is not None else None,
                             b['direct_reviewed_count'], b['direct_unreviewed_count'], b['clarification_count'],
                             b['collection_linked_count'], b['without_known_link_count'], b['professional_record_count'],
-                            b['blocked_record_count'], label, _assessment(b['period_assessment']), _assessment(b['depot_assessment']))
+                            b['blocked_record_count'], label, _scope_assessment(b,'period_assessment'), _scope_assessment(b,'depot_assessment'))
                     for col, value in enumerate(vals):
                         item = _item(value, identity=b['scope_id'] if col == 0 else None, numeric=2 <= col <= 11)
                         if col == 0:
@@ -366,7 +376,7 @@ class ProfessionalStatusDialog(QDialog):
                  'Kontrollpunkter totalt i vist omfang: ' + _num(b['checklist_control_count']),
                  'Sjekklistefritekst: ' + _num(b['checklist_note_count']),
                  'Periodevurdering: ' + _assessment(b['period_assessment']),
-                 'Depotvurdering: ' + _assessment(b['depot_assessment']),
+                 'Depotvurdering: ' + _scope_assessment(b,'depot_assessment'),
                  'Sjekkliste per svar: ' + ', '.join(k + ': ' + _num(n) for k, n in b['checklist_status_counts'].items())]
         if self.scope_id == EXTRACT:
             text += ['', 'Uttrekksraden summerer alle KS-funn og registreringer. '
@@ -452,6 +462,8 @@ class ProfessionalStatusDialog(QDialog):
         years = (r.get('evidence') or {}).get('selected_years')
         if years:
             text.append('Valgte ytterår: ' + '–'.join(str(n) for n in years))
+        if r.get('evidence',{}).get('ingress'):
+            text += ['', 'Ingress:', r['evidence']['ingress'], 'Hovedtekst / begrunnelse:']
         text += ['', r['text']]
         self.record_detail.setPlainText('\n'.join(text))
 

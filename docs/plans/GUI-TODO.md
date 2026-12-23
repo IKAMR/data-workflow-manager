@@ -1,5 +1,24 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a31 – trinn 7 og rapportvalg
+
+- [ ] Velg hele uttrekket, deretter en arkivdel: pin hovedstatus og «Vis
+  hovedvurdering …» skal fortsatt vise riktig heluttrekk; klikk knappen
+  for å se ingress/hovedtekst. Vis alle statuskolonner og scroll til
+  eksakt heluttrekksrad, verifiser egne arkivdelvurderinger.
+- [ ] Åpne «Registrer depotvurdering …»: gamle begrunnelser ligger i
+  hovedtekst, ingress kan fylles ut. Endret beslutning/tekst lagres som
+  ny revisjon, ikke automatisk ved åpning. Rull lokalt i editoren.
+- [ ] Maksimer/gjenopprett trinn 7, endre splitter, «Tilpass paneler»,
+  skift faner og tema, prøv Info nederst, DPI og lengre tekster;
+  kolonner tilpasses innhold og bredde, manuelt drag beholdes.
+- [ ] Velg faglige vurderinger: les sperreårsak, bekreft at ingen
+  uverifisert post blir valgbar. Kontroller mulig motstrid og kort
+  «Akseptabelt avvik». Automatisk bredde etter innlasting/filter.
+- [ ] Rapportparametere: ingress ja/nei, hovedtekst øverst/senere/utelatt;
+  generer alle presentasjonsmaler, PDF/DOCX/ODT. Omit skal også utelate
+  tekst i registerfiler. Native Qt og full test.bat gjenstår.
+
 ## v0.3.2-a30 – trinn 6, bunnhandlinger alltid synlige
 
 - [ ] Åpne 6. Faglig gjennomgang med eksisterende jobb; maksimer. Se

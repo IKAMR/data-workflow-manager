@@ -1,5 +1,19 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a31 – workshop og uttrekksvurdering
+
+| ID | Status og krav |
+| --- | --- |
+| RAP-171 | Implementert: eksisterende depotregister har valgfri ingress og hovedtekst (reason), prefill av gjeldende eksakte vurdering, eksplisitt ny historikkpost uten migrering av gamle tekster. |
+| RAP-172 | Implementert: per-rapport ingress ja/nei og hovedtekst øverst/senere/utelatt; projiser før generering av alle faglige filer. Status/formelle vilkår beholdes, valg i manifest med avtrykk. |
+| RAP-173 | Implementert: topptekst før dokumentinnhold/TOC og på brev-/sammendragsforside. Full hovedtekst kan plasseres senere eller utelates. HTML/PDF/DOCX-syntetisk verifikasjon. |
+| RAP-174 | Implementert: mulig beslutningsmotstrid i ingress eller hovedtekst varsles i dialog, rapportvalg og valgt rapport, også om teksten utelates; ingen automatisk endring eller godkjenning. Workshop avklart: vis lagret valgt vurdering med tydelig konfliktvarsel, ikke skjul den. |
+| RAP-175 | Gjenstår: praktisk faglig/visuell akseptanse i Writer/Word/Windows, eventuell profilstandard for tekstvalg; praktisk verifiser konfliktvarsel. |
+| GUI-227 | Implementert: direkte synlig hovedstatus og vis hovedvurdering i trinn 7; rull til eksakt heluttrekksrad også ved sortering/kolonnevalg. Ingen arvet depotvurdering på arkivdel. |
+| GUI-228 | Implementert: responsiv innholdsbasert kolonnebredde i trinn 7 og rapportvalg, adaptive panelproporsjoner og reset, manuelt skille beholdes fra a31; kun eksplisitte drag lagrer bredder. |
+| GUI-229 | Implementert: Ingen sikker arkivdeltilordning, «Ikke aktuelt» for slik funngruppe, «Ikke registrert for arkivdelen» ved manglende direkte vurdering, kort Akseptabelt avvik. |
+| GUI-230 | Implementert: sperrede fagregistreringer forklares med lagret sperreårsak og råd om kontroll av grunnlag; valgsperre og historikk uendret. Native Qt/Windows-test gjenstår. |
+
 ## v0.3.2-a30 – QA-01 / GUI-012: fast arbeidsflate i steg 6
 
 | ID | Status og krav |

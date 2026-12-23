@@ -90,7 +90,7 @@ def partial_model(work, report_rel, report_sha, job_id, uid, job_name, error, *,
                    technical_status=str((model.get('technical_validation') or {}).get('status') or 'Ikke dokumentert'))]
     buckets += [status._bucket(p['scope_id'], p['title'], p['native_id'], verified=p['identity_verified'],
                                warning=p['identity_warning'], technical_status=p['technical_status']) for p in parts]
-    buckets.append(status._bucket('unassigned', 'Uten sikker arkivdel', verified=False))
+    buckets.append(status._bucket('unassigned', 'Ingen sikker arkivdeltilordning', verified=False, technical_status='Ingen sikker arkivdeltilordning'))
     records = []
     for b in buckets:
         for key, value in list(b.items()):

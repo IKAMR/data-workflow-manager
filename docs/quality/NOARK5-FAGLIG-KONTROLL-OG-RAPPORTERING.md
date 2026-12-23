@@ -1,5 +1,21 @@
 # Noark 5 – faglig kontroll, vurderinger, kvalitetssikring og bevaring
 
+## a31 – presisering fra workshop
+
+«Akseptabelt avvik» er en kort direkte KS-status, ikke et vedtak.
+«Sperret observert vurdering» betyr at tidligere lagret vurdering ikke
+kan verifiseres mot sitt eksakte observerte mål, kilde/indeks og omfang.
+Historisk tekst og sperreårsak er lesbar; den er ikke valgbar i rapport
+og ingen automatisk ny kontroll utføres. Kontroller opprinnelig grunnlag,
+eventuelt registrer ny vurdering etter avklart evidens.
+
+Mulig motstrid (registrert krever avklaring/nytt uttrekk og formulering
+om aksept) varsles i eksisterende vurdering, uttrekksoversikt, rapportvalg
+og valgt rapport. Varsel er heuristisk, ikke automatisk faglig tolkning.
+Bevar både status og tekst, ikke kamufler konflikten. Uvalgt/utelatt
+tekst publiseres ikke; konfliktvarsel følger valgt status. Workshop avklart: vis valgt lagret vurdering med tydelig konfliktvarsel,
+ikke skjul den eller blokker rapport bare på grunn av varslet.
+
 ## a21 – rapportkontekst og arbeidsflate
 
 Den faglige rapporten er fremdeles innholdsstyrt. Aktøridentiteter

@@ -397,7 +397,7 @@ def _annotation_rows(root, report, model, index, sources):
 def decision_text_warning(row):
     """Advisory only; exact saved text and status are never changed."""
     return (row.get('status_code') in ('requires_clarification', 'new_extraction_required')
-            and any(word in row.get('text','').casefold() for word in ('godkjennes','aksepteres')))
+            and any(word in (str(row.get('text') or '')+' '+str((row.get('evidence') or {}).get('ingress') or '')).casefold() for word in ('godkjennes','aksepteres')))
 
 
 def _depot_rows(root, report, index, sources):
@@ -426,7 +426,7 @@ def _depot_rows(root, report, index, sources):
                  'extract', status_label, current.get('reason'),
                  current.get('user'), current.get('assessed_at'), rel, sources.hashes[rel],
                  evidence={'report_sha256': index['depot_sha256'], 'history_count': len(data.get('history') or []),
-                           'note': note, **({'formal_decision':formal} if formal else {})},
+                           'note': note, **({'ingress':current['ingress']} if current.get('ingress') else {}), **({'formal_decision':formal} if formal else {})},
                  status_code=current['status'])]
 
 
@@ -733,9 +733,11 @@ def _section(rows, language, *, preview=False):
                              if isinstance(ref, str) and ref not in row['text'])
         out.append('<tr><td><b>' + _h(row['family']) + '</b><p>' + _h(row['target']) + '</p>'
                    + _h(row['scope']) + extra + '</td><td>' + _h(row['status']) +
+                   ('<p class="notice">Mulig motstrid mellom beslutning og vurderingstekst.</p>' if ev.get('decision_text_conflict') else '') +
                    ('<p>' + _h(row['lifecycle']) + '</p>' if row['lifecycle'] else '') + '</td><td>'
                    + _h(row['member_count'] if row['member_count'] is not None else '–') + '</td><td>'
-                   + _h(row['text']).replace('\n', '<br>') + '</td><td class="small">'
+                    + ('<p><b>Ingress:</b> '+_h(ev['ingress']).replace('\n','<br>')+'</p>' if ev.get('ingress') else '')
+                   + _h(row['text']).replace('\n', '<br>') + ('<p>Hovedtekst ikke valgt til rapporten.</p>' if ev.get('main_text_position')=='omit' else '') + '</td><td class="small">'
                    + '<p>' + _h(row['author'] or '–') + ' · ' + _h(row['recorded_at']) + '</p>'
                    + _h(row['source']) + '<p>' + _h(row['id']) + '</p>'
                    + '<p>' + _h(row['reference']) + '</p>' + '<p>' + _h(ev.get('note')) + '</p>'
@@ -843,7 +845,7 @@ def _write_json(path, data):
 
 def export_professional_reports(work, snapshot, index, destination, *, selection,
                                 sections=complete.SECTION_IDS, recommendation='pending', recommendation_note='',
-                                page_rows=complete.DEFAULT_PAGE_ROWS, cancelled=None, progress=None, detail_modules=None, annexes_selected=None, unified=False):
+                                page_rows=complete.DEFAULT_PAGE_ROWS, cancelled=None, progress=None, detail_modules=None, annexes_selected=None, unified=False, assessment_text=None):
     """Publish base A13 + A32 supplements together, or publish nothing."""
     _cancel(cancelled)
     sections = frozenset(sections)
@@ -851,7 +853,9 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
     target = complete._safe_destination(root, destination)
     catalog = load_catalog(root, snapshot, index, cancelled=cancelled)
     scopes = (REPORT_SCOPE,) if unified else SCOPES
-    chosen = {scope: select_rows(catalog, selection, scope) for scope in scopes}
+    from .report_assessment_text_v032_a31 import validate, project
+    text_options = validate(assessment_text)
+    chosen = {scope: project(select_rows(catalog, selection, scope), text_options) for scope in scopes}
     stage = Path(tempfile.mkdtemp(prefix='.dwm-a32-', dir=target.parent))
     inner = stage / 'complete'
     try:
@@ -893,7 +897,7 @@ def export_professional_reports(work, snapshot, index, destination, *, selection
                 if (inner/guide).is_file() and guide not in changes:changes.append(guide)
             _refresh_guides(inner,required=False)
         projection = {'model_id': MODEL, 'catalog_revision_sha256': catalog.revision,
-                      'scope_counts': counts, 'language': selection.language,
+                      'scope_counts': counts, 'language': selection.language, 'assessment_text': text_options,
                       'counts_are_annotations_not_findings': True,
                       'automatic_approval': False,
                       'limitations': ['Lagrede tekster, ingen automatisk DAKM-oppdatering eller oversettelse',

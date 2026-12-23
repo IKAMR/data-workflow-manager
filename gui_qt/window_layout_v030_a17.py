@@ -140,7 +140,7 @@ def exec_owned(dialog, *, key=None, width=None, height=None):
             owner.activateWindow()
 
 
-def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None, exact_numeric=False, user_drag_only=False):
+def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None, exact_numeric=False, user_drag_only=False, responsive=False):
     from PySide6.QtCore import QEvent, QObject, QSettings, QSignalBlocker, QTimer, Qt
     from PySide6.QtWidgets import QApplication, QHeaderView, QMenu
 
@@ -161,6 +161,7 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
     except (ValueError, TypeError):
         previous = []
     limits = limits or {}
+    actual_drag_only = user_drag_only or responsive
 
     class Fit(QObject):
         def __init__(self):
@@ -194,6 +195,7 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
                     header.setMinimumSectionSize(28)
                     if previous:
                         for i,w in enumerate(previous): table.setColumnWidth(i,w)
+            if responsive and not user_drag_only:header.viewport().installEventFilter(self)
             header.sectionResized.connect(self.changed)
             viewport.installEventFilter(self)
             table.installEventFilter(self)
@@ -216,7 +218,7 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
                 self.timer.stop()
 
         def eventFilter(self, obj,event):
-            if user_drag_only and self.alive() and obj is header.viewport():
+            if actual_drag_only and self.alive() and obj is header.viewport():
                 if event.type() in (QEvent.Type.MouseButtonPress,QEvent.Type.MouseButtonDblClick) and event.button()==Qt.MouseButton.LeftButton:
                     x=round(event.position().x())
                     near=any(abs(x-(header.sectionViewportPosition(i)+header.sectionSize(i)))<=6
@@ -247,7 +249,7 @@ def fit_table(table, context, *, flexible=0, compact=(), numeric=(), limits=None
                 return
             # Opt-in for embedded guided tables: Qt also emits sectionResized
             # during initial show/layout. Only actual pointer resizing is manual.
-            if user_drag_only and not self.dragging:
+            if actual_drag_only and not self.dragging:
                 self.queue()
                 return
             self.manual = True
