@@ -107,6 +107,9 @@ def _verify_final_package(folder, recipient, inventory, manifest):
         if 'report_text_resources' in manifest:
             from app.report_text_resources_v032_a25 import verify_frozen
             verify_frozen(manifest['report_text_resources'])
+        if 'report_text_resolution' in manifest:
+            from app.report_text_resolution_v032_a26 import verify_resolved
+            verify_resolved(manifest['report_text_resolution'],manifest['report_text_resources'],manifest)
         if 'report_front_page' in manifest and manifest['report_front_page'] not in ('standard','summary'):
             raise ValueError('Ugyldig rapportforside.')
         # Additive metadata for newly generated reports; old exports remain readable.
@@ -264,14 +267,12 @@ class PreparedReport:
         return not self.cleanup_pending
 
 def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE,
-                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',system_version='',delivery_metadata_sha256='',text_resources=(),summary_front_page=False,**options):
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',system_version='',delivery_metadata_sha256='',text_resources=(),summary_front_page=False,text_decisions=(),report_created_at=None,**options):
     unified = recipient == REPORT_SCOPE
     if recipient not in (*RECIPIENTS,REPORT_SCOPE):
         raise ValueError('Ukjent rapportmodus')
-    if type(summary_front_page) is not bool or (not unified and (summary_front_page or text_resources)):
+    if type(summary_front_page) is not bool or (not unified and (summary_front_page or text_resources or text_decisions or report_created_at is not None)):
         raise ValueError('Kort sammendrag og standardtekster krever faglig rapport.')
-    from app.report_text_resources_v032_a25 import freeze
-    frozen_texts=freeze(text_resources)
     if header not in ('small','medium','full'):
         raise ValueError('Ugyldig rapportheader')
     system_description=clean_text(system_description,'systembeskrivelse',limit=5000)
@@ -322,6 +323,20 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
     root,_=complete._check_binding(work,snapshot,index)
     check_delivery_revision(root,delivery_metadata_sha256)
     target=ensure_report_target_parent(root,target)
+    from app import report_text_resolution_v032_a26 as text_resolution
+    created=(datetime.now().astimezone() if report_created_at is None
+             else text_resolution.report_time(report_created_at))
+    from app.report_text_resources_v032_a25 import validate_selection, needs_resolution, freeze
+    selected_texts=validate_selection(text_resources)
+    if any(needs_resolution(row) for row in selected_texts):
+        ctx=text_resolution.context(snapshot,index,actors=actors,system_name=system_name,
+            system_vendor=system_vendor,system_version=system_version,target_name=target.name,
+            generated_at=created.isoformat(),catalog_revision=selection.revision,
+            delivery_metadata_sha256=delivery_metadata_sha256)
+        frozen_texts,resolved_texts=text_resolution.resolve(selected_texts,ctx,text_decisions)
+    else:
+        if text_decisions:raise ValueError('Ingen dynamiske tekstforslag å bekrefte.')
+        frozen_texts,resolved_texts=freeze(selected_texts),[]
     stage=Path(tempfile.mkdtemp(prefix='.dwm-a23-private-',dir=target.parent))
     try:
         full=stage/'complete'
@@ -355,7 +370,6 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
             shutil.rmtree(full)
         # Labels are explicitly supplied; never infer depot identity from METS.
         from version import VERSION
-        created=datetime.now().astimezone()
         report_identity={'id':target.name,'generated_at':created.isoformat(),'dwm_version':VERSION,
                          'report_revision':VERSION.rsplit('-',1)[-1] if '-' in VERSION else VERSION,'status':'UTKAST_IKKE_GODKJENT'}
         fragment='<h2>Rapportmottaker og avsender</h2><p><b>Rapport-ID:</b> '+escape(target.name)+' · DWM '+escape(VERSION)+' · Rapportrevisjon '+escape(report_identity['report_revision'])+'</p><p>Depot: '+escape(depot_name or 'Ikke oppgitt')+'</p><p>Mottaker: '+escape(recipient_name or 'Ikke oppgitt')+'</p><p>Rapportdato: '+created.strftime('%d.%m.%Y %H:%M %z')+'</p>'
@@ -393,7 +407,7 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
         system_fragment=('<h2>Systembeskrivelse og lokal historikk</h2>'+system_fragment) if system_fragment and 'system' in details else ''
         system_fragment+='<p>Kontroller tekniske rådata, personopplysninger, journalføring og skjerming før deling. Dette er ikke en automatisk anonymisert pakke.</p>'
         from .report_front_v032_a25 import resource_section
-        system_fragment+=resource_section(frozen_texts)
+        system_fragment+=resource_section(frozen_texts,resolved_texts,selected_texts)
         scope_counts={}
         for scope in scopes:
             p=folder/(scope+'-rapport-utkast.html')
@@ -463,6 +477,7 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
             manifest['report_actors']=actors
             manifest['report_annex_layout']=layout
             manifest['report_text_resources']=frozen_texts
+            if resolved_texts:manifest['report_text_resolution']=resolved_texts
             manifest['report_front_page']='summary' if summary_front_page else 'standard'
             if delivery_metadata_sha256:manifest['report_delivery_metadata_sha256']=delivery_metadata_sha256
             if system_version:manifest['report_system_version']=system_version

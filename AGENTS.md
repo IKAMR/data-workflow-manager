@@ -1,5 +1,19 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### Varig kontrakt for dynamiske rapporttekster (v0.3.2-a26)
+
+- Bruk kun eksplisitt tillatte felt fra effektive rapportparametere,
+  bundet Work og rapportidentitet; vis feltkilde og manglende grunnlag.
+  En slik parameter er ikke selvstendig verifisert arkivmetadata.
+- En deklarativ regel styrer forslag, ikke teknisk status, faglig vurdering
+  eller vedtak. Ingen kode, rekursiv utfylling eller implisitt treff ved
+  manglende verdi. Bekreft eller utelat hvert forslag eksplisitt.
+- Frys eksakt ressursrevisjon, kildeverdier, regelutfall, opprinnelig
+  forslag, valgt tekst og avtrykk, bundet til jobb/katalog/rapport-ID/dato.
+  Endret grunnlag krever ny bekreftelse. Utelatt forslag skal ikke lagre
+  tekst eller feltverdier i rapportpakken. Inkluderte forslag er ikke
+  anonymisert; gjør dette synlig før bekreftelse.
+
 ### Standardrapporter og tekstressurser (v0.3.2-a25)
 
 - Enkel/Medium/Full skal fortsatt kunne brukes direkte uten å åpne

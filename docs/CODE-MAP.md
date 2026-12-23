@@ -1,5 +1,24 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a26 – feltutfylling og regelstyrt tekst
+
+- `app/report_text_resources_v032_a25.py`: utvid samme immutable
+  ressursformat med valgfri deklarativ regel; eldre revisjonsbytes uendret.
+- `app/report_text_resolution_v032_a26.py`: feltkilde, kontekst,
+  eksakt regelutfall, enkeltpass utfylling, beslutningsavtrykk,
+  kilde-/rapportbinding, minimal utelatelse og manifestverifikasjon.
+- `gui_qt/report_text_resources_v032_a25.py`: samme editor med
+  felt og regelvalg. `gui_qt/report_text_resolution_v032_a26.py`:
+  individuell gjennomgang, redigering, bekreftelse og utelatelse.
+- `gui_qt/report_process_v030_a23.py` og tilsvarende backend:
+  frys rapport-ID/-tid og effektive parametre før bekreftelse;
+  backend avleder på nytt, avviser avvik før staging, eksporter via
+  eksisterende motor og integritetskontroll. `report_front_v032_a25.py`
+  gjengir kun faktisk valgte tekster med revisjon og bekreftelsesstatus.
+- `tests/test_v032_a26_text_resolution.py`: felt, regler, manglende
+  verdier, revisjon, uaktuell bekreftelse, minimal utelatelse,
+  faktisk HTML/PDF/DOCX og verifikasjon av manifest.
+
 ## v0.3.2-a25 – versjonert rapporttekst og sammendragsforside
 
 - `app/reusable_profiles_v032_a11.py`: samme portable konvolutt og

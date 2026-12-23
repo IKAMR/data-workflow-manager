@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.2-a26
+
+- Dynamiske rapportfelt fra effektive parametere, lagret Work og
+  rapportidentitet; enkle deklarative vilkår med tydelig kilde og utfall.
+- Rediger, bekreft eller utelat konkret forslag før generering. Frys
+  kildeverdier, tekstrevisjon og bekreftelse; avvis endret grunnlag.
+  Utelatte forslag lagrer kun avtrykk og status. Ingen nye vedtak.
+
 ## v0.3.2-a25
 
 - Lokalt versjonert tekstressursregister i eksisterende portable

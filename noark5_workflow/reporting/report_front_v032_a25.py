@@ -30,12 +30,25 @@ def summary_front(html,snapshot,identity,actors,technical,selected):
     return html.replace('</head>',style+'</head>',1)
 
 
-def resource_section(frozen):
-    if not frozen:return ''
+def resource_section(frozen,resolved=(),selected=()):
+    static={item['resource']['data']['resource_id']:(item['resource'],item['resource']['data']['body'],'')
+            for item in frozen}
+    dynamic={}
+    for item in resolved:
+        if 'omitted' in item:continue
+        proposal=item['proposal'];row=proposal['resource']
+        label=('Bekreftet tekstforslag' if item['decision']['text']==proposal['suggested_text']
+               else 'Faglig redigert og bekreftet tekstforslag')
+        dynamic[row['data']['resource_id']]=(row,item['decision']['text'],label)
+    included={**static,**dynamic}
+    order=[row['data']['resource_id'] for row in selected] if selected else list(included)
+    if not included:return ''
     out=['<h2>Valgte standardtekster</h2>']
-    for item in frozen:
-        row=item['resource'];data=row['data']
+    for rid in order:
+        if rid not in included:continue
+        row,body,label=included[rid];data=row['data']
         out.append('<h3>'+escape(row['name'])+'</h3><p class="small">'+escape(
-            data['module']+' · '+data['owner']+' · '+data['language']+' · revisjon '+str(data['revision']))+'</p>')
-        out.extend('<p>'+escape(line)+'</p>' for line in data['body'].splitlines() if line.strip())
+            data['module']+' · '+data['owner']+' · '+data['language']+' · revisjon '+str(data['revision'])+
+            (' · '+label if label else ''))+'</p>')
+        out.extend('<p>'+escape(line)+'</p>' for line in body.splitlines() if line.strip())
     return ''.join(out)

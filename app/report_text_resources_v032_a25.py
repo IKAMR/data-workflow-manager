@@ -1,7 +1,7 @@
 """Immutable, portable report text resources in the established local data root.
 
-A25 stores plain text and declared placeholders. It does not evaluate rules,
-substitute fields or turn standard text into a registered professional decision.
+A25 storage contract; A26 adds an optional declarative condition.
+Historical resource bytes and static freeze shape remain unchanged.
 """
 from copy import deepcopy
 from hashlib import sha256
@@ -20,13 +20,15 @@ MODULES = tuple(f'R{i:02d}' for i in range(1, 23))
 LANGUAGES = ('nb-NO', 'nn-NO', 'en')
 CATEGORIES = ('standard', 'system', 'depot', 'letter')
 FIELDS = ('archive_creator','archive_owner','depot','reviewer','job_id','job_name',
-          'system_name','system_vendor','system_version','report_date','report_id')
+          'system_name','system_vendor','system_version','report_date','report_id','technical_status')
+RULE_OPERATORS = ('present','missing','equals','not_equals')
 MAX_REVISIONS = 5000
 MAX_SELECTED = 12
 
 
 def payload(data):
-    profiles.keys(data, ('resource_id','revision','language','category','module','owner','body','fields'))
+    required=('resource_id','revision','language','category','module','owner','body','fields')
+    profiles.keys(data, (*required,'rule') if isinstance(data,dict) and 'rule' in data else required)
     rid=data['resource_id']
     if not isinstance(rid,str) or not re.fullmatch(r'[0-9a-f]{32}',rid):
         raise ValueError('Ugyldig tekstressurs-ID.')
@@ -46,17 +48,36 @@ def payload(data):
     remainder=re.sub(r'\{\{[a-z_]+\}\}','',body)
     if '{{' in remainder or '}}' in remainder or set(used)!=set(fields):
         raise ValueError('Plassholdere må være deklarerte, tillatte feltnavn i {{felt}}.')
-    return dict(resource_id=rid,revision=rev,language=data['language'],
+    result=dict(resource_id=rid,revision=rev,language=data['language'],
                 category=data['category'],module=data['module'],owner=owner,
                 body=body,fields=fields)
+    if 'rule' in data:result['rule']=validate_rule(data['rule'])
+    return result
+
+
+def validate_rule(rule):
+    profiles.keys(rule,('field','operator','value'))
+    field,operator,value=rule['field'],rule['operator'],rule['value']
+    if field not in FIELDS or operator not in RULE_OPERATORS or not isinstance(value,str):
+        raise ValueError('Ugyldig standardtekstregel.')
+    if operator in ('present','missing'):
+        if value!='':raise ValueError('Tilstede/mangler krever ingen sammenligningsverdi.')
+    else:value=profiles.name(value)
+    return dict(field=field,operator=operator,value=value)
+
+
+def needs_resolution(row):
+    return bool(row['data']['fields'] or 'rule' in row['data'])
 
 
 def make(label, *, owner, body, module, language='nb-NO', category='standard',
-         resource_id=None, revision=1):
+         resource_id=None, revision=1, rule=None):
     if not isinstance(body,str):raise ValueError('Standardtekst må være tekst.')
-    return profiles.envelope(KIND,label,dict(resource_id=resource_id or uuid4().hex,
+    data=dict(resource_id=resource_id or uuid4().hex,
         revision=revision,language=language,category=category,module=module,
-        owner=owner,body=body,fields=list(dict.fromkeys(re.findall(r'\{\{([a-z_]+)\}\}',body)))))
+        owner=owner,body=body,fields=list(dict.fromkeys(re.findall(r'\{\{([a-z_]+)\}\}',body))))
+    if rule is not None:data['rule']=rule
+    return profiles.envelope(KIND,label,data)
 
 
 def key(row):
@@ -106,7 +127,7 @@ class TextResources:
             _copy_new(source,target,sha256(source.read_bytes()).hexdigest())
         return key(row)
 
-    def revise(self,previous,*,label,owner,body,module,language,category):
+    def revise(self,previous,*,label,owner,body,module,language,category,rule=None):
         previous=profiles.validate(previous,KIND)
         rows,errors=self.list()
         if errors or rows.get(key(previous))!=previous:
@@ -115,22 +136,29 @@ class TextResources:
         latest=max(r['data']['revision'] for r in rows.values() if r['data']['resource_id']==rid)
         if latest!=previous['data']['revision']:raise ValueError('Velg nyeste revisjon før redigering.')
         row=make(label,owner=owner,body=body,module=module,language=language,
-                 category=category,resource_id=rid,revision=latest+1)
+                 category=category,resource_id=rid,revision=latest+1,rule=rule)
         self.save(row)
         return row
 
 
-def freeze(rows):
+def validate_selection(rows):
     if not isinstance(rows,(list,tuple)) or len(rows)>MAX_SELECTED:
         raise ValueError('Velg høyst 12 standardtekster.')
-    frozen=[];ids=set()
+    selected=[];ids=set()
     for value in rows:
         row=profiles.validate(deepcopy(value),KIND)
         rid=row['data']['resource_id']
         if rid in ids:raise ValueError('Velg kun én revisjon per tekstressurs.')
         ids.add(rid)
-        if row['data']['fields']:
-            raise ValueError('Tekstressurs med dynamiske felt kan registreres, men ikke brukes før feltutfylling er tilgjengelig.')
+        selected.append(row)
+    return selected
+
+
+def freeze(rows):
+    frozen=[]
+    for row in validate_selection(rows):
+        if needs_resolution(row):
+            raise ValueError('Tekstressurs med dynamiske felt eller regel krever bekreftet tekstforslag.')
         frozen.append({'resource':row,'sha256':digest(row)})
     return frozen
 

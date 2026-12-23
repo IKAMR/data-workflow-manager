@@ -1,5 +1,17 @@
 # DWM – lokal datalagring og migrering (v0.3.2-a13)
 
+## a26 – regelstyrt ressurs og frosset forslag
+
+Samme register, portable konvolutt og filnavn. En ny revisjon kan ha
+valgfritt `data.rule` med field, operator og value; eldre ressurser
+uten regel beholder identiske bytes/avtrykk og krever ingen migrering.
+Nye regler skal lagres som ny revisjon, aldri som overstyring.
+Felt-/regelutfylling og manuell redigering av et forslag er per rapport,
+ikke oppdatering av den gjenbrukbare ressursen. Inkludert forslag,
+kildeverdier og bekreftet tekst ligger kun i den private/verifiserte
+rapportpakken, ikke i en ny sentral database. Utelatt forslag lagres
+uten tekst eller feltverdier. Se REPORT-OUTPUT for manifestkontrakten.
+
 ## a25 – lokale rapporttekstressurser
 
 `report-texts/<32 hex ressurs-ID>-r<6 siffer revisjon>.json` under

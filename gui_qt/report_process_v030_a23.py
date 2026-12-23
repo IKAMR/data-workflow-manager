@@ -751,7 +751,8 @@ class FrozenReportDialog(QDialog):
         base=Path(self.folder.text())
         if not base.is_absolute():
             QMessageBox.warning(self,'Rapportmål','Velg en absolutt målmappe.');return
-        name='DWM_'+scope+'_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+        created=datetime.now().astimezone()
+        name='DWM_'+scope+'_'+created.strftime('%Y%m%d_%H%M%S_%f')
         target=base/name
         depot,header=self.depot.text(),self.header.currentData()
         from app.report_context_v032_a21 import depot_disagreements
@@ -784,6 +785,20 @@ class FrozenReportDialog(QDialog):
         compact_logo_data=self._compact_logo
         from copy import deepcopy
         text_resources=deepcopy(self.text_resources)
+        text_decisions=[]
+        from app.report_text_resources_v032_a25 import needs_resolution
+        if any(needs_resolution(row) for row in text_resources):
+            try:
+                from app import report_text_resolution_v032_a26 as resolution
+                from .report_text_resolution_v032_a26 import confirm_proposals
+                ctx=resolution.context(self.snapshot,self.index,
+                    actors=dict(actors,depot=depot),system_name=system_name,system_vendor=system_vendor,
+                    system_version=system_version,target_name=target.name,generated_at=created.isoformat(),
+                    catalog_revision=self.selection.revision,delivery_metadata_sha256=self.delivery_context['sha256'])
+                text_decisions=confirm_proposals(self,resolution.proposals(text_resources,ctx))
+                if text_decisions is None:return
+            except (ValueError,OSError,RuntimeError) as exc:
+                QMessageBox.warning(self,'Standardtekster',str(exc));return
         summary_front_page=self.summary_front.isChecked()
         editable_full_findings=self.editable_e.isChecked() and bool(set(formats)&{'docx','odt'})
         self._direct=direct
@@ -793,7 +808,7 @@ class FrozenReportDialog(QDialog):
             check_report_access(self.work, target.parent, cancelled=cancelled)
             return core.prepare_report(self.work,self.snapshot,self.index,target,
             selection=self.selection,depot_name=depot,header=header,**actors,
-            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,system_version=system_version,delivery_metadata_sha256=self.delivery_context['sha256'],logo_path=logo_path,logo_data=logo_data,compact_logo_data=compact_logo_data,presentation=presentation,editable_full_findings=editable_full_findings,text_resources=text_resources,summary_front_page=summary_front_page,**options)
+            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,system_version=system_version,delivery_metadata_sha256=self.delivery_context['sha256'],logo_path=logo_path,logo_data=logo_data,compact_logo_data=compact_logo_data,presentation=presentation,editable_full_findings=editable_full_findings,text_resources=text_resources,summary_front_page=summary_front_page,text_decisions=text_decisions,report_created_at=created.isoformat(),**options)
         self.run_task(prepare_checked,self.prepared_ready)
     def prepared_ready(self,prepared):
         self.prepared=prepared

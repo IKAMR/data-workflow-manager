@@ -13,7 +13,7 @@ class TextEditor(QDialog):
     def __init__(self,parent,owner,previous=None):
         super().__init__(parent)
         self.setWindowTitle('Ny tekstressurs' if previous is None else 'Ny revisjon av tekstressurs')
-        self.resize(640,480)
+        self.resize(740,600)
         self.previous=previous
         data=previous['data'] if previous else {}
         layout=QVBoxLayout(self);form=QFormLayout();layout.addLayout(form)
@@ -30,7 +30,23 @@ class TextEditor(QDialog):
         self.body=QPlainTextEdit(data.get('body',''),self)
         for title,w in (('Navn',self.title),('Eier/organisasjon',self.owner),('R-modul',self.module),('Språk',self.language),('Kategori',self.category),('Tekst',self.body)):
             form.addRow(title,w)
-        note=QLabel('Ren standardtekst, ikke et vedtak. Dynamiske felt kan registreres som {{felt}}, men aktiveres først i senere versjon. Tillatte felt: '+', '.join(resources.FIELDS),self)
+        rule=data.get('rule',{})
+        self.rule_op=QComboBox(self)
+        for key,label in (('', 'Ingen regel'),('present','Feltet er oppgitt'),('missing','Feltet mangler'),
+                          ('equals','Feltet er lik'),('not_equals','Feltet er ulik')):
+            self.rule_op.addItem(label,key)
+        self.rule_field=QComboBox(self);self.rule_field.addItems(resources.FIELDS)
+        self.rule_field.setCurrentText(rule.get('field',resources.FIELDS[0]))
+        self.rule_value=QLineEdit(rule.get('value',''),self)
+        self.rule_op.setCurrentIndex(max(0,self.rule_op.findData(rule.get('operator',''))))
+        form.addRow('Ta med når',self.rule_op);form.addRow('Regelfelt',self.rule_field)
+        form.addRow('Eksakt verdi',self.rule_value)
+        def update_rule(*_):
+            op=self.rule_op.currentData()
+            self.rule_field.setEnabled(bool(op))
+            self.rule_value.setEnabled(op in ('equals','not_equals'))
+        self.rule_op.currentIndexChanged.connect(update_rule);update_rule()
+        note=QLabel('Ren standardtekst, ikke et vedtak. Bruk {{felt}} for dynamiske felt. Regelen styrer bare tekstforslaget. Lik/ulik sammenlignes eksakt og skiller store/små bokstaver. Manglende grunnlag gir ikke treff på lik/ulik. Tillatte felt: '+', '.join(resources.FIELDS),self)
         note.setWordWrap(True);layout.addWidget(note)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel,self)
         buttons.button(QDialogButtonBox.StandardButton.Save).setText('Lagre revisjon')
@@ -40,7 +56,10 @@ class TextEditor(QDialog):
     def values(self):
         return dict(label=self.title.text(), owner=self.owner.text(), body=self.body.toPlainText(),
                     module=self.module.currentText(),language=self.language.currentText(),
-                    category=self.category.currentData())
+                    category=self.category.currentData(),
+                    rule=(dict(field=self.rule_field.currentText(),operator=self.rule_op.currentData(),
+                               value=self.rule_value.text() if self.rule_op.currentData() in ('equals','not_equals') else '')
+                          if self.rule_op.currentData() else None))
 
 
 class TextResourcesDialog(QDialog):
@@ -52,7 +71,7 @@ class TextResourcesDialog(QDialog):
         self.selected=list(selected)
         self.selected_keys={resources.key(row) for row in selected}
         layout=QVBoxLayout(self)
-        note=QLabel('Velg de konkrete tekstrevisjonene du vil ta med i dette utkastet. Tidligere revisjoner beholdes. Tekster med dynamiske felt kan forvaltes, men ikke velges ennå.',self)
+        note=QLabel('Velg de konkrete tekstrevisjonene du vil ta med i dette utkastet. Tidligere revisjoner beholdes. Dynamiske felt og regler gir forslag som må kontrolleres og bekreftes før rapportgenerering.',self)
         note.setWordWrap(True);layout.addWidget(note)
         self.items=QListWidget(self);layout.addWidget(self.items,2)
         self.preview=QPlainTextEdit(self);self.preview.setReadOnly(True);layout.addWidget(self.preview,1)
@@ -77,11 +96,9 @@ class TextResourcesDialog(QDialog):
         self.items.clear()
         for key,row in sorted(rows.items(),key=lambda item:(item[1]['name'].casefold(),-item[1]['data']['revision'],item[0])):
             d=row['data']
-            item=QListWidgetItem(f"{row['name']} · {d['module']} · {d['language']} · rev. {d['revision']}"+(' · felt (senere)' if d['fields'] else ''),self.items)
+            item=QListWidgetItem(f"{row['name']} · {d['module']} · {d['language']} · rev. {d['revision']}"+(' · forslag' if resources.needs_resolution(row) else ''),self.items)
             item.setData(Qt.ItemDataRole.UserRole,key)
-            if d['fields']:
-                item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable)
-            else:item.setCheckState(Qt.CheckState.Checked if key in checked else Qt.CheckState.Unchecked)
+            item.setCheckState(Qt.CheckState.Checked if key in checked else Qt.CheckState.Unchecked)
         if errors:QMessageBox.warning(self,'Tekstressurser','Enkelte revisjoner kunne ikke leses. De er ikke endret.')
         if self.items.count():self.items.setCurrentRow(0)
 
@@ -93,7 +110,8 @@ class TextResourcesDialog(QDialog):
         row=self.current()
         if row:
             d=row['data']
-            self.preview.setPlainText(d['owner']+' · '+d['language']+' · '+d['category']+'\n\n'+d['body'])
+            self.preview.setPlainText(d['owner']+' · '+d['language']+' · '+d['category']+'\n'+
+                ('Regel: '+str(d['rule'])+'\n' if 'rule' in d else '')+'\n'+d['body'])
         else:self.preview.clear()
 
     def edit(self,previous=None):
@@ -154,7 +172,7 @@ class TextResourcesDialog(QDialog):
         try:
             selected=[self.rows[self.items.item(i).data(Qt.ItemDataRole.UserRole)] for i in range(self.items.count())
                 if self.items.item(i).checkState()==Qt.CheckState.Checked]
-            resources.freeze(selected)
+            resources.validate_selection(selected)
             self.selected=selected
             self.accept()
         except (ValueError,RuntimeError) as exc:QMessageBox.warning(self,'Standardtekster',str(exc))

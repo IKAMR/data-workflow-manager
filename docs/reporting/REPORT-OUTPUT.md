@@ -1,5 +1,50 @@
 # Rapport-output
 
+## a26 – feltutfylling, regler og faglig bekreftelse
+
+Én motor og eksisterende rapportdialog. Ressurser kan bruke
+`{{archive_creator}}`, `{{archive_owner}}`, `{{depot}}`, `{{reviewer}}`,
+`{{job_id}}`, `{{job_name}}`, `{{system_name}}`, `{{system_vendor}}`,
+`{{system_version}}`, `{{report_date}}`, `{{report_id}}` og
+`{{technical_status}}`. Effektive rapportparametre kan være arvet fra
+leveransemetadata, bruker-/systemprofil eller kontrollert/redigert av
+bruker: ikke påstå at de er selvstendig verifisert. Jobb-ID/-navn og
+teknisk status leses fra bundet Work-snapshot. Dato er lokal ISO-dato
+fra rapportens frosne tidsstempel med tidssone; ID er samme rapport-ID
+som i rapportmanifestet. Ingen uttrekksinnhold leses på nytt for utfylling.
+
+Valgfri regel per revisjon: `rule = {field, operator, value}`.
+Operatorer: present, missing, equals, not_equals (ett felt).
+Lik/ulik er eksakt, skiller store/små bokstaver etter trimming; ved
+manglende felt er lik/ulik uavklart, aldri automatisk treff. Oppgitt/
+mangler bruker eksplisitt fravær av verdi. Ingen vilkårlig evaluering,
+regex, uttrykk eller rekursiv substitusjon. Tekst maks 5000 tegn i
+ressurs, maks 10 000 tegn i utfylt/redigert forslag; felt maks 500 tegn.
+
+Før rapporten genereres, vis hvert dynamisk eller regelstyrt forslag,
+kildeverdier, regelutfall og rapport-ID. Brukeren redigerer og bekrefter
+treff med alle tekstfelt til stede, eller utelater. Uavklart/ikke treff
+kan bare utelates eller føre til avbrutt generering. En manuell rettelse
+av rapportparametre krever ny generering/bekreftelse. Statisk tekst uten
+regel beholdes uendret fra a25. Ingen ny faglig registrering eller
+godkjenning; rapporten er fortsatt UTKAST og teknisk status separat.
+
+Backend reavleder forslag fra frosne parametre, Work, katalogrevisjon og
+rapportidentitet før staging. Ugyldig eller endret bekreftelsesavtrykk
+avvises. `report_text_resources` beholdes for statiske revisjoner;
+`report_text_resolution` fryser dynamiske inkluderte forslag med
+ressurs-/forslags-/bekreftelsesavtrykk, feltverdier og kilde, regelutfall,
+opprinnelig forslag og faktisk bekreftet tekst. Både opprinnelig og
+redigert tekst/verdier er i manifestet, som ikke er anonymisert.
+Utelatte forslag fryser kun ressurs-ID/revisjon, avtrykk, binding og
+regelutfall/manglende feltnavn – ikke innhold eller feltverdier.
+Verifiser frosne forslag og beslutningsavtrykk ved pakkeverifikasjon;
+historiske statiske manifester fortsetter å virke. HTML, PDF og DOCX
+bruker samme bekreftede tekst; ODT bygger på DOCX.
+
+A26 utvider ikke selve R-modulbyggeren eller standardomfangene.
+Profilbinding, rekkefølge og egne brev-/sammendragsmaler følger a27.
+
 ## a25 – enkel standardrapport, tekstressurser og ren sammendragsforside
 
 Enkel/Medium/Full skal fortsatt være direkte rapportvalg. LEGO er
@@ -29,7 +74,7 @@ Manifest: `report_front_page` = standard eller summary.
 **Standardtekstregister:** gjenbruk samme portable profilformat
 (kind report-text) og lokal DWM-datarot. Opprett eller revider
 ressurstekst med R-modul, språk, eier og kategori. Velg eksakte
-revisjoner eksplisitt for utkastet. Inntil a26 gjengis kun statiske
+revisjoner eksplisitt for utkastet. I a25 ble kun statiske
 tekster bokstavelig som en separat «Valgte standardtekster»-seksjon,
 med tittel, modul, eier, språk og revisjon. Dette er ikke en
 faglig registrering eller formell beslutning. System-/depottekster
@@ -39,11 +84,11 @@ automatisk overstyring. Lokal systemhistorikk er fortsatt uttrekksspesifikk.
 
 Dynamiske felter er deklarasjoner i `{{felt}}` med allowlist:
 archive_creator, archive_owner, depot, reviewer, job_id, job_name,
-system_name, system_vendor, system_version, report_date og report_id.
+system_name, system_vendor, system_version, report_date og report_id
+(a26 legger til technical_status).
 Felter i teksten må samsvare med deklarasjonen; ingen kode,
 uttrykk, vilkårlig evaluering eller HTML-rendering. Ressurser med
-felter kan lagres/importeres, men ikke velges til rapport før a26
-har reell utfyllings- og bekreftelsesmekanisme. Standardtekstregisteret
+felter kan fra a26 velges med faktisk utfyllings- og bekreftelsesmekanisme (se ovenfor). Standardtekstregisteret
 starter uten reelle lokale standardtekster; de kurateres/importeres
 fra godkjent materiale. `report_text_resources` fryser hele
 valgte ressurskonvolutt og SHA-256; publisering bruker eksakte

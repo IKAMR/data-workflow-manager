@@ -1,5 +1,17 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a26 – standardtekstforslag
+
+- [ ] Opprett tekst med {{system_name}}, {{archive_creator}} og
+  {{report_date}} i eksisterende standardtekstregister; ny revisjon
+  med valgfritt vilkår. Import/eksport av begge revisjoner.
+- [ ] Prøv treff, ikke treff, manglende felt og teknisk status.
+  Kontroller kildevisning, rediger bekreftbar tekst, utelat annet,
+  avbryt hele genereringen; uavklart forslag skal ikke kunne tas med.
+- [ ] Endre rapportparameter, generer på nytt og bekreft på nytt.
+  Kontroller faktisk PDF, Word, ODT, HTML, manifest og at utelatt
+  tekst/verdier ikke finnes i pakken. Native Qt/Windows gjenstår.
+
 ## v0.3.2-a25 – standardomfang, gjenbrukbar tekst og forside
 
 - [ ] Velg Enkel/Medium/Full direkte. Ingen krav om å vise LEGO.
@@ -7,8 +19,7 @@
   uten å miste valgene; bytte av standardprofil bruker den valgte profilen.
 - [ ] «Standardtekster»: opprett ny tekst, velg flere statiske revisjoner,
   ny revisjon uten at tidligere forsvinner, importer identisk og
-  konfliktende revisjon, eksport og gjenimport. Dynamiske felt kan
-  registreres, men ikke velges ennå. Avbryt skal ikke endre aktive valg.
+  konfliktende revisjon, eksport og gjenimport. Dynamiske felt håndteres fra a26 (se ovenfor). Avbryt skal ikke endre aktive valg.
 - [ ] «Kort sammendrag som første side»: prøv samme grunnlag med/uten.
   Kontroller ren første PDF-side, Word-sideskift, Writer, vedlegg,
   manglende samlet vurdering og faktisk kontrollstatus.
