@@ -23,15 +23,25 @@ from .window_layout_v030_a17 import exec_guided
 from .review_surface_layout_v032_a30 import ReviewFooterLayout, review_page
 
 
-def review_values(parent,row,group_rows=None,group_summary=""):
+def _text_log(history):
+    unique={}
+    for entries in history.values():
+        for entry in entries:
+            unique[(entry['id'],entry['before'])]=entry
+    return '\n'.join(['Tidligere tekstkorreksjoner:']+[
+        f"{e['at']} · {e['author'].get('display_name') or e['author'].get('user_id')}\nFør: {e['before']}\nEtter: {e['after']}"
+        for e in unique.values()]) if unique else 'Ingen tidligere tekstkorreksjoner.'
+
+
+def review_values(parent,row,group_rows=None,group_summary="",*,text_only=False):
     """One existing KS editor shared by guided review and PUID."""
     from app.ks_workshop_v022_a12 import actor_from_profile
     from app.user_profile import load_user_profile
-    d=QDialog(parent);d.setWindowTitle('Samlet faglig vurdering' if group_rows is not None else 'Faglig vurdering av eksisterende KS-funn');d.resize(900,650)
+    d=QDialog(parent);d.setWindowTitle('Rediger tekst – ikke faglig revurdering' if text_only else 'Samlet faglig vurdering' if group_rows is not None else 'Faglig vurdering av eksisterende KS-funn');d.resize(900,650)
     l=QVBoxLayout(d);info=QPlainTextEdit(d);info.setReadOnly(True)
-    info.setPlainText(finding_detail(row,STATUSES) if group_rows is None else
-        group_summary+'\n\n'+f'{len(group_rows)} kildeposter i lagringen (ikke nødvendigvis like mange arkivobjekter). Én felles begrunnelse bindes til alle valgte kildeposter. '
-        'Tidligere vurderinger beholdes. Faglig vurdering, ikke depotgodkjenning.\n\n'+
+    info.setPlainText(group_summary+'\n\n'+finding_detail(row,STATUSES) if group_rows is None else
+        group_summary+'\n\n'+f'{len(group_rows)} kildeposter i lagringen (ikke nødvendigvis like mange arkivobjekter). Én felles begrunnelse bindes til alle valgte kildeposter. '+
+        ('Tidligere vurderinger beholdes. Kun redaksjonell tekstkorreksjon.\n\n' if text_only else 'Tidligere vurderinger beholdes. Faglig vurdering, ikke depotgodkjenning.\n\n')+
         '\n\n'.join(finding_detail(r,STATUSES)[:4096]+'\nFunn-ID: '+r['finding_key'] for r in group_rows))
     split=QSplitter(Qt.Orientation.Vertical,d);split.setChildrenCollapsible(False)
     split.addWidget(info)
@@ -40,16 +50,18 @@ def review_values(parent,row,group_rows=None,group_summary=""):
     for code,title in STATUSES.items():
         status.addItem(title,code)
     status.setCurrentIndex(max(0,status.findData(row['review_status'])));fields.addWidget(status)
+    status.setEnabled(not text_only)
     comment=QPlainTextEdit(d);comment.setPlainText(row.get('review_comment') or '')
     comment.setPlaceholderText('Begrunnelse (påkrevd)');fields.addWidget(comment,1)
     split.addWidget(form);split.setStretchFactor(0,2);split.setStretchFactor(1,1);split.setSizes([300,180]);l.addWidget(split,1)
     ks=QCheckBox('Ta med i rapport',d);ks.setChecked(row['include_in_ks'] or row['include_in_depot']);l.addWidget(ks)
+    ks.setVisible(not text_only)
     buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel,d);l.addWidget(buttons)
     from .action_priority_v031_a20 import emphasize
-    save=buttons.button(QDialogButtonBox.StandardButton.Save);save.setText("Lagre");emphasize(save,"primary")
+    save=buttons.button(QDialogButtonBox.StandardButton.Save);save.setText("Lagre tekstkorreksjon" if text_only else "Lagre");emphasize(save,"primary")
     buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Avbryt")
     def confirm():
-        if not status.currentData() or not comment.toPlainText().strip():
+        if (not text_only and not status.currentData()) or not comment.toPlainText().strip():
             QMessageBox.warning(d,'Vurdering','Velg status og skriv begrunnelse.');return
         d.accept()
     buttons.accepted.connect(confirm);buttons.rejected.connect(d.reject)
@@ -279,7 +291,9 @@ class GuidedReview(QDialog):
         self.save_next=self.nav_button(nav,1,2,'Vurder / lagre og neste …',lambda:self.review(True))
         self.priority_btn=self.nav_button(nav,2,0,'Prioriter tema',self.toggle_priority)
         self.batch_btn=self.nav_button(nav,2,1,'Vurder funngruppe samlet …',self.review_group)
-        self.edit_batch_btn=self.nav_button(nav,2,2,'Rediger samlet merknad …',self.edit_group)
+        self.edit_batch_btn=self.nav_button(nav,2,2,'Revurder samlet faglig …',lambda:self.edit_group(False))
+        self.correct_group_btn=self.nav_button(nav,3,1,'Rediger samlet merknad …',lambda:self.edit_group(True))
+        self.correct_single_btn=self.nav_button(nav,3,2,'Rediger individuell merknad …',self.edit_individual_text)
         self.views.addTab(review_page(findings,self.views),'Funn og vurderinger')
         self.views.currentChanged.connect(self.view_changed)
         self.footer=QWidget(self);self.footer.setObjectName('guided_review_footer')
@@ -379,6 +393,13 @@ class GuidedReview(QDialog):
         batches=(row.get('edit_batches') or {}) if row and grouped else ({row['review_group']['id']:1} if row and row.get('review_group') else {})
         self.edit_batch_btn.setVisible(bool(batches) and not self.unassigned)
         self.edit_batch_btn.setEnabled(bool(batches) and available and not self.unassigned)
+        self.correct_group_btn.setVisible(bool(batches) and not self.unassigned)
+        self.correct_group_btn.setEnabled(bool(batches) and available and not self.unassigned)
+        individual=bool(row and not grouped and row.get('review_status') and not row.get('review_group'))
+        self.correct_single_btn.setVisible(individual)
+        self.correct_single_btn.setEnabled(individual and available)
+        self.save_btn.setText('Revurder faglig …' if row and row.get('review_status') else 'Vurder / lagre …')
+        self.save_next.setText('Revurder faglig og neste …' if row and row.get('review_status') else 'Vurder / lagre og neste …')
         self.batch_btn.setEnabled(bool(row) and grouped and not self.unassigned and
             self.status_filter.currentData() in ('new','open','all') and row.get('unreviewed',0)>0)
         n=min(row.get('display_counts',{}).get('unreviewed',0),data.GROUP_BATCH_SIZE) if row and grouped else 0
@@ -983,7 +1004,7 @@ class GuidedReview(QDialog):
         except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
             QMessageBox.warning(self,'Kildeinnsyn',str(exc))
 
-    def edit_group(self):
+    def edit_group(self,text_only=False):
         row=self.table.selected()
         if not row or self.worker is not None or not self.guard() or self.unassigned:return
         batches=row.get('edit_batches') or {} if not self.group else (
@@ -1008,14 +1029,28 @@ class GuidedReview(QDialog):
             summary=(f"Rediger tidligere samlet vurdering {batch_id} – {len(rows)} gjeldende kildeposter.\n"
                 "Lagring oppretter nye historikkposter bare for de gjeldende medlemmene. "
                 "Individuelt revurderte funn og uvurderte funn inngår ikke.\n")
-            if len(signatures)>1:
+            if text_only:
+                from app import review_text_corrections_v032_a33 as corrections
+                log=review_operation(self,lambda c,p:corrections.group_history(session,plan))
+                summary=('Redaksjonell retting av gjeldende merknad – '+str(len(rows))+' kildeposter. Ingen endring av status, ansvarlig, vurderingsdato eller rapportvalg. Individuelt revurderte og nye funn inngår ikke.\n'+_text_log(log))
+                if len({r['review_comment'] for r in rows})>1:
+                    summary+='\nMedlemmene har ulike tekster. Kontroller de viste tekstene; den korrigerte teksten gjelder alle gjeldende medlemmer.'
+                    first=dict(first,review_comment='')
+            elif len(signatures)>1:
                 summary+='Medlemmene har ulike gjeldende tekster/status/rapportvalg. Kontroller listen; ny felles tekst erstatter gjeldende valg for de viste medlemmene.\n'
                 first=dict(first,review_status='',review_comment='')
-            values=review_values(self,first,group_rows=rows,group_summary=summary)
+            values=review_values(self,first,group_rows=rows,group_summary=summary,text_only=text_only)
             if values is None or not self.guard():return
         except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
             QMessageBox.warning(self,'Rediger samlet merknad',str(exc));return
         position=self.position(); key=row.get('finding_key') or row.get('key','')
+        if text_only:
+            def corrected(result):
+                self.content_cache.clear();self.save_feedback.setText('Tekstkorreksjon lagret – ingen ny faglig vurdering.' if result else 'Ingen tekstendring.');self.save_feedback.show()
+                p,i=divmod(position,data.PAGE_SIZE);self.refresh(p,key=key,index=i,refresh_status=True)
+            self.start(lambda c,p:{'correction':corrections.save_group(session,plan,**params,comment=values['comment'],user=values['user'],cancelled=c)},
+                       lambda result:corrected(result['correction']),saving=True)
+            return
         def done(result):
             self.content_cache.clear()
             message=f"{result['saved']} av {result['total']} reviderte kildeposter lagret."
@@ -1026,6 +1061,23 @@ class GuidedReview(QDialog):
         stop=Event()
         self.start(lambda c,p:revision.save(session,plan,**params,values=values,cancelled=stop.is_set,progress=p),
                    done,saving=True,batch_stop=stop)
+
+    def edit_individual_text(self):
+        row=self.table.selected()
+        if not row or not self.group or self.worker is not None or not self.guard() or not row.get('review_status') or row.get('review_group'):return
+        from app import review_text_corrections_v032_a33 as corrections
+        session=self.session;position=self.position();key=row['finding_key']
+        try:
+            plan=review_operation(self,lambda c,p:corrections.individual_preview(session,row,cancelled=c))
+            current=dict(row,review_comment=plan['event']['comment'])
+            values=review_values(self,current,text_only=True,group_summary='Redaksjonell retting. Status, vurderingsdato, ansvarlig og rapportvalg beholdes.\n'+_text_log(plan['history']))
+            if values is None or not self.guard():return
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError,sqlite3.Error) as exc:
+            QMessageBox.warning(self,'Tekstkorreksjon',str(exc));return
+        def done(result):
+            self.content_cache.clear();self.save_feedback.setText('Tekstkorreksjon lagret – ingen ny faglig vurdering.' if result['correction'] else 'Ingen tekstendring.');self.save_feedback.show()
+            p,i=divmod(position,data.PAGE_SIZE);self.refresh(p,key=key,index=i,refresh_status=True)
+        self.start(lambda c,p:{'correction':corrections.save_individual(session,row,plan,comment=values['comment'],user=values['user'],cancelled=c)},done,saving=True)
 
     def review_group(self):
         row=self.table.selected()

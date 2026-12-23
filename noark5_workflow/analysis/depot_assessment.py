@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from noark5_workflow.core.identity import UserIdentity
+from .depot_text_corrections_v032_a33 import locked_decision, validate_projection
 
 
 ASSESSMENT_STATUSES = (
@@ -97,6 +98,8 @@ def assessed_html_path_for(report_path: str | Path) -> Path:
 def load_depot_assessment(report_path: str | Path) -> dict[str, Any] | None:
     report_path = Path(report_path)
     assessment_path = assessment_path_for(report_path)
+    if assessment_path.is_symlink():
+        raise ValueError("Utrygg depotvurderingsfil.")
     if not assessment_path.is_file():
         return None
 
@@ -120,12 +123,12 @@ def validate_current_assessment(stored, *, allow_legacy_idless=False):
     Consumers which need a stable explicit assessment identity (for example
     the A32 report catalogue) keep the default strict contract.
     """
-    current = stored.get("current")
+    current = validate_projection(stored)
     history = stored.get("history", [])
     if (not isinstance(current, dict)
             or current.get("status") not in ASSESSMENT_STATUSES
             or not isinstance(current.get("reason"), str) or not current["reason"].strip()
-            or not isinstance(history, list) or (history and history[-1] != current)):
+            or not isinstance(history, list)):
         raise ValueError("Lagret depotvurdering har ugyldig gjeldende vurdering eller historikk.")
     if "ingress" in current:
         validate_ingress(current["ingress"])
@@ -197,6 +200,7 @@ def materialize_assessed_report(
     return json_path, html_path
 
 
+@locked_decision
 def record_depot_assessment(
     report_path: str | Path,
     *,
@@ -234,7 +238,7 @@ def record_depot_assessment(
 
     document: dict[str, Any]
     if sidecar.is_file():
-        document = _read_json(sidecar)
+        document = load_depot_assessment(report_path)
         existing_hash = str(document.get("report", {}).get("sha256", ""))
         if existing_hash != report_hash:
             raise ValueError(
@@ -302,3 +306,25 @@ def _atomic_write_json(path: Path, value: dict[str, Any]) -> None:
     finally:
         if tmp.exists():
             tmp.unlink()
+
+@locked_decision
+def correct_depot_text(report_path, *, expected_current, reason, ingress=None, user,
+                       expected_report_sha256=None, render_html=True):
+    from .depot_text_corrections_v032_a33 import correct
+    report_path=Path(report_path)
+    if expected_report_sha256 is not None and _sha256(report_path)!=expected_report_sha256:
+        raise ValueError("Rapportgrunnlaget er endret.")
+    document=load_depot_assessment(report_path)
+    if not document:raise ValueError("Ingen lagret depotvurdering å rette.")
+    entry=correct(document,expected_current=expected_current,reason=reason,ingress=ingress,user=user)
+    warning=''
+    if entry is not None:
+        _atomic_write_json(assessment_path_for(report_path),document)
+        try:
+            materialize_assessed_report(report_path,document,render_html=render_html)
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+            # The authoritative correction is already committed. Do not
+            # misrepresent this as an unsuccessful save or retry the edit.
+            warning='Tekstkorreksjon lagret; avledet rapport kunne ikke oppdateres: '+str(exc)
+    return dict(assessment=document['current'],history_count=len(document['history']),
+                text_correction=entry,materialization_warning=warning)

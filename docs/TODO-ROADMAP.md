@@ -1,5 +1,16 @@
 # ToDo og videre plan
 
+## a33 – redaksjonell retting uten ny faglig vurdering
+
+| Inkrement | Prioritet | Status og akseptanse |
+| --- | --- | --- |
+| a32 | P0 | Pushet c830dcd72e0ee3e37934d15aa0a9f320f4ab070b. Windows test.bat: 6676, 6525 bestått, 148 hoppet over, 3 feil (gamle forventninger til layout, lagring og modalitet). |
+| a33 | P0 | Implementert: separat og atomisk KS-tekstkorreksjon, individuell eller felles pulje, opprinnelig faglig historikk uendret. Rapporten bruker gjeldende tekst. |
+| a33 | P0 | Implementert: separat ingress-/hovedtekstkorreksjon i depoteditor (og begrunnelse for arkivdel); vedtak, status, dato, ansvarlig og historikk beholdes. |
+| a33 | P0 | Rettet a32s tre rapporterte regresjonstester mot gjeldende funksjonelle krav. |
+| Neste | P0 | Full Windows test.bat og praktisk Qt med reelle vurderinger: individuell retting, 35-medlemspulje, arkivdel og hele uttrekket, rapportforhåndsvisning og to skjermer. |
+| Senere | P1 | Vurdere tilsvarende eksplisitt tekstkorreksjon for andre registre (struktur, sjekkliste, periode og eldre direkte KS-dialoger). |
+
 ## a32 – depotkladd, gruppevis revisjon og funninnsyn
 
 | Inkrement | Prioritet | Status og akseptanse |

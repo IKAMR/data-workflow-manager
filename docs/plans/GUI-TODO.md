@@ -1,5 +1,20 @@
 # DWM – løpende GUI-ToDo
 
+## a33 – praktisk akseptanse
+
+- GUI-236: velg et individuelt vurdert funn i steg 6 med filter Alle,
+  klikk Rediger individuell merknad, rett skrivefeil. Kontroller
+  opprinnelig faglig status, dato, ansvarlig og rapportvalg.
+- GUI-237: velg tidligere vurdert gruppe, klikk Rediger samlet merknad;
+  én korreksjon i logg, ingen nye faglige hendelser. Revurder samlet faglig
+  er en annen handling. Se tidligere rettelser ved gjenåpning.
+- GUI-238: steg 5/7 → depoteditor → rett ingress og/eller hovedtekst →
+  Lagre tekstkorreksjon. Kontroller fanen Teksthistorikk, uendret
+  vurderings-ID, dato, status og vedtak. Formelle endringer krever
+  separat faglig revurdering.
+- RAP-176: forhåndsvis rapport, rett tekst, verifiser at gammel
+  forhåndsvisning sperres og ny rapport bruker korrigert tekst.
+
 ## a32 – konkret akseptanse
 
 - GUI-231: steg 7 → Registrer depotvurdering → flytt til skjerm 2, skriv

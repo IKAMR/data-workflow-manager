@@ -185,7 +185,8 @@ def latest_reviews(work: str | Path, snapshot: dict) -> dict[str, Any]:
         previous = state.get(key)
         if previous is None or _event_order(event) > _event_order(previous):
             state[key] = event
-    return {"current": state, "older_or_changed": older, "other_job": unrelated}
+    from .qa_text_corrections_v032_a33 import project_current
+    return {"current": project_current(work,state), "older_or_changed": older, "other_job": unrelated}
 
 
 @contextmanager

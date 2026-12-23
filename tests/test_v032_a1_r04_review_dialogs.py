@@ -30,7 +30,7 @@ class ReviewPolicyTests(unittest.TestCase):
             'depot_review_v019_a2': {'review_profile','decision','review_depot_evidence'},
             'result_center_v018_a13': {'period'},
             'validation_workspace_v030_a1': {'period','combined','review_finding_editor'},
-            'combined_review_v031_a16': {'decision','report_selection','report_preview'},
+            'combined_review_v031_a16': {'report_selection','report_preview'},
             'qa_review_v021_a13': {'review_qa_workspace','review_qa_evidence'},
             'qa_workflow_v022_a3': {'review_qa_workspace','review_manual_finding'},
             'document_references_v031_a3': {'review_manual_finding'},
@@ -46,6 +46,15 @@ class ReviewPolicyTests(unittest.TestCase):
         for module, required in expected.items():
             with self.subTest(module=module):
                 self.assertTrue(required <= roles(module))
+
+    def test_detached_depot_editor_uses_geometry_not_modal_exec(self):
+        source=(ROOT/'gui_qt'/'combined_review_v031_a16.py').read_text(encoding='utf-8')
+        function=next(n for n in tree('combined_review_v031_a16').body if isinstance(n,ast.FunctionDef) and n.name=='open_scope_decision')
+        body=ast.get_source_segment(source,function)
+        self.assertIn("open_guided_geometry(dialog,parent,'decision_detached',scroll=False)",body)
+        self.assertIn('Qt.WindowModality.NonModal',body)
+        self.assertIn('dialog.show()',body)
+        self.assertNotIn("exec_guided(dialog,",body)
 
     def test_shared_modal_enables_user_resize_and_maximize(self):
         function = next(n for n in tree('window_layout_v030_a17').body

@@ -1,5 +1,22 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### Redaksjonell tekstkorreksjon uten ny vurdering (v0.3.2-a33)
+
+- Skill eksplisitt mellom «Rediger merknad»/«Lagre tekstkorreksjon» og
+  «Revurder faglig». Redaksjonell retting endrer bare KS-merknad eller
+  depotets ingress/hovedtekst; behold vurderings-ID, status, opprinnelig
+  ansvarlig, tidspunkt, rapportvalg og formell beslutning.
+- Originale vurderingshendelser/historikk skal forbli uendret. Én
+  atomisk, sporbar tekstkorreksjonsregistrering per handling, også når
+  merknaden gjelder mange funn. Logg redaktør, tidspunkt og før/etter.
+  Gjeldende tekst projiseres fra eksakt vurderings-ID; ny faglig
+  vurdering erstatter gjeldende tekst, aldri den eldre korreksjonsloggen.
+- Sperr endret kildegrunnlag, tekstversjon, vurdering og medlemskap.
+  Gruppemerknad rettes samlet, ikke som skjult revurdering av enkeltfunn.
+  Tekstkorreksjon skal ugyldiggjøre eldre rapportforhåndsvisning;
+  opprinnelig vurderingsdato/ansvarlig og rapportvalg beholdes.
+  Tidligere tekst i intern korreksjonslogg er ikke rapportinnhold.
+
 ### Kildebundet funninnsyn og frikoblet depotkladd (v0.3.2-a32)
 
 - Depoteditor fra trinn 5/7 er ett selvstendig vindu per jobb, rapportavtrykk

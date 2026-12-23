@@ -1,5 +1,15 @@
 # Faglig valideringsarbeidsflate
 
+## a33 – rett teksten, ikke vurderingen
+
+Under Funn og vurderinger i steg 6: filter Alle, marker tidligere
+vurdert individuell rad eller gruppe. Rediger individuell/samlet merknad
+åpner tekstkorreksjon; Revurder faglig oppretter ny faglig hendelse.
+Ved en tidligere samlet merknad rettes gruppens gjeldende medlemmer
+samlet. Depoteditoren har Lagre tekstkorreksjon og Teksthistorikk,
+uavhengig av lagring av faglig beslutning. Korrigert tekst oppdaterer
+rapportgrunnlaget; avsender, status, periode og vedtak endres ikke.
+
 ## a32 – samtidig depotkladd og faglig innsyn
 
 Fra steg 5/7 åpnes depoteditor som selvstendig vindu. Den kan flyttes til

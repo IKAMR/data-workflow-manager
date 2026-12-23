@@ -1,5 +1,15 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a33 – redaksjonell retting
+
+| ID | Status og krav |
+| --- | --- |
+| GUI-236 | Implementert: Rediger individuell merknad i steg 6; behold eksisterende faglige vurderingshendelse, logg kun tekstkorreksjon. |
+| GUI-237 | Implementert: Rediger samlet merknad, separat fra Revurder samlet faglig. Én atomisk korreksjon med eksakte gjeldende medlemmer; ikke endre individuelt revurderte eller uvurderte. |
+| GUI-238 | Implementert: depoteditor har eget tekstkorreksjonsvalg for ingress/hovedtekst, arkivdel for begrunnelse; vis separat teksthistorikk. Ingen endring av vedtak, status eller ansvarlig. |
+| RAP-176 | Implementert: gjeldende tekst projiseres i rapportene, tidligere tekst forblir intern logg; tekstendring inngår i frosset revisjon. |
+| QA-033 | Tre rapporterte a32-sperrer korrigert; nye regresjoner dekker historikk, aktør, status, medlemskap, atomisitet, utdatert tekst og rapportgrunnlag. Full native Qt og Windows test.bat gjenstår. |
+
 ## v0.3.2-a32 – frikoblet depoteditor og kildeinnsyn
 
 | ID | Status og krav |

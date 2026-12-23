@@ -101,6 +101,9 @@ def _part_id(value: str) -> str:
     return result
 
 
+from noark5_workflow.analysis.depot_text_corrections_v032_a33 import locked_decision, validate_projection
+
+
 def load_part_decisions(report_path: str | Path, *, job_uid=None, run_id=None) -> dict[str, Any] | None:
     """Return decisions only for this exact, byte-identical report revision."""
     path = Path(report_path)
@@ -125,14 +128,15 @@ def load_part_decisions(report_path: str | Path, *, job_uid=None, run_id=None) -
             or run_id is not None and binding.get("run_id") not in (None, "", run_id)):
         raise ValueError("Arkivdelvurderingene gjelder en annen Work-jobbidentitet eller kjøring.")
     for key, value in document["parts"].items():
-        current, history = value["current"], value["history"]
-        if (value.get("system_id") != key or not history or history[-1] != current
+        current, history = validate_projection(value,allow_ingress=False), value["history"]
+        if (value.get("system_id") != key or not history
                 or not current.get("assessment_id") or current.get("status") not in STATUS_LABELS
                 or not isinstance(current.get("reason"), str) or not current["reason"].strip()):
             raise ValueError("Arkivdelhistorikken har ugyldig gjeldende vurdering.")
     return document
 
 
+@locked_decision
 def record_part_decision(report_path: str | Path, system_id: str, *, status: str,
                          reason: str, user, assessed_at: str | None = None,
                          job_uid: str = "", expected_current: dict | None = None) -> dict[str, Any]:
@@ -193,6 +197,7 @@ def record_part_decision(report_path: str | Path, system_id: str, *, status: str
         "title": str((part.get("archive_part") or {}).get("title") or identity),
         "current": entry,
         "history": history,
+        **({"text_corrections":previous["text_corrections"]} if "text_corrections" in previous else {}),
     }
     sidecar = report.with_name(PART_FILE)
     if sidecar.is_symlink():
@@ -320,6 +325,7 @@ def build_depot_review_rows(snapshots: Iterable[Any], *, sources=()) -> tuple[De
             "evidenskilder": sources_job,
             "lagret_periodevurdering": period_saved,
             "faglig_beslutning": current,
+            "tekstkorreksjoner": (overall or {}).get("text_corrections",[]),
         }
         rows.append(DepotReviewRow(
             uid, str(shot.job.job_id), str(shot.job.name), "", "uttrekk", "Hele uttrekket",
@@ -370,6 +376,7 @@ def build_depot_review_rows(snapshots: Iterable[Any], *, sources=()) -> tuple[De
                     "periode_observert_arkivdel": _years(part_recon.get("observed_period")),
                     "lagret_periodevurdering": part_saved,
                     "faglig_beslutning": decision,
+                    "tekstkorreksjoner": saved_entry.get("text_corrections",[]),
                     "avvik_per_arkivdel": part_deviations if isinstance(part_deviations, list) else None,
                     "overordnede_vurderingspunkter_gjelder_ikke_automatisk_arkivdelen": True,
                     "eksterne_evidenskilder_er_opptalt_paa_uttrekksnivaa": True,
@@ -403,3 +410,35 @@ def record_depot_review(row: DepotReviewRow, *, status: str, reason: str, user, 
         return record_part_decision(row.report_path, row.native_id, status=status, reason=reason,
                                     user=user, job_uid=row.job_uid, **({'expected_current':expected_current} if expected_current is not None else {}))
     raise ValueError("Ukjent vurderingsomfang.")
+
+@locked_decision
+def correct_part_text(report_path, system_id, *, expected_current, reason, user, job_uid=''):
+    from noark5_workflow.analysis.depot_text_corrections_v032_a33 import correct
+    from noark5_workflow.analysis.depot_assessment import _atomic_write_json
+    report=Path(report_path).resolve(strict=True)
+    data=_original_report(report)
+    identity=_part_id(system_id)
+    _native_part(data,identity)
+    document=load_part_decisions(report,job_uid=job_uid or None,run_id=str(data.get("run_id") or ""))
+    if not document or identity not in document['parts']:raise ValueError('Ingen lagret arkivdelvurdering.')
+    item=document['parts'][identity]
+    entry=correct(item,expected_current=expected_current,reason=reason,user=user,allow_ingress=False)
+    if entry is not None:_atomic_write_json(report.with_name(PART_FILE),document)
+    return dict(assessment=item['current'],history_count=len(item['history']),text_correction=entry)
+
+
+def correct_depot_review_text(row, *, reason, ingress=None, user):
+    if not row.editable or row.report_path is None:
+        raise ValueError('Vurderingen er skrivebeskyttet.')
+    expected=row.details.get("faglig_beslutning") or {}
+    original=row.details.get("rapport_sha256")
+    if (_verified_report(Path(row.details.get("work_root") or ""),row.report_path) is None
+            or not original or _hash_file(row.report_path)!=original):
+        raise ValueError('Rapportgrunnlaget er endret.')
+    if row.scope=='uttrekk':
+        from noark5_workflow.analysis.depot_assessment import correct_depot_text
+        return correct_depot_text(row.report_path,expected_current=expected,reason=reason,ingress=ingress,
+                                  user=user,expected_report_sha256=original)
+    if row.scope=='arkivdel' and row.native_id and not row.native_id.startswith('missing:') and ingress is None:
+        return correct_part_text(row.report_path,row.native_id,expected_current=expected,reason=reason,user=user,job_uid=row.job_uid)
+    raise ValueError('Ugyldig vurderingsomfang.')

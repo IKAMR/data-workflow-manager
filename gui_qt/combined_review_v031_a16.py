@@ -45,14 +45,14 @@ def open_scope_decision(parent,snap,report_sha,part,guard,*,on_saved=None):
         user=provider.current_identity()
     if user is None:return
     class GuardedDecision(DepotDecisionDialog):
-        def _save(self):
+        def _save(self,text_only=False):
             try:
                 actual=fresh()
                 if actual.details.get('faglig_beslutning')!=self.row.details.get('faglig_beslutning'):
                     raise ValueError('Gjeldende depotvurdering er endret siden editoren ble åpnet. Kopier eventuell kladd, lukk og åpne på nytt.')
             except (OSError,ValueError,RuntimeError) as exc:
                 QMessageBox.warning(self,'Depotvurdering',str(exc));return
-            super()._save()
+            super()._save(text_only=text_only)
         def draft(self):
             controls=(self.ingress,self.reason,getattr(self,'authority',None),getattr(self,'journal',None),getattr(self,'conditions',None))
             return (self.status.currentData(),self.formal.currentData() if self.formal else '',

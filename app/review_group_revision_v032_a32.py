@@ -38,7 +38,8 @@ def preview(session, batch_id, *, group, part='', level=0, cancelled=None):
             rows.append(dict(row,review_status=event['status'],review_comment=event['comment'],
                 include_in_ks=event.get('include_in_ks',True),include_in_depot=event.get('include_in_depot',True)))
     return dict(rows=rows,batch=batch,events={k:e['event_id'] for k,e in chosen.items()},
-                report_sha=session.report_sha,index_sha=meta['index_sha256'],fingerprint=meta['snapshot_fingerprint'])
+                report_sha=session.report_sha,index_sha=meta['index_sha256'],fingerprint=meta['snapshot_fingerprint'],
+                text_revisions={k:(e.get('text_correction') or {}).get('id','') for k,e in chosen.items()})
 
 
 def save(session, plan, *, group, part, level, values, cancelled=None, progress=None):

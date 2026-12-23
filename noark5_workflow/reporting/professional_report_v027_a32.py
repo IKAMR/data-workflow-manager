@@ -455,9 +455,10 @@ def _part_depot_rows(report, model, index, sources):
         _cancel(sources.cancelled)
         if not isinstance(item, dict) or not isinstance(item.get('current'), dict):
             raise ProfessionalReportError('Ugyldig arkivdelhistorikk')
-        current, history = item['current'], item.get('history')
+        from noark5_workflow.analysis.depot_text_corrections_v032_a33 import validate_projection
+        current, history = validate_projection(item,allow_ingress=False), item.get('history')
         if (not current.get('assessment_id') or current.get('status') not in labels
-                or not isinstance(history, list) or not history or history[-1] != current
+                or not isinstance(history, list) or not history
                 or not isinstance(current.get('reason'), str) or not current['reason'].strip()):
             raise ProfessionalReportError('Ugyldig gjeldende arkivdelvurdering')
         blocked = ''

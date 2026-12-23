@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.3.2-a33
+
+- Funn og vurderinger: egne handlinger for redaksjonell retting av
+  individuelle merknader og samlede merknader, skilt fra faglig revurdering.
+  Én atomisk korreksjon per gruppe, med før/etter, redaktør og dato;
+  de opprinnelige KS-hendelsene, status, ansvarlig og rapportvalg beholdes.
+- Depotvurdering: «Lagre tekstkorreksjon» for ingress og hovedtekst
+  (arkivdel: hovedtekst), med separat teksthistorikk. Ingen ny vurderings-ID
+  eller endring av status, dato, ansvarlig, vedtak eller vilkår.
+  Eksisterende og nye faglige vedtak bevarer korreksjonsloggen.
+- Korrigert gjeldende tekst brukes i rapporter; eldre forhåndsvisning
+  blir utdatert. Originale kontrollresultater og tidligere rapporter
+  omskrives ikke. Sperr utdatert kladd og endret medlemskap.
+- Rett tre a32-regresjonstester: rullbar depoteditor i justerbar splitter,
+  eksakt forventet gjeldende vurdering ved lagring og selvstendig
+  depoteditor fra steg 5/7 (ikke modal exec). Øvrige testkrav beholdes.
+
 ## v0.3.2-a32
 
 - Frikoblet depotvurdering fra steg 5 og 7, med selvstendig kladd,

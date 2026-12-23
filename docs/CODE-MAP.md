@@ -1,5 +1,27 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a33 – separate tekstkorreksjoner
+
+- app/review_text_corrections_v032_a33.py: individuell og samlet eksakt
+  forhåndsvisning/lagring, samme A13 writer-lock, uendret medlemskap og
+  tekstversjon. noark5_workflow/reporting/qa_text_corrections_v032_a33.py:
+  separat, atomisk korreksjonshendelse per handling, signert SHA-256,
+  verifisert binding til original hendelse, før/etter og redaktør.
+  A13 og A12 readers projiserer gjeldende tekst, A13-faglig ledger uendret.
+  Rapportens eksisterende review-revision omfatter den projiserte teksten.
+- noark5_workflow/analysis/depot_text_corrections_v032_a33.py:
+  vurderingsbundne korreksjoner med separat før/etter-logg og felles
+  OS-frigjort skrivelås. Depotets current er verifisert projeksjon av
+  original history; ny vurdering bevarer loggen. app/depot_review_v019_a2.py
+  og depot_assessment.py bruker denne også for arkivdeler.
+  professional_report_v027_a32.py verifiserer projeksjonen før rapportvalg.
+- gui_qt/professional_review_v031_a6.py og depot_review_v019_a2.py:
+  separate eksplisitte handlinger, lesbar teksthistorikk, status/valg
+  uendret ved tekstkorreksjon. combined_review_v031_a16.py: behold
+  frikoblet editor, samme kilde- og kladdsperre for begge handlinger.
+- tests/test_v032_a33_text_corrections.py: atomisk gruppe, originalhistorikk,
+  redaktør, utdatert tekst, manipulert logg, rapport og depot/arkivdel.
+
 ## v0.3.2-a32 – ekte funninnsyn og samlet revisjon
 
 - gui_qt/combined_review_v031_a16.py: selvstendig depoteditor fra 5/7;

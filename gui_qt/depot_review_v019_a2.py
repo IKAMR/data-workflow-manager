@@ -196,6 +196,9 @@ class DepotDecisionDialog(QDialog):
         part_table.header().resizeSection(0,230)
         tabs.addTab(part_table,'Arkivdeler (lesetilgang)')
         tabs.addTab(evidence,'Teknisk kildegrunnlag (JSON)')
+        corrections=QPlainTextEdit(tabs);corrections.setReadOnly(True)
+        corrections.setPlainText(_render(details.get('tekstkorreksjoner') or []))
+        tabs.addTab(corrections,'Teksthistorikk')
         layout.addWidget(tabs, 1)
         form = QFormLayout()
         self.status = QComboBox()
@@ -271,13 +274,17 @@ class DepotDecisionDialog(QDialog):
         split.addWidget(panel_scroll);split.setSizes([300,430]);layout.addWidget(split,1)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
                                    QDialogButtonBox.StandardButton.Cancel)
-        buttons.button(QDialogButtonBox.StandardButton.Save).setText("Lagre faglig beslutning")
+        buttons.button(QDialogButtonBox.StandardButton.Save).setText("Revurder faglig / lagre beslutning" if saved else "Lagre faglig beslutning")
+        self.correct_text_btn=buttons.addButton("Lagre tekstkorreksjon",QDialogButtonBox.ButtonRole.ActionRole)
+        self.correct_text_btn.setVisible(bool(saved.get("assessment_id")))
+        self.correct_text_btn.setToolTip("Kun ingress og hovedtekst. Opprinnelig status, vurderingsdato, ansvarlig og vedtak beholdes.")
+        self.correct_text_btn.clicked.connect(lambda:self._save(text_only=True))
         buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Avbryt")
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
-    def _save(self):
+    def _save(self, text_only=False):
         code = str(self.status.currentData() or "")
         note = self.reason.toPlainText().strip()
         if not code:
@@ -305,6 +312,22 @@ class DepotDecisionDialog(QDialog):
                 QMessageBox.warning(self, "Formell beslutning", str(exc))
                 return
         from noark5_workflow.reporting.professional_report_v027_a32 import decision_text_warning
+        if text_only:
+            saved=self.row.details.get("faglig_beslutning") or {}
+            if (not saved.get("assessment_id") or code!=saved.get("status") or formal!=saved.get("formal_decision")):
+                QMessageBox.warning(self,"Tekstkorreksjon","Du har endret beslutning/status eller formelle felt. Velg faglig revurdering, eller tilbakestill disse feltene før tekstkorreksjon.")
+                return
+            warning=(" Verifiser at korrigert tekst samsvarer med vedtaket." if decision_text_warning({"status_code":code,"text":note,"evidence":ingress_kwargs}) else "")
+            if QMessageBox.question(self,"Bekreft tekstkorreksjon","Lagre kun endret ingress/hovedtekst? Opprinnelig vurdering, dato, ansvarlig og vedtak beholdes."+warning,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:return
+            from app.depot_review_v019_a2 import correct_depot_review_text
+            try:
+                self.result=correct_depot_review_text(self.row,reason=note,ingress=ingress_kwargs.get("ingress"),user=self.user)
+            except (OSError,ValueError,TypeError,RuntimeError) as exc:
+                QMessageBox.warning(self,"Tekstkorreksjon",str(exc));return
+            if self.result.get("materialization_warning"):
+                QMessageBox.warning(self,"Tekstkorreksjon",self.result["materialization_warning"])
+            self.accept();return
         contradiction = decision_text_warning({"status_code":code,"text":note,"evidence":ingress_kwargs})
         warning = "\n\nBegrunnelsen omtaler aksept, mens status krever avklaring. Kontroller at teksten og beslutningen samsvarer." if contradiction else ""
         reply = QMessageBox.question(

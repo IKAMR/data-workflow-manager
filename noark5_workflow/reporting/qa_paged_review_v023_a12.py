@@ -519,7 +519,8 @@ def load_review_events(work: str | Path, metadata: dict) -> dict[str, dict]:
             elif conn.execute('SELECT 1 FROM findings WHERE finding_key=?', (key,)).fetchone():
                 events[key] = ev
                 ranks[key] = rank
-    return events
+    from .qa_text_corrections_v032_a33 import project_current
+    return project_current(root,events)
 
 
 def review_page(work: str | Path, metadata: dict, *, page: int = 0,

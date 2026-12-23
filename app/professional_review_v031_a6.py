@@ -288,7 +288,8 @@ def query(db, *, parts, mapping, version, reviews, part='', level=0, status='ope
                 event=reviews.get(key) or {}
                 row.update(review_status=rv(key),review_comment=event.get('comment') or '',
                            include_in_ks=event.get('include_in_ks',True),include_in_depot=event.get('include_in_depot',True),
-                           review_group=event.get('group_review'))
+                           review_group=event.get('group_review'),review_event_id=event.get('event_id',''),
+                           review_text_correction=event.get('text_correction'))
                 row['_a4_context']=context(row,version,mapping)
                 mapped_group=group_id(linked[key]['group']) if key in linked else group_id(presentation.finding_group(row))
                 if mapped_group in linked_groups:row['_coordinated_group']=mapped_group

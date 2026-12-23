@@ -1,5 +1,16 @@
 # Noark 5 – faglig kontroll, vurderinger, kvalitetssikring og bevaring
 
+## a33 – redaksjonell korreksjon kontra faglig revurdering
+
+En merknad kan rettes språklig uten ny faglig vurdering. Original
+vurdering, innhold og kildebelegg bevares; kun gjeldende tekst presenteres
+i rapporten. En egen tekstkorreksjon dokumenterer redaktør og tidspunkt,
+opprinnelig og korrigert tekst. For felles merknad omfatter den ene
+korreksjonen de eksakte gjeldende gruppemedlemmene. Individuelt
+revurderte og uvurderte funn inngår ikke. Vesentlig faglig endring krever
+Revurder faglig. Samme skille gjelder ingress/hovedtekst i depotvurdering;
+formell beslutning eller vilkår kan ikke endres med en tekstkorreksjon.
+
 ## a32 – rediger faglig merknad, vis grunnlaget
 
 Samlet merknad revideres på den opprinnelig lagrede gruppe-ID-en, gjennom
