@@ -1,5 +1,19 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### Varig leveransekontekst (v0.3.2-a28)
+
+- Registrer produksjons-/HIST-base, migrering, relaterte uttrekk og
+  dokumentversjoner som eksplisitt kildehenvist kontekst i valgt Work.
+  Ingen automatisk identitetskobling fra navn, filtype eller systemprofil.
+  Kildehenvisning er registrert av utførende, ikke teknisk verifisert.
+- Kontekst bindes til Work-UID og depotgrunnlagets SHA-256. Ny revisjon
+  krever gjennomgang og eksplisitt lagring på nytt. Ingen endring av
+  Source eller andre jobber; ikke slå sammen tellinger eller teststatus.
+- Rapportvalg for kontekst gjelder kun den enkelte rapport. Frys eksakt
+  registrering, forfatter, tidspunkt og avtrykk; endret lagret kontekst
+  sperrer eksport av uaktuell forhåndsvisning. Dynamiske forslag bruker
+  kun valgt kontekst; entydig relatert ID eller ukjent, aldri første treff.
+
 ### Varig rapportbyggerkontrakt (v0.3.2-a27)
 
 - Samme profilregister og rapportmotor. Eldre profiler uten layout bruker

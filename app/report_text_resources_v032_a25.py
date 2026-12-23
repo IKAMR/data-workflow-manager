@@ -20,7 +20,9 @@ MODULES = tuple(f'R{i:02d}' for i in range(1, 23))
 LANGUAGES = ('nb-NO', 'nn-NO', 'en')
 CATEGORIES = ('standard', 'system', 'depot', 'letter')
 FIELDS = ('archive_creator','archive_owner','depot','reviewer','job_id','job_name',
-          'system_name','system_vendor','system_version','report_date','report_id','technical_status')
+          'system_name','system_vendor','system_version','report_date','report_id','technical_status',
+          'source_base','migration_method','migration_actor','migration_date',
+          'related_production_id','related_hist_id','related_siard_id','document_version_roles')
 RULE_OPERATORS = ('present','missing','equals','not_equals')
 MAX_REVISIONS = 5000
 MAX_SELECTED = 12

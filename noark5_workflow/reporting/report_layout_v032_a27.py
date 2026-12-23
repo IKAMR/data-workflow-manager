@@ -7,6 +7,9 @@ from .report_front_v032_a25 import resource_section
 HEADINGS={
     'Faglige restpunkter':'R04',
     'Systembeskrivelse og lokal historikk':'R05',
+    'Migrering og uttrekksmetode':'R08',
+    'Relaterte uttrekk':'R09',
+    'Dokumentversjoner – leveransekontekst':'R10',
     'Uttrekkets innhold og omfang':'R10',
     'Arkivdeler og perioder (lagret kildegrunnlag)':'R10',
     'Samlede avviksvurderinger':'R18',

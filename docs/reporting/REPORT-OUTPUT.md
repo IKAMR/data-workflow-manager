@@ -1,5 +1,35 @@
 # Rapport-output
 
+## a28 – leveranserelasjoner og dokumentversjoner
+
+I rapportprosessen kan utførende registrere jobbkontekst med eksplisitte
+kildereferanser: kildebase (produksjon/HIST/annen/ukjent), migrering og
+uttrekksmetode (metode, aktør, dato, kilde), relaterte uttrekk (type,
+entydig leveranse-ID/ev. Work-UID, relasjonsretning og kilde) og
+dokumentversjoner (produksjons-/arkiv-/annen rolle, beskrivelse og kilde).
+Referansene er oppgitt av utførende; ingen automatisk kildeverifikasjon,
+kobling ut fra filnavn, filklassifisering eller ny teknisk analyse.
+Fysiske/logiske tall og vurderinger gjelder kun det valgte uttrekket.
+
+Lagres uttrykkelig i valgt Work, ikke i portabel system- eller rapportprofil.
+Ny depotgrunnlagsrevisjon krever ny gjennomgang og lagring. Valg i
+rapportdialogen avgjør om konteksten medtas. R08 migrering, R09 relaterte
+uttrekk, R15 dokumentversjoner (i R10-gruppen) følger eksisterende
+kapittelrekkefølge, uavhengig av standardomfang. Ingen kontekst/utelatt
+gir ingen nye kapitler. Ukjente opplysninger i valgt kontekst markeres.
+Samme HTML/PDF/DOCX/ODT-produksjonskjede; ingen nye vedtak eller vedlegg.
+
+Manifestet fryser `report_delivery_relations` (schema, binding, author,
+registered_at, data) og `report_delivery_relations_sha256`. Backend
+avviser feil Work/revisjon eller usamsvar med lagret kontekst, samt
+endring etter forhåndsvisning. Nye a26-felt: source_base, migration_method,
+migration_actor, migration_date, related_production_id, related_hist_id,
+related_siard_id, document_version_roles. ID-felt gir kun verdi ved
+entydig registrert ID; manglende/flere ID-er gir ukjent. Roller er
+registrerte, ikke observerte filversjoner. Valgt kontekst inngår med
+avtrykk i tekstforslagsbindingen; eksisterende eksplisitte beslutninger
+og minimal utelatelse beholdes. Standardtekst er fortsatt ikke vedtak.
+
 ## a27 – profilbundet kapittelrekkefølge og faste brevmaler
 
 Enkel/Medium/Full bruker fortsatt eksisterende profilvarianter og
@@ -23,8 +53,8 @@ dynamiske ressurser.
 | --- | --- |
 | R04 | Faglige restpunkter og tekster R01–04 |
 | R05 | System og lokal historikk R05–06 |
-| R08 | Migrering/uttrekksmetode (kun valgte tekster, nytt kildegrunnlag gjenstår) |
-| R09 | Relaterte uttrekk (kun valgte tekster, a28 gjenstår) |
+| R08 | Migrering/uttrekksmetode (a28: registrert kontekst og valgte tekster) |
+| R09 | Relaterte uttrekk (a28: registrerte relasjoner og valgte tekster) |
 | R10 | Samlet innhold, arkivdeler, periode, årsvolum, inventar/formater og sjekkliste R07/R10–16/R20 |
 | R18 | Funnstatus, avvik, samlevurdering, komplett register |
 | R19 | Faglige merknader |
@@ -184,14 +214,14 @@ gjenbruk, separat modul eller eksplisitt kobling gjenstår.
 | R05 | System- og leverandørhistorikk | Systemprofilregister/metadata, `system` detaljmodul | Delvis; versjonert felles beskrivelse og tekstressurs |
 | R06 | Lokal systemhistorikk | Innleveringsmetadata, uttrekksspesifikk redigerbar tekst | Delvis; eksplisitte kilder og bekreftet lokal tekst |
 | R07 | Driftsperiode | Deklarert/observert periode og lagrede vurderinger, D | Delvis; driftstid må ikke antas fra dokumentdato |
-| R08 | Migrering og uttrekksmetode | Leveranseidentitet/metadata og lokale beskrivelser | Gap; strukturer metode, aktør, dokumentasjon, kilde og dato når faktisk kjent |
-| R09 | Relaterte uttrekk | Jobbliste og Work-UID; separate uttrekk | Gap; eksplisitt relasjon produksjon/HIST/SIARD, ingen automatisk sammenslåing |
+| R08 | Migrering og uttrekksmetode | Leveranseidentitet/metadata og lokale beskrivelser | a28: strukturert eksplisitt kontekst med oppgitt kilde, ingen automatisk utledning |
+| R09 | Relaterte uttrekk | Jobbliste og Work-UID; separate uttrekk | a28: eksplisitt relasjon produksjon/HIST/SIARD, ingen automatisk sammenslåing |
 | R10 | Leveransens omfang | `summary`, fysisk inventar, leveransemetadata, A | Eksisterer; skille målt, deklarert og ukjent |
 | R11 | Samlet arkivinnhold | Noark-hovedtall i lagret rapportmodell, A | Eksisterer; ikke ny Source-lesing |
 | R12 | Arkivdeloversikt | `parts`, identitet, periode, lagret fagstatus, B | Eksisterer |
 | R13 | Detaljer per arkivdel | B/D, målinger, år, valgte arkivdel-/periodevurderinger | Eksisterer; delvis mer standardisert presentasjon |
 | R14 | Årsfordeling | `annual`, lagrede årserier, årsdiagram, A/B | Eksisterer; ikke sett manglende serie lik null |
-| R15 | Dokumenter og dokumentversjoner | Dokumentobjekt/-beskrivelse, dokumentinventar, kildereferanser | Delvis; skill fysisk fil, logisk objekt og produksjons-/arkivversjon når dokumentert |
+| R15 | Dokumenter og dokumentversjoner | Dokumentobjekt/-beskrivelse, dokumentinventar, kildereferanser | a28: registrerte versjonsroller med kilde; fysisk/logisk opptelling separat |
 | R16 | Filformater og PUID | Verifisert A210 SFG/PRONOM og valgt formatprofil, C/formats | Eksisterer; behold historisk og gjeldende profil separat |
 | R17 | Tekniske kontrollresultater | Lagret DWM/Arkade/kontrollkatalog, `tests`, C | Eksisterer; ikke automatisk normativ dekning/godkjenning |
 | R18 | Avvik og samlevurderinger | Komplett funnregister, KS-grupper og faglige vurderinger, C/E | Eksisterer; skill kildepost, gruppe og objekt |

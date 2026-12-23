@@ -7,12 +7,12 @@ import re
 from app import report_text_resources_v032_a25 as texts
 
 # Existing native chapters have shared headings: do not split evidence tables
-# or invent data for R08/R09. These two groups can contain selected text only.
+# or invent data. R08/R09 now accept explicit registered delivery context.
 GROUPS = {
     'R04':'Oppfølging og restpunkter (R01–04: tilhørende tekster)',
     'R05':'System og lokal historikk (R05–06)',
-    'R08':'Migrering og uttrekksmetode (R08: tekst)',
-    'R09':'Relaterte uttrekk (R09: tekst)',
+    'R08':'Migrering og uttrekksmetode (R08)',
+    'R09':'Relaterte uttrekk (R09)',
     'R10':'Omfang, arkivdeler, periode, årsvolum, filer og sjekkliste (R07, R10–16, R20)',
     'R18':'Funn, samlevurderinger og komplett register (R18)',
     'R19':'Faglige merknader (R19)',

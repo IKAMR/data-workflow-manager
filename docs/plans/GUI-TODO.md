@@ -1,5 +1,16 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a28 – leveransekontekst
+
+- [ ] Rapportprosess → Migrering, uttrekk og dokumentversjoner →
+  Registrer / rediger. Velg produksjon/HIST, migrering og kilde.
+  Registrer relaterte Noark-/SIARD-ID-er og dokumentversjonsroller.
+- [ ] Lagre, åpne samme jobb igjen, bytt jobb og kontrollrevisjon.
+  Ingen reuse mellom jobber; eldre revisjon krever eksplisitt ny lagring.
+- [ ] Generer med og uten kontekst i alle standardomfang og tilpasset
+  rekkefølge. Kontroller faktiske R08/R09/R15, standardtekstforslag,
+  PDF/Word/Writer og uendrede tekniske tellinger/vedlegg.
+
 ## v0.3.2-a27 – rapportbygger og brevmal
 
 - [ ] Depotprofil → Rapportbygger → Kapittelrekkefølge, tekster og mal:

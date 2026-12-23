@@ -1,5 +1,18 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a28 – eksplisitt leveransekontekst
+
+- `app/report_delivery_relations_v032_a28.py`: validering av roller,
+  kildehenvisninger og relasjoner, Work-binding, atomisk lagring og
+  manifestavtrykk, feltverdier og HTML-seksjoner.
+- `gui_qt/report_delivery_relations_v032_a28.py`: modal editor fra
+  eksisterende rapportprosess; eksplisitt lagring og separat rapportvalg.
+- `report_process_v030_a23.py`: avleder/validerer valgt lagret kontekst
+  før staging; frys i manifest, kontroller ved publisering. Eksisterende
+  a27-grupper R08/R09/R10 og a26-felt brukes, ingen ny eksportmotor.
+- `tests/test_v032_a28_delivery_relations.py`: validering, Work-revisjon,
+  konflikter, valgt/utelatt kontekst, HTML/PDF/DOCX, felt og uaktuell eksport.
+
 ## v0.3.2-a27 – profilbundet kapittelrekkefølge og brevmal
 
 - `app/report_layout_v032_a27.py`: ni kapittelgrupper, tillatte maler,

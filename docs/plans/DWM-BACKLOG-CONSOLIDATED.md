@@ -1,5 +1,15 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a28 – leveransekontekst
+
+| ID | Status og krav |
+| --- | --- |
+| RAP-161 | Implementert: registrer kildebase, migrering/metode/aktør/dato/kilde, relaterte uttrekk med type/identitet/retning/kilde, dokumentversjonsroller med beskrivelse/kilde. Ingen faktagjetting. |
+| RAP-162 | Implementert: Work-UID/depotrevisjon, utførende og dato, atomisk lagring med kontroll av forventet innhold. Tidligere kontrollrevisjon må bekreftes på nytt; ingen automatisk skriving eller endring av Source. |
+| RAP-163 | Implementert: rapportvalg uavhengig av standardomfang/LEGO; R08/R09/R15 i eksisterende rekkefølge og felles formater. Ukjent markeres, ingen nye tellinger eller vedtak. |
+| RAP-164 | Implementert: a26-felt for kildebase, metode/aktør/dato, entydige relaterte ID-er og registrerte dokumentversjonsroller; inkluder bare valgt kontekst. Frys kontekst/avtrykk og sperr eksport ved endring. |
+| RAP-165 | Gjenstår: praktisk Qt/Windows og a29 faglig/visuell akseptanse; senere strukturert innleveringsimport, verifiserte koblinger på tvers av jobbliste/server og faktisk dokumentversjonsanalyse etter særskilt behov. |
+
 ## v0.3.2-a27 – profilbundet rapportoppsett
 
 | ID | Status og krav |
@@ -42,7 +52,7 @@
 | RAP-137 | a25 levert grunnregister og statisk tekstvalg (RAP-143/144). Dynamisk utfylling levert i a26; kuraterte felles ressurser følger senere; eksisterende systemprofiler beholdes. |
 | RAP-138 | a26 implementert i RAP-149–152; utvidet regel-/feltbehov avklares etter praktisk akseptanse. |
 | RAP-139 | a27 planlagt: utvid eksisterende LEGO-bygger og rapportprofiler med R-moduler, vis avhengigheter, juster rekkefølge og frys profil/tekstversjon/verdier/valg i manifest; fortsett én innholdsstyrt utgang. |
-| RAP-140 | a28 planlagt: eksplisitte relasjoner mellom Noark-produksjon/HIST, migrering, SIARD og tilhørende dokumentversjoner. Ukjente fakta markeres; ikke gjett relasjoner ut fra filnavn. |
+| RAP-140 | a28 implementert: eksplisitte relasjoner mellom Noark-produksjon/HIST, migrering, SIARD og tilhørende dokumentversjoner. Se RAP-161–165; ukjente fakta markeres. |
 | RAP-141 | a29 planlagt: sammenlign faktisk HTML/PDF/DOCX/ODT med faglig gjennomgåtte manuelle brev/rapporter; regresjonsmatrise for LEGO, tekster, manglende/konfliktende grunnlag, format og separat teknisk/faglig/formell status. |
 | RAP-142 | Gjenstår: native Windows-visning av vedlegg A–E, faktisk utskrift, Word-TOC/F9 og Writer, test.bat, kontroll av reelle standardtekster/rapporter. |
 

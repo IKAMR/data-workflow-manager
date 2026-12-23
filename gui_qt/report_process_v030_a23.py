@@ -125,6 +125,19 @@ class FrozenReportDialog(QDialog):
         self.text_resource_status=label('Ingen ekstra standardtekster valgt.',self)
         textrow=QHBoxLayout();textrow.addWidget(self.text_resource_button);textrow.addWidget(self.text_resource_status,1)
         form.addRow('Gjenbrukbar rapporttekst',textrow)
+        from app import report_delivery_relations_v032_a28 as relations
+        self.delivery_relations=None;self.relations_error=''
+        try:self.delivery_relations=relations.load(work,index,allow_previous=True)
+        except (ValueError,OSError,TypeError) as exc:self.relations_error=str(exc)
+        self.relations_button=QPushButton('Registrer / rediger …',self)
+        self.relations_button.clicked.connect(self.edit_delivery_relations)
+        self.relations_include=QCheckBox('Ta med leveransekontekst i rapport',self)
+        self.relations_include.toggled.connect(self.invalidate)
+        self.relations_status=label('',self)
+        rr=QHBoxLayout();rr.addWidget(self.relations_button);rr.addWidget(self.relations_include);rr.addWidget(self.relations_status,1)
+        form.addRow('Migrering, uttrekk og dokumentversjoner',rr)
+        self.refresh_delivery_relations()
+
         form.addRow('Arkivskaper',self.archive_creator);form.addRow('Arkiveier',self.archive_owner)
         form.addRow('Arkivdepot',self.depot)
         userrow=QHBoxLayout();userrow.addWidget(self.reviewer,1)
@@ -206,7 +219,7 @@ class FrozenReportDialog(QDialog):
         def show_lego(visible):
             for row in (module_grid,detail_grid,annex_grid):form.setRowVisible(row,visible)
         self.lego_toggle.toggled.connect(show_lego);show_lego(False)
-        self.inputs=[self.lego_toggle,self.front_template,self.layout_button,self.text_resource_button,self.edit_user,self.system_version,*self.annexes.values(),self.depot_profile,self.depot_setup,self.editable_e,self.depot,self.archive_creator,self.archive_owner,self.reviewer,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.manage_system,self.report_profile,self.profile_apply,self.profile_save,self.profile_manage,self.logo,logo_browse,logo_clear,*self.modules.values(),*self.detail_modules.values()]
+        self.inputs=[self.relations_button,self.relations_include,self.lego_toggle,self.front_template,self.layout_button,self.text_resource_button,self.edit_user,self.system_version,*self.annexes.values(),self.depot_profile,self.depot_setup,self.editable_e,self.depot,self.archive_creator,self.archive_owner,self.reviewer,self.header,self.folder,browse,self.pdf,self.word,self.odt,self.full_findings,self.system_description,self.local_history,self.system_profile,self.system_name,self.system_vendor,self.load_profile,self.save_profile,self.manage_system,self.report_profile,self.profile_apply,self.profile_save,self.profile_manage,self.logo,logo_browse,logo_clear,*self.modules.values(),*self.detail_modules.values()]
         self.pdf.toggled.connect(self.invalidate);self.word.toggled.connect(self.invalidate);self.odt.toggled.connect(self.invalidate)
         for w in (self.pdf,self.word,self.odt):w.toggled.connect(self._update_format_requirements)
         self.full_findings.toggled.connect(self.invalidate);self.editable_e.toggled.connect(self.invalidate)
@@ -521,6 +534,32 @@ class FrozenReportDialog(QDialog):
                     self.refresh_report_profiles('standard:medium');self.profile_modified()
         except (ValueError,OSError,RuntimeError,KeyError) as exc:QMessageBox.warning(self,'Rapportprofiler',str(exc))
 
+    def refresh_delivery_relations(self):
+        from app import report_delivery_relations_v032_a28 as model
+        current=bool(self.delivery_relations and self.delivery_relations['binding']==model.binding(self.index))
+        self.relations_include.blockSignals(True)
+        self.relations_include.setChecked(current)
+        self.relations_include.blockSignals(False)
+        self.relations_include.setEnabled(current)
+        self.relations_button.setEnabled(not self.relations_error)
+        self.relations_status.setText(self.relations_error or ('Registrert for denne kontrollrevisjonen' if current else
+            'Tidligere revisjon – kontroller og lagre på nytt' if self.delivery_relations else 'Ikke registrert'))
+
+    def edit_delivery_relations(self):
+        from app import report_delivery_relations_v032_a28 as model
+        from .report_delivery_relations_v032_a28 import DeliveryRelationsDialog
+        if not self.user_profile or not self.user_profile.organization_complete:
+            self.edit_report_user()
+            if not self.user_profile or not self.user_profile.organization_complete:return
+        d=DeliveryRelationsDialog(self,self.delivery_relations['data'] if self.delivery_relations else model.blank())
+        if d.exec()!=QDialog.DialogCode.Accepted:return
+        try:
+            value=model.record(d.data,self.index,self.user_profile.name)
+            self.delivery_relations=model.save(self.work,self.snapshot,self.index,value,self.delivery_relations)
+        except (ValueError,OSError,RuntimeError,TypeError) as exc:
+            QMessageBox.warning(self,'Leveransekontekst',str(exc));return
+        self.refresh_delivery_relations();self.invalidate()
+
     def effective_layout(self):
         from app import report_layout_v032_a27 as model
         return model.validate(dict(self._layout_data,template=self.front_template.currentData()))
@@ -763,6 +802,10 @@ class FrozenReportDialog(QDialog):
         if not state:
             self.update_format_buttons();self.open_report.setEnabled(bool(self.prepared or self.published))
         for w in self.inputs:w.setEnabled(not state)
+        if not state:
+            from app import report_delivery_relations_v032_a28 as relations
+            self.relations_button.setEnabled(not self.relations_error)
+            self.relations_include.setEnabled(bool(self.delivery_relations and self.delivery_relations["binding"]==relations.binding(self.index)))
         self.full_findings.setEnabled(not state and self.pdf.isChecked())
         self.editable_e.setEnabled(not state and (self.word.isChecked() or self.odt.isChecked()))
         self.build.setEnabled(not state);self.direct_build.setEnabled(not state);self.open_folder.setEnabled(not state);self.cancel.setEnabled(state);self.files.setEnabled(not state)
@@ -833,6 +876,7 @@ class FrozenReportDialog(QDialog):
             text_resources=deepcopy(text_resources)
         except (ValueError,OSError,RuntimeError) as exc:
             QMessageBox.warning(self,'Rapportoppsett',str(exc));return
+        delivery_relations=deepcopy(self.delivery_relations) if self.relations_include.isChecked() else None
         text_decisions=[]
         from app.report_text_resources_v032_a25 import needs_resolution
         if any(needs_resolution(row) for row in text_resources):
@@ -842,7 +886,7 @@ class FrozenReportDialog(QDialog):
                 ctx=resolution.context(self.snapshot,self.index,
                     actors=dict(actors,depot=depot),system_name=system_name,system_vendor=system_vendor,
                     system_version=system_version,target_name=target.name,generated_at=created.isoformat(),
-                    catalog_revision=self.selection.revision,delivery_metadata_sha256=self.delivery_context['sha256'])
+                    catalog_revision=self.selection.revision,delivery_metadata_sha256=self.delivery_context['sha256'],delivery_relations=delivery_relations)
                 text_decisions=confirm_proposals(self,resolution.proposals(text_resources,ctx))
                 if text_decisions is None:return
             except (ValueError,OSError,RuntimeError) as exc:
@@ -856,7 +900,7 @@ class FrozenReportDialog(QDialog):
             check_report_access(self.work, target.parent, cancelled=cancelled)
             return core.prepare_report(self.work,self.snapshot,self.index,target,
             selection=self.selection,depot_name=depot,header=header,**actors,
-            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,system_version=system_version,delivery_metadata_sha256=self.delivery_context['sha256'],logo_path=logo_path,logo_data=logo_data,compact_logo_data=compact_logo_data,presentation=presentation,editable_full_findings=editable_full_findings,text_resources=text_resources,summary_front_page=summary_front_page,text_decisions=text_decisions,report_created_at=created.isoformat(),report_layout=report_layout,**options)
+            cancelled=cancelled,progress=progress,formats=formats,pdf_full_findings=full_findings,system_description=system_description,local_system_history=local_history,system_profile=profile,system_name=system_name,system_vendor=system_vendor,system_version=system_version,delivery_metadata_sha256=self.delivery_context['sha256'],logo_path=logo_path,logo_data=logo_data,compact_logo_data=compact_logo_data,presentation=presentation,editable_full_findings=editable_full_findings,text_resources=text_resources,summary_front_page=summary_front_page,text_decisions=text_decisions,report_created_at=created.isoformat(),report_layout=report_layout,delivery_relations=delivery_relations,**options)
         self.run_task(prepare_checked,self.prepared_ready)
     def prepared_ready(self,prepared):
         self.prepared=prepared

@@ -1,5 +1,18 @@
 # DWM – lokal datalagring og migrering (v0.3.2-a13)
 
+## a28 – leveransekontekst per Work
+
+`metadata/report_delivery_relations.json` i valgt DWM Work er en
+jobbspesifikk registrering (schema 1), ikke en delt profil. Eksplisitt
+lagring med validering, midlertidig fil og atomisk publisering; forventet
+innhold kontrolleres før erstatning. Binding er Work-UID og
+depotgrunnlagets SHA-256. Ved ny kontrollrevisjon vises eldre kontekst
+kun for ny eksplisitt gjennomgang/lagring. Kontekst fra annen jobb,
+ugyldig fil eller lenke avvises. Ingen automatisk skanning/skriving ved
+åpning. Rapportmanifest fryser den valgte registreringen; tidligere
+eksporterte rapporter endres ikke. Samtidig flerskriverstøtte og
+serverbasert register inngår ikke i denne leveransen.
+
 ## a27 – rapportoppsett i eksisterende profiler
 
 Ingen ny datarot/nytt profilregister. Depotvarianten kan ha valgfritt

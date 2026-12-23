@@ -8,6 +8,7 @@ from datetime import datetime
 import re
 
 from app import report_text_resources_v032_a25 as texts
+from app import report_delivery_relations_v032_a28 as relations
 
 SOURCES = {
     'archive_creator': 'Rapportparameter: arkivskaper (kontrollert av bruker)',
@@ -22,6 +23,7 @@ SOURCES = {
     'technical_status': 'Lagret teknisk status: dwm_technical.status (ikke vedtak)',
     'report_date': 'Rapportidentitet: generated_at (lokal dato)',
     'report_id': 'Rapportidentitet: id',
+    **relations.FIELDS,
 }
 MAX_TEXT = 10000
 
@@ -44,20 +46,24 @@ def report_time(value):
 
 
 def context(snapshot,index, *, actors, system_name,system_vendor,system_version,
-            target_name, generated_at, catalog_revision, delivery_metadata_sha256):
+            target_name, generated_at, catalog_revision, delivery_metadata_sha256, delivery_relations=None):
     job=snapshot.get('work_identity') or {}
     values=dict(actors, system_name=system_name,system_vendor=system_vendor,
                 system_version=system_version, job_id=job.get('job_id'),
                 job_name=job.get('job_name'),
                 technical_status=(snapshot.get('dwm_technical') or {}).get('status'),
                 report_date=report_time(generated_at).date().isoformat(),report_id=target_name)
+    if delivery_relations is not None:delivery_relations=relations.validate_record(delivery_relations,index)
+    values.update(relations.field_values(delivery_relations))
     # Only exact strings from the listed source; no fallbacks, guesses or zero.
     fields={k: {'value':plain(values[k],500) or None if isinstance(values.get(k),str) else None,
                 'source':SOURCES[k]} for k in texts.FIELDS}
-    return {'fields':fields,'binding':{
+    binding={
         'job_uid':index['job_uid'],'depot_sha256':index['depot_sha256'],
         'catalog_revision':catalog_revision,'delivery_metadata_sha256':delivery_metadata_sha256,
-        'report_id':target_name,'generated_at':generated_at}}
+        'report_id':target_name,'generated_at':generated_at}
+    if delivery_relations is not None:binding['delivery_relations_sha256']=relations.digest(delivery_relations)
+    return {'fields':fields,'binding':binding}
 
 
 def rule_result(rule, fields):
@@ -147,6 +153,10 @@ def _verify_resolved(resolved,static,manifest):
         'catalog_revision':manifest['professional_supplement']['catalog_revision_sha256'],
         'delivery_metadata_sha256':manifest.get('report_delivery_metadata_sha256',''),
         'report_id':identity['id'],'generated_at':identity['generated_at']}
+    delivery=manifest.get('report_delivery_relations')
+    if delivery is not None:
+        relations.verify_manifest(manifest)
+        expected_binding['delivery_relations_sha256']=relations.digest(delivery)
     for item in resolved:
         if not isinstance(item,dict):raise ValueError('Ugyldig tekstforslagsmanifest.')
         if set(item)=={'omitted','sha256'}:
@@ -175,6 +185,8 @@ def _verify_resolved(resolved,static,manifest):
                     raise ValueError('Ugyldig feltkilde.')
                 if f['value'] is not None and (not f['value'] or plain(f['value'],500)!=f['value']):
                     raise ValueError('Ugyldig feltverdi.')
+                if k in relations.FIELDS and f['value']!=relations.field_values(delivery)[k]:
+                    raise ValueError('Tekstforslagets leveransekontekst samsvarer ikke.')
                 if k in manifest['report_actors'] and f['value']!=(plain(manifest['report_actors'][k],500) or None):
                     raise ValueError('Tekstforslagets aktør samsvarer ikke.')
                 if k=='report_id' and f['value']!=identity['id']:

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.2-a28
+
+- Jobbspesifikk leveransekontekst: kildebase, migrering, relaterte
+  Noark-/SIARD-uttrekk, dokumentversjoner og kildehenvisninger.
+- R08/R09/R15 gjengir valgt kontekst i eksisterende rapportmotor og
+  modulrekkefølge; nye dynamiske felt og frosset manifestbinding.
+- Eksplisitt lagring og ny kontroll ved endret Work-revisjon. Ingen
+  automatisk kobling, kontroll, filklassifisering eller sammenslåing.
+
 ## v0.3.2-a27
 
 - Rapportbygger: tilpasset rekkefølge av eksisterende R-kapittelgrupper,
