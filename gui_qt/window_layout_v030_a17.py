@@ -464,7 +464,10 @@ def open_guided_geometry(window, owner, role, *, anchor=None, wanted=None,
     # Determine the intended bounded area before checking the layout minimum.
     target=guided_rect(anchor_rect,area,wanted,margins=margins,remembered=remembered)
     minimum=_guided_minimum(window)
-    if scroll and window.layout() is not None and target is not None and (
+    # Step 6 has its own scrollable tab pages and an always-visible footer.
+    # Wrapping its root once at opening persists after maximizing and hides
+    # the top navigation or bottom actions. Retain the reserve elsewhere.
+    if scroll and role != 'review' and window.layout() is not None and target is not None and (
             minimum[0]>target[2] or minimum[1]>target[3]):
         # Preserve the original widgets/signals; a scroll reserve makes the
         # existing controls reachable even on a small display or large font.

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.2-a30
+
+- Trinn 6: fast topp, nivåmeny og bunnhandlinger; rulling avgrenset til
+  faglige innholdspaneler. Bunnknapper brytes etter tilgjengelig bredde
+  med samme navigasjonsroller. Beholder øvrige dialogers scroll-reserve.
+
 ## v0.3.2-a29
 
 - Faglig brevforside med egne valgfrie leveransereferanser og faktisk

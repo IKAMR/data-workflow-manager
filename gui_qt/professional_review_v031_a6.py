@@ -20,6 +20,7 @@ from app.validation_presentation_v030_a2 import finding_detail
 from noark5_workflow.reporting.qa_review_v021_a13 import STATUSES
 from .validation_workspace_v030_a1 import LoadTask, Rows, label, button
 from .window_layout_v030_a17 import exec_guided
+from .review_surface_layout_v032_a30 import ReviewFooterLayout, review_page
 
 
 def review_values(parent,row,group_rows=None,group_summary=""):
@@ -249,7 +250,7 @@ class GuidedReview(QDialog):
             button('Krav og dekning – alle nivåer …',actions,page,lambda:self.show_matrix(all_levels=True))
             self.context_tables[name]=(table,detail,note,caption)
             self.content_tabs.addTab(page,'Periode og årsfordeling' if name=='Periode og år' else name)
-        self.views.addTab(content,'Innhold og metadata')
+        self.views.addTab(review_page(content,self.views),'Innhold og metadata')
         findings=QWidget(self.views);fl=QVBoxLayout(findings)
         self.heading=label('',findings);fl.addWidget(self.heading)
         self.table=Rows(('Alvorlighet','Kilde / test','Funngruppe','Funnposter'),self)
@@ -278,18 +279,19 @@ class GuidedReview(QDialog):
         self.save_next=self.nav_button(nav,1,2,'Vurder / lagre og neste …',lambda:self.review(True))
         self.priority_btn=self.nav_button(nav,2,0,'Prioriter tema',self.toggle_priority)
         self.batch_btn=self.nav_button(nav,2,1,'Vurder funngruppe samlet …',self.review_group)
-        self.views.addTab(findings,'Funn og vurderinger')
+        self.views.addTab(review_page(findings,self.views),'Funn og vurderinger')
         self.views.currentChanged.connect(self.view_changed)
-        footer=QHBoxLayout();root.addLayout(footer)
+        self.footer=QWidget(self);self.footer.setObjectName('guided_review_footer')
+        footer=ReviewFooterLayout(self.footer);root.addWidget(self.footer)
         self.analysis_btn=button('Analyse …',footer,self,self.open_analysis)
         self.checklist_btn=button('Sjekkliste / METS …',footer,self,self.open_checklist)
         self.reload=button('Oppdater grunnlag',footer,self,self.load)
         self.coverage=button('Krav og dekning …',footer,self,self.show_matrix)
         self.control_summary=button('Kjørt kontrolloversikt …',footer,self,self.show_coverage)
-        footer.addStretch(1)
         self.combined_btn=button('7. Samlet faglig vurdering …',footer,self,self.open_combined)
         self.combined_btn.setVisible(callable(self.combined_route))
         self.close_btn=button('← Avslutt / fortsett senere',footer,self,self.reject)
+        footer.set_navigation(self.combined_btn,self.close_btn)
         for combo in (self.mode,self.part,self.level,self.status_filter,self.severity,self.order):
             combo.currentIndexChanged.connect(self.filter_changed)
         from .action_priority_v031_a20 import emphasize

@@ -1,5 +1,13 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a30 – QA-01 / GUI-012: fast arbeidsflate i steg 6
+
+| ID | Status og krav |
+| --- | --- |
+| GUI-224 | Implementert: unnta review-rollen fra den dialogomfattende scroll-reserven; de to eksisterende faglige fanesidene kan rulle separat. Øvrige dialoger beholder reserve. |
+| GUI-225 | Implementert: eksisterende bunnhandlinger i responsivt bunnfelt; gjenbruk AnnualControlLayout for linjebryting, navigasjonsknappene høyrejusteres, skjulte handlinger bruker ikke plass. Ingen endring av callback, faglig status eller Work. |
+| GUI-226 | Akseptanse gjenstår: faktisk PySide6/Windows i begge arbeidsveier, normal/maksimert og redusert størrelse, DPI/skrift, mange rader, fanebytte, tilbake til trinn 5/7 og full test.bat. A29s rapportakseptanse videreføres. |
+
 ## v0.3.2-a29 – faglig og visuell sluttkontroll
 
 | ID | Status og krav |

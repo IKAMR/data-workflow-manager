@@ -1,5 +1,21 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a30 – fast bunnfelt i faglig gjennomgang
+
+- `gui_qt/window_layout_v030_a17.py:open_guided_geometry`: behold den
+  eksisterende eier-/skjermgeometrien; review-rollen (trinn 6) får ikke
+  en ytre QScrollArea, selv ved trang normal åpningsstørrelse.
+- `gui_qt/professional_review_v031_a6.py:GuidedReview`: samme arbeidsflate,
+  styring og nivåmeny. Fast topp/bunn, høyre faner bruker lokal
+  `review_surface_layout_v032_a30.review_page` som scroll-reserve.
+- `ReviewFooterLayout` gjenbruker
+  `annual_controls_v031_a30.AnnualControlLayout` og wrapped_rects; ingen
+  rekonstruksjon av knapper og ingen faglogikk. Måler faktisk kontrollbredde,
+  bryter rader og høyrejusterer synlig navigasjon.
+- Regresjon: `tests/test_v032_a30_review_surface.py`; behold
+  `tests/test_v031_a29_guided_geometry.py` og
+  `tests/test_v031_a30_annual_chart.py`. Native akseptanse åpen.
+
 ## v0.3.2-a29 – brevfelter og sluttkontroll
 
 - `app/report_letter_v032_a29.py`: validering, datoformat, avtrykk

@@ -1,5 +1,18 @@
 # Faglig valideringsarbeidsflate
 
+## v0.3.2-a30 – avgrenset rulling i trinn 6
+
+Faglig gjennomgang beholder toppinformasjon, styring, nivåmeny og
+bunnhandlinger i den eksisterende dialoglayouten. En global
+scroll-reserve ved trang normalgeometri skal aldri overleve inn i
+maksimert gjennomgang og skjule navigasjonen. De to høyre fanesidene
+har lokal scroll-reserve ved trang plass; tabeller, tekst og splittere
+beholder ordinær funksjon. Bunnfeltet kan brytes over flere rader ved
+smal bredde eller større skrift. Ingen endring i behandling av omfang,
+lagret faglig grunnlag, status, vurdering, rapport eller Source/Work.
+Native akseptanse etter faktisk normal åpning, maksimering, begge
+arbeidsveier og retur til trinn 5/7 gjenstår.
+
 ## v0.3.2-a10 – faglig status i Uttrekksoversikt
 
 Når Merknader/depot er synlig, les eksisterende jobb-, rapport- og

@@ -1,5 +1,20 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a30 – trinn 6, bunnhandlinger alltid synlige
+
+- [ ] Åpne 6. Faglig gjennomgang med eksisterende jobb; maksimer. Se
+  toppinformasjon, nivåmeny og alle relevante bunnknapper samtidig.
+  Ingen dialogomfattende vertikal scrollbar. Tabeller/detaljer ruller
+  uavhengig; på liten skjerm kan høyre faneside rulle.
+- [ ] Bytt struktur-/avviksvei og faner (inkl. periode og år), rull en
+  lang tabell, endre størrelse, maksimer/gjenopprett, prøv laptop/DPI
+  og større global skrift. Bunnfeltet bryter knapper ved trang bredde.
+- [ ] Åpne samlet vurdering og returner. Valgt omfang, navigasjon,
+  korrekt aktivering, eksisterende geometripreferanse og knappefarge
+  beholdes. Ingen ny kjøring eller endret vurdering ved resize.
+- [ ] Kjør native PySide6-regresjon og full test.bat. Øvrige dialogers
+  scroll-reserve må fortsatt fungere.
+
 ## v0.3.2-a29 – brevutkast og sluttkontroll
 
 - [ ] Velg Faglig brevutkast; kontroller forslag til avtale/pakkenummer

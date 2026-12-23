@@ -1,5 +1,14 @@
 # ToDo og videre plan
 
+## a30 – trinn 6: fast navigasjon og bunnfelt
+
+| Inkrement | Prioritet | Status og akseptanse |
+| --- | --- | --- |
+| a29 | P0 | Committet/pushet; praktisk observert: dialogomfattende vertikal rulling i maksimert faglig gjennomgang skjuler topp eller bunnhandlinger. |
+| a30 | P0 | Implementert: ikke bruk global scroll-reserve for review-rollen; faglig innhold i høyre faner har egen reserve. Behold fast topp, nivåmeny og responsivt bunnfelt. |
+| a30 teststatus | P0 | 18 målrettede tester: 12 bestått, 6 hoppet over (PySide6 mangler); syntaks og lokal releaseport. Full Windows test.bat samt native Qt-regresjoner gjenstår. |
+| Neste | P0 | Praktisk trinn 6 normal/maksimert, struktur-/avviksvei, alle faner, store tabeller, vindusendring/skrift/DPI og retur til trinn 5/7, inkludert smal skjerm. Tidligere a29 rapportakseptanse beholdes. |
+
 ## a29 – faglig og visuell sluttkontroll
 
 | Inkrement | Prioritet | Status og akseptanse |

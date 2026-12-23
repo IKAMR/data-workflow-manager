@@ -1,5 +1,17 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### Varig arbeidsflatekontrakt (v0.3.2-a30)
+
+- Trinn 6 Faglig gjennomgang skal aldri pakkes inn i en dialogomfattende
+  scroll-reserve. Jobb-/omfangsinformasjon, nivåmeny og bunnhandlinger
+  ligger utenfor rulleområdet; kun faglig innhold kan rulle.
+- Behold eksisterende knapper, handlingsroller, aktivering og
+  fokus-/eierregler. Bunnhandlinger brytes over rader etter faktisk
+  bredde/skriftstørrelse; samlet vurdering og retur er alltid tilgjengelig
+  når de er relevante, også etter maksimering. Ikke fjern scroll-reserven
+  for andre dialoger. Test normal åpning, maksimering, resize, begge
+  arbeidsveier, store tabeller, forstørret skrift og retur.
+
 ### Varig brev- og sluttkontrollkontrakt (v0.3.2-a29)
 
 - Brevfeltene avtale, pakkenummer, journalreferanse og faktisk mottaksdato
