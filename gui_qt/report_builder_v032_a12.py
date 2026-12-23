@@ -3,6 +3,7 @@ from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QComb
                                QListWidget,QListWidgetItem,QPushButton,QPlainTextEdit,QTextBrowser,QLabel,QSplitter,QScrollArea,QInputDialog)
 from PySide6.QtCore import Qt
 from app import report_profiles_v032_a12 as model
+from app import report_layout_v032_a27 as layout_model
 from noark5_workflow.reporting.report_composition_v032_a8 import MODULES,DETAIL_MODULES
 from html import escape
 from copy import deepcopy
@@ -11,7 +12,7 @@ from copy import deepcopy
 class ReportBuilder(QWidget):
     def __init__(self,parent=None):
         super().__init__(parent)
-        self.profile=None;self.rows={};self.loading=True;self.host=parent
+        self.profile=None;self.rows={};self.loading=True;self.host=parent;self.layout_data=layout_model.defaults()
         outer=QVBoxLayout(self)
         row=QHBoxLayout();outer.addLayout(row)
         self.level=QComboBox(self)
@@ -36,6 +37,9 @@ class ReportBuilder(QWidget):
         self.intro=QPlainTextEdit();self.intro.setMaximumHeight(85)
         self.intro.setPlaceholderText('Valgfri generell innledning. Ikke en beslutning eller jobbsærskilt tekst.')
         form.addRow('Standard ingress',self.intro)
+        self.layout_button=QPushButton('Kapittelrekkefølge, tekster og mal …',self)
+        self.layout_button.clicked.connect(self.edit_layout);form.addRow(self.layout_button)
+        self.layout_status=QLabel(self);self.layout_status.setWordWrap(True);form.addRow(self.layout_status)
         self.sections={};self.details={};self.formats={};self.annexes={}
         form.addRow(QLabel('Hoveddokument – kapitler'))
         for key,(title,annex) in MODULES.items():
@@ -66,7 +70,7 @@ class ReportBuilder(QWidget):
     def load(self,profile):
         self.profile=profile
         self.rows=deepcopy(profile.report_variants)
-        for w in (self.header,self.logo,self.term,self.top,self.intro,self.reset,self.pdf_e,self.edit_e,*self.sections.values(),*self.details.values(),*self.annexes.values(),*self.formats.values()):w.setEnabled(not profile.is_template)
+        for w in (self.header,self.logo,self.term,self.top,self.intro,self.reset,self.layout_button,self.pdf_e,self.edit_e,*self.sections.values(),*self.details.values(),*self.annexes.values(),*self.formats.values()):w.setEnabled(not profile.is_template)
         self.show_variant()
 
     def show_variant(self,*_):
@@ -85,6 +89,8 @@ class ReportBuilder(QWidget):
                 for k,w in widgets.items():w.setChecked(k in data[key])
             self.pdf_e.setChecked(data['pdf_full_findings']);self.edit_e.setChecked(data['editable_full_findings'])
             self.intro.setPlainText(data['intro'])
+            self.layout_data=deepcopy(data.get('layout',layout_model.defaults()))
+            self.update_layout_status()
             self.top.clear()
             for k in data['top']+[k for k in model.TOP if k not in data['top']]:
                 item=QListWidgetItem(model.TOP[k]);item.setData(Qt.ItemDataRole.UserRole,k)
@@ -95,13 +101,29 @@ class ReportBuilder(QWidget):
         self.render_preview(data)
 
     def current(self):
-        return model.validate_variant(dict(header=self.header.currentData(),logo_style=self.logo.currentData(),
+        data=dict(header=self.header.currentData(),logo_style=self.logo.currentData(),
             term=self.term.currentData(),intro=self.intro.toPlainText(),
             top=[self.top.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.top.count()) if self.top.item(i).checkState()==Qt.CheckState.Checked],
             annexes=[k for k,w in self.annexes.items() if w.isChecked()],sections=[k for k,w in self.sections.items() if w.isChecked()],detail_modules=[k for k,w in self.details.items() if w.isChecked()],
             formats=[k for k,w in self.formats.items() if w.isChecked()],
             pdf_full_findings=self.pdf_e.isChecked() and self.formats['pdf'].isChecked(),
-            editable_full_findings=self.edit_e.isChecked() and (self.formats['docx'].isChecked() or self.formats['odt'].isChecked())))
+            editable_full_findings=self.edit_e.isChecked() and (self.formats['docx'].isChecked() or self.formats['odt'].isChecked()))
+        if self.layout_data!=layout_model.defaults() or 'layout' in self.rows.get(self.key(),{}):data['layout']=self.layout_data
+        return model.validate_variant(data)
+
+    def update_layout_status(self):
+        data=self.layout_data
+        self.layout_status.setText(layout_model.TEMPLATES[data['template']]+' · '+str(len(data['texts']))+' tekstrevisjoner · '+('Tilpasset rekkefølge' if data['order'] else 'Standardrekkefølge'))
+
+    def edit_layout(self):
+        if self.profile is None or self.profile.is_template:return
+        from .report_layout_v032_a27 import LayoutDialog
+        from PySide6.QtWidgets import QDialog,QMessageBox
+        try:
+            dialog=LayoutDialog(self,self.layout_data,self.profile.organization_name)
+            if dialog.exec()==QDialog.DialogCode.Accepted:
+                self.layout_data=dialog.data;self.update_layout_status();self.changed()
+        except (OSError,ValueError,RuntimeError) as exc:QMessageBox.warning(self,'Rapportoppsett',str(exc))
 
     def changed(self,*_):
         if self.loading or self.profile is None or self.profile.is_template:return
@@ -130,10 +152,12 @@ class ReportBuilder(QWidget):
             logo=self.host._report_preview_logo(data['logo_style'])
         except (AttributeError,ValueError,OSError,RuntimeError):logo=b''
         top=''.join('<p><b>'+escape(model.TOP[k])+':</b> Eksempel – fra valgt jobb</p>' for k in data['top'])
+        layout=data.get('layout',layout_model.defaults())
+        chapter_preview=(''.join('<p>'+escape(layout_model.GROUPS[k])+'</p>' for k in layout['order']) if layout['order'] else '')
         self.preview.setHtml('<html><body>'+logo_html(logo,'Depotlogo')+
-            '<h2>'+escape('Faglig rapport')+' – UTKAST</h2><p><b>EKSEMPEL – ikke faktiske kontrollresultater</b></p>'+
+            '<h2>'+escape(layout_model.TEMPLATES[layout['template']])+' – UTKAST</h2><p><b>EKSEMPEL – ikke faktiske kontrollresultater</b></p>'+
             '<p><b>'+escape(model.TERMS[data['term']])+':</b> lagret teknisk status · valgt fagstatus</p>'+
             '<p>'+escape(data['intro']).replace('\n','<br>')+'</p>'+top+'<hr><h3>Hoveddokument</h3>'+
             ''.join('<p>'+escape(MODULES[k][0])+'</p>' for k in data['sections'])+
-            '<h3>Detaljer / vedlegg</h3>'+''.join('<p>'+escape(DETAIL_MODULES[k])+'</p>' for k in data['detail_modules'])+
+            chapter_preview+'<p>Bundne tekstrevisjoner: '+str(len(layout['texts']))+'</p><h3>Detaljer / vedlegg</h3>'+''.join('<p>'+escape(DETAIL_MODULES[k])+'</p>' for k in data['detail_modules'])+
             '<h3>Valgte vedlegg</h3>'+''.join('<p>'+escape(k+' – '+model.ANNEXES[k])+'</p>' for k in data['annexes'])+'<p>HTML og komplett maskinlesbart register følger alltid.</p></body></html>')

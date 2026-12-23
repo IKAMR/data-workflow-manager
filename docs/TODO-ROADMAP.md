@@ -1,5 +1,17 @@
 # ToDo og videre plan
 
+## a27 – rapportbygger, tekstbinding og brevmal
+
+| Inkrement | Prioritet | Status og akseptanse |
+| --- | --- | --- |
+| a26 | P0 | Committet/pushet; full Windows test.bat PASS: 6635 kjørt, 6494 bestått, 141 hoppet over, 0 feil. |
+| a27 | P0 | Implementert: eksisterende depotprofilbygger og rapportdialog med standard/tilpasset kapittelrekkefølge i ni R-grupper; hele genererte kapitler flyttes uten endring av grunnlag eller vedlegg. |
+| a27 | P0 | Implementert: eksakt ordnet tekstbinding (ID/revisjon/SHA-256), standard/sammendrag/faglig brevutkast som profilvalg, samme portable format. Manglende ressurs sperrer generering; avklar import eller fjern binding eksplisitt. |
+| a27 teststatus | P0 | 145 målrettede tester, 141 bestått, 4 hoppet over, 0 feil; faktisk HTML/PDF/DOCX og manifest kontrollert. |
+| Neste | P0 | Native Qt/Windows test.bat, rekkefølge og profilbytte, import av manglende tekstrevisjoner, faktisk Word/Writer og visuell sammenligning med manuelle brev. |
+| a28 | P1 | Planlagt: relasjoner produksjon/HIST, migrering, SIARD og dokumentversjoner; eksplisitte kildebelagte identiteter. |
+| a29 | P0 | Planlagt: faglig og visuell ende-til-ende-akseptanse mot reelle uttrekk, standardtekster og manuelle godkjenningsbrev. Vurder faktisk Word-malimport med avklart eksempel. |
+
 ## a26 – dynamiske felt og regelstyrte standardtekster
 
 | Inkrement | Prioritet | Status og akseptanse |
@@ -9,7 +21,7 @@
 | a26 | P0 | Implementert: vis kilde og forslag; rediger, bekreft eller utelat før generering. Frys forslag, kilder, revisjon, regelutfall og rapportbinding. Utelatte forslag lagrer ikke tekst eller feltverdier. Ingen ny beslutning. |
 | a26 teststatus | P0 | 139 målrettede tester, 136 bestått, 3 hoppet over, 0 feil; faktisk HTML/PDF/DOCX og manifest kontrollert. |
 | Neste | P0 | Windows test.bat, native Qt-flyt, gjenta generering etter endring i rapportparametre, Word/Writer, kuraterte virkelige standardtekster. |
-| a27 | P0 | Planlagt: R-moduler, rekkefølge, valgt tekstressurs/revisjon per rapportprofil og faste brev-/sammendragsmaler; fortsatt direkte standardomfang. |
+| a27 | P0 | Levert, se a27 ovenfor. |
 | a28–a29 | P1/P0 | Leveranserelasjoner, faglig/visuell akseptanse mot reelle uttrekk og manuelle brev. |
 
 ## a25 – standardtekster, standardrapporter og kort sammendragsforside
@@ -22,7 +34,7 @@
 | a25 teststatus | P0 | Målrettet regresjon: 131 kjørt, 129 bestått, 2 hoppet over, 0 feil; faktisk PDF-førsteside og Word-struktur kontrollert. |
 | Neste | P0 | Windows test.bat, Qt registerflyt, nye/gamle revisjoner, import/eksport og flere valgte tekster; faktisk PDF/Word/ODT, førsteside og vedlegg. Prøv alle tre standardomfang uten å åpne LEGO. |
 | a26 | P0 | Levert; se a26 ovenfor. |
-| a27 | P0 | Planlagt: R-moduler/rekkefølge og valg av tekstressurser per profil, gjenbruk faste korte brev-/sammendragsmaler; behold standardomfang uten krav om LEGO-tilpasning. Avklar eventuell faktisk Word-malimport med eksempel. |
+| a27 | P0 | Levert kapittelgrupper, tekstbinding og faste presentasjonsmaler; faktisk Word-malimport avklares senere. |
 | a28 | P1 | Planlagt: eksplisitte relasjoner produksjons-/HIST-uttrekk, migrering og SIARD. |
 | a29 | P0 | Planlagt: faglig og visuell akseptanse mot godkjenningsbrev/rapporter og reelle leveranser. |
 
@@ -38,7 +50,7 @@ eventuell Word-malgjenbruk følger neste inkrement/akseptanse.
 | a24 | P0 | Implementert: harmonisert vedleggsoversikt i HTML, PDF, DOCX, ODT og rapportdialog; faktisk A–D og uavhengig E i dokumenter; frys oversikten og kontroller mot pakken. Kartlagt R01–R22 og målbildet i [Rapport-output](reporting/REPORT-OUTPUT.md). |
 | a25 | P0 | Levert lokalt tekstressursregister og statisk tekstvalg (se a25 ovenfor). Gjenbruk eksisterende system- og depotprofiler; felles kuratering gjenstår; dynamisk feltbruk levert i a26. |
 | a26 | P0 | Implementert: avgrenset deklarativ regel og kildebasert utfylling med redigerbare, bekreftede eller utelatte forslag. |
-| a27 | P0 | Planlagt: utvid samme LEGO-bygger med R-moduler, rekkefølge, innholdstekster og formatvalg; profilvariant kan tilpasses per rapport; frys effektivt oppsett. Ingen parallell rapportmotor eller mottakerlogikk. |
+| a27 | P0 | Implementert: samme LEGO-bygger med rekkefølge av faktiske R-kapittelgrupper, tekstvalg og mal; effektivt oppsett fryses. Ingen parallell rapportmotor eller mottakerlogikk. |
 | a28 | P1 | Planlagt: relasjoner mellom produksjonsuttrekk, historikk, migrerte uttrekk og SIARD-basert databaseuttak; knytt eksplisitte, kildebelagte identiteter og formål uten å summere overlappende arkivinnhold. |
 | a29 | P0 | Planlagt: ende-til-ende-akseptanse mot to reelle produksjons-/HIST-leveranser med tilhørende SIARD, samt andre systemtyper. Kontroller standardtekster, layout, årsvolum, dokumentversjoner, avvik, kildebelegg og faktisk eksport mot manuelle rapporter. |
 

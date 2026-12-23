@@ -1,5 +1,17 @@
 # DWM – lokal datalagring og migrering (v0.3.2-a13)
 
+## a27 – rapportoppsett i eksisterende profiler
+
+Ingen ny datarot/nytt profilregister. Depotvarianten kan ha valgfritt
+layoutfelt (order, texts og template). Egen portabel rapportprofil kan
+ha valgfritt variantfelt med hele den effektive depotvariantens valg.
+Eldre profilfiler uten disse feltene beholder samme bytes og oppførsel.
+Tekstbinding lagrer kun ID, revisjon og SHA-256, ikke en kopi av lokal
+ressursfil; importer/eksporter den eksakte ressursen separat på ny
+klient. Manglende revisjon gir ingen fallback til siste. Jobbspesifikt
+endret oppsett lagres kun ved eksplisitt lagring; den ferdige rapportens
+manifest fryser oppsett og avtrykk.
+
 ## a26 – regelstyrt ressurs og frosset forslag
 
 Samme register, portable konvolutt og filnavn. En ny revisjon kan ha

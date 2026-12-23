@@ -110,7 +110,10 @@ def _verify_final_package(folder, recipient, inventory, manifest):
         if 'report_text_resolution' in manifest:
             from app.report_text_resolution_v032_a26 import verify_resolved
             verify_resolved(manifest['report_text_resolution'],manifest['report_text_resources'],manifest)
-        if 'report_front_page' in manifest and manifest['report_front_page'] not in ('standard','summary'):
+        if 'report_layout' in manifest:
+            from app.report_layout_v032_a27 import verify_manifest
+            verify_manifest(manifest)
+        if 'report_front_page' in manifest and manifest['report_front_page'] not in ('standard','summary','letter'):
             raise ValueError('Ugyldig rapportforside.')
         # Additive metadata for newly generated reports; old exports remain readable.
         if 'report_annex_layout' in manifest:
@@ -267,11 +270,11 @@ class PreparedReport:
         return not self.cleanup_pending
 
 def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE,
-                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',system_version='',delivery_metadata_sha256='',text_resources=(),summary_front_page=False,text_decisions=(),report_created_at=None,**options):
+                   depot_name='',recipient_name='',header='medium',cancelled=None,progress=None,formats=(),pdf_full_findings=False,system_description='',local_system_history='',system_profile='',system_name='',system_vendor='',logo_path='',logo_data=b'',compact_logo_data=b'',presentation=None,editable_full_findings=False,archive_creator='',archive_owner='',reviewer='',system_version='',delivery_metadata_sha256='',text_resources=(),summary_front_page=False,text_decisions=(),report_created_at=None,report_layout=None,**options):
     unified = recipient == REPORT_SCOPE
     if recipient not in (*RECIPIENTS,REPORT_SCOPE):
         raise ValueError('Ukjent rapportmodus')
-    if type(summary_front_page) is not bool or (not unified and (summary_front_page or text_resources or text_decisions or report_created_at is not None)):
+    if type(summary_front_page) is not bool or (not unified and (summary_front_page or text_resources or text_decisions or report_created_at is not None or report_layout is not None)):
         raise ValueError('Kort sammendrag og standardtekster krever faglig rapport.')
     if header not in ('small','medium','full'):
         raise ValueError('Ugyldig rapportheader')
@@ -310,6 +313,10 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
             effective['pdf_full_findings']!=bool(pdf_full_findings) or
             effective['editable_full_findings']!=bool(editable_full_findings and set(formats)&{'docx','odt'})):
             raise ValueError('Effektive rapportvalg samsvarer ikke med profilavtrykket.')
+        if 'layout' in effective:
+            if report_layout is not None and report_layout!=effective['layout']:
+                raise ValueError('Rapportoppsett samsvarer ikke med profilavtrykket.')
+            report_layout=effective['layout']
         options['annexes_selected']=effective['annexes']
         # Record actual logo hashes separately, including job overrides.
         presentation['effective_logo_sha256']=sha256(logo).hexdigest() if logo else ''
@@ -328,6 +335,16 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
              else text_resolution.report_time(report_created_at))
     from app.report_text_resources_v032_a25 import validate_selection, needs_resolution, freeze
     selected_texts=validate_selection(text_resources)
+    from app import report_layout_v032_a27 as layout_model
+    front_template='summary' if summary_front_page else 'standard'
+    if report_layout is not None:
+        if not unified:raise ValueError('Rapportoppsett krever faglig rapport.')
+        report_layout=layout_model.validate(report_layout)
+        if report_layout['texts']!=layout_model.references(selected_texts):
+            raise ValueError('Valgte tekstrevisjoner samsvarer ikke med rapportoppsett.')
+        if summary_front_page and report_layout['template']=='standard':
+            raise ValueError('Motstridende rapportmalvalg.')
+        front_template=report_layout['template']
     if any(needs_resolution(row) for row in selected_texts):
         ctx=text_resolution.context(snapshot,index,actors=actors,system_name=system_name,
             system_vendor=system_vendor,system_version=system_version,target_name=target.name,
@@ -407,7 +424,8 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
         system_fragment=('<h2>Systembeskrivelse og lokal historikk</h2>'+system_fragment) if system_fragment and 'system' in details else ''
         system_fragment+='<p>Kontroller tekniske rådata, personopplysninger, journalføring og skjerming før deling. Dette er ikke en automatisk anonymisert pakke.</p>'
         from .report_front_v032_a25 import resource_section
-        system_fragment+=resource_section(frozen_texts,resolved_texts,selected_texts)
+        if not (report_layout and report_layout['order']):
+            system_fragment+=resource_section(frozen_texts,resolved_texts,selected_texts)
         scope_counts={}
         for scope in scopes:
             p=folder/(scope+'-rapport-utkast.html')
@@ -437,6 +455,9 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
                 if 'sources' in options.get('sections',complete.SECTION_IDS):
                     marker='<h2>Kildebelegg og integritet</h2>'
                     html=html.replace(marker,marker+integrity,1)
+            if unified and report_layout and report_layout['order']:
+                from .report_layout_v032_a27 import reorder
+                html=reorder(html,report_layout,frozen_texts,resolved_texts,selected_texts)
             if presentation is not None:
                 from .report_top_v032_a12 import report_top
                 html=report_top(html,scope,snapshot,index,overview,counts,presentation,depot_name,recipient_name,actors=actors if unified else None)
@@ -444,12 +465,12 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
                 if footer:html=html.replace('</body>','<p>'+escape(footer)+'</p></body>',1)
             html=html.replace('<body>','<body>'+logo_html(logo,depot_name),1)
             html=html.replace('<h2>Rapportmottaker og avsender</h2>','<h2>Rapportmottaker og avsender</h2><p>Rapporttype: '+escape('KS-rapport' if scope=='ks' else 'Depotrapport')+'</p>',1)
-            if unified and summary_front_page:
+            if unified and front_template!='standard':
                 from .report_front_v032_a25 import summary_front
                 selected=lh.fromstring(html).xpath('//h2[text()="Samlet faglig vurdering av uttrekket"]/following-sibling::p[1]')
                 selected=selected[0].text_content() if selected else 'Ingen valgt samlet vurdering'
                 html=summary_front(html,snapshot,report_identity,actors,
-                    status_label((snapshot.get('dwm_technical') or {}).get('status')),selected)
+                    status_label((snapshot.get('dwm_technical') or {}).get('status')),selected,template=front_template)
             from .report_presentation_v032_a7 import enhance_main
             html=enhance_main(html,scope,formats,internal=recipient=='internal')
             if unified:
@@ -478,7 +499,10 @@ def prepare_report(work,snapshot,index,target,*,selection,recipient=REPORT_SCOPE
             manifest['report_annex_layout']=layout
             manifest['report_text_resources']=frozen_texts
             if resolved_texts:manifest['report_text_resolution']=resolved_texts
-            manifest['report_front_page']='summary' if summary_front_page else 'standard'
+            manifest['report_front_page']=front_template
+            if report_layout is not None:
+                manifest['report_layout']=report_layout
+                manifest['report_layout_sha256']=layout_model.digest(report_layout)
             if delivery_metadata_sha256:manifest['report_delivery_metadata_sha256']=delivery_metadata_sha256
             if system_version:manifest['report_system_version']=system_version
             manifest['a23_process']={'mode':'content','header':header,'pdf_full_findings':bool(pdf_full_findings and 'pdf' in formats)}

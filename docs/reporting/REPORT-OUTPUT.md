@@ -1,5 +1,59 @@
 # Rapport-output
 
+## a27 – profilbundet kapittelrekkefølge og faste brevmaler
+
+Enkel/Medium/Full bruker fortsatt eksisterende profilvarianter og
+standardrekkefølge uten tilpasning. Valgfritt `layout` i samme variant:
+`order` (tom = eksisterende rekkefølge, ellers eksakt permutasjon av
+ni kapittelgrupper), `texts` (ordnet liste med resource_id, revision,
+sha256), `template` (standard, summary, letter). Bind eksakt ressurs
+fra eksisterende tekstregister, aldri siste revisjon. Ved manglende
+lokal ressurs, importer eksakt fil eller fjern/endre binding
+eksplisitt; rapportgenerering sperres inntil avklart. Profilutveksling
+inneholder referanser, tekstfiler eksporteres separat.
+
+Samme depotprofilbygger og per-rapport overstyring. Egen rapportprofil
+kan lagre hele effektive varianten (valgfritt variantfelt), inkludert
+eksisterende kapitler, detaljer, ingress, format og vedlegg,
+ikke bare eldre a11-felter. Per-jobb valg påvirker ikke lagret profil
+før eksplisitt lagring. A26-bekreftelse gjelder også profilvalgte
+dynamiske ressurser.
+
+| Gruppe | Faktisk eksisterende innhold / tilhørende tekster |
+| --- | --- |
+| R04 | Faglige restpunkter og tekster R01–04 |
+| R05 | System og lokal historikk R05–06 |
+| R08 | Migrering/uttrekksmetode (kun valgte tekster, nytt kildegrunnlag gjenstår) |
+| R09 | Relaterte uttrekk (kun valgte tekster, a28 gjenstår) |
+| R10 | Samlet innhold, arkivdeler, periode, årsvolum, inventar/formater og sjekkliste R07/R10–16/R20 |
+| R18 | Funnstatus, avvik, samlevurdering, komplett register |
+| R19 | Faglige merknader |
+| R17 | Teknisk kontrollstatus |
+| R21 | Kildebelegg/integritet og vedleggstekster R21–22 |
+
+Identitet, utkaststatus, valgt samlet vurdering og obligatoriske
+registre står fast. R-ID-ene for deler som deler faktisk grunnlag
+er gruppert; flytt komplette eksisterende kapitler, ikke splitt
+tabeller eller fjern kildedata. Ukjente kapitler beholdes.
+Valgte tekster følger tilhørende R-gruppe ved tilpasset rekkefølge
+(ellers eksisterende felles tekstseksjon). Avkryssing av hoved-/detaljmoduler
+og vedlegg A–E fungerer som før. Nummerering, innholdsfortegnelse og
+dokumentrenderer arbeider på endelig rekkefølge.
+
+Presentasjonsmalene: standard (som før), kort faglig sammendrag
+(a25), faglig brevutkast (rent brevhode/emne, samme faktiske identitet,
+status og valgt samlet vurdering, deretter samme detaljrapport og
+vedlegg). Dette er faste strukturer, ikke .docx/.dotx-malimport,
+selvstendig signert godkjenningsbrev eller nytt vedtak; adressat/
+journalføringsfelt og visuell tilpassing til faktiske manuelle brev
+avklares ved senere akseptanse. Ingen mottaker som innholdsfilter.
+
+Manifest: `report_layout` med eksakt effektivt oppsett,
+`report_layout_sha256`, `report_front_page` og eksisterende frosne
+tekstrevisjoner/forslag. Avvis uoverensstemmelse mellom valgte
+referanser, profil, manifest og mal. Eldre pakker uten layout
+beholdes. Utelatte forslag inneholder fortsatt ikke teksten/verdiene.
+
 ## a26 – feltutfylling, regler og faglig bekreftelse
 
 Én motor og eksisterende rapportdialog. Ressurser kan bruke
@@ -114,10 +168,10 @@ eksport er aldri journalføring eller nytt vedtak.
 
 ### Kartlegging av eksisterende innhold og gjenstående gap
 
-R-ID-ene er varige planreferanser, **ikke** nye aktive moduler/profilnøkler.
+R-ID-ene var planreferanser i a24; fra a27 er de koblet til ni aktive kapittelgrupper (se ovenfor).
 De grupperer eksisterende og fremtidig innhold i samme motor. Dagens
 `summary/parts/findings/tests/sources`, detaljmoduler og A–E beholdes
-inntil den eksisterende LEGO-byggeren utvides. «Delvis» betyr at
+og brukes fortsatt i den utvidede LEGO-byggeren. «Delvis» betyr at
 grunnlaget finnes eller vises i dag, men at standardisert tekst,
 gjenbruk, separat modul eller eksplisitt kobling gjenstår.
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.2-a27
+
+- Rapportbygger: tilpasset rekkefølge av eksisterende R-kapittelgrupper,
+  faktisk HTML-/dokumentrekkefølge og tekstplassering ved tilhørende gruppe.
+- Eksakte tekstrevisjoner og presentasjonsmal i depotvarianter og egne
+  portable rapportprofiler. Behold standardomfang og jobbspesifikke valg.
+- Fast kort sammendrags- og faglig brevutkastmal, samme faggrunnlag og
+  vedlegg. Frosset oppsett og avtrykk i manifest, ingen nye depotvedtak.
+
 ## v0.3.2-a26
 
 - Dynamiske rapportfelt fra effektive parametere, lagret Work og

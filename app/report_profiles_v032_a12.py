@@ -32,8 +32,9 @@ def bounded_text(value):
 
 
 def validate_variant(row):
-    legacy.keys(row, ('header','sections','detail_modules','formats','pdf_full_findings',
-                      'editable_full_findings','top','logo_style','term','intro','annexes'))
+    required=('header','sections','detail_modules','formats','pdf_full_findings',
+              'editable_full_findings','top','logo_style','term','intro','annexes')
+    legacy.keys(row,(*required,'layout') if isinstance(row,dict) and 'layout' in row else required)
     if row['header'] not in ('small','medium','full') or row['logo_style'] not in LOGOS or row['term'] not in TERMS:
         raise ValueError('Ugyldig header, logo eller terminologi.')
     formats=legacy.choices(row['formats'],legacy.FORMATS)
@@ -44,10 +45,14 @@ def validate_variant(row):
     top=row['top']
     if not isinstance(top,list) or any(not isinstance(x,str) or x not in TOP for x in top) or len(set(top))!=len(top):
         raise ValueError('Ugyldige ingressmoduler.')
-    return dict(header=row['header'],sections=legacy.choices(row['sections'],MODULES),
+    result=dict(header=row['header'],sections=legacy.choices(row['sections'],MODULES),
                 detail_modules=legacy.choices(row['detail_modules'],DETAIL_MODULES),formats=formats,
                 pdf_full_findings=row['pdf_full_findings'],editable_full_findings=row['editable_full_findings'],
                 annexes=legacy.choices(row['annexes'],ANNEXES),top=list(top),logo_style=row['logo_style'],term=row['term'],intro=bounded_text(row['intro']))
+    if 'layout' in row:
+        from app.report_layout_v032_a27 import validate
+        result['layout']=validate(row['layout'])
+    return result
 
 
 def defaults(level):
@@ -106,6 +111,7 @@ def legacy_conflict(profile, level):
 
 def from_a11(row, *, base=None):
     row = legacy.report_payload(row)
+    if 'variant' in row:return validate_variant(row['variant'])
     data = deepcopy(base if base is not None else defaults('medium'))
     for k in ('header','sections','detail_modules','formats','pdf_full_findings'):
         data[k] = row[k]

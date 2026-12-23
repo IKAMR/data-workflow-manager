@@ -1,5 +1,23 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### Varig rapportbyggerkontrakt (v0.3.2-a27)
+
+- Samme profilregister og rapportmotor. Eldre profiler uten layout bruker
+  standardrekkefølge; gjenbruk eksisterende kapittel-/format-/vedleggsvalg.
+  Profilvarianten kan ha ordnet kapittelgrupper, eksakte tekstbindinger og
+  presentasjonsmal; bruk per-jobb overstyring uten å endre lagret profil.
+- Flytt hele genererte kapitler (inkludert tabeller og ankre), ikke løsrev
+  kildeverdier. Identitet, utkast, valgt samlet vurdering, komplett
+  funnregister og manifest er obligatorisk; ikke innfør nye kontrollfakta
+  for uimplementerte R-moduler. Test faktisk dokumentrekkefølge.
+- Tekstbinding er ressurs-ID, revisjon og SHA-256, aldri automatisk siste.
+  Manglende/avvikende lokal revisjon sperrer generering inntil import eller
+  eksplisitt fjerning/ny binding. Profilutveksling inneholder referanser;
+  del ressursfilene separat. Bekreft forslag på nytt per rapport som a26.
+- Standard, kort sammendrag og faglig brevutkast er presentasjonsmaler
+  av samme rapport, ikke journalføring, signert brev eller nytt vedtak.
+  Detaljrapport og valgte vedlegg følger alltid.
+
 ### Varig kontrakt for dynamiske rapporttekster (v0.3.2-a26)
 
 - Bruk kun eksplisitt tillatte felt fra effektive rapportparametere,

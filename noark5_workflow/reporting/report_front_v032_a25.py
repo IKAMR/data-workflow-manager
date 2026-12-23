@@ -7,12 +7,14 @@ def _short(value,limit=145):
     return escape(text if len(text)<=limit else text[:limit-1]+'…')
 
 
-def summary_front(html,snapshot,identity,actors,technical,selected):
+def summary_front(html,snapshot,identity,actors,technical,selected,*,template='summary'):
     """No inferred approval or replacement of the selected full assessment."""
     job=snapshot.get('work_identity') or {}
     start=html.find('<h1>');position=html.find('</h1>')
     if start<0 or position<start:raise ValueError('Rapporthode mangler.')
-    front=('<div class="dwm-summary-front">'
+    letter=template=='letter'
+    front=('<div class="dwm-summary-front">'+
+           ('<p><b>Emne:</b> Faglig kontroll og vurdering av arkivuttrekk</p>' if letter else '')+
            '<p><b>Leveranse:</b> '+_short(job.get('job_id'),60)+' · '+_short(job.get('job_name') or job.get('extraction_label'))+'</p>'
            '<p><b>Arkivskaper:</b> '+_short(actors['archive_creator'])+'</p>'
            '<p><b>Arkiveier:</b> '+_short(actors['archive_owner'])+'</p>'
@@ -26,7 +28,8 @@ def summary_front(html,snapshot,identity,actors,technical,selected):
            'etter sammendraget og i valgte vedlegg.</p></div>'
            '<div class="dwm-page-break"></div><h2>Faglig kontroll- og vurderingsgrunnlag</h2>')
     style='<style>.dwm-summary-front{max-width:900px;padding:12px 0}.dwm-summary-front p{margin:10px 0}.dwm-page-break{border-top:1px solid #cad9e5;margin:22px 0}@media print{.dwm-page-break{break-after:page;border:none;margin:0}}</style>'
-    html=html[:start]+'<h1>Kort faglig sammendrag – UTKAST</h1>'+front+html[position+5:]
+    title='Faglig brevutkast – UTKAST' if letter else 'Kort faglig sammendrag – UTKAST'
+    html=html[:start]+'<h1>'+title+'</h1>'+front+html[position+5:]
     return html.replace('</head>',style+'</head>',1)
 
 

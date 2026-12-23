@@ -1,5 +1,20 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2-a27 – rapportbygger og brevmal
+
+- [ ] Depotprofil → Rapportbygger → Kapittelrekkefølge, tekster og mal:
+  dra gruppene, velg og ordne eksakte tekstrevisjoner, lagre variant.
+  Bytt omfang og depotprofil; behold gamle og nye valg.
+- [ ] Velg Enkel/Medium/Full uten LEGO. I rapportdialogen overstyr
+  rekkefølge, tekstvalg eller presentasjonsmal; lagre kun eksplisitt.
+  Kontroller at ny egen rapportprofil bevarer hele varianten/vedlegg.
+- [ ] Importer profil på klient uten eksakt tekstrevisjon. Generering
+  skal sperres til import eller eksplisitt fjerning/ny binding.
+  Ingen automatisk bytte til nyeste revisjon.
+- [ ] Generer standard, kort sammendrag og faglig brevutkast:
+  faktisk ren førsteside, samme identitet/vurdering, riktig kapittel-
+  og tekstrekkefølge, komplett register, PDF/Word/Writer og vedlegg.
+
 ## v0.3.2-a26 – standardtekstforslag
 
 - [ ] Opprett tekst med {{system_name}}, {{archive_creator}} og

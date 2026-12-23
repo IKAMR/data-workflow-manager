@@ -1,5 +1,16 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a27 – profilbundet rapportoppsett
+
+| ID | Status og krav |
+| --- | --- |
+| RAP-155 | Implementert: eksisterende depotbygger, ni grupper av R-moduler, standardrekkefølge eller eksplisitt ordnet gruppevalg; identitet/utkast/samlet vurdering står fast, komplett register og vedlegg beholdes. |
+| RAP-156 | Implementert: flytt faktisk genererte kapitler og tilhørende tekster før felles HTML/PDF/DOCX/ODT-produksjon; ikke splitt tabeller eller lag nye data for R08/R09. |
+| RAP-157 | Implementert: ordnet eksakt tekstrevisjonsbinding i depotvariant og egen portabel rapportprofil. Manglende/avvikende ressurs skal importeres eller fjernes eksplisitt. Ingen automatisk siste revisjon; a26-bekreftelse beholdes. |
+| RAP-158 | Implementert: per-profil og per-rapport standard, kort sammendrag og faglig brevutkast med emne og samme lagrede status/vurdering, etterfulgt av full detaljrapport og valgte vedlegg. Ingen faktisk Word-malimport, adressering eller journalføring. |
+| RAP-159 | Implementert: frosset layout, avtrykk og konsistenskontroll mot faktisk valgt tekstrevisjonsgrunnlag/profil/mal; eldre pakker og standardomfang beholdes. |
+| RAP-160 | Gjenstår: native Qt/Windows, reelle brukerprofiler på flere klienter, faktisk dokumentvisning og kuratert brevtekst. Sammenlign manuelle brev og avklar evt. Word-malimport/adressering i a29. |
+
 ## v0.3.2-a26 – dynamiske felt og forslag
 
 | ID | Status og krav |
@@ -9,7 +20,7 @@
 | RAP-151 | Implementert: eksplisitt bekreft/utelat per forslag med redigering av treff; uavklart/ikke treff sperrer inkludering. Avbryt stopper rapportgenerering. Standardtekst er ikke faglig registrering eller vedtak. |
 | RAP-152 | Implementert: frosset ressurs, feltkilder/verdier, forslag, regelutfall og bekreftet tekst med avtrykk og jobb-/katalog-/rapportbinding. Utelatt ressurs beholder kun ID/revisjon/avtrykk/utfall, ikke sin tekst eller kildeverdier. |
 | RAP-153 | Gjenstår: native Qt, Windows test.bat, Word/Writer, reelle standardtekster og behov for videre regler/felt; ingen automatisk regelutvidelse til normative beslutninger. |
-| RAP-154 | a27: eksisterende LEGO-profil velger/rekkefølger R-moduler og tekstressurser; integrer fast kort brevstruktur uten å endre standardomfang. |
+| RAP-154 | a27 levert: se RAP-155–159, gruppebasert rekkefølge, eksakte tekstbindinger og fast brevstruktur. |
 
 ## v0.3.2-a25 – ressursregister og ren sammendragsrapport
 
@@ -20,7 +31,7 @@
 | RAP-145 | Implementert: standardomfang Enkel/Medium/Full med samme profilnøkler og innhold. Skjul LEGO-moduler inntil bruker vil tilpasse. Skjuling endrer ikke eksisterende valg. |
 | RAP-146 | Implementert: valgfri fast kort sammendragsforside med leveranse, aktører, dato, lagret teknisk status og valgt vurdering; deretter eksisterende faglig grunnlag og valgte vedlegg. Ingen mottakerstyring, ny beslutning eller ny rapportmotor. |
 | RAP-147 | Gjenstår: native Qt/Windows, Word/Writer-paginering, test.bat; kuratert felles standardtekstsamling fra manuelle rapporter. |
-| RAP-148 | a26 levert felt/regler/bekreftelse; a27 planlagt: videre profilbinding til ressurser, flere presentasjonsmaler og evt. Word-malimport. Behold standardomfang uavhengig av LEGO-tilpasning. |
+| RAP-148 | a26 levert felt/regler/bekreftelse; a27 levert profilbinding og faste maler; Word-malimport avklares senere. Behold standardomfang uavhengig av LEGO-tilpasning. |
 
 ## v0.3.2-a24–a29 – innhold og rapportdesign
 

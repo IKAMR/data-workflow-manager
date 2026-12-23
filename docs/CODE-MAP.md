@@ -1,5 +1,25 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a27 – profilbundet kapittelrekkefølge og brevmal
+
+- `app/report_layout_v032_a27.py`: ni kapittelgrupper, tillatte maler,
+  referanser til eksakte tekstrevisjoner og kontroll mot frosset manifest.
+  `app/report_profiles_v032_a12.py`: valgfri layout i eksisterende variant;
+  `app/reusable_profiles_v032_a11.py`: kompatibelt valgfritt fullt variantfelt
+  i eksisterende egen rapportprofil.
+- `gui_qt/report_builder_v032_a12.py` og `gui_qt/report_process_v030_a23.py`
+  bruker samme `gui_qt/report_layout_v032_a27.py` for kapittelrekkefølge,
+  eksakte ressursbindinger og mal. Gjenbruk tekstregisterdialog til valg.
+  Vis/avklar manglende revisjon før rapportbygging, ingen ny profiltype.
+- `noark5_workflow/reporting/report_layout_v032_a27.py` flytter hele
+  genererte kapitler og grupperer valgt tekst fra a25/a26, før
+  nummerering/TOC og samme dokumenteksport. `report_front_v032_a25.py`
+  har faste sammendrags-/brevforsider. `report_process_v030_a23.py`
+  binder og verifiserer layout, tekstvalg, mal og profil.
+- `tests/test_v032_a27_report_layout.py`: portabilitet, manglende/avvikende
+  revisjon, eldre standardvariant, actual HTML/PDF/DOCX, tekstutelatelse,
+  frosset layout og valgfri native Qt-test.
+
 ## v0.3.2-a26 – feltutfylling og regelstyrt tekst
 
 - `app/report_text_resources_v032_a25.py`: utvid samme immutable

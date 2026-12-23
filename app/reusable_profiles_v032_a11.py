@@ -51,7 +51,8 @@ def logo_bytes(value):
 
 
 def report_payload(data):
-    keys(data, ('header','sections','detail_modules','formats','pdf_full_findings','depot_name','logo'))
+    required=('header','sections','detail_modules','formats','pdf_full_findings','depot_name','logo')
+    keys(data,(*required,'variant') if isinstance(data,dict) and 'variant' in data else required)
     if data['header'] not in ('small','medium','full'):
         raise ValueError('Ugyldig rapportheader.')
     formats = choices(data['formats'], FORMATS)
@@ -60,10 +61,17 @@ def report_payload(data):
     depot = data['depot_name']
     if not isinstance(depot,str) or len(depot)>250:
         raise ValueError('Ugyldig depotnavn.')
-    return dict(header=data['header'], sections=choices(data['sections'],MODULES),
+    result=dict(header=data['header'], sections=choices(data['sections'],MODULES),
                 detail_modules=choices(data['detail_modules'],DETAIL_MODULES), formats=formats,
                 pdf_full_findings=data['pdf_full_findings'], depot_name=depot.strip(),
                 logo=base64.b64encode(logo_bytes(data['logo'])).decode('ascii'))
+    if 'variant' in data:
+        from app.report_profiles_v032_a12 import validate_variant
+        variant=validate_variant(data['variant'])
+        if any(variant[k]!=result[k] for k in ('header','sections','detail_modules','formats','pdf_full_findings')):
+            raise ValueError('Rapportprofilens eldre og nye valg samsvarer ikke.')
+        result['variant']=variant
+    return result
 
 
 def system_payload(data):

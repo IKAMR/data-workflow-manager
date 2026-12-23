@@ -63,7 +63,7 @@ class TextEditor(QDialog):
 
 
 class TextResourcesDialog(QDialog):
-    def __init__(self,parent,owner,selected=()):
+    def __init__(self,parent,owner,selected=(),*,selection_only=False):
         super().__init__(parent)
         self.setWindowTitle('Standardtekster – ressursregister')
         self.resize(860,570);self.setSizeGripEnabled(True)
@@ -77,7 +77,7 @@ class TextResourcesDialog(QDialog):
         self.preview=QPlainTextEdit(self);self.preview.setReadOnly(True);layout.addWidget(self.preview,1)
         self.items.currentItemChanged.connect(self.show_text)
         bar=QHBoxLayout();layout.addLayout(bar)
-        for title,fn in (('Ny tekst …',self.new),('Ny revisjon …',self.revise),('Importer …',self.import_row),('Eksporter valgt …',self.export_row)):
+        for title,fn in (() if selection_only else (('Ny tekst …',self.new),('Ny revisjon …',self.revise),('Importer …',self.import_row),('Eksporter valgt …',self.export_row))):
             b=QPushButton(title,self);b.clicked.connect(fn);bar.addWidget(b)
         bar.addStretch()
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel,self)
