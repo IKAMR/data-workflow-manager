@@ -390,7 +390,9 @@ def capture_guided_geometry(window):
 
 
 def _guided_minimum(window):
-    if window.layout() is not None:window.layout().activate()
+    window.ensurePolished()
+    if window.layout() is not None:
+        window.layout().invalidate();window.layout().activate()
     hint=window.minimumSizeHint()
     return max(100,window.minimumWidth(),hint.width()),max(100,window.minimumHeight(),hint.height())
 
@@ -483,6 +485,19 @@ def open_guided_geometry(window, owner, role, *, anchor=None, wanted=None,
     target=guided_rect(anchor_rect,area,wanted,minimum=minimum,
                        margins=margins,remembered=remembered)
     if target is None:return False
+    # Qt's native minimum can depend on the proposed width (word-wrapped
+    # labels, adaptive review footer). Check the fully polished layout before
+    # requesting a native rectangle, not just the declared minimumSize.
+    from PySide6.QtCore import QSize
+    from PySide6.QtWidgets import QLayout
+    for _ in range(3):
+        acceptable=QLayout.closestAcceptableSize(window,QSize(target[2],target[3]))
+        if acceptable.width()<=target[2] and acceptable.height()<=target[3]:break
+        minimum=(max(minimum[0],acceptable.width()),max(minimum[1],acceptable.height()))
+        target=guided_rect(anchor_rect,area,wanted,minimum=minimum,
+                           margins=margins,remembered=remembered)
+        if target is None:return False
+    else:return False
     applied=_apply_guided(window,target)
     opening=getattr(window,'_a29_opening_sizes',{})
     opening[role]=(_screen_key(screen,role),target[2:])

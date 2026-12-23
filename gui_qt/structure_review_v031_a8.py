@@ -53,15 +53,51 @@ def matrix_dialog(parent, result, version, scope):
 
 
 class ObjectBrowserA8(ObjectBrowserV37):
-    def __init__(self,session,parent,*,guard,initial_kind='',archive_part='',initial_native_id=''):
+    def __init__(self,session,parent,*,guard,initial_kind='',archive_part='',initial_native_id='',initial_source_line=0,expected_source_sha=''):
         self.session=session;self.guard=guard
-        super().__init__(session.snapshot,parent,initial_kind=initial_kind,archive_part=archive_part,initial_native_id=initial_native_id)
+        super().__init__(session.snapshot,parent,initial_kind=initial_kind,archive_part=archive_part,initial_native_id=initial_native_id,initial_source_line=initial_source_line,expected_source_sha=expected_source_sha)
         self.review_button=button('Vurder objekt / egenskaper …',self.comment_button.parentWidget().layout(),
                                   self,self.open_review)
+        self.xml_button=button('Les XML i kontekst …',self.comment_button.parentWidget().layout(),self,self.open_xml)
+        self.document_button=button('Vis dokument (verifisert kopi) …',self.comment_button.parentWidget().layout(),self,self.open_document)
         self._buttons()
+
+    def open_xml(self):
+        obj=self._chosen()
+        if not self.meta or not obj or not self.guard():return
+        from .detail_viewer_v027_a48 import open_source
+        open_source(self,self.session.snapshot.work,self.meta.get('source_sha256',''),obj['line'],
+                    context=obj['kind']+' · '+str(obj.get('native_id') or 'System-ID ikke oppgitt'))
+
+    def open_document(self):
+        obj=self._chosen()
+        if not self.meta or not obj or obj['kind']!='dokumentobjekt' or not self.guard():return
+        from app import portable_insight_v027_a52 as access
+        from app.insight_preparation_v027_a52 import bind_registered_source
+        from app.validation_workspace_v030_a1 import check_revision
+        from .portable_insight_v027_a52 import _run,show_verified_copy
+        # A52 reads the same A37 full projection. Use this exact manifest and
+        # ordinal, never a new search by a potentially repeated system-ID.
+        manifest=self.meta['index_relative_path'].removesuffix('.sqlite')+'.json'
+        def prepare(c,p):
+            check_revision(self.session,c)
+            ctx=access.open_context(self.session.snapshot.work,self.session.report_rel,manifest,cancelled=c,progress=p)
+            if ctx.report.digest!=self.session.report_sha or ctx.source_sha256!=self.meta['source_sha256']:
+                raise ValueError('Dokumentinnsyn har annet rapport- eller XML-grunnlag.')
+            ctx,notice=bind_registered_source(ctx,cancelled=c,progress=p)
+            if notice or ctx.source is None:raise ValueError(notice or 'Registrert Source er ikke tilgjengelig.')
+            return ctx
+        ctx=_run(self,'Verifiser dokumentgrunnlag',prepare)
+        if ctx is None or not self.guard():return
+        copy=_run(self,'Verifiser dokumentkopi',lambda c,p:access.prepare_document(ctx,obj['id'],cancelled=c,progress=p))
+        if copy is not None:show_verified_copy(self,copy,ctx)
 
     def _buttons(self):
         super()._buttons()
+        if hasattr(self,'document_button'):
+            chosen=self._chosen()
+            self.document_button.setEnabled(bool(self.meta and chosen and chosen['kind']=='dokumentobjekt' and not (self._worker and self._worker.isRunning())))
+        if hasattr(self,'xml_button'):self.xml_button.setEnabled(bool(self.meta and self._chosen() and not (self._worker and self._worker.isRunning())))
         if hasattr(self,'review_button'):
             self.review_button.setEnabled(bool(self.meta and self._chosen()
                    and not (self._worker and self._worker.isRunning())))

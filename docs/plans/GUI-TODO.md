@@ -1,5 +1,25 @@
 # DWM – løpende GUI-ToDo
 
+## a34 – praktisk akseptanse
+
+- GUI-239: steg 6, Helhetsoversikt og Måleverdier (alle); dobbeltklikk
+  Arkiv, Arkivdeler, Klassifikasjonssystemer, Klasser, Mapper,
+  Registreringer, Dokumentbeskrivelser, Dokumentobjekter og Fysiske
+  dokumentfiler. Sjekk ett objekt, liste, underobjekter, kontekst, metadata,
+  valgte omfang, søk, sidevisning og samme rad ved retur.
+- GUI-240/241: de 11 standardverdisammenligningene i JOB-003 skal grupperes
+  som fem M-ID-er, ikke summeres på tvers av versjoner. Velg M300 5.0
+  og en konkret ekstra verdi: dokumentbeskrivelse, eksakte forekomster,
+  dobbeltklikk eier, XML; M500/M502 krever eksplisitt nivåvalg når flere.
+  Kontroller aktuell referanse og lagret kilde separat.
+- GUI-242: alle fysiske filer uten PUID-forvalg, sidevis søk. Dobbeltklikk
+  verifisert kobling og åpne dokument som verifisert kopi; ukjent/
+  flertydig kobling meldes. Ingen automatisk filutkopiering.
+- GUI-243: dokumentindeksering med lange/korte/tomme filstier skal ikke
+  få fremdrift eller knapperekker til å hoppe. Åpne steg 6 på DELL U2412M
+  og hovedskjerm, endre størrelse og maksimer/gjenopprett. Knappene i
+  bunnen skal være synlige; ingen QWindowsWindow-geometrivarsel ved åpning.
+
 ## a33 – praktisk akseptanse
 
 - GUI-236: velg et individuelt vurdert funn i steg 6 med filter Alle,

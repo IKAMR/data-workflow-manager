@@ -402,18 +402,20 @@ def puid_overview(snapshot: Any, meta: dict, *, part_id: str = '') -> tuple[dict
         raise DocumentWorkbenchError('Kan ikke lese PUID-oversikt') from exc
 
 
-def file_page_seek(snapshot: Any, meta: dict, *, puid: str, part_id: str = '',
+def file_page_seek(snapshot: Any, meta: dict, *, puid: str | None, part_id: str = '',
                    search: str = '', after_id: int = 0, limit: int = 100) -> dict:
     """Index-backed keyset page; deep navigation avoids OFFSET over 1M records."""
     if (type(after_id) is not int or after_id < 0 or type(limit) is not int
             or not 1 <= limit <= MAX_FILE_PAGE or not isinstance(search, str)
-            or len(search) > 240 or puid not in meta.get('by_puid', {})):
+            or len(search) > 240 or (puid is not None and puid not in meta.get('by_puid', {}))):
         raise DocumentWorkbenchError('Ugyldig filsidefilter')
     if part_id and (meta.get('xml_mapping') or {}).get('state') != 'work_sha256_verified':
         raise DocumentWorkbenchError('Arkivdelfilter krever kildeverifisert XML')
     db = _checked_db(snapshot, meta)
-    args: list[Any] = [puid, after_id]
-    where = 'puid=? AND id>?'
+    args: list[Any] = [after_id]
+    where = 'id>?'
+    if puid is not None:
+        where += ' AND puid=?';args.append(puid)
     if part_id:
         where += ' AND part_id=?'
         args.append(part_id)

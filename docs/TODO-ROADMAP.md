@@ -1,5 +1,16 @@
 # ToDo og videre plan
 
+## a34 – navigasjon fra hovedtall og standardverdiinnsyn
+
+| Inkrement | Prioritet | Status og akseptanse |
+| --- | --- | --- |
+| a33 | P0 | Pushet 5f860385ecc9979e92d48f1157aedf4934de71d0. Windows test.bat: 6686 tester, 6537 bestått, 149 hoppet over, 0 feil. |
+| a34 | P0 | Implementert: alle ni hovedtall fra steg 6 til riktig kontekst, liste/metadata/XML og eksisterende vurderingsarbeidsflate. Fysisk filregister på tvers av PUID; entydig kildekobling til dokumentobjekt. |
+| a34 | P0 | Implementert: M-ID-grupper, referanseversjoner, deklarert versjon, verdier/antall, standardliste og eget teknisk kildegrunnlag. Katalog-/XSD-feltsti leder til eksakte forekomster og objekter; velg eksplisitt ved flere nivåer. |
+| a34 | P0 | Implementert: stabil aktuell-fil-linje i dokumentindeks, breddeavhengig minimum før guidet vindusplassering. |
+| Neste | P0 | Full Windows test.bat, native Qt på begge skjermer: maksimer/reduksjon og knapper i steg 6, 9 nivåer, faktisk kildeinnsyn M300/M082/M053/M500/M502, fil uten kobling og A52-dokument, lang/tom aktuell fil. |
+| Senere | P1 | Gjennomgå øvrige mål-/fordelingsrader for kildeverifisert kontekstnavigasjon; videre rapportakseptanse og tidligere åpne workshop-punkter. |
+
 ## a33 – redaksjonell retting uten ny faglig vurdering
 
 | Inkrement | Prioritet | Status og akseptanse |

@@ -385,7 +385,7 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
         self._show_groups()
 
     def _show_file_page(self):
-        if not self.meta or not self._file_puid:
+        if not self.meta or self._file_puid == '':
             return
         try:
             result = file_page_seek(
@@ -418,8 +418,8 @@ class Noark5ControlWorkspaceV7(Noark5ControlWorkspace):
         self.view_stack.setCurrentWidget(self.files)
         self.show_files.setEnabled(False)
         self.to_groups.setEnabled(True)
-        self.search.setPlaceholderText('Søk i filer under valgt PUID')
-        self.page_info.setText('PUID ' + self._file_puid + ' · '
+        self.search.setPlaceholderText('Søk i alle filer i valgt omfang' if self._file_puid is None else 'Søk i filer under valgt PUID')
+        self.page_info.setText(('Alle fysiske filer' if self._file_puid is None else 'PUID '+self._file_puid)+' · '
                                + str(len(self._rows)) + ' filer på side '
                                + str(self._file_page + 1)
                                + ' · sidevis indekssøk')

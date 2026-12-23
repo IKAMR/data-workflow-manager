@@ -36,12 +36,14 @@ class ExpandedObjectWorker(ObjectIndexWorker):
 
 class ObjectBrowserV37(NoarkObjectBrowserDialog):
     """The same Source-bound index, paging, detail renderer and comment ledger."""
-    def __init__(self, snapshot, parent=None, *, initial_kind='', archive_part='', repeated=False, initial_native_id=''):
+    def __init__(self, snapshot, parent=None, *, initial_kind='', archive_part='', repeated=False, initial_native_id='', initial_source_line=0, expected_source_sha=''):
         self._a37_ready = False
         self._a37_part = archive_part
         self._a37_initial_kind = initial_kind
         self._a37_first_load = True
         self._a32_native_id=initial_native_id
+        self._a34_line=initial_source_line
+        self._a34_expected_sha=expected_source_sha
         self._a37_global_entry = None
         super().__init__(snapshot, parent)
         self.setObjectName('dwm_noark_objects_v027_a37')
@@ -65,7 +67,7 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
         self.search.setClearButtonEnabled(True)
         row = QHBoxLayout()
         self.global_scope = QCheckBox('Hele valgt omfang', self)
-        self.global_scope.setChecked(bool(initial_kind or archive_part or repeated or initial_native_id))
+        self.global_scope.setChecked(bool(initial_kind or archive_part or repeated or initial_native_id or initial_source_line))
         self.global_scope.setToolTip('Søk i alle objekter i valgt uttrekk/arkivdel, ikke bare direkte underobjekter.')
         self.prev_kind = QPushButton('← Forrige objektnivå', self)
         self.next_kind = QPushButton('Neste objektnivå →', self)
@@ -99,6 +101,7 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
         self.build_button.clicked.disconnect(self._start)
         self.build_button.clicked.connect(self._rebuild)
         self._a37_ready = True
+        self.kind.currentIndexChanged.connect(self._clear_line_filter)
         if initial_native_id:
             with QSignalBlocker(self.search):self.search.setText(initial_native_id)
             self.search.setToolTip('Eksakt rapportert system-ID. Endre søket for vanlig fritekstsøk.')
@@ -129,6 +132,9 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
             self._start(reuse=False)
 
     def _completed(self, meta):
+        if self._a34_expected_sha and meta.get('source_sha256')!=self._a34_expected_sha:
+            self._failed('Objektindeksen og valgt metadataforekomst har ulik XML-attest.')
+            return
         if self._a37_first_load:
             # Preserve the explicit guided entry across asynchronous index loading.
             with QSignalBlocker(self.kind), QSignalBlocker(self.global_scope):
@@ -170,10 +176,12 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
         self._parent_id=0
         self._parent_title='Uttrekk'
         self._a37_global_entry=None
+        self._a32_native_id='';self._a34_line=0
         self.status.setText('Viser valgt objektnivå i lagret objektindeks – ikke ny kontroll.')
         self._reset_page()
 
     def _scope_changed(self, whole):
+        self._a34_line=0
         if whole:
             self._a37_global_entry=None
         elif self._parent_id==0 and self._a37_part:
@@ -201,12 +209,18 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
         if ready and self.global_scope.isChecked() and self._parent_id:
             self.back_button.setEnabled(False)
 
+    def _clear_line_filter(self,*_):
+        if self._a34_line:
+            self._a34_line=0;self._a32_native_id='';self._reset_page()
+
     def _search_changed(self, text):
         if text!=self._a32_native_id:self._a32_native_id=''
+        self._a34_line=0
         if self._a37_ready:
             self._search_timer.start()
 
     def _repeat_changed(self, checked):
+        self._a34_line=0
         if checked:
             with QSignalBlocker(self.global_scope), QSignalBlocker(self.kind):
                 self.global_scope.setChecked(True)
@@ -226,6 +240,7 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
                                kind=str(self.kind.currentData() or ''),
                                archive_part=self._a37_part,
                                repeated_reference=self.repeat_refs.isChecked(),
+                               source_line=self._a34_line if whole else 0,
                                **({'native_id':self._a32_native_id} if whole and self._a32_native_id and self.search.text()==self._a32_native_id else {}))
         except (OSError, ValueError) as exc:
             self.status.setText('Kan ikke vise valgt objektutvalg: ' + str(exc))
@@ -252,7 +267,7 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
         self.setWindowTitle('Noark 5-objekter – '+self.kind.currentText()+' – '+self.snapshot.job_id)
         self.breadcrumb.setText(('Hele valgt omfang' if whole else self._parent_title)
                                 + ' · ' + self.kind.currentText())
-        self.page_label.setText(('Eksakt system-ID · ' if whole and self._a32_native_id and self.search.text()==self._a32_native_id else '')+f"{data['total']:,} treff · side {self._page + 1} av {max(1, data['pages'])} "
+        self.page_label.setText((f'XML-eierlinje {self._a34_line} · ' if whole and self._a34_line else '')+('Eksakt system-ID · ' if whole and self._a32_native_id and self.search.text()==self._a32_native_id else '')+f"{data['total']:,} treff · side {self._page + 1} av {max(1, data['pages'])} "
                                 f"· {self.meta['row_count']:,} objekter i hele indeksen")
         self._selected()
         if not self._items:
@@ -268,7 +283,7 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
         if obj.get('children'):
             if self.global_scope.isChecked() or self.repeat_refs.isChecked():
                 self._a37_global_entry=(obj['id'], self.kind.currentIndex(), self.search.text(),
-                                        self.repeat_refs.isChecked(), self._page)
+                                        self.repeat_refs.isChecked(), self._page,self._a32_native_id,self._a34_line)
             # Reset filters as one atomic navigation action. A class filter
             # must never constrain the class's direct child list.
             with QSignalBlocker(self.global_scope), QSignalBlocker(self.repeat_refs), QSignalBlocker(self.kind), QSignalBlocker(self.search):
@@ -277,6 +292,7 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
                 self.kind.setCurrentIndex(0)
                 self.search.clear()
             self._search_timer.stop()
+            self._a32_native_id='';self._a34_line=0
             self._parent_id=obj['id']
             self._parent_title=_type(obj)+': '+(obj['native_id'] or obj['title'] or str(obj['id']))
             self._page=0
@@ -290,7 +306,8 @@ class ObjectBrowserV37(NoarkObjectBrowserDialog):
     def _back(self):
         entry=self._a37_global_entry
         if entry and self._parent_id==entry[0]:
-            _,kind,search,repeated,page=entry
+            _,kind,search,repeated,page,native,line=entry
+            self._a32_native_id=native;self._a34_line=line
             self._a37_global_entry=None
             self._parent_id=0
             self._parent_title='Uttrekk'

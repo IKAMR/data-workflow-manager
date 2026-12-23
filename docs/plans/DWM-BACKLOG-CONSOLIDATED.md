@@ -1,5 +1,16 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2-a34 – kontekst og stabil arbeidsflate
+
+| ID | Status og krav |
+| --- | --- |
+| GUI-239 | Implementert: dobbeltklikk på ni hovedtall i steg 6 åpner eksisterende objekt-/filspesialist i samme omfang; eksakt arkivdel-ID der den finnes. Behold rad ved retur. |
+| GUI-240 | Implementert: standardverdifunn grupperes per M-ID, separate referanseversjoner og ekstra verdier med lagrede antall; teknisk kildeinfo egen fane. Registerreferanse merkes når ikke lagret. |
+| GUI-241 | Implementert: eksakt katalog-/XSD-kontekst som forslag, velg nivå/feltsti ved flere; forekomst → eierobjekt med XML-attest, eierlinje og system-ID. |
+| GUI-242 | Implementert: alle fysiske filer sidevis i A29; eksakt dokumentobjekt når verifisert, A52 verifisert kopi på eksplisitt kommando. Ingen implisitt utkopiering. |
+| GUI-243 | Implementert: aktuelt filnavn avkortes på fast linje; tom linje beholdes. Guidet native geometri kontrollerer polert layoutminimum; fast steg 6-footer. |
+| QA-034 | Nye tester for ni ruter, 11 sammenligninger/5 M-ID, eksakte kontekster, duplikate ID-er, filside og stabil Qt-linje. Windows/native og reelle uttrekk gjenstår. |
+
 ## v0.3.2-a33 – redaksjonell retting
 
 | ID | Status og krav |

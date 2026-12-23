@@ -1,5 +1,22 @@
 # Code map og samspill mellom kilder
 
+## v0.3.2-a34 – kontekstnavigasjon og stabil fremdrift
+
+- app/context_navigation_v032_a34.py: semantiske hovedtallsruter,
+  gruppering av lagrede standardverdisammenligninger, eksakt
+  versjonsreferanse og konservative katalog-/XSD-stiforslag.
+- gui_qt/professional_review_v031_a6.py → A8/A37 objekter og A46
+  fil/PUID; app/noark_object_browser_v027_a5.py: eksakt eierlinjefilter.
+  gui_qt/workshop_v027_a37.py beholder opprinnelig scope og filter.
+- gui_qt/finding_navigation_v032_a32.py → A47/A49/A50 felt, standard,
+  forekomster og eksisterende vurderingsregistre. A47-forekomst åpner
+  A8/A37 med samme XML-attest. A8 bruker A48 XML og A52 verifisert kopi.
+- app/noark5_format_overview_v027_a7.py og GUI A7/A9/A46: eksplisitt
+  all-PUID-lesevisning med sidevis indekssøk, ingen automatisk kopiering.
+- gui_qt/stable_file_line_v032_a34.py og A53: fast filnavnlinje.
+  gui_qt/window_layout_v030_a17.py: polert, breddeavhengig layoutminimum
+  før native geometri. test_v032_a34_context_navigation.py.
+
 ## v0.3.2-a33 – separate tekstkorreksjoner
 
 - app/review_text_corrections_v032_a33.py: individuell og samlet eksakt

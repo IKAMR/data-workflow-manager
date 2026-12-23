@@ -839,6 +839,17 @@ class GuidedReview(QDialog):
         if row is None:return
         if row.group in ('Dokumentreferanser (A29)','Dokumentregister (A29)'):
             self.open_references((row.raw_preview or {}).get('reference_category',''));return
+        # Counts route to the selected object's actual existing specialist,
+        # not a second dialog repeating the measurement and its hash.
+        from app.context_navigation_v032_a34 import measurement_route
+        try:
+            route=measurement_route(row,self.session.choices if self.session else ())
+        except ValueError as exc:
+            QMessageBox.warning(self,'Objektnavigasjon',str(exc));return
+        if route:
+            if route.kind=='files':self.open_formats(from_measurement=True)
+            else:self.open_objects(level=route.level,native_id=route.native_id)
+            return
         d=QDialog(self);d.setWindowTitle(row.label);d.resize(850,600)
         layout=QVBoxLayout(d);detail=QPlainTextEdit(d);detail.setReadOnly(True)
         detail.setPlainText("\n".join((presentation.display_value(row),row.status,row.detail,row.source,"SHA-256: "+row.sha if row.sha else "")))
@@ -1396,8 +1407,9 @@ class GuidedReview(QDialog):
                 self._refresh_after_specialist(register_changed=session.document_meta!=old_meta)
         self.start(operation,completed)
 
-    def open_formats(self):
-        if self.unassigned or not self.session or self.worker is not None or (self.mode.currentData()=='structure' and self.level.currentData()!=9) or not self.guard():return
+    def open_formats(self, *, from_measurement=False):
+        if self.unassigned or not self.session or self.worker is not None or not self.guard():return
+        if not from_measurement and self.mode.currentData()=='structure' and self.level.currentData()!=9:return
         part=self.part.currentData() or ''
         session=self.session
         previous_status=self.status.text()
@@ -1442,6 +1454,8 @@ class GuidedReview(QDialog):
             if chosen>=0:d.authority.setCurrentIndex(chosen)
             d.attach_guided_ks(*value,editor=edit)
             d.attach_saved_inventory(session.inventory,session.inventory_error)
+            d.bind_review_objects(session,self.guard)
+            if from_measurement:d.request_all_files()
             exec_guided(d,'formats',owner=self)
             meta=d.meta
             register_changed=bool(meta and meta!=session.document_meta)
@@ -1477,19 +1491,22 @@ class GuidedReview(QDialog):
         table.currentItemChanged.connect(selected);selected()
         button('Lukk',l,d,d.reject);exec_guided(d,'review_measurements',owner=self)
 
-    def open_objects(self):
-        if not self.session or self.worker is not None or not self.guard():return
-        lev=self.level.currentData();part=self.part.currentData() or ''
+    def open_objects(self, *, level=None,native_id=''):
+        if self.unassigned or not self.session or self.worker is not None or not self.guard():return
+        lev=self.level.currentData() if level is None else level
+        part=self.part.currentData() or ''
         if not 1<=lev<=8:return
         if QMessageBox.question(self,'Utforsk objekter',
             'Åpner eksisterende spesialistvisning. Ved behov kan denne klargjøre en objekt-/dokumentindeks. Fortsette?')!=QMessageBox.StandardButton.Yes:return
         try:
+            review_operation(self,lambda c,p:(validation.check_revision(self.session,c),True)[1],title='Objektinnsyn')
             # Existing UI validates bound snapshot and supplies its own comments.
             if lev in range(1,9):
                 from .structure_review_v031_a8 import ObjectBrowserA8
-                d=ObjectBrowserA8(self.session,self,guard=self.guard,initial_kind=validation.CODES[lev-1],archive_part=part)
+                d=ObjectBrowserA8(self.session,self,guard=self.guard,initial_kind=validation.CODES[lev-1],archive_part=part,initial_native_id=native_id)
             else:return
             exec_guided(d,'objects',owner=self)
+            d.deleteLater()
             self._refresh_after_specialist()
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
             QMessageBox.warning(self,'Utforsk objekter',str(exc))

@@ -1,5 +1,22 @@
 # DWM – detaljnavigasjon og innsyn
 
+## a34 – hovedtall til arkivobjekt og faktisk forekomst
+
+Dobbeltklikk på et hovedtall i steg 6 åpner riktig objekt-/filspesialist
+i samme valgte omfang. Enkeltobjektet velges automatisk i lista; flere
+objekter vises sidevis. Metadata og hierarki bevares; A48 åpner XML og
+A52 en eksplisitt verifisert kopi av dokumentet på dokumentobjektnivå.
+Ingen ny kontroll; ved behov klargjøres eksisterende Work-indekser.
+Filregister på tvers av PUID er lesemodus. Kun eksakt kildekoblet
+dokumentobjekt åpnes fra en fysisk fil.
+
+Fra standardverdifunn: M-ID → referanseversjon → ekstra observert verdi
+→ forekomster → eierobjekt. Velg eksakt nivå/feltsti når flere er mulige.
+Eierlinje og system-ID brukes sammen med attestert XML-hash, ikke
+system-ID alene. Ved flertydig eier eller manglende kilde vises liste/
+forklaring, aldri en automatisk påstått entydig kobling. Tilbake til
+steg 6 skal bevare valgt rad, område og filter.
+
 ## a32 – konkret kildeinnsyn fra trinn 6
 
 Dobbeltklikk/Enter på gruppen åpner medlemseleksjon når flere kildeposter

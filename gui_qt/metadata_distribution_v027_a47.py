@@ -142,13 +142,18 @@ class Worker(QThread):
 
 class MetadataDialog(QDialog):
     """All eight XML levels; physical document/PUID remains in existing view."""
-    def __init__(self,snapshot,parent=None,*,kind='registrering',part_id='',initial_search='',initial_value=None):
+    def __init__(self,snapshot,parent=None,*,kind='registrering',part_id='',initial_search='',initial_value=None,initial_field_path='',open_initial_occurrences=False,review_session=None,review_guard=None):
         super().__init__(parent,Qt.WindowType.Window)
         self.snapshot=snapshot; self.index=None; self.worker=None; self._done=None
         self.close_later=False; self.cancel_requested=False; self.field_id=None; self.group_result=None
         self._a48_preferred_field = None
         self._a32_preferred_value=initial_value
         self._a32_value=initial_value; self._a32_mid=initial_search
+        self._a34_field_path=initial_field_path
+        self._a34_auto=bool(open_initial_occurrences and initial_value is not None)
+        self._a34_initial=(kind,part_id,initial_search)
+        self._a34_exact_field_count=False
+        self.review_session=review_session;self.review_guard=review_guard
         self.reference = None
         self.reference_error = ""
         self.setObjectName('dwm_metadata_observations_v027_a47')
@@ -316,8 +321,13 @@ class MetadataDialog(QDialog):
         self.index=None; self.reference=None; self.reference_error=''; self._clear_fields()
         self.status.setText('Kontrollerer lagret kildeattest. Første åpning kan bygge en metadataindeks i Work…')
         def load(cancel,notice):
+            if self.review_session is not None:
+                from app.validation_workspace_v030_a1 import check_revision
+                check_revision(self.review_session,cancel)
             index=data.prepare_index(self.snapshot,cancelled=cancel,
                    progress=lambda owners,facts: notice(f'Indekserer {_num(owners)} objekter og {_num(facts)} forekomster…'))
+            if self.review_session is not None and index.binding.report_sha!=self.review_session.report_sha:
+                raise ValueError('Metadataindeksen tilhører en annen rapportrevisjon.')
             notice('Leser versjonsspesifikke katalogreferanser…')
             try:
                 reference=references.for_index(index,cancelled=cancel)
@@ -339,7 +349,10 @@ class MetadataDialog(QDialog):
              ' M-ID-grunnlag utilgjengelig eller versjon ikke støttet: '+self.reference_error))
         self._load_fields(0)
 
-    def _new_fields(self,*_): self._load_fields(0)
+    def _new_fields(self,*_):
+        if (self.level.currentData(),str(self.scope.currentData() or ''),self.search.text())!=self._a34_initial:
+            self._a34_auto=False;self._a34_field_path=''
+        self._load_fields(0)
 
     def _load_fields(self,page=0):
         if self.worker or self.index is None: return
@@ -353,6 +366,7 @@ class MetadataDialog(QDialog):
     def _fields_loaded(self,result):
         self.status.setText(f'{self.scope.currentText()} | {_num(result["owners"])} eierobjekter | {_num(result["total"])} egenskaper. '
                             + ('Velg en egenskap for å se verdiene.' if result['owners'] else 'Ingen eierobjekter i valgt omfang; dette er ikke en feltkontroll.'))
+        self._a34_exact_field_count=result['total']==1
         with QSignalBlocker(self.fields):
             self.fields.fill(((r.get('metadata_id') or '—',r['label'],r['path'],r['occurrences'],r['present'],r['missing']),r) for r in result['rows'])
             for i in range(self.fields.topLevelItemCount()):
@@ -363,7 +377,10 @@ class MetadataDialog(QDialog):
             if self.fields.topLevelItemCount():
                 preferred = self._a48_preferred_field
                 items = [self.fields.topLevelItem(i) for i in range(self.fields.topLevelItemCount())]
-                chosen = next((item for item in items if self.fields._payloads[item.data(0, Qt.ItemDataRole.UserRole)]['id']==preferred),items[0])
+                exact=[item for item in items if self._a34_field_path and
+                       self.fields._payloads[item.data(0,Qt.ItemDataRole.UserRole)]['qualified_path']==self._a34_field_path]
+                chosen = exact[0] if len(exact)==1 else next((item for item in items if self.fields._payloads[item.data(0, Qt.ItemDataRole.UserRole)]['id']==preferred),items[0])
+                self._a34_exact_field_count=self._a34_exact_field_count or len(exact)==1
                 self.fields.setCurrentItem(chosen)
         self.field_pages.update_page(result['page'],result['total'])
         if self.fields.currentItem() is not None:
@@ -418,6 +435,12 @@ class MetadataDialog(QDialog):
                                  'Manglende felt gjelder alle eiere på valgt nivå, også der feltet kan være irrelevant.')
         if self.values.currentItem() is not None: self._value_selected()
         self.reported_value.setEnabled(self._a32_exact_field() and self.worker is None)
+        if self._a34_auto:
+            self._a34_auto=False
+            if self._a34_exact_field_count and self._a32_exact_field():
+                self._open_reported_value()
+            else:
+                self.status.setText(self.status.text()+' · Velg eksakt felt før visning av rapportert verdi.')
 
     def _value_selected(self,*_):
         r=self.values.selected(); self.occurrences.setEnabled(bool(r) and self.worker is None)
@@ -473,7 +496,9 @@ class MetadataDialog(QDialog):
         if not self.worker and self.group_result and self.group_result['missing']: self._occurrences('missing','')
 
     def _a32_exact_field(self):
-        return bool(self.group_result and self._a32_value is not None and self._a32_mid and self._reference_lookup().identifier==self._a32_mid)
+        return bool(self.group_result and self._a32_value is not None and self._a32_mid
+                    and self._reference_lookup().identifier==self._a32_mid
+                    and (not self._a34_field_path or (self.fields.selected() or {}).get('qualified_path')==self._a34_field_path))
 
     def _open_reported_value(self,*_):
         if not self.worker and self._a32_exact_field():
@@ -515,13 +540,15 @@ class OccurrencesDialog(QDialog):
                                 'Flere forekomster kan ligge på samme linje. Objektnummer er internt i denne indeksen.',self))
         self.source=QPlainTextEdit(self); self.source.setReadOnly(True); self.source.setMaximumHeight(100); layout.addWidget(self.source)
         self.table.currentItemChanged.connect(self._selected)
-        self.table.itemDoubleClicked.connect(self._open_xml)
+        self.table.itemDoubleClicked.connect(self._open_object)
         self.table.itemClicked.connect(self._a50_owner_clicked)
         nav=QHBoxLayout(); self.occ_label=_label('',self); nav.addWidget(self.occ_label,1)
         self.occ_buttons=[]
         for label,command in (('Første forekomst','first'),('Forrige forekomst','prev'),('Neste forekomst','next'),('Siste forekomst','last')):
             b=QPushButton(label,self); b.clicked.connect(lambda _checked=False,k=command:self._navigate(k)); nav.addWidget(b); self.occ_buttons.append(b)
             emphasize_navigation(b)
+        self.object_button=QPushButton('Vis arkivobjekt i kontekst …',self)
+        self.object_button.clicked.connect(self._open_object);nav.addWidget(self.object_button)
         self.xml_button=QPushButton('Vis XML-linje…',self); self.xml_button.clicked.connect(self._open_xml); nav.addWidget(self.xml_button)
         layout.addLayout(nav)
         review_row=QHBoxLayout()
@@ -605,6 +632,7 @@ class OccurrencesDialog(QDialog):
         for b,enabled in zip(self.occ_buttons,(ordinal>0,ordinal>0,ordinal+1<self.total,ordinal+1<self.total)):
             b.setEnabled(ready and enabled)
         self.xml_button.setEnabled(ready and bool(row.get('line') or row.get('owner_line')))
+        self.object_button.setEnabled(ready and bool(row.get('owner_line') or row.get('system_id')))
         self.owner_review.setEnabled(ready)
         self.group_review.setEnabled(not self.worker and self.total>0)
 
@@ -639,6 +667,45 @@ class OccurrencesDialog(QDialog):
         if assessments.open_group(self,self.index,self.kind,self.field_id,self.part_id,self.state,self.sample,self.a50_metadata_id):
             self.a50_changed=True
             row=self.table.selected(); self._load(self.pages.page,row['_ordinal'] if row else None)
+
+    def _open_object(self,*_):
+        row=self.table.selected()
+        if self.worker or not row:return
+        parent=self.parentWidget()
+        session=getattr(parent,'review_session',None)
+        guard=getattr(parent,'review_guard',None)
+        if session is None:
+            # A47 is also embedded outside guided review. Reuse the same
+            # object browser and exact metadata-index source binding.
+            from .workshop_v027_a37 import ObjectBrowserV37
+            cls=ObjectBrowserV37
+            args=(parent.snapshot,self)
+            kw={}
+        else:
+            from .structure_review_v031_a8 import ObjectBrowserA8
+            from app.validation_workspace_v030_a1 import check_revision
+            from .professional_review_v031_a6 import review_operation
+            if not guard or not guard():
+                QMessageBox.warning(self,'Objektinnsyn','Jobb eller Work er endret.');return
+            try:review_operation(self,lambda c,p:(check_revision(session,c),True)[1],title='Objektinnsyn')
+            except (OSError,ValueError,RuntimeError) as exc:
+                QMessageBox.warning(self,'Objektinnsyn',str(exc));return
+            cls=ObjectBrowserA8;args=(session,self);kw={'guard':guard}
+        oid=str(row.get('system_id') or '')
+        line=row.get('owner_line') or 0
+        if len(oid)>240 or not (oid or line):
+            QMessageBox.warning(self,'Objektinnsyn','Ingen brukbar objektidentitet eller eierlinje.');return
+        if not self.index.binding.source_sha:
+            QMessageBox.warning(self,'Objektinnsyn','Mangler verifisert XML-attest.');return
+        try:
+            view=cls(*args,initial_kind=self.kind,archive_part=self.part_id,
+                     initial_native_id=oid,initial_source_line=line,
+                     expected_source_sha=self.index.binding.source_sha,**kw)
+            from .window_layout_v030_a17 import exec_guided
+            exec_guided(view,'objects',owner=self)
+            view.deleteLater()
+        except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:
+            QMessageBox.warning(self,'Objektinnsyn',str(exc))
 
     def _open_xml(self,*_):
         row=self.table.selected()

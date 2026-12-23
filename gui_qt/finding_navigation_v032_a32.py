@@ -1,7 +1,7 @@
 """Finding evidence router; reuse A19/A48, A47/A49, A8 and A46 views."""
 import json
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QPlainTextEdit,QComboBox,QMessageBox,QSplitter
+from PySide6.QtCore import Qt,QSignalBlocker
+from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QPlainTextEdit,QComboBox,QMessageBox,QSplitter,QTabWidget,QTreeWidgetItem,QHeaderView,QInputDialog
 from .validation_workspace_v030_a1 import Rows,label,button
 from .window_layout_v030_a17 import exec_guided
 from app.validation_presentation_v030_a2 import finding_detail
@@ -18,16 +18,55 @@ def open_evidence(parent,session,row,model,*,guard,settings,format_source):
     split=QSplitter(Qt.Orientation.Vertical,d);split.setChildrenCollapsible(False);layout.addWidget(split,1)
     detail=QPlainTextEdit(split);detail.setReadOnly(True)
     text=finding_detail(row,STATUSES)+'\nRapport: '+session.report_rel+'\nSHA-256: '+session.report_sha
-    detail.setPlainText(text);split.addWidget(detail)
     checks=model['checks'];anchors=model['anchors'];controls=model['controls']
+    if checks:
+        from app.context_navigation_v032_a34 import standard_groups,standard_values_text,candidate_paths
+        from app.metadata_reference_v027_a49 import schema_reference
+        from app.individual_analysis_v027_a46 import _read,CATALOG
+        try: schema=schema_reference(session.version);catalogue_data,_=_read(CATALOG)
+        except (OSError,ValueError,KeyError,TypeError):schema=None;catalogue_data={}
+        from app.metadata_reference_v027_a49 import ROOT,STANDARDS
+        try: registry,_=_read(ROOT/STANDARDS/'noark5_standard_values.json')
+        except (OSError,ValueError,KeyError,TypeError):registry={}
+        def standard_text(c):return standard_values_text(c,registry)
+        summary_text=str(row.get('message') or '')+'\nFaglig vurdering: '+STATUSES.get(row.get('review_status'),row.get('review_status') or 'Ikke vurdert')
+        if row.get('review_comment'):summary_text+='\nMerknad: '+row['review_comment']
+        tabs=QTabWidget(split);tabs.addTab(detail,'Valgt sammenligning')
+        technical=QPlainTextEdit(tabs);technical.setReadOnly(True);technical.setPlainText(text);tabs.addTab(technical,'Kilde og tekniske detaljer')
+        layout.addWidget(label('Uttrekkets deklarerte Noark-versjon: '+(session.version or 'ukjent')+
+            ' · Forekomster slås ikke sammen på tvers av referanseversjoner.',d))
+        groups=standard_groups(checks,session.version)
+    else:
+        detail.setPlainText(text);split.addWidget(detail)
     items=[]
     if checks:
-        for c in checks:
-            extras=c['payload'].get('additional_observed_values') or {}
-            summary='; '.join(f'{v} ({n})' for v,n in extras.items()) if isinstance(extras,dict) else str(extras)
-            items.append(((c['test_id'],c['metadata_id'],c['version'] or 'Ikke oppgitt',summary,c['path']),('check',c)))
-        table=Rows(('Test-ID','M-ID','Referanseversjon','Ekstra observerte verdier (antall)','Lagret kontrollsti'),split)
-        layout.addWidget(label(f'{len(checks)} lagrede sammenligninger med ekstra observerte verdier. Kan omfatte flere referanseversjoner; ikke antall XML-objekter.',d))
+        table=Rows(('M-ID','Metadataelement','Referanseversjon','Observert verdi','Antall','Standardverdier','Test-ID'),split)
+        table.setRootIsDecorated(True)
+        def add(parent_item,cells,payload):
+            item=QTreeWidgetItem([str(v) for v in cells])
+            item.setData(0,Qt.ItemDataRole.UserRole,len(table._values));table._values.append(payload)
+            for i,v in enumerate(cells):item.setToolTip(i,str(v))
+            if parent_item is None:table.addTopLevelItem(item)
+            else:parent_item.addChild(item)
+            return item
+        first=None
+        for g in groups:
+            parent_item=add(None,(g['mid'] or 'Ukjent',g['name'] or 'Ikke oppgitt','',f"{len(g['checks'])} sammenligninger",'','',''),('group',g))
+            for c in g['checks']:
+                ver=c['version'] or 'Ikke oppgitt'
+                if c['version'] and c['version']==session.version:ver+=' (uttrekk)'
+                comparison=add(parent_item,(c['metadata_id'],g['name'],ver,'', '',standard_text(c),c['test_id']),('check',c))
+                extras=c['payload'].get('additional_observed_values') or {}
+                if isinstance(extras,dict):
+                    for v,n in extras.items():
+                        # Each original version remains individually inspectable.
+                        child=add(comparison,(c['metadata_id'],g['name'],ver,v,n,standard_text(c),c['test_id']),('value',c,v))
+                        if first is None and c['version']==session.version:first=child
+                comparison.setExpanded(c['version']==session.version)
+            parent_item.setExpanded(True)
+        known=len({c['metadata_id'] for c in checks if c['metadata_id']})
+        layout.addWidget(label(f'{len(checks)} lagrede sammenligninger · {known} unike oppgitte M-ID-er. '
+            'Antall gjelder den enkelte lagrede sammenligningen, ikke summen av referanseversjoner.',d))
     elif controls:
         for c in controls:
             names={str(i['control'].get('arkade_test_name') or '') for i in c['imports']}
@@ -39,10 +78,18 @@ def open_evidence(parent,session,row,model,*,guard,settings,format_source):
         table=Rows(('XML-fil','Linje','Rapportert XPath','Rapportert system-ID'),split)
         layout.addWidget(label(f"{anchors['total']} dokumenterte XML-linjer. "+anchors['message']+
             (' Viser første 1000; komplett kilde kan åpnes separat.' if anchors.get('truncated_preview') else ''),d))
-    table.fill(items);split.addWidget(table);split.setSizes([260,340])
+    if checks:
+        split.addWidget(table);split.addWidget(tabs);split.setSizes([440,170])
+        split.setStretchFactor(0,3);split.setStretchFactor(1,1)
+    else:
+        table.fill(items);split.addWidget(table);split.setSizes([260,340])
     for i in range(table.columnCount()-1):
         table.resizeColumnToContents(i);table.setColumnWidth(i,min(440,max(90,table.columnWidth(i))))
-    if items:table.setCurrentItem(table.topLevelItem(0))
+    if checks:
+        table.header().setStretchLastSection(False)
+        table.header().setSectionResizeMode(5,QHeaderView.ResizeMode.Stretch)
+        table.setCurrentItem(first or table.topLevelItem(0))
+    elif items:table.setCurrentItem(table.topLevelItem(0))
     action=QHBoxLayout();layout.addLayout(action)
     level=QComboBox(d);level.addItem('Velg objektnivå …',0)
     for n in range(1,9):level.addItem(LEVELS[n],n)
@@ -58,9 +105,14 @@ def open_evidence(parent,session,row,model,*,guard,settings,format_source):
         except (OSError,ValueError,RuntimeError,TypeError,KeyError) as exc:QMessageBox.warning(d,'Kildeinnsyn',str(exc))
     def selected_check():
         selected=table.selected()
-        return selected[1] if selected and selected[0]=='check' else None
+        return selected[1] if selected and selected[0] in ('check','value') else None
+    def selected_value():
+        selected=table.selected()
+        return selected[2] if selected and selected[0]=='value' else None
     def mid():
         c=selected_check()
+        selected=table.selected()
+        if selected and selected[0]=='group':return selected[1]['mid']
         return c.get('metadata_id','') if c else model['mid']
     def changed(*_):
         c=selected_check()
@@ -70,26 +122,44 @@ def open_evidence(parent,session,row,model,*,guard,settings,format_source):
             lines=[f"{v} – {n}" for v,n in extra.items()] if isinstance(extra,dict) else [str(extra)]
             if isinstance(extra,dict):
                 for v,n in extra.items():value_choice.addItem(f'{v} ({n})',v)
-                if len(extra)==1:value_choice.setCurrentIndex(1)
-            detail.setPlainText(text+'\n\nLagret sammenligning – ingen ny kontroll\n'+
+                wanted=selected_value()
+                if wanted is not None:value_choice.setCurrentIndex(value_choice.findData(wanted))
+                elif len(extra)==1:value_choice.setCurrentIndex(1)
+            detail.setPlainText(summary_text+'\n\nLagret sammenligning – ingen ny kontroll\n'+
                 c['test_id']+' · '+c['metadata_id']+' · '+(c['version'] or 'Ukjent referanseversjon')+
                 '\n\nEkstra observerte verdier:\n'+'\n'.join(lines)+
-                '\n\nRegistrerte standardverdier:\n'+'\n'.join(map(str,p.get('standard_values') or []))+
-                '\n\nFull lagret sammenligning:\n'+json.dumps(c,ensure_ascii=False,indent=2))
-            routes=session.mapping.get(c['test_id'],())
-            targets=[n for n in routes if type(n) is int and 1<=n<=8]
-            level.setCurrentIndex(level.findData(targets[0]) if len(targets)==1 else 0)
+                '\n\nRegistrerte standardverdier:\n'+standard_text(c))
+            technical.setPlainText(text+'\n\nFull lagret sammenligning:\n'+json.dumps(c,ensure_ascii=False,indent=2))
+            paths=candidate_paths(c,session.version,schema,catalogue_data)
+            with QSignalBlocker(level):
+                level.clear();level.addItem('Velg objektnivå …',0)
+                if paths:
+                    for n,path,caption in paths:level.addItem(LEVELS[n]+' · '+caption,(n,path))
+                    if len(paths)==1:level.setCurrentIndex(1)
+                else:
+                    for n in range(1,9):level.addItem(LEVELS[n],n)
+            level.setToolTip('Nivå-/feltforslag fra gjeldende katalog og uttrekkets XSD. Verifiser omfang mot lagret test; ikke en ny test.')
+        elif checks and table.selected() and table.selected()[0]=='group':
+            g=table.selected()[1]
+            detail.setPlainText(summary_text+'\n\n'+(g['mid'] or 'Ukjent M-ID')+' · '+g['name']+
+                '\nVelg sammenligning eller konkret verdi. Referanseversjoner teller ikke som nye XML-forekomster.')
+            technical.setPlainText(text)
         elif table.selected() and table.selected()[0]=='control':
             detail.setPlainText(text+'\n\nLagret kontrollområde og kontrollkoblinger:\n'+json.dumps(table.selected()[1],ensure_ascii=False,indent=2))
         else:
             detail.setPlainText(text)
-        meta.setEnabled(bool(mid()));catalogue.setEnabled(True)
-        actual.setEnabled(bool(table.selected()))
+        group_selected=bool(checks and table.selected() and table.selected()[0]=='group')
+        meta.setEnabled(bool(mid()) and not group_selected);catalogue.setEnabled(True)
+        actual.setEnabled(bool(table.selected()) and not group_selected)
+        value_choice.setEnabled(not group_selected);level.setEnabled(not group_selected)
+
     def xml():
         selected=table.selected()
         if not selected:return
-        typ,a=selected
-        if typ=='check':return metadata()
+        typ=selected[0];a=selected[1]
+        if typ in ('check','value'):return metadata()
+        if typ=='group':
+            table.currentItem().setExpanded(not table.currentItem().isExpanded());return
         if typ=='control':return test_members(a['test_id'])
         from .detail_viewer_v027_a48 import open_ref
         from app.detail_viewer_v027_a48 import source_ref
@@ -134,14 +204,24 @@ def open_evidence(parent,session,row,model,*,guard,settings,format_source):
 
     def metadata():
         if not mid():raise ValueError('Ingen eksplisitt M-ID for denne raden.')
-        n=level.currentData()
-        if not n:raise ValueError('Velg dokumentert/relevant objektnivå før åpning av metadata.')
+        choice=level.currentData()
+        n,path=choice if isinstance(choice,(tuple,list)) else (choice,'')
+        if not n:
+            options=[level.itemText(i) for i in range(1,level.count())]
+            chosen,ok=QInputDialog.getItem(d,'Velg objektkontekst','Samme M-ID kan forekomme på flere nivåer. Velg nivå/feltsti:',options,0,False)
+            if not ok:return
+            index=options.index(chosen)+1;level.setCurrentIndex(index)
+            choice=level.currentData()
+            n,path=choice if isinstance(choice,(tuple,list)) else (choice,'')
         if QMessageBox.question(d,'Metadata og verdier','Åpne eksisterende metadata-/forekomstvisning i valgt omfang? Ved behov klargjøres metadataindeks fra kildeverifisert XML. Ingen ny Noark-kontroll.')!=QMessageBox.StandardButton.Yes:return
         from .metadata_distribution_v027_a47 import MetadataDialog
         v=row.get('value') if not selected_check() else value_choice.currentData()
         view=MetadataDialog(session.snapshot,d,kind=CODES[n-1],part_id=model['part'],initial_search=mid(),
-                            initial_value=v if isinstance(v,str) else None)
+                            initial_value=v if isinstance(v,str) else None,initial_field_path=path,
+                            open_initial_occurrences=bool(selected_check() and isinstance(v,str)),
+                            review_session=session,review_guard=guard)
         exec_guided(view,'metadata',owner=d)
+        view.deleteLater()
     def open_catalogue():
         from app.metadata_reference_v027_a49 import ReferenceContext
         from .metadata_reference_v027_a49 import CatalogueDialog
@@ -165,7 +245,7 @@ def open_evidence(parent,session,row,model,*,guard,settings,format_source):
         if not model['sha']:raise ValueError('Kildeposten har ingen verifisert direkte filreferanse i KS-indeksen.')
         open_work(d,session.snapshot.work,model['reference'],model['sha'],context=str(row.get('test_id')))
     def objects():
-        n=level.currentData()
+        choice=level.currentData();n=choice[0] if isinstance(choice,(tuple,list)) else choice
         oid=str(model['raw'].get('object_id') or '')
         if not oid:raise ValueError('Ingen dokumentert system-ID i funnet.')
         if QMessageBox.question(d,'Se objekt','Åpne eksisterende objektvisning med rapportert system-ID? Ved behov klargjøres objektindeks i Work, ingen ny kontroll.')!=QMessageBox.StandardButton.Yes:return
@@ -177,11 +257,12 @@ def open_evidence(parent,session,row,model,*,guard,settings,format_source):
         from .individual_analysis_v027_a46 import Noark5ControlWorkspaceV46
         view=Noark5ControlWorkspaceV46(session.snapshot,settings,d,initial_puid=model['puid'],initial_part=model['part'])
         view.configure_guided_entry();view.attach_saved_inventory(session.inventory,session.inventory_error)
+        view.bind_review_objects(session,guard)
         index=view.authority.findData(format_source)
         if index>=0:view.authority.setCurrentIndex(index)
         exec_guided(view,'formats',owner=d)
-    actual=button('Vis valgt kontroll / XML-linje …',action,d,lambda:run(xml))
-    meta=button('Metadata, verdier og forekomster …',action,d,lambda:run(metadata))
+    actual=button('Vis valgt verdi / forekomster …' if checks else 'Vis valgt kontroll / XML-linje …',action,d,lambda:run(xml))
+    meta=button('Metadata, verdier og faglige vurderinger …',action,d,lambda:run(metadata))
     catalogue=button('M-ID / standardverdier …',action,d,lambda:run(open_catalogue))
     more=QHBoxLayout();layout.addLayout(more)
     source_button=button('Åpne lagret kilderapport …',more,d,lambda:run(source));source_button.setEnabled(bool(model['sha']))

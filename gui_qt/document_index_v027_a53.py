@@ -51,7 +51,7 @@ def _time(n):
     return f'{h} t {m} min {s} s' if h else f'{m} min {s} s'
 
 
-def status_text(s):
+def status_text(s, *, include_current=True):
     if s is None: return 'Status ikke tilgjengelig'
     c=s['counts']
     lines=[f"{STATES.get(s['state'],s['state'])} · {_num(s['done'])} / {_num(s['total'])} oppføringer behandlet · {_num(s['indexed'])} med søkbar tekst",
@@ -61,7 +61,7 @@ def status_text(s):
         lines.append(' · '.join(f'{LABELS[k]}: {_num(c.get(k,0))}' for k in ('empty','unsupported','protected','too_large','error','timeout','blocked')))
     from app.index_batch_v027_a54 import eta
     lines.append('Estimert gjenstående tid: '+eta(s))
-    if s.get('current'): lines.append('Aktuell fil: '+s['current'])
+    if include_current: lines.append('Aktuell fil: '+str(s['current']) if s.get('current') else '')
     if s.get('message'): lines.append(s['message'])
     return '\n'.join(lines)
 
@@ -104,6 +104,10 @@ class DocumentIndexDialog(QDialog):
         layout.addWidget(plain(f'PDF med tekstlag, DOCX og tekstfiler. Ingen OCR. Valgt policy: {limits.file_bytes//1048576} MiB per fil, {limits.pdf_pages} PDF-sider, {limits.text_chars:,} tegn, {limits.timeout} s per tekstprosess. Avbrudd beholder fullførte dokumenter.',self))
         self.bar=QProgressBar(self); self.bar.setRange(0,1000); layout.addWidget(self.bar)
         self.summary=plain('',self); layout.addWidget(self.summary)
+        # A separate layout item with constant one-line height. Long paths
+        # must not change the dialog's minimum width or wrap the footer.
+        from .stable_file_line_v032_a34 import StableFileLine
+        self.current_file=StableFileLine(self);layout.addWidget(self.current_file)
         actions=QHBoxLayout(); self.start=_button(self,actions,'Start dokumentindeksering…',self._start)
         self.pause=_button(self,actions,'Avbryt – behold kontrollpunkt',self._pause)
         self.refresh=_button(self,actions,'Oppdater status',self._refresh)
@@ -141,7 +145,8 @@ class DocumentIndexDialog(QDialog):
 
     def _render(self,s):
         self.state=s
-        self.summary.setText(status_text(s))
+        self.summary.setText(status_text(s,include_current=False))
+        self.current_file.set_path(s.get("current") if s else None)
         if s and s['percent'] is not None:
             self.bar.setRange(0,1000); self.bar.setValue(round(s['percent']*10)); self.bar.setFormat('%p% behandlet')
         else:

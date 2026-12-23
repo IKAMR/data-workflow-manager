@@ -111,7 +111,7 @@ class Noark5ControlWorkspaceV9(Noark5ControlWorkspaceV8):
             return
         # Keep the selector aligned with the displayed PUID, including when
         # entering file view by double-clicking a group in the main table.
-        if self.view_stack.currentWidget() is self.files:
+        if self.view_stack.currentWidget() is self.files and self._file_puid is not None:
             self._preferred_puid = self._file_puid
             with QSignalBlocker(self.types):
                 index = next((i for i, row in enumerate(self._a8_left_rows)

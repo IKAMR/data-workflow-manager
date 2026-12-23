@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.3.2-a34
+
+- Hovedtall i steg 6 åpner eksisterende spesialistvisninger for alle
+  ni nivåer, med valgt arkivdel, paginering, metadata og kontekst.
+  Eksakt rapportert arkivdel-ID/forekomstlinje avgrenser objektlisten.
+- Fysiske dokumentfiler: sidevis liste på tvers av PUID, uten automatisk
+  filutkopiering; entydig filkobling åpner dokumentobjektet. Objektvisning
+  får XML-innsyn og verifisert dokumentkopi.
+- Standardverdifunn grupperes per M-ID med separate referanseversjoner,
+  verdier, antall og standardverdier. Deklarert versjon fremheves;
+  tekniske detaljer i egen fane. Eksakte katalog-/XSD-feltforslag åpner
+  forekomstlisten, derfra objektet og XML i kontekst.
+- Dokumentindeks: fast linje for aktuell fil, blank når ingen, avkortet
+  ved lange stier med full tooltip. Guidet vindusgeometri tilpasses
+  polert layout og breddeavhengig minimum; behold fast footer i steg 6.
+
 ## v0.3.2-a33
 
 - Funn og vurderinger: egne handlinger for redaksjonell retting av

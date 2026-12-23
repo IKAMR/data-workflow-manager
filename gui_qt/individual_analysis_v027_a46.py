@@ -416,6 +416,15 @@ class IndividualAnalysisDialog(QDialog):
 class Noark5ControlWorkspaceV46(Noark5ControlWorkspaceV37):
     def __init__(self, snapshot, settings=None, parent=None, *, initial_puid='', initial_part=''):
         super().__init__(snapshot, settings, parent, initial_puid=initial_puid)
+        self._a34_all_pending=False
+        self._a34_all_button=QPushButton('Vis alle fysiske filer',self)
+        self._a34_all_button.clicked.connect(self._drill_all_files)
+        for i in range(self.layout().count()):
+            bar=self.layout().itemAt(i).layout()
+            if bar is not None and bar.indexOf(self.show_files)>=0:
+                bar.insertWidget(bar.indexOf(self.show_files)+1,self._a34_all_button);break
+        else:self.layout().addWidget(self._a34_all_button)
+        self._a34_all_button.setEnabled(bool(self.meta))
         self._a18_version_column=self.group_table.columnCount()
         self.group_table.setColumnCount(self._a18_version_column+1)
         self.group_table.setHorizontalHeaderItem(self._a18_version_column,QTableWidgetItem('Formatversjon'))
@@ -446,6 +455,63 @@ class Noark5ControlWorkspaceV46(Noark5ControlWorkspaceV37):
                 self.scope.addItem('Valgt arkivdel – ikke entydig', initial_part)
                 self.scope.setCurrentIndex(self.scope.count() - 1)
         if self.meta and self.level.currentData()=='dokumentfil':self._show_groups()
+
+    def bind_review_objects(self,session,guard):
+        self._a34_review_session=session;self._a34_review_guard=guard
+        self.files.cellDoubleClicked.connect(lambda *_:self._open_file_object())
+
+    def _open_file_object(self):
+        if not self.meta or self._worker_running():return
+        index=self.files.currentRow()
+        if not 0<=index<len(self._rows):return
+        row=self._rows[index];mapping=self.meta.get('xml_mapping') or {}
+        if mapping.get('state')!='work_sha256_verified' or not row.get('doc_id') or not row.get('xml_line'):
+            QMessageBox.information(self,'Dokumentfil','Ingen entydig kildeverifisert dokumentobjektkobling. Se dokumentavstemming og filmetadata.');return
+        session=self._a34_review_session;guard=self._a34_review_guard
+        if not guard():QMessageBox.warning(self,'Dokumentinnsyn','Jobb eller Work er endret.');return
+        try:
+            from app.validation_workspace_v030_a1 import check_revision
+            from .professional_review_v031_a6 import review_operation
+            from .structure_review_v031_a8 import ObjectBrowserA8
+            from .window_layout_v030_a17 import exec_guided
+            review_operation(self,lambda c,p:(check_revision(session,c),True)[1],title='Dokumentobjekt')
+            view=ObjectBrowserA8(session,self,guard=guard,initial_kind='dokumentobjekt',
+                        archive_part=self._part(),initial_native_id=row['doc_id'],
+                        initial_source_line=row['xml_line'],expected_source_sha=mapping['xml_sha256'])
+            exec_guided(view,'objects',owner=self);view.deleteLater()
+        except (OSError,ValueError,RuntimeError,KeyError,TypeError) as exc:
+            QMessageBox.warning(self,'Dokumentinnsyn',str(exc))
+
+    def request_all_files(self):
+        self._a34_all_pending=True
+        if self.meta and not self._worker_running():self._drill_all_files()
+
+    def _drill_all_files(self):
+        if not self.meta or self._worker_running() or self.level.currentData()!='dokumentfil':return
+        self._a34_all_pending=False
+        self._file_puid=None  # explicit all-PUID *read-only* page, never a copy selector
+        self._format_mode='files';self._file_cursors=[0];self._file_page=0
+        with QSignalBlocker(self.search):self.search.clear()
+        self._show_file_page();self._buttons()
+
+    def _finished(self):
+        super()._finished()
+        if getattr(self,'_a34_all_pending',False) and self.meta and not self._close_later:
+            self._drill_all_files()
+
+    def _back_to_groups(self):
+        super()._back_to_groups()
+        if hasattr(self,'_a34_all_button'):self._buttons()
+
+    def _show_file_page(self):
+        super()._show_file_page()
+        if hasattr(self,'_a34_all_button'):self._buttons()
+
+    def _copy_selected(self):
+        if self._format_mode=='files' and self._file_puid is None:
+            QMessageBox.information(self,'Filkopiering','Velg PUID-grupper eksplisitt før kopiering.')
+            return
+        return super()._copy_selected()
 
     def configure_guided_entry(self):
         """Keep structural navigation in the owning step-6 review."""
@@ -505,6 +571,11 @@ class Noark5ControlWorkspaceV46(Noark5ControlWorkspaceV37):
 
     def _buttons(self):
         result=super()._buttons()
+        if hasattr(self,'_a34_all_button'):
+            at_files=self.level.currentData()=='dokumentfil'
+            self._a34_all_button.setVisible(at_files)
+            self._a34_all_button.setEnabled(at_files and bool(self.meta) and not self._worker_running())
+            if self._format_mode=='files' and self._file_puid is None:self.copy_button.setEnabled(False)
         if hasattr(self,'_guided_ks_button'):self._guided_ks_actions()
         return result
 

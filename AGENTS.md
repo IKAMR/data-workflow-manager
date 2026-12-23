@@ -1,5 +1,23 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### Kontekstbasert navigasjon og stabil arbeidsflate (v0.3.2-a34)
+
+- Hovedtall i steg 6 skal lede til den eksisterende objekt-/filvisningen
+  for eksakt valgt jobb, nivå og arkivdel. Bruk kildeverifisert identitet,
+  eventuelt eierlinje og system-ID; ukjent eller flertydig kobling skal
+  ikke skjules. Tilbake beholder opprinnelig filter, område og rad.
+- Standardverdiinnsyn grupperes på M-ID, men referanseversjon, test-ID,
+  lagrede verdier og antall bevares hver for seg. Vis registrert
+  referanseliste som gjeldende katalog, ikke som lagret testgrunnlag,
+  dersom den mangler i rapporten. Ikke summer versjonsgjentakelser.
+  Eksakt katalog-/XSD-feltsti er navigasjonsforslag, ikke historisk
+  dekning. Vis objekter, forekomster og XML særskilt.
+- Bruk eksisterende verifisert dokumentkopi ved dokumentinnsyn;
+  ikke endre Source eller start ny kontroll ved radaktivering.
+- Reserver én stabil, avkortet linje for aktuell fil under indeksering,
+  tom når ingen fil vises. Tilpass native Qt-geometri til ferdig
+  layoutminimum og skjerm; steg 6 har fast topp og bunn.
+
 ### Redaksjonell tekstkorreksjon uten ny vurdering (v0.3.2-a33)
 
 - Skill eksplisitt mellom «Rediger merknad»/«Lagre tekstkorreksjon» og

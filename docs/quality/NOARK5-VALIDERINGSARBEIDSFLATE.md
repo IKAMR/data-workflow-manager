@@ -1,5 +1,30 @@
 # Faglig valideringsarbeidsflate
 
+## a34 – fra måling til kilde i kontekst
+
+Hovedtall leder til riktig strukturelt nivå eller dokumentfilregister,
+ikke en kopi av målingens tekst og rapportavtrykk. Bruk opprinnelig
+valgt arkivdel. M-ID-sammenligninger grupperes, men hvert lagret antall
+og hver referanseversjon beholdes. Oppgi uttrekkets deklarerte versjon
+og merk registerverdier som ikke finnes i lagret sammenligning.
+
+Katalogens aktuelle eksplisitte test/metric/value-set-kobling og
+deklarert versjons XSD gir avgrenset feltstiforslag; dette er ikke
+historisk kravdekning. A47 viser eksakte observerte forekomster, A49
+referansen, A50 faglig vurdering og A8/A37 objektet. Ulikt kildeavtrykk
+eller manglende kobling skal ikke åpne en antatt eier.
+
+Kildesjekk for navigasjonskartet: IKAMR/digital-archive-workflow,
+commit 8d28e312e1e38af8cb93bfe05cecef11e09af34f,
+`docs/kilder/noark/noark5/v{3.1,4.0,5.0}/schemas/{arkivstruktur,metadatakatalog}.xsd`;
+IKAMR/KDRS_Query master a68d809ee04c8aceb75976c668bf9746e26d67cb,
+`doc/xml-queries_noark5_2026-05-26.txt` og U1/U2-varianter;
+DWM `config/noark5/tests/xpath_catalog_2026_05_26.json` (a33,
+blob 47c859b553e3e1c6e896c7ac24a31d2403f94007).
+M300-dokumentmedium må i den aktuelle kdrs.c02-sammenligningen
+søkes på dokumentbeskrivelse, ikke arkivdel. Ingen normativ kilde,
+verdiliste, test-ID eller kontrollimplementasjon er endret.
+
 ## a33 – rett teksten, ikke vurderingen
 
 Under Funn og vurderinger i steg 6: filter Alle, marker tidligere

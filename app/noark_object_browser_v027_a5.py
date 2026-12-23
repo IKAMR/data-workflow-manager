@@ -609,7 +609,7 @@ def object_details(snapshot: Any, meta: dict, object_id: int) -> dict:
 def object_page(snapshot: Any, meta: dict, *, parent_id: int | None = 0,
                 page: int = 0, page_size: int = 100,
                 search: str = '', kind: str = '', archive_part: str = '',
-                repeated_reference: bool = False, native_id: str = "") -> dict:
+                repeated_reference: bool = False, native_id: str = "", source_line: int = 0) -> dict:
     """Read a bounded page of actual XML objects, never aggregate guesses."""
     expanded = isinstance(meta, dict) and meta.get('projection') == EXPANDED_PROJECTION
     if ((not isinstance(meta, dict)) or
@@ -621,6 +621,7 @@ def object_page(snapshot: Any, meta: dict, *, parent_id: int | None = 0,
             or kind not in ({''} | set((EXPANDED_TAGS if expanded else OBJECT_TAGS).values()))
             or not isinstance(search, str) or len(search) > 240
             or not isinstance(native_id,str) or len(native_id)>240
+            or type(source_line) is not int or source_line<0
             or not isinstance(archive_part, str) or len(archive_part) > 1000):
         raise ObjectIndexError('Ugyldig side eller søkefilter')
     try:
@@ -647,6 +648,8 @@ def object_page(snapshot: Any, meta: dict, *, parent_id: int | None = 0,
                                '(SELECT ref_key FROM document_refs GROUP BY ref_key HAVING count(*) > 1))')
             if native_id:
                 filters.append('native_id=?');args.append(native_id)
+            if source_line:
+                filters.append('line=?');args.append(source_line)
             if search.strip() and not native_id:
                 filters.append('instr(search_blob, ?) > 0')
                 args.append(search.strip().casefold())
