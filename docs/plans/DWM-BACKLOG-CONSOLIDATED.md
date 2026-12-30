@@ -1,5 +1,21 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.2 – sluttversjon og gjenstående akseptanse
+
+Samlet a1–a35 på main; siste alpha-test 6700/6549/0/151
+(kjørt/bestått/feil/hoppet over). Full sluttversjonstest gjenstår.
+Tidligere ID-er og historiske statusoppføringer beholdes; avkryss ikke
+praktisk akseptanse ut fra automatisert test eller versjonsbytte.
+
+| Område | Status og videre krav |
+| --- | --- |
+| Release | Klargjort v0.3.2, uten alpha; ordinær releaseport og Windows test.bat før publisering. |
+| RAP / faglig rapport | Implementert i a1–a35: felles rapportmotor, profiler, standard-/brevmaler, ressursbinding og hovedvurdering. Åpen ende-til-ende-akseptanse med faktiske formater og leveranser; øvrige R-moduler som tidligere dokumentert. |
+| QA / vurderinger | Individuell/felles merknad, redaksjonell retting, konfliktvarsel og historikk implementert; verifiser eksport, revisjon og eksakte medlemskap i reelle Work. |
+| GUI-244–247 / QA-035 | Uavhengig 5/6 og kontekstinnsyn implementert. Praktisk toskjerm-/DPI-test, stor XML, delgrupper og rapport/historikk fortsatt åpne. |
+| Work / identitet | Verifiser migrering av lokal brukerprofil, portabel stasjonsbinding, tilgangsdiagnose, eksplisitt reparasjon og gjenbruk av attestert evidens. |
+| Nye behov | Videre skalering av kontekstanalyse, avgrenset ekstern evidens, rapportmoduler, flerbruker og øvrige oppgaver prioriteres etter release. |
+
 ## v0.3.2-a35 – uavhengig innsyn og kontekstbasert vurdering
 
 | ID | Status og krav |

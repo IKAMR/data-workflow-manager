@@ -1,5 +1,24 @@
 # ToDo og videre plan
 
+## v0.3.2 – sluttversjon og videre prioritering (2026-12-30)
+
+Grunnlag: main og dev-0.3.2-alpha er identiske ved
+`65b0148cf935218cd4e519d5f3272641a43378ba`. Siste alpha-test 23.12:
+6700 kjørt, 6549 bestått, 151 hoppet over, 0 feil.
+a1–a35 er samlet i [v0.3.2](RELEASE-v0.3.2.md).
+Nedenstående alpha-planer er historiske; åpne akseptansekrav består.
+Neste utviklingsversjon fastsettes av prosjekteier etter release.
+
+| Prioritet | Oppgave | Status / akseptansekriterium |
+| --- | --- | --- |
+| P0 | Sluttversjon v0.3.2 | Versjonsidentitet uten alpha, release-notater og historikk; full Windows test.bat og releaseport før commit/tag/publisering. |
+| P0 | Samlet faglig produksjonslinje | Verifiser reell produksjon/HIST/SIARD, kildetall, avvik, historikk, brev og vedlegg i valgte faktiske formater; RAP-/QA-punkter beholdes. |
+| P0 | To skjermer, stabil Qt og revisjoner | GUI-244–247 / QA-035: 5 og 6 samtidig under merknadsredigering; korrekt modal eier, depotkladd, periode, kontekst, delgruppe og retur. |
+| P0 | Work og eksisterende lagrede resultater | Verifiser stasjonsbytte, tilgang, brukerprofil, indekser, uendret kilde, gjenbruk og kontroll ved endret grunnlag. |
+| P1 | Rapportens videre moduler og maler | Avklar fortsatt åpne R01–R22, tekstressurser, faglig sluttkontroll, eventuell Word-malimport og adressering/journalføring. |
+| P1 | Skalerbart innsyn og kontekstanalyse | Mål store/minifiserte XML-er; sidevis analyse utover 1000 poster; eksterne aggregater kun ved eksakt dokumentert objektkobling. |
+| P2 | Videre arkitektur | Flerbruker/klient-server og øvrige åpne funksjoner etter prosjektprioritering, ikke implisitt levert i v0.3.2. |
+
 ## a35 – parallelle arbeidsflater, XML-søk og kontekstanalyse
 
 | Inkrement | Prioritet | Status og akseptanse |

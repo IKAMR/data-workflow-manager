@@ -1,5 +1,14 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.2 – praktisk releaseakseptanse
+
+Forrige alpha a35 har bestått full test.bat. Praktiske testpunkter under
+a1–a35 beholdes der de ikke er bekreftet; sluttversjonstesten gjenstår.
+Prioritert rekkefølge: to skjermer med 5/6 og depotkladd, merknadsretting
+og historikk, søk/avgrensning i XML og eksakte funn, rapportvalg/forhåndsvisning
+med reelle vedlegg, eksisterende Work og stasjonsbytte, native Windows/DPI.
+Ingen ny generell GUI-akseptanse erklæres ved versjonsbytte.
+
 ## a35 – praktisk akseptanse
 
 - GUI-244/245: åpne steg 5 på skjerm 1, steg 6 på skjerm 2. Hold

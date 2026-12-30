@@ -9,6 +9,16 @@ Versjonene v0.1.0–v0.1.3 ble utgitt under navnet **Noark 5 Workflow Manager**.
 Nyeste ferdige versjon står øverst. Alpha-trinn dokumenteres ikke som egne
 permanente releaseversjoner.
 
+## v0.3.2
+
+Samordnet faglig avviksvurdering, redaksjonell tekstkorreksjon og
+uttrekksvurdering med ingress og hovedtekst. Innholdsbasert rapportbygger
+med depotprofiler, tekstressurser, dynamiske felter og leveransekontekst,
+flerformatrapport med vedlegg, frosset eksport. Kontekstbasert navigasjon,
+XML-søk og gruppeanalyse, uavhengige arbeidsflater og bedre lokal
+bruker-/Work-håndtering. Se [releasenotat](RELEASE-v0.3.2.md).
+Sluttversjonstest og praktisk akseptanse kreves før publisering.
+
 ## v0.3.1
 
 Sammenhengende Noark 5-produksjonslinje med dynamisk uttrekksoversikt,

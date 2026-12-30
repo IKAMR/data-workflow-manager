@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.3.2
+
+- Samordnet individuell og gruppevis avviksvurdering med sporbar
+  kildeidentitet, separat struktur-/depotstatus og redaksjonell tekstkorreksjon.
+- Samlet uttrekksvurdering med ingress og hovedtekst; innholdsstyrt
+  rapportbygger, depotprofiler, tekstressurser, dynamiske brevfelt,
+  produksjons-/HIST-/SIARD-kontekst og frosset flerformatrapport med vedlegg.
+- Kontekstbasert objekt-, XML-, M-ID-, dokument- og funninnsyn;
+  rolle-/statusanalyse og eksplisitt delgruppevurdering.
+- Separate arbeidsvinduer 5/6 og depotkladd, responsiv layout;
+  lokal brukerprofil og datarot, portabel stasjonsbinding,
+  Work-tilgang og robust rapportopprydding.
+
+Se [releasenotater](docs/RELEASE-v0.3.2.md). Alpha-historikken nedenfor
+beholdes for sporbarhet. Full sluttversjonstest må bestå før publisering.
+
 ## v0.3.2-a35
 
 - Steg 6 åpnes som eget ikke-modalt vindu; steg 5 beholdes operativt
