@@ -1,5 +1,22 @@
 # Code map og samspill mellom kilder
 
+## v0.3.3-a1 – EPP SIP/AIC
+
+- `noark5_workflow/operations/dias_package.py`: eksisterende registrert
+  Noark 5-operasjon og eksplisitt `create_standalone_package` deler
+  samme inventar-, staging-, TAR- og publiseringsmotor.
+- `noark5_workflow/operations/dias_epp.py`: ett felles METS-headerkart,
+  ET-profil, PREMIS 2.0, EPP-logg, lokalt XSD-oppslag og
+  `validate_epp_package` (ikke ingest). `dias_schemas/` er hash-pinnede
+  originalskjemaer; inkludert via package-data, binær Git-bytebehandling.
+- `gui_qt/reporting_preservation_v020_a4.py`: egen pakkehandling før
+  aktiv-jobb-sperre. `gui_qt/dias_package_v033_a1.py` pakker eksplisitte
+  mapper i QThread, frosset lokal brukeridentitet, avbrudd og resultat.
+- `dias_mets.py` og 47-felt Work-editor beholdes; importerer relevant
+  projeksjon. `tests/test_v033_a1_dias_epp.py` konstruerer sitt eget
+  datasett; ingen reelle uttrekksdata i repo.
+- Teknisk kontrakt: `docs/integrations/dias/EPP-SIP-AIC.md`.
+
 ## v0.3.2-a35 – parallelle arbeidsvinduer og kontekstanalyse
 
 - gui_qt/parallel_review_v032_a35.py: selvstendig steg 6 med jobbinding,

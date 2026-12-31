@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.3-a1
+
+- EPP-kompatibilitetsprofil basert på ET-Producer/SWM: komplette 16 pakkefelt,
+  SIP/IP og AIC-relasjon, METS/PREMIS-inventar, originale XSD-er og EPP-logger.
+- Ny eksplisitt selvstendig Qt-pakkejobb med tre mapper og METS-import.
+  Eksisterende Noark 5-operasjon bruker samme motor; aktiv jobb endres ikke.
+- Strømmer kildefiler til TAR, verifiserer faktisk TAR og metadata offline før
+  publisering, sperrer filkollisjoner og avbrudd. EPP-ingest gjenstår.
+
 ## v0.3.2
 
 - Samordnet individuell og gruppevis avviksvurdering med sporbar

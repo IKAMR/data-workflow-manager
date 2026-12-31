@@ -1,5 +1,13 @@
 # Teknisk dokumentasjon – Data Workflow Manager
 
+## DIAS / EPP (v0.3.3)
+
+- [EPP SIP/AIC-pakkekontrakt](integrations/dias/EPP-SIP-AIC.md): primær
+  KDRS/EPP-profil, selvstendige pakkejobber, XML/XSD, verifikasjon og
+  åpne akseptansepunkter.
+- [DIAS-metadata](integrations/dias/DIAS-METADATA-MAPPING.md): beholdt
+  komplett 47-felt modell med profilspesifikk projeksjon.
+
 ## Gjeldende status og navigasjon (2026-12-15)
 
 - [Roadmap – aktiv milepælsplan](TODO-ROADMAP.md) – start her for neste inkrement.

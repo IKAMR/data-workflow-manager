@@ -1,5 +1,18 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.3-a1 – selvstendig DIAS-pakkejobb
+
+- Implementert: Bevaring → Ny DIAS SIP/AIC-pakke – KDRS / EPP; åpner
+  uavhengig av valgt jobb, krever avsluttet pågående kontroll.
+- Tre mappevalg eller ferdig SIP-rot, separat utdatamappe og 16 ET-felt;
+  METS-import med eksplisitt erstatning av disse feltene. Ingen endring
+  av aktiv jobb, kilde eller kanoniske Work-felt.
+- Worker, fase/fremdrift, avbrudd, lokalt verifikasjonsresultat og AIC/IP.
+  Gjenstår: native Windows/Qt eierplassering, forstørret font/DPI,
+  store filer, avbrudd og lukking under pakking; gjentatt pakking med
+  annen kilde mens tidligere jobb fortsatt valgt. Ved ferdig pakke
+  test EPP-ingest separat. Senere eksplisitt tidligere-jobb-gjenbruk.
+
 ## v0.3.2 – praktisk releaseakseptanse
 
 Forrige alpha a35 har bestått full test.bat. Praktiske testpunkter under

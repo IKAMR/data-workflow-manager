@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 # Distribution and application versions represent the same development stage.
 name = "noark5-workflow-manager"
-version = "0.3.2"
+version = "0.3.3a1"
 description = "Data Workflow Manager"
 requires-python = ">=3.10"
 
@@ -20,3 +20,5 @@ py-modules = ["settings", "version"]
 
 [tool.setuptools.package-data]
 app = ["assets/dwm-default-report-logo.png"]
+
+"noark5_workflow.operations" = ["dias_schemas/*.xsd"]

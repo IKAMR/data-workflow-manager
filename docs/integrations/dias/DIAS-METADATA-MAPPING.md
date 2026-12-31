@@ -4,7 +4,16 @@ Data Workflow Manager keeps one canonical metadata model for the DIAS package.
 The field order follows rows 1-47 in IKAMR's `0000-metadata-arkade.xlsx` and the
 Arkade 5 metadata GUI / `ArchiveMetadata` model.
 
-The same values are materialized in two related METS documents:
+**From v0.3.3-a1:** the EPP SIP/AIC packer projects the 16 ET-Producer
+fields into **both** `info.xml` and `mets.xml` with LOC METS namespace,
+12 ordered agents, three altRecordIDs, and numeric EPP log events. All 47
+canonical fields remain untouched; the separate Arkade-style metadata
+export/editor below is not the EPP packer. Import via the existing METS
+reader supports the ET positional system names and aliases. See
+[EPP-SIP-AIC.md](EPP-SIP-AIC.md). Additional metadata mapping to EPP
+remains a separate decision.
+
+The same values are materialized in two related Arkade-style METS documents:
 
 - **Outer package submission description** (commonly `info.xml` or a UUID XML
   beside the package): structure from Arkade 5 `SubmissionDescriptionCreator`,

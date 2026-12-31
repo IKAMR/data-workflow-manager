@@ -1,5 +1,23 @@
 # ToDo og videre plan
 
+## v0.3.3 – DIAS SIP/AIC mot KDRS EPP (2026-12-31)
+
+Grunnlag: main v0.3.2, commit `1fc6600b1361d230787fb17d8d3dd46ece7e4ca4`.
+Tidligere validerings-, rapport- og Windows-akseptanse forblir åpen.
+
+| Inkrement | Prioritet | Status / akseptansekriterium |
+| --- | --- | --- |
+| a1 | P0 | Implementert: ET-Producer-basert SIP/AIC med SWM-paritet for de 16 metadatafeltene, korrekt IP/AIC-logg, XSD, inventar og SHA-256. Selvstendig Qt-arbeidsflate på Bevaring, ingen aktiv-jobb-avhengighet. Samme pakkemotor i eksisterende Noark 5-operasjon. |
+| a1 test | P0 | Automatisert lokalt: syntetiske pakkeregresjoner og eksisterende DIAS-tester; privat ET-referanse og a1-pakke har samme 5 kildefiler, 10 TAR-filer, 9 METS-referanser og 8 PREMIS-filobjekter. Full Windows test.bat, native Qt og faktisk EPP-ingest er åpne. |
+| a2 | P0 | Sammenlign ny autentisk SWM-pakke når prosjekteier leverer den. Kontroller metadata, LOB-sidecar, rapporter, PREMIS, faktisk EPP-policy og eventuelle avvik; aksepter ikke en antatt versjon. |
+| Neste | P0 | EPP-ingest i testdepot fra både ET, SWM og DWM; kontroller registrert AIC, AIP-0, perioder, system, aktører, hendelser, mottak/kvittering og utkopiering. |
+| Neste | P1 | Jobbliste/gjenopptakelse og eksplisitt tidligere Work-kobling med frosset pakkegrunnlag; behold full 47-feltmodell. Disk-/ytelses- og lange stier med store reelle uttrekk, formatuavhengig input og ekstra filvalg. |
+| Senere | P1 | Avklar full METS-mapping (inkl. alle øvrige felt) og eventuell egen Arkade 5 SIP/AIP-profil. Ikke bland skjemaer eller endre bevaringspraksis automatisk. |
+| Senere | P2 | Separat brukerflate for validering av eksisterende pakke, bredere profiler og generasjoner; skille teknisk lokal validering fra depotaksept. |
+
+Se [EPP-pakkekontrakten](integrations/dias/EPP-SIP-AIC.md) og
+[DIAS metadatamapping](integrations/dias/DIAS-METADATA-MAPPING.md).
+
 ## v0.3.2 – sluttversjon og videre prioritering (2026-12-30)
 
 Grunnlag: main og dev-0.3.2-alpha er identiske ved

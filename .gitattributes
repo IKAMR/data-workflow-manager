@@ -1,0 +1,2 @@
+# Pinned EPP schema bytes must not be changed by Git CRLF conversion.
+noark5_workflow/operations/dias_schemas/*.xsd -text

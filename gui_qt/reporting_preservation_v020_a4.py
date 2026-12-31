@@ -111,8 +111,10 @@ class _ProductionEvidencePage(QWidget):
                  'Eksisterende Qt-dialog. Kontrollen og eventuell evidenskandidat er ikke AIP.'),
                 ('review', 'Faglig depotvurdering…',
                  'Åpner eksisterende depotbeslutninger for uttrekk og arkivdeler.'),
-                ('legacy', 'DIAS AIP-pakking i eldre GUI…',
-                 'Åpner eldre GUI etter bekreftelse. Ingen pakking startes automatisk.'),
+                ('standalone', 'Ny DIAS SIP/AIC-pakke – KDRS / EPP…',
+                 'Velg arkivinnhold og metadata uavhengig av aktiv jobb.'),
+                ('legacy', 'DIAS SIP/AIC-pakking i eldre GUI…',
+                 'Eksisterende Noark 5-arbeidsflyt. Ingen pakking startes automatisk.'),
                 ('reporting', 'Til Rapportering',
                  'Tilbake til rapporter og faglig vurdering.'),
             )
@@ -193,7 +195,7 @@ class _ProductionEvidencePage(QWidget):
         self.warnings.setText('Merknader: ' + ' | '.join(notes) if notes else
                               'Ingen nye merknader. Dette innebærer ikke faglig godkjenning.')
         for key, button in self._buttons.items():
-            button.setEnabled(snapshot.has_job if key not in ('reporting', 'preservation')
+            button.setEnabled(snapshot.has_job if key not in ('reporting', 'preservation', 'standalone')
                               else True)
 
     def _run_action(self, action: str):
@@ -202,6 +204,14 @@ class _ProductionEvidencePage(QWidget):
             return
         if action == 'preservation':
             self.window.v020_show_preservation_page()
+            return
+        if action == 'standalone':
+            if getattr(self.window, '_worker', None) is not None or self.window.api.running:
+                QMessageBox.warning(self, 'Pågående kjøring',
+                                    'Avslutt pågående kontroll før du starter selvstendig pakking.')
+                return
+            from gui_qt.dias_package_v033_a1 import open_package_dialog
+            open_package_dialog(self)
             return
         if not self._snapshot or not self._snapshot.has_job:
             QMessageBox.information(self, 'Velg jobb', 'Velg en aktiv jobb i Kontroll først.')
@@ -227,9 +237,9 @@ class _ProductionEvidencePage(QWidget):
             link.trigger()
         elif action == 'legacy':
             reply = QMessageBox.question(
-                self, 'DIAS AIP-pakking i eldre GUI',
-                'DIAS AIP-pakking ligger fortsatt i eldre DWM-grensesnitt. '
-                'Det åpnes som et separat program; ingen AIP opprettes ved å åpne det.\n\n'
+                self, 'DIAS SIP/AIC-pakking i eldre GUI',
+                'Jobbbundet Noark 5-pakking er tilgjengelig i eldre DWM-grensesnitt. '
+                'Det åpnes som et separat program; ingen pakke opprettes ved å åpne det.\n\n'
                 'Start eldre GUI?',
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,

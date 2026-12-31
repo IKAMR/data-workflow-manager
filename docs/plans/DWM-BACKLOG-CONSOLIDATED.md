@@ -1,5 +1,17 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.3-a1 – DIAS SIP/AIC og selvstendig pakking
+
+| ID | Status og krav |
+| --- | --- |
+| DIAS-EPP-001 | Implementert: ET-Producer EPP-profil (info.xml, mets.xml, premis.xml, to log.xml, 16 metadatafelt/12 agent/3 altRecordID), korrekt IP og AIC. EPP 2.8 kilde er indikasjon, ikke installasjonsbekreftelse. |
+| DIAS-EPP-002 | Implementert: pin original METS/PREMIS/XLink, offline XSD, numeriske EPP-hendelser separat; full referanse-/SHA-/størrelseskontroll før publisering. info.xml testet mot ET METS, ikke ukjent EPP-info.xsd. |
+| DIAS-EPP-003 | Implementert: kildeuavhengig Qt-dialog på Bevaring, tre valgte mapper, import av ET-felt, eksakt lokal brukerprofil. Eksisterende Noark-operasjon gjenbruker motor. Ingen automatisk jobbtilordning/ny kontroll. |
+| DIAS-EPP-004 | Implementert: eksplisitt utdata, kollisjoner og lenker/reparse sperres, tomme mapper beholdes, kansellering og staging før rename. Storfil-/kapasitetsakseptanse på Windows gjenstår. |
+| DIAS-EPP-005 | Åpen: autentisk SWM-output, eventuelle ETP/ETA-varianter, faktisk EPP-konfigurasjon og vellykket SIP → AIP-0 i testdepot. Reell ingest er ikke syntetisk test. |
+| DIAS-EPP-006 | Åpen: senere jobbregister/gjenopptakelse, eksplisitt tidligere Work-gjenbruk, alle 47 metadatafelt og ev. andre profiler, separat valideringsdialog for eksisterende pakke. |
+| DIAS-EPP-007 | Åpen: dokumentert bevaringsbeslutning for original/arkivversjon/DIP, AIC/AIP-generasjoner, teknisk versus faglig status. Ingen automatisk kassasjon/konvertering. |
+
 ## v0.3.2 – sluttversjon og gjenstående akseptanse
 
 Samlet a1–a35 på main; siste alpha-test 6700/6549/0/151
