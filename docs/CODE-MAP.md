@@ -1,5 +1,22 @@
 # Code map og samspill mellom kilder
 
+## v0.3.3-a2 – felles virtuell pakkeplan
+
+- `noark5_workflow/operations/dias_plan.py`: PackagePlan/Entry, eksplisitte
+  kilde-/målfiler og mapper, atomisk modellendring, stat-snapshot,
+  utkast v1, SWM-forslag og SIARD-periodelesing.
+- `dias_package.py`: plan.freeze leverer samme inventar til a1-motor;
+  gamle folder-/extra_files API uendret. `dias_epp.py`:
+  inspect_external_package med avgrensede varsler; validate_epp_package
+  er streng produksjonskontroll.
+- `gui_qt/dias_package_v033_a1.py`: felles Qt-dialog, lazy tre, eksplisitt
+  Work-/SWM-valg, utkast, ekstern kontroll og arbeidstråd.
+  `reporting_preservation_v020_a4.py` delegerer ny/fra jobb.
+- `tests/test_v033_a2_dias_plan.py`: syntetiske plan-/pakke-/integritet-
+  og Qt-regresjoner, ingen privat testpakke i repo.
+- Kanonisk profil: `docs/integrations/dias/EPP-SIP-AIC.md`; loggkontrakt
+  `docs/LOGGING-PROVENANCE.md` og generisk event store.
+
 ## v0.3.3-a1 – EPP SIP/AIC
 
 - `noark5_workflow/operations/dias_package.py`: eksisterende registrert

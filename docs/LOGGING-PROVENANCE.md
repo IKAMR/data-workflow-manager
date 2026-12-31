@@ -491,3 +491,43 @@ gyldighet kontrolleres. Dobbeltregistrering av filtre er fjernet.
 Unntakshookene beholdes under etterfølgende opprydding. Gammel feil-
 historikk slettes ikke. Native regresjonstester dekker lukking, avbrutt
 lukking, detaljrulling og splitter; praktisk Windows-akseptanse gjenstår.
+
+
+## Livsløpslogging fra mottak til bevaring – videre kontrakt (v0.3.3)
+
+DWM sin gode inkludering av rapporter og logger i DIAS er ikke en
+påstand om at logginnholdet er komplett. Behold fungerende pakkeprosess.
+To logiske nivå: teknisk detaljlogg og varig depot-/operasjonslogg.
+TXT og JSON/JSONL skal være representasjoner, ikke uavhengige
+autoritative historikker. Native filspesifikke logger, CSV,
+overføringsmanifest og rapporter beholdes som refererbar evidens.
+
+Mottak (ingest.events.jsonl/depot-log.txt), verifisert transfer
+(planlogg, manifest, kopilogg og sammendrag), Work, rå test,
+faglig vurdering, rapport, pakke, EPP-resultat har delvis parallelle
+loggløp. Samordning er åpen; skill faktisk utført fra eksternt
+rapportert (AV, utpakking, mv.), ikke utført og teknisk loggstatus.
+Hendelses-ID, uttrekks-ID/Job-UID, run/operation/attempt, objekt,
+kilde/mål, aktør, tidsstempel og faktisk programvareversjon beholdes
+ved projeksjon og speiling. Idempotent sentral import senere;
+ingen krav om nett for lokal historikk.
+
+TextRunLogSink er i hovedsak kjørings-/jobboversikt, ikke alle
+operasjonshendelser. Speiling til Work kan inneholde flere jobber,
+lokale stier og personopplysninger. Aldri automatisk pakke felles
+flerjobblogg uten uttrekksavgrenset bevaringsutvalg. a2 gir eksplisitt
+valg, **ikke** automatisk innholdsavgrensning eller godkjenning.
+Bevaringsutvalg for én arkivversjon bør få manifest og kilde-ID;
+teknisk diagnostikk skal ikke ukritisk gå til sentral base/depot.
+Utfør negativ flerjobb-/flerkommunetest med syntetiske markører.
+
+Eldre PREMIS-generator har Noark-spesifikk type, gammelt
+programnavn, sekvens-ID og begrenset objektfixity; regenerering
+kan koble historisk hendelse til nyere agent. Mål: formatagnostisk
+PREMIS, kanonisk event-ID, faktisk aktør/versjon, objektfixity
+og relasjoner. Behold original eksternt behandlings-PREMIS,
+skill fra pakkens PREMIS og EPP-koder. Egen pakkehendelse med
+pakke-ID, arkivversjon, profil, utvalg og verifikasjonsresultat
+skal registreres varig utenfor forseglet TAR; EPP-ingest kun
+etter faktisk kvittering. Generisk loggsamordning og PREMIS-
+oppgradering er backlog, ikke levert i a2.

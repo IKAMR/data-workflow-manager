@@ -267,7 +267,7 @@ def _value(node, xpath):
     return node.xpath("string(" + xpath + ")", namespaces=NS)
 
 
-def _validate_log(root, ip, aic, outer):
+def _validate_log(root, ip, aic, outer, warnings=None):
     _require(root.tag == E.QName(PREMIS, "premis") and root.get("version") == "2.0", "ugyldig loggprofil")
     _require(len(root.xpath("p:object", namespaces=NS)) == 1 and len(root.xpath("p:event", namespaces=NS)) == 1, "loggobjekt/hendelse")
     _require(_value(root, "p:object/p:objectIdentifier/p:objectIdentifierValue") == ip, "logg IP-UUID")
@@ -281,7 +281,11 @@ def _validate_log(root, ip, aic, outer):
     _require(_value(root, "p:object/p:relationship/p:relatedObjectIdentification/p:relatedObjectIdentifierValue") == (aic if outer else ""), "loggrelasjon")
     _require(_value(root, "p:event/p:eventType") == ("20000" if outer else "10000"), "EPP-hendelseskode")
     _require(_value(root, "p:event/p:linkingObjectIdentifier/p:linkingObjectIdentifierValue") == ip, "logghendelse IP")
-    _require(bool(_value(root, "p:event/p:linkingAgentIdentifier/p:linkingAgentIdentifierValue")), "manglende loggaktør")
+    if not _value(root, "p:event/p:linkingAgentIdentifier/p:linkingAgentIdentifierValue"):
+        if warnings is None:
+            _require(False, "manglende loggaktør")
+        else:
+            warnings.append(("Ytre" if outer else "Indre") + " EPP-logg mangler linkingAgentIdentifier.")
     _require(_value(root, "p:event/p:eventOutcomeInformation/p:eventOutcome") == "0", "loggutfall")
     return props
 
@@ -305,7 +309,7 @@ def _mets_inventory(root, expected, outer=False):
     _require(root.xpath("m:metsHdr/m:altRecordID/@TYPE", namespaces=NS) == [kind for _, kind in ALT_IDS], "METS avtale/periode")
 
 
-def validate_epp_package(aic_path, *, cancelled=None, progress=None):
+def _verify_package(aic_path, *, cancelled=None, progress=None, external=False):
     """Strictly verify the DWM/ET-Producer reference profile, not an EPP ingest.
 
     Never extracts files or reads external XSD URLs. The legacy info.xml
@@ -313,6 +317,7 @@ def validate_epp_package(aic_path, *, cancelled=None, progress=None):
     deployed EPP info.xsd). Numeric log events are checked separately.
     """
     aic_path = Path(aic_path)
+    warnings = [] if external else None
     verify_schema_resources()
     mets_schema = _schema("mets.xsd")
     premis_schema = _schema("DIAS_PREMIS.xsd")
@@ -329,7 +334,7 @@ def validate_epp_package(aic_path, *, cancelled=None, progress=None):
     with tar_path.open("rb") as stream:
         tar_digest, tar_size = digest_stream(stream, cancelled)
     _mets_inventory(outer, {ip + ".tar": (tar_digest, tar_size)}, outer=True)
-    outer_props = _validate_log(_xml((aic_path / ip / "log.xml").read_bytes()), ip, aic_path.name, True)
+    outer_props = _validate_log(_xml((aic_path / ip / "log.xml").read_bytes()), ip, aic_path.name, True, warnings)
     actual = {}
     docs = {}
     dirs = set()
@@ -359,11 +364,20 @@ def validate_epp_package(aic_path, *, cancelled=None, progress=None):
             _require(actual[rel][1] == member.size, "TAR-filstørrelse: " + rel)
             if progress and len(actual) % 100 == 0:
                 progress(0.5, f"Verifisert {len(actual)} TAR-filer")
+    _require(any(p.startswith("content/") for p in actual), "pakken mangler arkivinnhold")
     for directory in ("content", "administrative_metadata", "administrative_metadata/repository_operations", "descriptive_metadata"):
-        _require(directory in dirs, "manglende TAR-mappe: " + directory)
+        if directory not in dirs and external:
+            warnings.append("Ingen eksplisitt TAR-katalog: " + directory)
+        else:
+            _require(directory in dirs, "manglende TAR-mappe: " + directory)
     _require(required_xml <= docs.keys(), "manglende XML i TAR")
     for rel in ("mets.xsd", "administrative_metadata/DIAS_PREMIS.xsd"):
-        _require(rel in actual and actual[rel][0] == SCHEMA_HASHES[rel.rsplit("/", 1)[-1]], "XSD i TAR avviker: " + rel)
+        if external and rel not in actual:
+            warnings.append("XSD ikke vedlagt: " + rel)
+        elif external and actual[rel][0] != SCHEMA_HASHES[rel.rsplit("/", 1)[-1]]:
+            warnings.append("Vedlagt XSD avviker fra DWM-referansen: " + rel)
+        else:
+            _require(rel in actual and actual[rel][0] == SCHEMA_HASHES[rel.rsplit("/", 1)[-1]], "XSD i TAR avviker: " + rel)
     inner, premis = docs["mets.xml"], docs["administrative_metadata/premis.xml"]
     mets_schema.assertValid(inner)
     premis_schema.assertValid(premis)
@@ -373,7 +387,7 @@ def validate_epp_package(aic_path, *, cancelled=None, progress=None):
                 for node in root.xpath("m:metsHdr/m:agent | m:metsHdr/m:altRecordID", namespaces=NS)]
     _require(header_values(inner) == header_values(outer), "indre/ytre METS-agenter eller periode avviker")
     _mets_inventory(inner, {k: v for k, v in actual.items() if k != "mets.xml"})
-    inner_props = _validate_log(docs["log.xml"], ip, aic_path.name, False)
+    inner_props = _validate_log(docs["log.xml"], ip, aic_path.name, False, warnings)
     for field in ("label", "archivist_organization", "iptype"):
         _require(inner_props[field] == outer_props[field], "indre/ytre logg: " + field)
     expected = {k: v for k, v in actual.items() if k not in ("mets.xml", "administrative_metadata/premis.xml")}
@@ -395,8 +409,22 @@ def validate_epp_package(aic_path, *, cancelled=None, progress=None):
     _require(package_count == 1 and seen == set(expected), "ufullstendig PREMIS-inventar")
     if progress:
         progress(1.0, "Pakke verifisert lokalt")
-    return {"profile": "KDRS/EPP SIP/AIC", "aic_uuid": aic_path.name, "ip_uuid": ip,
+    result = {"profile": "KDRS/EPP SIP/AIC", "aic_uuid": aic_path.name, "ip_uuid": ip,
             "tar_sha256": tar_digest, "tar_size": tar_size, "tar_files": len(actual),
             "mets_files": len(actual) - 1, "premis_files": len(seen),
             "schema": "ETP METS + DIAS PREMIS 2.0; EPP-loggregler",
             "epp_ingest_verified": False}
+
+    if external:
+        result["profile_warnings"] = warnings
+    return result
+
+
+def validate_epp_package(aic_path, *, cancelled=None, progress=None):
+    """Strict DWM production check. Never relax based on external input."""
+    return _verify_package(aic_path, cancelled=cancelled, progress=progress)
+
+
+def inspect_external_package(aic_path, *, cancelled=None, progress=None):
+    """Read-only ET/SWM reference profile check; not general DIAS or EPP approval."""
+    return _verify_package(aic_path, cancelled=cancelled, progress=progress, external=True)

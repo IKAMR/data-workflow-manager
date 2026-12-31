@@ -1,5 +1,21 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.3-a2 – felles pakkeplan
+
+- Ny DIAS-pakke og Fra valgt jobb åpner samme Qt-arbeidsflate.
+  Eksplisitt valg av arkivversjon, Job/Work-opplysninger kun read-only.
+- Venstre metadata, høyre virtuelt TAR-tre med lazy undernoder,
+  genererte metadata låst, opprinnelse, kilde, bytes, antall; ytre
+  AIC-struktur separat som forklaring. Import, filer/mapper, opprett,
+  fjern, flytt, oppdater kilde og eksplisitt godta ny filversjon.
+- SWM- og Work-forslag er ikke automatisk inkludert: velg konkret
+  rapport/versjon/loggomfang, aldri ukritisk flerjobblogg. Lagre nytt
+  lokalt utkast utenfor kilder, åpne senere og kontroller ved endring.
+- Ekstern AIC-kontroll i worker; produktsjekk streng. Åpne native
+  Qt/DPI og Windows test.bat; stor import/kildescan, dialoggeometri,
+  reell rapportversjon, flere jobber, fremdrift/avbrudd og EPP-test.
+  Ingen generell GUI-/bevaringsaksept på grunnlag av syntetiske tester.
+
 ## v0.3.3-a1 – selvstendig DIAS-pakkejobb
 
 - Implementert: Bevaring → Ny DIAS SIP/AIC-pakke – KDRS / EPP; åpner

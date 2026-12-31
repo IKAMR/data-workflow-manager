@@ -249,13 +249,18 @@ def _estimated(files):
                              for rel, p in files.items())
 
 
-def _pack(source_root, out_root, meta, ctx):
+def _pack(source_root, out_root, meta, ctx, *, plan=None):
     meta = _validate_meta(meta)
     extras = _normalise_extra_files(meta.get("extra_files", "[]"))
-    source_root = Path(source_root)
+    source_root = Path(source_root) if source_root is not None else None
     out_root = Path(out_root).resolve()
     # Do not mkdir until all supplied input/target relations are checked.
-    files, dirs, source_count = _collect(source_root, extras, out_root, ctx)
+    if plan is None:
+        files, dirs, source_count = _collect(source_root, extras, out_root, ctx)
+    else:
+        if extras:
+            raise ValueError("En eksplisitt pakkeplan kan ikke blandes med ekstra tilleggsfiler.")
+        files, dirs, source_count = plan.freeze(out_root, ctx.cancelled)
     epp.verify_schema_resources()
     estimated = _estimated(files)
     out_root.mkdir(parents=True, exist_ok=True)
@@ -286,6 +291,10 @@ def _pack(source_root, out_root, meta, ctx):
         ctx.log("Beregner SHA-256 for valgte kildefiler og pakkemetadata …")
         for i, (rel, path) in enumerate(files.items(), 1):
             _cancel(ctx)
+            if plan is not None and rel in plan.entries:
+                from .dias_plan import fingerprint
+                if fingerprint(path) != plan.entries[rel].stamp:
+                    raise ValueError("Kildefil endret siden planvalg: " + rel)
             info[rel] = _make_info(path, rel, ctx)
             if i == 1 or i % 100 == 0 or i == len(files):
                 ctx.progress(0.30 * i / len(files), f"Sjekksummer {i}/{len(files)}")
@@ -308,6 +317,10 @@ def _pack(source_root, out_root, meta, ctx):
             for i, (rel, path) in enumerate(files.items(), 1):
                 _cancel(ctx)
                 _stat_regular(path)
+                if plan is not None and rel in plan.entries:
+                    from .dias_plan import fingerprint
+                    if fingerprint(path) != plan.entries[rel].stamp:
+                        raise ValueError("Kildefil endret siden planvalg: " + rel)
                 entry = archive.gettarinfo(str(path), arcname=ip + "/" + rel)
                 if not entry.isfile():
                     raise ValueError("Ikke ordinær TAR-fil: " + rel)
@@ -331,10 +344,12 @@ def _pack(source_root, out_root, meta, ctx):
             raise FileExistsError("Målmappen finnes allerede: " + str(target))
         aic_dir.rename(target)
         ctx.progress(1.0, "DIAS SIP/AIC ferdig og lokalt verifisert (ikke EPP-ingest)")
-        return target, {"aic_path": str(target), "source_root": str(source_root),
+        return target, {"aic_path": str(target), "source_root": str(source_root or ""),
                         "file_count": len(info) - 3, "source_file_count": source_count,
                         "extra_file_count": len(extras), "estimated_bytes": estimated,
-                        "verification": verified}
+                        "verification": verified,
+                        **({"plan_id": plan.id, "plan_payload_count": len(info) - 3}
+                           if plan is not None else {})}
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 
@@ -347,9 +362,9 @@ def _build_package(source_root, out_root, meta, ctx, source_file_count):
 
 def create_standalone_package(content_root, output_root, meta, *,
                               administrative_root=None, descriptive_root=None,
-                              settings=None, progress=None, log=None, cancelled=None):
+                              settings=None, progress=None, log=None, cancelled=None, plan=None):
     """Explicit independent package operation. No active job, no Work writes."""
-    if not str(content_root or "").strip() or not str(output_root or "").strip():
+    if (plan is None and not str(content_root or "").strip()) or not str(output_root or "").strip():
         raise ValueError("Velg både arkivinnhold og utdatamappe.")
     extras = _normalise_extra_files(meta.get("extra_files", "[]"))
     for path, dest in ((administrative_root, "administrative_metadata"),
@@ -357,9 +372,11 @@ def create_standalone_package(content_root, output_root, meta, *,
         if path:
             extras.append({"kind": "folder", "src": str(path), "dest": dest})
     params = {**meta, "extra_files": extras}
-    ctx = OperationContext(extraction_root=Path(content_root), settings=dict(settings or {}),
+    if plan is not None and (content_root or administrative_root or descriptive_root or extras):
+        raise ValueError("Bruk enten eksplisitt pakkeplan eller kildemapper, ikke begge.")
+    ctx = OperationContext(extraction_root=Path(content_root or output_root), settings=dict(settings or {}),
                            progress_cb=progress, log_cb=log, cancelled_cb=cancelled)
-    _, data = _pack(Path(content_root), Path(output_root), params, ctx)
+    _, data = _pack(Path(content_root) if content_root else None, Path(output_root), params, ctx, plan=plan)
     return data
 
 

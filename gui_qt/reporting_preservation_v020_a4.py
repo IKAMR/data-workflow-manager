@@ -113,6 +113,8 @@ class _ProductionEvidencePage(QWidget):
                  'Åpner eksisterende depotbeslutninger for uttrekk og arkivdeler.'),
                 ('standalone', 'Ny DIAS SIP/AIC-pakke – KDRS / EPP…',
                  'Velg arkivinnhold og metadata uavhengig av aktiv jobb.'),
+                ('from_job', 'DIAS SIP/AIC fra valgt jobb…',
+                 'Velg eksplisitt arkivversjon og rapporter fra gjeldende jobb i samme pakkeplan.'),
                 ('legacy', 'DIAS SIP/AIC-pakking i eldre GUI…',
                  'Eksisterende Noark 5-arbeidsflyt. Ingen pakking startes automatisk.'),
                 ('reporting', 'Til Rapportering',
@@ -235,6 +237,18 @@ class _ProductionEvidencePage(QWidget):
                                     'Eksisterende Qt-koblingskontroll er ikke tilgjengelig.')
                 return
             link.trigger()
+        elif action == 'from_job':
+            active = getattr(self.window, '_active_id', None)
+            if active != self._snapshot.job_id:
+                QMessageBox.warning(self, 'Jobb endret', 'Oppdater status og velg jobb på nytt.')
+                return
+            try:
+                job = self.window.api.job_details(active).job
+            except (AttributeError, KeyError, ValueError, RuntimeError) as exc:
+                QMessageBox.warning(self, 'Jobb kan ikke leses', str(exc))
+                return
+            from gui_qt.dias_package_v033_a1 import open_package_dialog
+            open_package_dialog(self, job=job, report=self._snapshot.depot_report)
         elif action == 'legacy':
             reply = QMessageBox.question(
                 self, 'DIAS SIP/AIC-pakking i eldre GUI',

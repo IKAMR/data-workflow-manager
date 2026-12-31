@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.3-a2
+
+- Felles redigerbar SIP-pakkeplan for selvstendig og eksplisitt valgt jobb:
+  filer, rekursive mapper, tomme mapper, flytting, kildestatus og lokale utkast.
+- Kontrollerbare SWM- og Work-dokumentasjonsforslag, SIARD-periodedata
+  og separat ikke-muterende kontroll av ekstern ET/SWM AIC.
+- Samme strenge EPP-produksjonsprofil; oppdatert logg-/provenienskontrakt.
+  Native Windows, full test.bat og EPP-ingest gjenstår.
+
 ## v0.3.3-a1
 
 - EPP-kompatibilitetsprofil basert på ET-Producer/SWM: komplette 16 pakkefelt,

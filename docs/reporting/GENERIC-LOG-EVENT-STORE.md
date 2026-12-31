@@ -76,3 +76,17 @@ Planlagte eksempler:
 
 Neste arkitektursteg er definisjonsfiler som beskriver hvilke generiske hendelser/felter
 som et konkret outputformat skal bruke og hvordan de mappes.
+
+
+## Videre livsløpskontrakt
+
+Kanonisk run-historikk `<run_id>.events.jsonl` er ikke samme
+fil som valgfri JSON-projeksjon. Tekst, PREMIS, CSV og JSON-sinks er
+implementert i logging_pipeline (med operasjons-/konfigurasjonsavhengig
+dekning). Mottak/transfer/Work/pakkelogger er ikke fullt samordnet.
+Behold event-ID ved kopiering, bind til stabil uttrekks-/jobb-UID
+og skille teknisk detaljnivå fra varig depotlogg i TXT/JSON(L).
+Sentral import må være versjonert, idempotent og avgrenset, lokalt
+forankret uavhengig av nett. Ingen automatisk utsending av rålogg
+eller flerjobbinformasjon. Se [logging og proveniens](../LOGGING-PROVENANCE.md)
+for krav, teknisk gjeld og åpne oppgaver. a2 endrer ikke event-sinks.

@@ -9,11 +9,14 @@ Tidligere validerings-, rapport- og Windows-akseptanse forblir åpen.
 | --- | --- | --- |
 | a1 | P0 | Implementert: ET-Producer-basert SIP/AIC med SWM-paritet for de 16 metadatafeltene, korrekt IP/AIC-logg, XSD, inventar og SHA-256. Selvstendig Qt-arbeidsflate på Bevaring, ingen aktiv-jobb-avhengighet. Samme pakkemotor i eksisterende Noark 5-operasjon. |
 | a1 test | P0 | Automatisert lokalt: syntetiske pakkeregresjoner og eksisterende DIAS-tester; privat ET-referanse og a1-pakke har samme 5 kildefiler, 10 TAR-filer, 9 METS-referanser og 8 PREMIS-filobjekter. Full Windows test.bat, native Qt og faktisk EPP-ingest er åpne. |
-| a2 | P0 | Sammenlign ny autentisk SWM-pakke når prosjekteier leverer den. Kontroller metadata, LOB-sidecar, rapporter, PREMIS, faktisk EPP-policy og eventuelle avvik; aksepter ikke en antatt versjon. |
+| a2 | P0 | Implementert: felles virtuelt pakketre, eksplisitt Job/selvstendig, mapper/filer, gjenopptakbart lokalt utkast, SWM-/Work-forslag og SIARD-periode. Faktisk SWM 1.5.6: 18 TAR/17 METS/16 PREMIS; DWM med 15 identiske payloadfiler: 20/19/18. Ekstern kontroll rapporterer profilavvik uten å slakke produksjonskontroll. |
+| a2 test | P0 | Syntetiske regresjoner og privat SWM-/ET XML/inventar; test native Qt og full Windows test.bat, jobb-reell Work, store/eksterne LOB-er og lange filstier. |
 | Neste | P0 | EPP-ingest i testdepot fra både ET, SWM og DWM; kontroller registrert AIC, AIP-0, perioder, system, aktører, hendelser, mottak/kvittering og utkopiering. |
-| Neste | P1 | Jobbliste/gjenopptakelse og eksplisitt tidligere Work-kobling med frosset pakkegrunnlag; behold full 47-feltmodell. Disk-/ytelses- og lange stier med store reelle uttrekk, formatuavhengig input og ekstra filvalg. |
+| Neste | P1 | Pakkeutkast v1 kan åpnes og lagres separat; senere pakkejobbregister, relativ/portabel stasjonsbinding, kontroll av rapportrevisjon og SHA-attester, vedvarende pakkehendelse. Behold full 47-feltmodell. |
+| Neste | P1 | Samordne mottaks-, transfer-, Work- og pakkehendelser; teknisk detaljlogg og varig depotlogg som TXT/JSON(L), bevar event-ID, aktør og programversjon. Ikke automatisk inkluder flerjobblogger. |
+| Neste | P1 | Generisk PREMIS og bevaringsutvalg: objektrelasjon, fixity, uendrede historiske agenter, tydelig rapportert kontra faktisk utført. Sentral base med idempotent, versjonert integrasjon senere. |
 | Senere | P1 | Avklar full METS-mapping (inkl. alle øvrige felt) og eventuell egen Arkade 5 SIP/AIP-profil. Ikke bland skjemaer eller endre bevaringspraksis automatisk. |
-| Senere | P2 | Separat brukerflate for validering av eksisterende pakke, bredere profiler og generasjoner; skille teknisk lokal validering fra depotaksept. |
+| Senere | P2 | Utvid eksisterende eksterne referansekontroll til bredere profiler, full behandlingsproveniens og generasjoner; skille teknisk lokal validering fra depotaksept. |
 
 Se [EPP-pakkekontrakten](integrations/dias/EPP-SIP-AIC.md) og
 [DIAS metadatamapping](integrations/dias/DIAS-METADATA-MAPPING.md).

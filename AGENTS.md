@@ -1,5 +1,19 @@
 # Repo-arbeidsregler: Data Workflow Manager (DWM)
 
+### DIAS-pakkeplan og bevaringslogg (v0.3.3)
+
+- Samme eksplisitt valgte inventar i pakketre og pakkemotor. Ny pakke
+  arver ikke kontrolljobb. Fra jobb velges arkivversjon/rapporter eksplisitt;
+  ingen mutasjon av Source, Work eller aktiv jobb. Lagring av lokal plan
+  er ikke godkjenning eller fixity-attest. Ikke skjul endrede kilder.
+- Skill EPP SIP/AIC før ingest fra AIP-0 i depot. Behold streng egen
+  produksjonsprofil, rapporter avvik i ekstern referansekontroll separat.
+  Ingen automatisk retting av ekstern PREMIS eller LOB-referanser.
+- Behold loggenes historie og IDs. Teknisk detalj og varig depotlogg
+  i TXT/JSON(L) er projeksjoner; ingen automatisk pakking av flerjobblogg.
+  Pakkens endelige kvittering utenfor forseglet TAR; faktisk ingest
+  krever eget belegg. Se docs/LOGGING-PROVENANCE.md.
+
 ### Uavhengige arbeidsflater og kildebundet kontekstanalyse (v0.3.2-a35)
 
 - Steg 5 og 6 skal fungere samtidig på ulike skjermer, også under

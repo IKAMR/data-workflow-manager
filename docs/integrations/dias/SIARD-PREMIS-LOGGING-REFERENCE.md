@@ -322,3 +322,24 @@ Det er ikke:
 
 Disse detaljene skal låses separat i Noark 5 Workflow Manager når den generiske
 loggmodellen implementeres.
+
+
+## Supplerende referanse: SWM 1.5.6 (2026-12-31)
+
+Faktisk undersøkt pakke: 18 TAR-filer, 17 METS og 16 ordinære
+PREMIS-filobjekter (alle SHA/størrelse/referanser OK mot pinned
+ET-skjema). Ikke EPP-ingest-test. SWM har ingen medfølgende XSD eller
+eksplisitte katalogentries i TAR, og begge EPP-logger mangler
+linkingAgentIdentifier; egne DWM-pakker beholder strengere profil.
+
+SWM-kjørelogg har detaljerte operasjoner, fremdrift/heartbeat,
+feil/advarsler og sammendrag, med egne CSV-/identifikasjonslogger,
+prosjektfil og PDF-rapporter. Pakket logg 14689 byte, endelig logg
+20651 byte; prosjekt/rapporter er øyeblikksbilder før slutt. Ikke
+en feil i seg selv. Ved separat pakking i DWM kan komplette tidligere
+logger velges, men egen pakkeavslutning må ligge utenfor forseglet TAR.
+Behandlings-PREMIS viser fire selektive hendelser; mulig feil
+originaldigest på konvertert SIARD. Pakkens separate ordinære PREMIS
+har korrekte filchecksums. Ingen automatisk reparasjon av ekstern
+proveniens. DWM skal lære av operativ detalj, ikke erstatte generisk
+hendelsesarkitektur eller ukritisk pakke logger fra andre jobber.

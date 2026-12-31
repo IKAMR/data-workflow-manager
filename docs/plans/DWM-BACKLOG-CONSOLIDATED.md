@@ -1,5 +1,26 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.3-a2 – redigerbar pakkeplan, SWM og loggkontrakt
+
+| ID | Status og krav |
+| --- | --- |
+| DIAS-EPP-008 | Implementert: eksplisitt manifest med virtuelle mål, flere filer, folder-in/folder-content, tomme mapper, fjerning/flytting og kildeopphav. Preview og motor bruker samme utvalg; nye filer ikke inkludert uten ny import. |
+| DIAS-EPP-009 | Implementert: felles dialog fra selvstendig eller eksplisitt valgt jobb; kildevalg, valgt rapport og forslag fra Work/report og wf/logs. Ingen automatisk blanding av jobber, ingen rå flerjobblogger uten valg. Gammel GUI og operasjon beholdes. Praktisk rapportparitet og tydelig utvalgsrevisjon åpen. |
+| DIAS-EPP-010 | Implementert: utkast v1 med UUID, jobbinding, metadata og absolutte kilde-/målreferanser, stat-snapshot, sperret endring/mangler ved pakking. Nytt filnavn ved lagring; senere portabel binding, versjonering og jobregister. Stat-snapshot er ikke SHA-attest. |
+| DIAS-EPP-011 | Implementert: eksplisitt SWM-utvalg, to SIARD-versjoner og forslag til native dokumentasjon; fra valgt SIARD leses entydig dataOriginTimespan, tittel uendret. Ekstern LOB må inkluderes manuelt med intakte relative referanser; ingen automatisk behandling av PREMIS eller SIARD. |
+| DIAS-EPP-012 | Implementert: ekstern ET/SWM referansekontroll med profilvarsler for katalogentries, manglende/avvikende XSD og loggaktør. Integritet, XSD mot pinnede skjema, referanser og EPP-loggsemantikk kontrolleres; full EPP-test og generell DIAS-/behandlings-PREMIS-validering åpen. |
+| DIAS-EPP-013 | Åpen: native Windows, DPI, importrespons på meget store mapper, disk- og stasjonsbytte, ekstern LOB, faktiske Noark-rapporter, full test.bat og EPP-ingest (AIP-0). |
+| DIAS-LOG-001 | Åpen: felles event-kontrakt fra mottak/AV/transfer til Work, kontroll og pakking; skill faktisk utført, eksternt rapportert, ikke utført, teknisk/faglig resultat. Behold native manifest/CSV, samme event-ID ved speiling/eksport. |
+| DIAS-LOG-002 | Åpen: to logiske nivå (teknisk detalj, varig depot), TXT og JSON(L) som projeksjoner; jobb-/uttrekksavgrensning, ingen automatisk arkivering av felles flerjobblogg. Test syntetiske krysskommune-markører. |
+| DIAS-LOG-003 | Åpen: formatagnostisk PREMIS, korrekt objektfixity og relasjoner, kanoniske ID-er, tidligere agent/versjon uendret ved regenerering; eksternt behandlings-PREMIS bevares uendret. Ikke bland EPP 10000/20000 og PREMIS-hendelsestyper. |
+| DIAS-LOG-004 | Åpen: holdbar pakkehendelse/kvittering utenfor forseglet TAR, lokalt verifisert ≠ faktisk EPP-ingest. Senere sentral integrasjon med stabile ID-er, idempotent import, offline kø, utvalg og tilgang. |
+
+Konkret SWM 1.5.6-pakke: 17 METS/16 PREMIS filreferanser verifisert.
+DWM med samme 15 payloadfiler: 20/19/18 inkl. genererte filer. Ingen
+påstand om EPP-mottak. Faktisk SWM-behandlings-PREMIS har mulig
+original/konvertert hashforveksling; ekstern pakkeintegritet er ikke
+faglig validering av behandlingshistorikk.
+
 ## v0.3.3-a1 – DIAS SIP/AIC og selvstendig pakking
 
 | ID | Status og krav |

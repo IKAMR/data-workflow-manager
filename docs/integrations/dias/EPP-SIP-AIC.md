@@ -153,3 +153,51 @@ Kildekode: [ET-Producer](https://github.com/KDRS-SA/ET-producer),
 [SWM](https://github.com/smult/SIARD-Workflow-Manager),
 [IKAMR Arkade 5](https://github.com/IKAMR/arkade5),
 [EPP 2.8 controlarea](https://github.com/ESSolutions/ESSArch_EPP/tree/2.8/ESSArch_EPP/controlarea).
+
+
+## Virtuell pakkeplan fra a2
+
+Ny selvstendig pakke og eksplisitt «fra valgt jobb» deler Qt-dialog
+og motor. Payload-planen er en eksplisitt manifestliste av relative
+TAR-stier, ordinære kildefiler og virtuelle mapper. Kun disse filene
+inkluderes; ingen ny automatisk mappegjennomgang ved pakking. Planens
+stat-snapshot (size, mtime_ns, inode, device) skal være uendret ved
+oppstart, hashing og TAR-tilførsel. Dette er endringsdeteksjon, ikke
+en tidligere fixity-attest. Motoren beregner og verifiserer SHA-256
+på faktiske bytes som før. Fem reserverte metadatafiler genereres.
+Kilde-/jobbliste endres ikke. Fast struktur kan ikke fjernes; manuell
+flytting kan bryte interne referanser og krever eksplisitt valg.
+Ekstern LOB-struktur må inkluderes riktig, separat SIARD-validering.
+Mappeimport betyr enten mappen selv eller innholdet. Tree lazy
+underkataloger; full inventarscan kan ta tid på store uttrekk.
+
+Utkast v1 er JSON (UUID, metadata, jobbinding, absolutte referanser,
+planens snapshots og mål); separat lokalt nytt filnavn, ingen overskriving
+eller automatisk stasjonsbytte. Metadata fra info.xml/METS importeres i
+16-feltprofilen; kilde-XML og øvrig 47-feltmodell endres ikke. Det er
+ikke en ny jobbliste, full SHA-attest eller godkjent bevaringsplan.
+
+SWM-forslag: original/konvertert SIARD, seks rapporttyper/depotrapporter,
+CSV, logg, behandlings-PREMIS, SHA og prosjektfil; TXT foreslås som
+beskrivende metadata og må kontrolleres. Alle forslag er uvalgte til
+brukeren bekrefter; historiske kjøringer må avgrenses. DWM fra valgt jobb:
+velg arkivversjon, gjeldende depotrapport og forslag fra report/wf/logs;
+rapportversjon og loggomfang må bekreftes. Eksisterende eldre
+jobbbundet GUI / extra_files beholdes. Unngå ukritisk felles flerjobblogg
+jf. loggingkontrakten. Ingen automatisk omskriving av behandlings-PREMIS.
+
+### Ekstern referansekontroll
+
+`inspect_external_package` er separat fra streng
+`validate_epp_package`. Rapportér manglende linkingAgentIdentifier,
+manglende/avvikende vedlagte XSD og eksplisitte TAR-katalogentries som
+profilvarsler; verifiser faktiske TAR/METS/PREMIS checksums, referanser,
+XML mot pinned schemas, EPP-loggsemantikk fortsatt. Ikke godkjenn en
+annen DIAS-profil eller EPP-ingest automatisk. SWM 1.5.6 eksempel
+hadde 18 TAR-filer, 17 METS-referanser og 16 PREMIS-filobjekter,
+alle digest-/størrelseskontroller OK; DWM med de samme 15 payloadfilene
+har 20/19/18. Ekstern behandlings-PREMIS er separat og kan inneholde
+proveniensavvik selv når pakkens integritet er korrekt.
+
+Praktisk Windows/Qt, store reelle Noark-/SIARD-uttrekk og ingest i
+test-EPP er krav til akseptanse, ikke erklært ferdig i a2.

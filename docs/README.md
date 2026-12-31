@@ -7,6 +7,11 @@
   åpne akseptansepunkter.
 - [DIAS-metadata](integrations/dias/DIAS-METADATA-MAPPING.md): beholdt
   komplett 47-felt modell med profilspesifikk projeksjon.
+- [Logging og proveniens](LOGGING-PROVENANCE.md) og
+  [generisk hendelseslogg](reporting/GENERIC-LOG-EVENT-STORE.md): DWM-kontrakt,
+  separat teknisk/depotlogg, bevaringsutvalg og sentral integrasjonsretning.
+- [SWM-loggreferanse](integrations/dias/SIARD-PREMIS-LOGGING-REFERENCE.md):
+  operasjonell logging og behandlings-PREMIS, konkrete observasjoner.
 
 ## Gjeldende status og navigasjon (2026-12-15)
 
