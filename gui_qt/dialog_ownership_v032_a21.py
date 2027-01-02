@@ -14,7 +14,7 @@ def centered_frame(anchor, available, size):
 
 def install_dialog_ownership(application):
     from PySide6.QtCore import QEvent, QObject, Qt, QTimer
-    from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QInputDialog, QFileDialog
+    from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QInputDialog, QFileDialog, QWidget
     from .window_layout_v030_a17 import qt_valid
     if getattr(application,'_dwm_owned_dialog_filter',None) is not None:
         return application._dwm_owned_dialog_filter
@@ -42,7 +42,7 @@ def install_dialog_ownership(application):
 
         def choose_owner(self,dialog):
             parent=dialog.parentWidget()
-            declared=parent.window() if qt_valid(parent) else None
+            declared=QWidget.window(parent) if qt_valid(parent) else None
             if not qt_valid(declared) or declared is dialog or not declared.isVisible():declared=None
             previous=alive(self.last_active)
             if previous is dialog:previous=None

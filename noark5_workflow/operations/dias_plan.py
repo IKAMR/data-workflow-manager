@@ -17,6 +17,7 @@ from .dias_package import _BASE_DIRS, _ALLOWED_EXTRA_ROOTS, _RESERVED_EXTRA_DEST
 GENERATED = ("mets.xml", "mets.xsd", "log.xml", "administrative_metadata/premis.xml",
              "administrative_metadata/DIAS_PREMIS.xsd")
 REPO = "administrative_metadata/repository_operations"
+ROLES = ("", "Originaluttrekk", "Arkivversjon", "Annen SIARD-versjon")
 
 
 def checked_path(path, *, directory=False):
@@ -33,6 +34,30 @@ def fingerprint(path):
     return (s.st_size, s.st_mtime_ns, s.st_ino, s.st_dev)
 
 
+def _is_packaged_tar(path):
+    """Structural UUID TAR marker, not a blanket ban on .tar payload files."""
+    path = Path(path)
+    ip = path.parent.parent
+    try:
+        UUID(ip.name)
+    except ValueError:
+        return False
+    return (path.parent.name.casefold() == "content"
+            and path.name.casefold() == (ip.name + ".tar").casefold())
+
+
+def _require_unpacked(source):
+    """Do not mistake a transport AIC or its inner SIP wrapper for payload."""
+    source = Path(source)
+    ip = source.parent if source.name.casefold() == "content" else source
+    if (ip / "content" / (ip.name + ".tar")).exists() and _is_packaged_tar(ip / "content" / (ip.name + ".tar")):
+        raise ValueError("Ferdig SIP/IP-innpakning. Velg kilde før pakking eller bruk Kontroller ekstern AIC.")
+    if (source / "info.xml").exists():
+        for child in source.iterdir():
+            if _is_packaged_tar(child / "content" / (child.name + ".tar")) and (child / "content" / (child.name + ".tar")).exists():
+                raise ValueError("Ferdig AIC-pakke. Bruk Kontroller ekstern AIC; velg upakket arbeidsmappe for ny pakke.")
+
+
 @dataclass(frozen=True)
 class Entry:
     dest: str
@@ -40,6 +65,7 @@ class Entry:
     directory: bool = False
     origin: str = "Manuelt"
     stamp: tuple = ()
+    role: str = ""
 
 
 class PackagePlan:
@@ -55,7 +81,7 @@ class PackagePlan:
             self.id, dict(self.entries), set(self.guards), self.binding)
         return other
 
-    def _insert(self, entries):
+    def _insert(self, entries, *, reuse_exact=False):
         # All-or-nothing, including case-fold collisions and generated paths.
         proposed = dict(self.entries)
         occupied = {p.casefold(): p for p in proposed}
@@ -65,6 +91,8 @@ class PackagePlan:
             dest = _valid_rel(e.dest)
             if dest.split("/")[0] not in _ALLOWED_EXTRA_ROOTS or dest.casefold() in _RESERVED_EXTRA_DESTS:
                 raise ValueError("Reservert eller ugyldig pakkesti: " + dest)
+            if e.role not in ROLES or (e.role and (e.directory or not dest.startswith("content/") or not dest.lower().endswith(".siard"))):
+                raise ValueError("SIARD-rolle krever en SIARD-fil i content.")
             for parent in reversed(PurePosixPath(dest).parents):
                 if str(parent) != "." and str(parent) not in proposed:
                     add(Entry(str(parent), directory=True, origin="Mappe"))
@@ -75,6 +103,9 @@ class PackagePlan:
                 old = proposed[prev]
                 if prev == dest and old.directory and e.directory:
                     return
+                if (reuse_exact and prev == dest and not old.directory and not e.directory
+                        and old.source == e.source and old.stamp == e.stamp):
+                    return  # already selected, preserve origin and declared role
                 raise ValueError("Kolliderende pakkesti: " + dest)
             occupied[dest.casefold()] = dest
             proposed[dest] = e
@@ -85,35 +116,98 @@ class PackagePlan:
     def add_file(self, source, dest, origin="Manuelt"):
         self.add_files([(source, dest)], origin=origin)
 
-    def add_files(self, pairs, *, origin="Manuelt"):
+    def add_files(self, pairs, *, origin="Manuelt", reuse_exact=False):
         entries, guards = [], set()
         for source, dest in pairs:
             source, s = checked_path(source)
+            if _is_packaged_tar(source):
+                raise ValueError("Dette er TAR fra en ferdig SIP/AIC, ikke upakket arkivinnhold. Bruk ekstern kontroll eller velg arbeidsmappen.")
             entries.append(Entry(dest, str(source), False, origin,
                                  (s.st_size, s.st_mtime_ns, s.st_ino, s.st_dev)))
             guards.add(str(source.parent))
-        self._insert(entries)
+        self._insert(entries, reuse_exact=reuse_exact)
         self.guards.update(guards)
 
-    def add_folder(self, source, dest, *, contents=False, origin="Importert"):
+    def add_folder(self, source, dest, *, contents=False, origin="Importert",
+                   skip_generated=False, reuse_exact=False):
         source, _ = checked_path(source, directory=True)
+        _require_unpacked(source)
         root = dest if contents else dest + "/" + source.name
-        self._insert([Entry(root, directory=True, origin=origin)] + [
-            Entry(root + "/" + p.relative_to(source).as_posix(), "" if is_dir else str(p),
-                  is_dir, origin, () if is_dir else fingerprint(p))
-            for p, is_dir in _walk(source)])
+        entries = [Entry(root, directory=True, origin=origin)]
+        omitted = []
+        for p, is_dir in _walk(source):
+            rel = root + "/" + p.relative_to(source).as_posix()
+            if _is_packaged_tar(p):
+                raise ValueError("Ferdig SIP/AIC-TAR kan ikke importeres som uttrekksinnhold: " + str(p))
+            if skip_generated and not is_dir and rel.casefold() in _RESERVED_EXTRA_DESTS:
+                omitted.append(rel)
+                continue
+            entries.append(Entry(rel, "" if is_dir else str(p), is_dir,
+                                 origin, () if is_dir else fingerprint(p)))
+        self._insert(entries, reuse_exact=reuse_exact)
         self.guards.add(str(source))
+        return omitted
 
-    def import_sip(self, source):
-        source, _ = checked_path(source, directory=True)
+    def import_roots(self, roots, *, skip_generated=False):
+        """Explicit map from canonical destination to any source directory."""
+        if not roots or any(name not in _ALLOWED_EXTRA_ROOTS for name in roots):
+            raise ValueError("Velg minst én av de tre hovedmappene.")
+        checked = {name: checked_path(path, directory=True)[0] for name, path in roots.items()}
+        values = list(checked.values())
+        if any(_inside(a, b) or _inside(b, a)
+               for i, a in enumerate(values) for b in values[i+1:]):
+            raise ValueError("Kildemappene for hovedmappene må ikke overlappe.")
         candidate = self.clone()
+        omitted = []
+        for name, path in checked.items():
+            omitted.extend(candidate.add_folder(path, name, contents=True,
+                           origin="Mappeimport", skip_generated=skip_generated, reuse_exact=True))
+        self.entries, self.guards = candidate.entries, candidate.guards
+        return omitted
+
+    def import_sip(self, source, *, skip_generated=False):
+        source, _ = checked_path(source, directory=True)
+        _require_unpacked(source)
         if not (source / "content").is_dir():
             raise ValueError("SIP-roten må inneholde content.")
-        for name in _ALLOWED_EXTRA_ROOTS:
-            p = source / name
-            if p.exists() or p.is_symlink():
-                candidate.add_folder(p, name, contents=True, origin="SIP-import")
+        roots = {name: source / name for name in _ALLOWED_EXTRA_ROOTS
+                 if (source / name).exists() or (source / name).is_symlink()}
+        omitted = self.import_roots(roots, skip_generated=skip_generated)
+        self.guards.add(str(source))
+        return omitted
+
+    def import_paths(self, paths, dest=None, *, skip_generated=False):
+        """Atomic drop/selection; canonical roots map directly, others use target."""
+        candidate = self.clone()
+        omitted = []
+        for raw in paths:
+            path = Path(raw)
+            if path.is_dir():
+                path, _ = checked_path(path, directory=True)
+                _require_unpacked(path)
+                if path.name.casefold() in _ALLOWED_EXTRA_ROOTS:
+                    omitted.extend(candidate.import_roots({path.name.casefold(): path},
+                                   skip_generated=skip_generated))
+                elif (path / "content").is_dir():
+                    omitted.extend(candidate.import_sip(path, skip_generated=skip_generated))
+                elif dest:
+                    candidate.add_folder(path, dest, reuse_exact=True)
+                else:
+                    raise ValueError("Velg målmappe for " + str(path))
+            else:
+                if not dest:
+                    raise ValueError("Velg målmappe for " + str(path))
+                candidate.add_files([(path, dest + "/" + path.name)], reuse_exact=True)
         self.entries, self.guards = candidate.entries, candidate.guards
+        return omitted
+
+    def set_role(self, dest, role):
+        from dataclasses import replace
+        e = self.entries[dest]
+        if (role not in ROLES or e.directory or not dest.startswith("content/")
+                or not dest.lower().endswith(".siard")):
+            raise ValueError("Velg en SIARD-fil under content.")
+        self.entries[dest] = replace(e, role=role)
 
     def mkdir(self, dest):
         if dest in self.entries:
@@ -213,7 +307,7 @@ class PackagePlan:
         for raw in record["entries"]:
             if not isinstance(raw, dict):
                 raise ValueError("Ugyldig planoppføring.")
-            e = Entry(raw["dest"], raw["source"], raw["directory"], raw["origin"], tuple(raw["stamp"]))
+            e = Entry(raw["dest"], raw["source"], raw["directory"], raw["origin"], tuple(raw["stamp"]), raw.get("role", ""))
             if not all(isinstance(v, str) for v in (e.dest, e.source, e.origin)) or not isinstance(e.directory, bool):
                 raise ValueError("Ugyldig planoppføring.")
             if e.directory:
@@ -228,35 +322,43 @@ class PackagePlan:
         return result, record["metadata"], record["output"]
 
 
-def swm_suggestions(folder):
+def swm_suggestions(folder, *, organized=False):
     """Only named, recognizable SWM outputs; never automatically choose a run."""
     folder, _ = checked_path(folder, directory=True)
     candidates = []
+    swm_root = REPO + "/swm" if organized else REPO
     for p in sorted(folder.iterdir(), key=lambda p: p.name.casefold()):
         low = p.name.casefold()
         if p.is_file() and not p.is_symlink():
             if low.endswith(".siard"):
                 dest = "content/" + p.name
             elif low.endswith((".sha256", ".siardwf")):
-                dest = "administrative_metadata/" + p.name
+                dest = (swm_root if organized else "administrative_metadata") + "/" + p.name
             elif (low.endswith(".log") or low.endswith("_premis.xml") or
                   low.endswith("_blob_konvertering.csv") or
                   low.endswith(".csv") and "blob_konvertering" in low or
                   low.endswith(".pdf") and ("_metadata_rapport" in low or "_workflow_rapport" in low)):
-                dest = REPO + "/" + p.name
+                dest = swm_root + "/" + p.name
             elif low.endswith(".txt"):
-                # Descriptive DBPTK export is not proven by extension; user explicitly chooses.
-                dest = "descriptive_metadata/" + p.name
+                checked_path(p)
+                # Recognise the actual DBPTK validation heading, not merely .txt.
+                with p.open("rb") as stream:
+                    header = stream.read(8192).upper()
+                if b"DBPTK - VALIDATION REPORT" in header or (b"DBPTK VERSION:" in header and b"SIARD VERSION:" in header and b"VALIDATION REPORT" in header):
+                    dest = REPO + "/dbptk/" + p.name
+                else:
+                    dest = "descriptive_metadata/" + p.name
             else:
                 continue
             checked_path(p)
             candidates.append((p, dest))
         elif low == "depotrapporter" and p.is_dir() and not p.is_symlink():
             checked_path(p, directory=True)
-            for child in sorted(p.iterdir()):
-                if child.suffix.lower() == ".pdf" and child.is_file() and not child.is_symlink():
+            for child, is_dir in _walk(p):
+                if not is_dir and child.suffix.lower() == ".pdf":
                     checked_path(child)
-                    candidates.append((child, REPO + "/" + child.name))
+                    candidates.append((child, swm_root + ("/depotrapporter" if organized else "")
+                                       + "/" + child.relative_to(p).as_posix()))
     return candidates
 
 

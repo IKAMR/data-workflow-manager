@@ -1,5 +1,23 @@
 # Code map og samspill mellom kilder
 
+## v0.3.3-a3 – direkte mappeimport og avgrenset DWM-evidens
+
+- `dias_plan.py`: import_roots/import_paths gjenbruker add_folder og
+  PackagePlan._insert; uendret identisk valgt fil gjenbrukes, kollisjon
+  avviser hele operasjonen. Rekursiv import med tomme mapper, AIC/IP-
+  og UUID-TAR-sperre, eksplisitt rolle i SIP-utkast v1 (bakoverlesbar).
+- `gui_qt/dias_package_v033_a1.py`: tre mapper med uavhengige kildevalg,
+  lokal fil-URL drop i samme tre, valgt mål, utvid/sammenfold, SIARD-rolle,
+  SWM referanse/organisert og DWM-historikk; native Qt min/max. Samme
+  pakkemotor og ekstern kontroll. `dialog_ownership_v032_a21.py` og
+  `window_layout_v030_a17.py`: kall Qt QWidget.window direkte.
+- `noark5_workflow/operations/dias_evidence.py`: avgrenset lesing av
+  eksisterende mottakssnapshot, status/ID og manifest fra transfer;
+  kandidat/stats, ingen ny ledger eller PREMIS. `app/ingest_operation_log.py`
+  og `app/verified_transfer_v030_a25.py` er fortsatt produsenter.
+- `tests/test_v033_a3_dias_import.py`: syntetisk import/pakke/evidens,
+  bakoverlesing og Qt-regresjon (avhengig av PySide6).
+
 ## v0.3.3-a2 – felles virtuell pakkeplan
 
 - `noark5_workflow/operations/dias_plan.py`: PackagePlan/Entry, eksplisitte

@@ -13,6 +13,14 @@
   i TXT/JSON(L) er projeksjoner; ingen automatisk pakking av flerjobblogg.
   Pakkens endelige kvittering utenfor forseglet TAR; faktisk ingest
   krever eget belegg. Se docs/LOGGING-PROVENANCE.md.
+- Import av oppsett med de tre hovedmappene skal bevare rekursiv
+  struktur uten ekstra hovedmappenivå. Eksplisitt flervalg er atomisk;
+  ikke pakk en ferdig AIC/IP-TAR inn som nytt arkivinnhold. Tidligere
+  reserverte genererte filer utelates kun etter uttrykkelig valg.
+- DWM-historikkforslag er eksplisitt kilde-/omfangsvalg, ikke
+  proveniensgenerering; bevar originale bytes/ID-er og rapportert vs.
+  faktisk utført. SIARD-rolle i planen er manuell og ikke attest.
+
 
 ### Uavhengige arbeidsflater og kildebundet kontekstanalyse (v0.3.2-a35)
 

@@ -201,3 +201,52 @@ proveniensavvik selv når pakkens integritet er korrekt.
 
 Praktisk Windows/Qt, store reelle Noark-/SIARD-uttrekk og ingest i
 test-EPP er krav til akseptanse, ikke erklært ferdig i a2.
+
+
+## Direkte mappeimport og historikkvalg (a3)
+
+Pakketre og motor bruker fortsatt samme frosne plan. «Importer
+hovedmapper …» mapper én, to eller tre valgte kildekataloger direkte
+til de faste hovedmappene, uavhengig av kildenes navn og plassering.
+Eksisterende «Importer SIP-rot …» bruker upakket rot med content.
+Valgfri eksplisitt utelatelse av tidligere reserverte pakke-XSD/PREMIS
+gjelder kun reserverte filstier innenfor hovedmappene; de gamle
+filene forblir uendret, ikke fremstilt som DWM-genererte. Tidligere
+pakke-METS/logg i SIP-roten er ikke payload; original metadata kan
+legges under særskilt evidenssti ved eksplisitt valg.
+
+Dra lokale filer/mapper fra Utforsker til pakketreet. Kjente hovedmapper
+går direkte til sine kanoniske mål, upakket SIP-rot gir de tre hovedmappene,
+andre filer/mapper krever valgt målmappe. «Legg til mappe» kan også
+beholde mappen selv som undermappe. Bevar alle relative stier/tomme mapper.
+Hele flervalget avvises ved kollisjon, reparse eller utrygg sti; gjenbruk
+bare nøyaktig samme kilde og uendret stat-snapshot. Ingen automatisk
+utsletting eller omnavning. Etter valg kan filer fjernes/flyttes virtuelt.
+Utdata og utkast må ligge utenfor kilder. Ferdig AIC/IP med UUID-TAR
+sperres som payload: velg «Kontroller ekstern AIC» eller upakket
+arbeidsgrunnlag; ingen automatisk utpakking i a3.
+
+Manuell rolle (Originaluttrekk, Arkivversjon, Annen SIARD-versjon)
+er en utkast-/GUI-opplysning, ikke bevist derivasjon eller METS/PREMIS-
+endring. SWM-navn kan bare gi hint. Utkast v1 fra a2 leses uten rolle.
+
+SWM-forslag kan bruke flat referanseplassering fra a2 eller
+`administrative_metadata/repository_operations/swm/` med
+`depotrapporter/` og intakt relativ struktur for PDF. Kjent DBPTK
+Validation Report-header klassifiseres til
+`repository_operations/dbptk/`, ikke descriptive_metadata; ukjente TXT
+er kun forslag. Native SWM .sha256/.siardwf, behandlings-PREMIS og
+rapporter beholdes byteidentiske.
+
+«DWM-historikk …» er kildeuavhengig. Velg eksplisitt mottaksmappe,
+uttrekkets repository_operations/snapshot, eller Work/transfer-forsøk.
+Kandidater er uendrede eksisterende sourcefiler, ikke genererte
+hendelser, med egne `repository_operations/dwm/ingest/` og
+`dwm/transfer/`-mål. Felles fleruttrekks-ledger og manglende identitet
+blokkeres i det automatiske forslaget. Vis manglende deler og registrert
+status, aldri faglig godkjenning eller AV utført av DWM. Work-rapportvalg
+fra jobb beholdes. Se [logging](../../LOGGING-PROVENANCE.md).
+Organisering i undermapper er anvendelsesforslag, ikke nytt DIAS-krav.
+
+Åpent: Windows native drag/slipp, skjerm/DPI, større trær og ekstern LOB,
+pakking av reelt Noark-grunnlag, EPP-akseptanse og kontroll med Arkade 5.

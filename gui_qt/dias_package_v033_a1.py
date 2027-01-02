@@ -9,14 +9,16 @@ from PySide6.QtWidgets import (
     QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
     QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea,
     QVBoxLayout, QWidget, QSplitter, QTreeWidget, QTreeWidgetItem,
-    QInputDialog, QListWidget, QListWidgetItem, QDialogButtonBox,
+    QInputDialog, QListWidget, QListWidgetItem, QDialogButtonBox, QAbstractItemView,
+    QCheckBox,
 )
 
 from app.user_profile import load_user_profile
 from noark5_workflow.operations.dias_mets import read_meta_from_mets
 from noark5_workflow.operations.dias_package import create_standalone_package
 from noark5_workflow.operations.dias_epp import inspect_external_package
-from noark5_workflow.operations.dias_plan import PackagePlan, GENERATED, REPO, swm_suggestions, siard_period
+from noark5_workflow.operations.dias_plan import PackagePlan, GENERATED, REPO, ROLES, fingerprint, swm_suggestions, siard_period
+from noark5_workflow.operations.dias_evidence import evidence_suggestions
 
 _FIELDS = (
     ("label", "Pakketittel"), ("system", "Kildesystem"),
@@ -59,10 +61,52 @@ class _PackageThread(QThread):
             self.failure = str(exc)
 
 
+class _ImportTree(QTreeWidget):
+    """OS file/folder drag-and-drop only; no implicit internal move."""
+    paths_dropped = Signal(list, object)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setAcceptDrops(True)
+        self.viewport().setAcceptDrops(True)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.DropOnly)
+        self.setDropIndicatorShown(False)
+
+    @staticmethod
+    def _paths(event):
+        mime = event.mimeData()
+        if not mime.hasUrls():
+            return []
+        urls = mime.urls()
+        return [u.toLocalFile() for u in urls] if urls and all(u.isLocalFile() for u in urls) else []
+
+    def dragEnterEvent(self, event):
+        if self._paths(event):
+            event.setDropAction(Qt.DropAction.CopyAction)
+            event.accept()
+        else:
+            event.ignore()
+
+    def dragMoveEvent(self, event):
+        self.dragEnterEvent(event)
+
+    def dropEvent(self, event):
+        paths = self._paths(event)
+        if not paths:
+            event.ignore()
+            return
+        item = self.itemAt(event.position().toPoint())
+        event.setDropAction(Qt.DropAction.CopyAction)
+        event.accept()
+        self.paths_dropped.emit(paths, item)
+
+
 class DiasPackageDialog(QDialog):
     def __init__(self, parent, *, job=None, report=None):
         super().__init__(parent)
         self.setWindowTitle("DIAS SIP/AIC til KDRS / EPP")
+        self.setWindowFlags(self.windowFlags() | Qt.WindowType.WindowMinMaxButtonsHint
+                            | Qt.WindowType.WindowSystemMenuHint | Qt.WindowType.WindowCloseButtonHint)
         self.resize(1280, 850)
         self.setMinimumSize(720, 480)
         self.worker = None
@@ -77,8 +121,13 @@ class DiasPackageDialog(QDialog):
         body = QVBoxLayout(self.body)
         body.setContentsMargins(0, 0, 0, 0)
         bar = QHBoxLayout()
-        for label, func in (("Importer SIP-rot …", self._sip), ("Foreslå SWM-filer …", self._swm),
-                            ("Åpne utkast …", self._open_draft), ("Lagre nytt utkast …", self._save_draft),
+        for label, func in (("Importer SIP-rot …", self._sip), ("Importer hovedmapper …", self._roots),
+                            ("Foreslå SWM-filer …", self._swm), ("DWM-historikk …", self._history)):
+            self._button(bar, label, func)
+        bar.addStretch()
+        body.addLayout(bar)
+        bar = QHBoxLayout()
+        for label, func in (("Åpne utkast …", self._open_draft), ("Lagre nytt utkast …", self._save_draft),
                             ("Kontroller ekstern AIC …", self._external)):
             self._button(bar, label, func)
         bar.addStretch()
@@ -108,7 +157,9 @@ class DiasPackageDialog(QDialog):
         form.addRow("Utdatamappe *", out_row)
         right = QWidget()
         pane = QVBoxLayout(right)
-        self.tree = QTreeWidget()
+        self.tree = _ImportTree()
+        self.tree.paths_dropped.connect(self._drop_paths)
+        self.tree.setToolTip("Dra filer og mapper hit fra Utforsker. DIAS-hovedmapper plasseres direkte; andre filer/mapper legges under valgt mål.")
         self.tree.setHeaderLabels(["Innhold i TAR", "Opphav / status", "Byte"])
         self.tree.setColumnWidth(0, 300)
         self.tree.setColumnWidth(1, 155)
@@ -127,6 +178,11 @@ class DiasPackageDialog(QDialog):
         actions = QHBoxLayout()
         for label, func in (("Flytt / gi nytt navn …", self._move), ("Kontroller kilder", self._refresh),
                             ("Godta endret kildefil …", self._accept_change)):
+            self._button(actions, label, func)
+        pane.addLayout(actions)
+        actions = QHBoxLayout()
+        for label, func in (("Utvid alle", self._expand_all), ("Slå sammen alle", self.tree.collapseAll),
+                            ("Rolle for valgt SIARD …", self._role)):
             self._button(actions, label, func)
         pane.addLayout(actions)
         self.summary = QLabel()
@@ -241,6 +297,16 @@ class DiasPackageDialog(QDialog):
             + (f"Pakkegrunnlag fra eksplisitt valgt jobb: {self.plan.binding}." if self.plan.binding else
                "Selvstendig pakke; ingen automatisk kobling til aktiv kontrolljobb.")
             + " Kildene og jobblisten endres ikke.")
+
+        selected = self._selected()
+        expanded = set()
+        stack = [self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount())]
+        initial = not stack
+        while stack:
+            node = stack.pop()
+            if node.isExpanded():
+                expanded.add(node.data(0, Qt.ItemDataRole.UserRole))
+            stack.extend(node.child(i) for i in range(node.childCount()))
         self.tree.clear()
         self.detail.clear()
         self._children = {}
@@ -252,8 +318,18 @@ class DiasPackageDialog(QDialog):
         for p in self._children.get(".", []):
             item = self._item(p)
             self.tree.addTopLevelItem(item)
-            if p in self.plan.entries and self.plan.entries[p].directory:
-                item.setExpanded(True)
+            if initial and p in self.plan.entries and self.plan.entries[p].directory:
+                expanded.add(p)
+        stack = [self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount())]
+        while stack:
+            node = stack.pop()
+            path = node.data(0, Qt.ItemDataRole.UserRole)
+            if path in expanded or (selected and selected.startswith(path + "/")):
+                self._expand(node)
+                node.setExpanded(True)
+                stack.extend(node.child(i) for i in range(node.childCount()))
+            if path == selected:
+                self.tree.setCurrentItem(node)
         count = sum(not e.directory for e in self.plan.entries.values())
         size = sum(e.stamp[0] for e in self.plan.entries.values() if e.stamp)
         self.summary.setText(f"{count} valgte filer · {size:,} byte · {len(self.issue_map)} kilder med avvik. "
@@ -263,7 +339,7 @@ class DiasPackageDialog(QDialog):
     def _item(self, p):
         e = self.plan.entries.get(p)
         item = QTreeWidgetItem([PurePosixPath(p).name + ("/" if e and e.directory else ""),
-            (self.issue_map.get(p) or e.origin) if e else "Genereres / låst",
+            (self.issue_map.get(p) or (e.origin + (" · " + e.role if e.role else ""))) if e else "Genereres / låst",
             str(e.stamp[0]) if e and e.stamp else ""])
         item.setData(0, Qt.ItemDataRole.UserRole, p)
         if self._children.get(p):
@@ -281,7 +357,8 @@ class DiasPackageDialog(QDialog):
     def _selection(self, item, previous):
         p = item.data(0, Qt.ItemDataRole.UserRole) if item else ""
         e = self.plan.entries.get(p)
-        self.detail.setText(p + (f" ← {e.source}" if e and e.source else ""))
+        self.detail.setText(p + (f" ← {e.source}" if e and e.source else "")
+                            + (" · Rolle: " + e.role + " (valgt av bruker)" if e and e.role else ""))
 
     def _selected(self):
         item = self.tree.currentItem()
@@ -296,10 +373,107 @@ class DiasPackageDialog(QDialog):
             raise ValueError("Velg en mappe, ikke en fil eller generert metadata.")
         return p
 
+    def _import_feedback(self, omitted):
+        self.status.setText("Mappeutvalg importert i pakketre. Kildene er uendret."
+                            + (" Utelatt fra ny pakke: " + ", ".join(omitted) if omitted else ""))
+
+    def _skip_generated(self):
+        return QMessageBox.question(self, "Import av upakket struktur",
+            "DWM genererer egne METS/PREMIS/skjemaer og log.xml. "
+            "Skal tidligere reserverte pakkefiler som ligger i hovedmappene utelates? "
+            "Velg Nei for streng kollisjonskontroll. Originalene endres ikke.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
+
     def _sip(self):
         path = QFileDialog.getExistingDirectory(self, "Velg upakket SIP-rot")
         if path:
-            self._attempt(lambda: self.plan.import_sip(path))
+            def add():
+                try:
+                    omitted = self.plan.import_sip(path)
+                except ValueError as exc:
+                    if "Reservert eller ugyldig pakkesti" not in str(exc) or not self._skip_generated():
+                        raise
+                    omitted = self.plan.import_sip(path, skip_generated=True)
+                self._import_feedback(omitted)
+            self._attempt(add)
+
+    def _roots(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Importer DIAS-hovedmapper")
+        dialog.resize(900, 300)
+        layout = QVBoxLayout(dialog)
+        label = QLabel("Velg én, to eller tre kildemapper. Innholdet, inkludert alle undermapper og tomme mapper, "
+                       "plasseres direkte i tilsvarende DIAS-hovedmappe. Mapper kan ligge på forskjellige disker.")
+        label.setWordWrap(True)
+        layout.addWidget(label)
+        form = QFormLayout()
+        fields = {}
+        for name in ("content", "administrative_metadata", "descriptive_metadata"):
+            edit = QLineEdit()
+            fields[name] = edit
+            row = QHBoxLayout()
+            row.addWidget(edit, 1)
+            def choose(checked=False, field=edit, dest=name):
+                p = QFileDialog.getExistingDirectory(dialog, "Velg kilde til " + dest, field.text())
+                if p:
+                    field.setText(p)
+            self._button(row, "Velg …", choose)
+            form.addRow(name + "/", row)
+        layout.addLayout(form)
+        skip = QCheckBox("Utelat reserverte tidligere pakke-metadata (DWM genererer nye)")
+        layout.addWidget(skip)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            roots = {name: field.text().strip() for name, field in fields.items() if field.text().strip()}
+            self._attempt(lambda: self._import_feedback(self.plan.import_roots(roots, skip_generated=skip.isChecked())))
+
+    def _drop_paths(self, paths, item):
+        if self.worker is not None:
+            return
+        # A file row means its containing directory; blank space uses current folder if explicit.
+        if item is None:
+            item = self.tree.currentItem()
+        while item is not None:
+            dest = item.data(0, Qt.ItemDataRole.UserRole)
+            if dest in self.plan.entries and self.plan.entries[dest].directory:
+                break
+            item = item.parent()
+        else:
+            dest = None
+        msg = ("Legg DIAS-hovedmapper direkte i riktig hovedmappe. "
+               "En upakket SIP-rot importeres til de tre hovedmappene. "
+               "Andre filer og mapper legges under " + (dest or "ingen valgt målmappe") + ".\n"
+               "Kildene endres ikke. Fortsette?")
+        if QMessageBox.question(self, "Importer fra Utforsker", msg,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes:
+            self._attempt(lambda: self._import_feedback(self.plan.import_paths(paths, dest)))
+
+    def _expand_all(self):
+        stack = [self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount())]
+        while stack:
+            item = stack.pop()
+            self._expand(item)
+            item.setExpanded(True)
+            stack.extend(item.child(i) for i in range(item.childCount()))
+
+    def _role(self):
+        def apply():
+            p = self._selected()
+            e = self.plan.entries.get(p)
+            if not e or e.directory or not p.startswith("content/") or not p.lower().endswith(".siard"):
+                raise ValueError("Velg en SIARD-fil i content.")
+            options = ["Ikke angitt", *ROLES[1:]]
+            value, ok = QInputDialog.getItem(self, "SIARD-rolle",
+                "Manuell rolle i pakkeutkastet (ikke verifisert transformasjon):",
+                options, ROLES.index(e.role), False)
+            if ok:
+                self.plan.set_role(p, "" if value == options[0] else value)
+        self._attempt(apply)
 
     def _files(self):
         def add():
@@ -312,14 +486,23 @@ class DiasPackageDialog(QDialog):
 
     def _folder(self):
         def add():
-            dest = self._dest()
             path = QFileDialog.getExistingDirectory(self, "Velg kildemappe")
             if not path:
                 return
+            name = Path(path).name.casefold()
+            if name in ("content", "administrative_metadata", "descriptive_metadata"):
+                if QMessageBox.question(self, "Importer hovedmappe",
+                    "Importer alt innhold direkte i " + name + "/?",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.Yes) == QMessageBox.StandardButton.Yes:
+                    self._import_feedback(self.plan.import_roots({name: path}))
+                    return
+            dest = self._dest()
             choice, ok = QInputDialog.getItem(self, "Importer mappe", "Legg inn:",
                 ["Mappen som undermappe", "Innholdet direkte i valgt mappe"], 0, False)
             if ok:
-                self.plan.add_folder(path, dest, contents=choice.startswith("Innholdet"))
+                self._import_feedback(self.plan.add_folder(path, dest, contents=choice.startswith("Innholdet"),
+                                                           reuse_exact=True))
         self._attempt(add)
 
     def _mkdir(self):
@@ -362,22 +545,33 @@ class DiasPackageDialog(QDialog):
                 self.issue_map.pop(p, None)
         self._attempt(accept)
 
-    def _suggest(self, candidates, title, caution):
+    def _suggest(self, candidates, title, caution, *, stamps=None, origin="Valgt forslag"):
+        if not candidates:
+            self._warn(caution + "\nIngen forslag i valgt mappe.")
+            return
         dialog = QDialog(self)
         dialog.setWindowTitle(title)
         dialog.resize(920, 550)
         layout = QVBoxLayout(dialog)
-        label = QLabel(caution)
-        label.setWordWrap(True)
+        label = QPlainTextEdit()
+        label.setPlainText(caution)
+        label.setReadOnly(True)
+        label.setMaximumHeight(140)
         layout.addWidget(label)
         listing = QListWidget()
         layout.addWidget(listing)
         for p, dest in candidates:
-            item = QListWidgetItem(f"{p.name} → {dest}")
+            hint = (" · mulig arkivversjon" if p.name.lower().endswith("_konvertert.siard") else
+                    " · SIARD (avklar rolle)" if p.suffix.lower() == ".siard" else "")
+            item = QListWidgetItem(f"{p.name}{hint} → {dest}")
             item.setToolTip(str(p))
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Unchecked)
             listing.addItem(item)
+        controls = QHBoxLayout()
+        self._button(controls, "Velg alle", lambda: [listing.item(i).setCheckState(Qt.CheckState.Checked) for i in range(listing.count())])
+        self._button(controls, "Fjern alle valg", lambda: [listing.item(i).setCheckState(Qt.CheckState.Unchecked) for i in range(listing.count())])
+        layout.addLayout(controls)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(dialog.accept)
         buttons.rejected.connect(dialog.reject)
@@ -385,9 +579,16 @@ class DiasPackageDialog(QDialog):
         if dialog.exec() == QDialog.DialogCode.Accepted:
             def add():
                 candidate = self.plan.clone()
-                candidate.add_files([(p, dest) for i, (p, dest) in enumerate(candidates)
-                                     if listing.item(i).checkState() == Qt.CheckState.Checked],
-                                    origin="Valgt forslag")
+                selected = [(p, dest) for i, (p, dest) in enumerate(candidates)
+                            if listing.item(i).checkState() == Qt.CheckState.Checked]
+                if stamps is not None:
+                    # Check the entire offered source set, even unselected ledger context.
+                    for p, _ in candidates:
+                        if fingerprint(p) != stamps[str(p)]:
+                            raise ValueError("Evidens endret siden forslag. Gjenta importen.")
+                candidate.add_files(selected, origin=origin, reuse_exact=True)
+                if stamps is not None and any(candidate.entries[dest].stamp != stamps[str(p)] for p, dest in selected):
+                    raise ValueError("Evidens endret under import. Gjenta importen.")
                 self.plan = candidate
             self._attempt(add)
 
@@ -395,11 +596,26 @@ class DiasPackageDialog(QDialog):
         p = QFileDialog.getExistingDirectory(self, "Velg SWM arbeids-/resultatmappe")
         if p:
             try:
-                self._suggest(swm_suggestions(p), "SWM – velg filer",
+                layouts = ["Organiser SWM i egen undermappe", "SWM-referanseplassering (som a2)"]
+                choice, ok = QInputDialog.getItem(self, "Plassering av SWM-dokumentasjon",
+                    "Velg forslag til pakkestruktur. Du kan endre den i treet senere.", layouts, 0, False)
+                if not ok:
+                    return
+                self._suggest(swm_suggestions(p, organized=choice == layouts[0]), "SWM – velg filer",
                     "Velg original og/eller arkivversjon, riktig kjøring og dokumentasjon. "
                     "Tekstfiler er kun forslag. Behandlings-PREMIS beholdes uendret; "
                     "kontroller sjekksummer, snapshot, og nødvendige eksterne LOB-mapper.")
             except (OSError, ValueError) as exc:
+                self._warn(exc)
+
+    def _history(self):
+        p = QFileDialog.getExistingDirectory(self, "Velg mottak, uttrekkets repository_operations, Work eller overføringsforsøk")
+        if p:
+            try:
+                candidates, notes, stamps = evidence_suggestions(p)
+                self._suggest(candidates, "Velg DWM-evidens – riktig uttrekk", "\n".join(notes),
+                              stamps=stamps, origin="DWM-evidens (valgt)")
+            except (OSError, ValueError, TypeError) as exc:
                 self._warn(exc)
 
     def _period(self):

@@ -531,3 +531,39 @@ pakke-ID, arkivversjon, profil, utvalg og verifikasjonsresultat
 skal registreres varig utenfor forseglet TAR; EPP-ingest kun
 etter faktisk kvittering. Generisk loggsamordning og PREMIS-
 oppgradering er backlog, ikke levert i a2.
+
+
+### a3 – eksplisitt eksisterende livsløpsevidens til DIAS
+
+Importen er et bevaringsutvalg, ikke en ny hendelseskilde. Bruker velger
+mottaksrot eller uttrekkets repository_operations-snapshot; kun navngitt
+`ingest.events.jsonl` og tilhørende `depot-log.txt` tilbys direkte.
+En ledger må ha entydig mottaks-ID, unike event-ID-er og høyst ett
+registrert uttrekk. Omfangskontroll er ikke bevis på at alle vedlagte
+filer gjelder dette uttrekket, eller at en mottaksoperasjon er utført.
+Bekreft kilde og omfang manuelt. Mottaksmappeopprettelse er ikke fysisk
+mottak; ekstern antivirusopplysning er ikke DWM-verifisert AV-resultat.
+Manglende logg registreres som manglende grunnlag i valgt mappe, ikke
+som utført/ikke utført operasjon.
+
+Fra valgt Work/custom_work/transfers, transferrot eller forsøk velges
+eksisterende sammendrag og kopilogg med attempt/transfer-ID; eventuelle
+native PREMIS/loggfiler, og manifest fra forsøksforelder dersom dets
+SHA-256 stemmer med sammendraget. Eksisterende plan.json og planlogg
+foreslås når planens ID/manifestavtrykk samsvarer. Identiske
+manifestvalg gjenbrukes.
+Ingen import av felles Work/wf/logs gjennom dette automatforslaget;
+a2s eksplisitte jobbvalg og manuell filimport beholdes med omfangsvarsel.
+Ingen fil velges automatisk. Bekreftet kildesnapshot kontrolleres igjen
+ved utvalg og pakking, originaler forblir urørt. Loggene inngår i det
+vanlige METS/PREMIS-filinventaret, men hendelsene projiseres ikke
+automatisk til pakke-PREMIS. Event-ID-er, rå utfall og lagret tekst
+beholdes byteidentiske; ingen reattestering eller historikkreparasjon.
+
+Avgrenset automatlesing (32 MiB for mottaksledger/sammendrag); store
+logger må velges etter særskilt omfangskontroll. Respons ved store
+mappeskann/manifest i native GUI må testes. DWM har fortsatt ikke en
+komplett felles to-nivå TXT/JSON(L)-livsløpslogg, forlik mellom
+mottaks- og uttrekkssnapshot, sikker uttrekksbinding for alle
+historiske filer, sentral databaseadapter eller varig pakke-/EPP-
+kvitteringsregister. Disse er separate neste inkrementer.

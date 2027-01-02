@@ -1,5 +1,17 @@
 # DWM: konsolidert funksjons- og utviklingsbacklog
 
+## v0.3.3-a3 – rekursiv import, Qt og eksisterende livsløpshistorikk
+
+| ID | Status / akseptansekriterium |
+| --- | --- |
+| DIAS-EPP-014 | Implementert: separat kilde per content/administrative_metadata/descriptive_metadata, rekursive mapper, drop av lokal fil-URL, opprett/fjern/flytt som før. Identiske uendrede eksisterende valg gjenbrukes, andre kollisjoner sperres atomisk. |
+| DIAS-EPP-015 | Implementert: gjenkjenn ferdig AIC/IP og strukturert UUID-TAR; ikke pakk TAR i TAR. Ekstern kontroll beholdes; trygg eksplisitt utpakking for eventuell pakketil-ny-pakke-import er fremtidig, ikke utført av a3. |
+| DIAS-EPP-016 | Implementert: manuell SIARD-rolle i utkast og visning, ingen automatisk verifisert original/derivasjon eller endret METS/PREMIS. |
+| DIAS-EPP-017 | Implementert: DBPTK-headerklassifisering og valgfri organisert SWM-dokumentasjon. Behold SWM-referanseplassering som alternativ. |
+| DIAS-LOG-005 | Implementert: eksplisitt DWM-historikkvalg for mottaks-/uttrekkssnapshot og overføringsforsøk, vis ID og dokumenterte operasjonstyper/status. Sperr flertydig ledger, ingen automatisk flerjobblogg eller påstand om utført AV. Ikke ny integrasjon eller normalisering. |
+| DIAS-LOG-006 | Åpen: fullstendig identitetsbinding og hendelsesutvalg per arkivversjon, forlik av snapshot og nyere mottak, felles teknisk/depot TXT+JSON(L), generisk PREMIS og varig pakke-/EPP-kvittering. |
+| DIAS-EPP-018 | Åpen: praktisk test med Windows Utforsker (flervalg, drop, store trær), max/min, dialog-eier, reell SIARD/Noark, Arkade 5-pakkekontroll og EPP-ingest. |
+
 ## v0.3.3-a2 – redigerbar pakkeplan, SWM og loggkontrakt
 
 | ID | Status og krav |

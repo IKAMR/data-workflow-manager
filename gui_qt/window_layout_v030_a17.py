@@ -73,10 +73,11 @@ def exec_owned(dialog, *, key=None, width=None, height=None):
     remains unchanged. First use migrates only the legacy normal size.
     """
     from PySide6.QtCore import QByteArray, QSettings, QTimer, Qt
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QWidget
 
     parent = dialog.parentWidget()
-    owner = parent.window() if parent is not None else None
+    # Some DWM widgets expose window as an instance attribute. Call Qt directly.
+    owner = QWidget.window(parent) if qt_valid(parent) else None
     prefs = QSettings('IKAMR', 'DWM-Qt') if key else None
     saved_key = 'a17/window/' + key + '/owned-size' if key else None
     dialog.adjustSize()

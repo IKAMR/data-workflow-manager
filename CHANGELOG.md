@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.3-a3
+
+- Direkte import av én til tre hovedmapper, rekursivt mappeinnhold og
+  dra/slipp med atomisk kollisjonssperre; utvid/sammenfold og SIARD-roller i utkast.
+- Rettet Qt-eiersøk ved overskygget window-metode, og vanlige vindusknapper.
+- DBPTK-valideringsrapporter og organisert SWM-utvalg; eksplisitt DWM-mottaks-
+  og overføringsevidens uten endring av originaler eller ny provenienspåstand.
+- Ferdig SIP/AIC-innpakning avvises som payload. Windows/EPP-akseptanse åpen.
+
 ## v0.3.3-a2
 
 - Felles redigerbar SIP-pakkeplan for selvstendig og eksplisitt valgt jobb:

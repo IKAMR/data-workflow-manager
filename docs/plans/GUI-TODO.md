@@ -1,5 +1,22 @@
 # DWM – løpende GUI-ToDo
 
+## v0.3.3-a3 – praktisk pakkeimport og vindusfeil
+
+- Implementert: ordinære maksimer/minimer/lukk-knapper; felles modal
+  eiersøk og exec_owned bruker Qt-metoden direkte også når en DWM-widget
+  har et attributt `window`. Ikke endret modalitetskontrakt.
+- «Importer hovedmapper …»: velg én, to eller tre uavhengige kilder,
+  rekursivt direkte innhold. «Legg til mappe …»: hovedmappe direkte
+  eller valgfri undermappe/innhold i valgt mål. Drag/drop til treet:
+  hovedmapper/upakket SIP-rot direkte, andre stier i valgt mål.
+- Utvid/sammenfold, behold valgt rad/utvidelser ved oppdatering; eksplisitt
+  SIARD-rolle, SWM-forslag for organisert/referansestruktur og
+  DBPTK, DWM-historikk med avkrysning. Kilde- og jobbdata uendret.
+- Test i Windows: maksimer, normaliser, åpne fil-/mappevelgere og
+  nested bekreftelser over riktig vindu, drag tre mapper, tomme mapper,
+  kollisjon, ferdig AIC, manuell supplering og lagre/åpne utkast.
+  Sjekk store mapper og høye DPI; ingen generell GUI-akseptanse ennå.
+
 ## v0.3.3-a2 – felles pakkeplan
 
 - Ny DIAS-pakke og Fra valgt jobb åpner samme Qt-arbeidsflate.
